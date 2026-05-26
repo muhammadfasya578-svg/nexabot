@@ -206,7 +206,7 @@
                 <div class="absolute -left-10 top-24 h-28 w-28 rounded-full bg-[#16a34a]/10 blur-2xl"></div>
                 <div class="overflow-visible bg-transparent floating-soft">
                     <img src="{{ asset('landing_page/image/31.png') }}" alt="NexaBot AI landing image"
-                        class="max-h-[550px] w-auto object-contain mx-auto"
+                        class="max-h-[1200px] w-auto object-contain mx-auto"
                         style="transform: scale(1.05) translateX(-15px);" />
                 </div>
             </div>

@@ -1,0 +1,85 @@
+name: nexabot
+services:
+    app:
+        build:
+            context: /home/blehkenzz/Docker/nexabot
+            dockerfile: Dockerfile
+        cpu_shares: 90
+        command:
+            - php
+            - artisan
+            - serve
+            - --host=0.0.0.0
+            - --port=8000
+        container_name: nexabot-app
+        deploy:
+            resources:
+                limits:
+                    memory: "16763584512"
+        hostname: nexabot-app
+        image: nexabot-base:latest
+        labels:
+            icon: https://imgur.com/a/evS9SEY
+        networks:
+            mariadb_default: null
+        ports:
+            - mode: ingress
+              target: 8000
+              published: "8000"
+              protocol: tcp
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: /home/blehkenzz/Docker/nexabot
+              target: /var/www/html
+              bind:
+                create_host_path: true
+    vite:
+        cpu_shares: 90
+        command:
+            - npm
+            - run
+            - dev
+            - --
+            - --host
+            - 0.0.0.0
+        container_name: nexabot-vite
+        deploy:
+            resources:
+                limits:
+                    memory: "16763584512"
+        hostname: nexabot-vite
+        image: nexabot-base:latest
+        labels:
+            icon: https://imgur.com/a/evS9SEY
+        networks:
+            mariadb_default: null
+        ports:
+            - mode: ingress
+              target: 5173
+              published: "5173"
+              protocol: tcp
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: /home/blehkenzz/Docker/nexabot
+              target: /var/www/html
+              bind:
+                create_host_path: true
+networks:
+    default:
+        name: nexabot_default
+    mariadb_default:
+        name: mariadb_default
+        external: true
+x-casaos:
+    author: self
+    category: self
+    hostname: ""
+    icon: https://imgur.com/a/evS9SEY
+    index: /
+    is_uncontrolled: false
+    port_map: ""
+    scheme: http
+    title:
+        custom: nexabot
