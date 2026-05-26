@@ -154,6 +154,12 @@
             color-scheme: light;
         }
 
+        html,
+        body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
             background: #f8fafc;
