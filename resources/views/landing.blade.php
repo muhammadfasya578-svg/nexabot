@@ -14,6 +14,7 @@
         rel="stylesheet" />
     <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
     @vite(['resources/css/app.css'])
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         :root {
             color-scheme: light;
@@ -114,10 +115,13 @@
 
         /* Preloader Animations */
         @keyframes pulseSoft {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: scale(0.95);
                 filter: drop-shadow(0 0 0px rgba(22, 163, 74, 0));
             }
+
             50% {
                 transform: scale(1.05);
                 filter: drop-shadow(0 10px 30px rgba(22, 163, 74, 0.2));
@@ -129,10 +133,12 @@
                 left: -100%;
                 width: 100%;
             }
+
             50% {
                 left: 0%;
                 width: 40%;
             }
+
             100% {
                 left: 100%;
                 width: 100%;
@@ -141,7 +147,7 @@
 
         /* Responsive Hero Image Style */
         .hero-image {
-            transform: scale(1.0) translateX(100px) translateY(10px);
+            transform: scale(1.0) translateX(10px) translateY(-10px);
             max-height: 400px;
             width: auto;
             object-fit: contain;
@@ -152,30 +158,90 @@
 
         @media (min-width: 1024px) {
             .hero-image {
-                transform: scale(1.45) translateX(125px) translateY(50px) !important;
+                transform: scale(0.75) translateX(30px) translateY(-50px) !important;
                 max-height: 1200px !important;
             }
+        }
+
+        /* Trust & Credibility Section Styles */
+        .glow-spot-green {
+            filter: blur(120px);
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.12) 0%, rgba(22, 163, 74, 0.02) 100%);
+        }
+
+        @keyframes floatUp {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(3deg); }
+        }
+        @keyframes floatDown {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(12px) rotate(-3deg); }
+        }
+        @keyframes floatLeftRight {
+            0%, 100% { transform: translateX(0px) translateY(0px); }
+            50% { transform: translateX(-8px) translateY(-8px); }
+        }
+        .animate-float-slow-1 { animation: floatUp 8s ease-in-out infinite; }
+        .animate-float-slow-2 { animation: floatDown 7s ease-in-out infinite; }
+        .animate-float-slow-3 { animation: floatLeftRight 9s ease-in-out infinite; }
+
+        @keyframes glowPulse {
+            0%, 100% { opacity: 0.15; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(1.1); }
+        }
+        .animate-glow-pulse {
+            animation: glowPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -40;
+            }
+        }
+        .animate-svg-dash {
+            stroke-dasharray: 8, 12;
+            animation: dash 3s linear infinite;
+        }
+        .animate-svg-dash-fast {
+            stroke-dasharray: 6, 10;
+            animation: dash 1.8s linear infinite;
+        }
+        .animate-svg-dash-slow {
+            stroke-dasharray: 10, 15;
+            animation: dash 4.5s linear infinite;
+        }
+
+        @keyframes pulseParticle {
+            0%, 100% { opacity: 0.2; transform: scale(0.8) translate(0, 0); }
+            50% { opacity: 0.6; transform: scale(1.2) translate(8px, -8px); }
+        }
+        .animate-pulse-particle {
+            animation: pulseParticle 6s ease-in-out infinite;
         }
     </style>
 </head>
 
 <body class="min-h-screen bg-[#f8fafc] text-[#0f172a]">
     <!-- Elegant Logo Preloader -->
-    <div id="preloader" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#f8fafc] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]">
+    <div id="preloader"
+        class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#f8fafc] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]">
         <div class="relative flex flex-col items-center gap-6">
             <!-- Pulsing Logo -->
-            <img src="{{ asset('landing_page/image/logo/logo.png') }}" class="h-28 w-auto object-contain animate-[pulseSoft_1.8s_infinite_ease-in-out]" alt="NexaBot AI" />
-            
+            <img src="{{ asset('landing_page/image/logo/logo.png') }}"
+                class="h-28 w-auto object-contain animate-[pulseSoft_1.8s_infinite_ease-in-out]" alt="NexaBot AI" />
+
             <!-- Modern progress bar line -->
             <div class="h-[3px] w-28 overflow-hidden rounded-full bg-slate-100 relative">
-                <div class="absolute h-full bg-[#16a34a] rounded-full animate-[progressSoft_1.5s_infinite_ease-in-out]"></div>
+                <div class="absolute h-full bg-[#16a34a] rounded-full animate-[progressSoft_1.5s_infinite_ease-in-out]">
+                </div>
             </div>
         </div>
     </div>
     <div class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/75 backdrop-blur-xl">
         <div
             class="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-3 md:px-6 md:py-4 lg:px-10 xl:px-16">
-            <a href="#home" class="flex items-center gap-2 md:gap-3 text-sm md:text-base font-semibold tracking-tight text-[#0f172a]">
+            <a href="#home"
+                class="flex items-center gap-2 md:gap-3 text-sm md:text-base font-semibold tracking-tight text-[#0f172a]">
                 <img src="{{ asset('landing_page/image/logo/logo.png') }}" class="h-7 md:h-9 w-auto object-contain"
                     alt="NexaBot AI Logo" />
                 <span>NexaBot AI</span>
@@ -214,13 +280,17 @@
                         WhatsApp</a>
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <div class="group rounded-3xl bg-white border border-slate-200/80 p-5 shadow-[0_15px_45px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_rgba(22,163,74,0.08)] hover:border-[#16a34a]/20">
+                    <div
+                        class="group rounded-3xl bg-white border border-slate-200/80 p-5 shadow-[0_15px_45px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_rgba(22,163,74,0.08)] hover:border-[#16a34a]/20">
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#16a34a]">Respon Otomatis</p>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Tingkatkan kepuasan customer dengan balasan instan 24/7.</p>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Tingkatkan kepuasan customer dengan
+                            balasan instan 24/7.</p>
                     </div>
-                    <div class="group rounded-3xl bg-white border border-slate-200/80 p-5 shadow-[0_15px_45px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_rgba(22,163,74,0.08)] hover:border-[#16a34a]/20">
+                    <div
+                        class="group rounded-3xl bg-white border border-slate-200/80 p-5 shadow-[0_15px_45px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_rgba(22,163,74,0.08)] hover:border-[#16a34a]/20">
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#16a34a]">Workflow Pintar</p>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Bangun alur otomatis untuk follow up, notifikasi, dan manajemen lead.</p>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">Bangun alur otomatis untuk follow up,
+                            notifikasi, dan manajemen lead.</p>
                     </div>
                 </div>
             </div>
@@ -229,8 +299,380 @@
                 <div class="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#22c55e]/10 blur-3xl"></div>
                 <div class="absolute -left-10 top-24 h-28 w-28 rounded-full bg-[#16a34a]/10 blur-2xl"></div>
                 <div class="overflow-visible bg-transparent floating-soft">
-                    <img src="{{ asset('landing_page/image/31.png') }}" alt="NexaBot AI landing image"
+                    <img src="{{ asset('landing_page/image/31.png') }}?v={{ time() }}" alt="NexaBot AI landing image"
                         class="hero-image" />
+                </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trust & Credibility Section -->
+        <section class="my-24 lg:my-32 relative reveal-on-scroll" id="trust-credibility">
+            <!-- Subtle background glows -->
+            <div class="absolute -left-20 top-1/4 h-80 w-80 rounded-full glow-spot-green pointer-events-none"></div>
+            <div class="absolute -right-20 bottom-1/4 h-96 w-96 rounded-full glow-spot-green pointer-events-none"></div>
+
+            <div class="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16">
+                <!-- LEFT COLUMN: Content, Stats & Use Cases -->
+                <div class="space-y-8 lg:max-w-2xl">
+                    <!-- Micro copy badge -->
+                    <div class="flex flex-col gap-3">
+                        <div class="inline-flex items-center self-start gap-2 rounded-full bg-emerald-50 px-5 py-2 text-xs font-semibold tracking-[0.18em] text-emerald-700 ring-1 ring-emerald-500/15 shadow-[0_4px_16px_rgba(16,185,129,0.06)] uppercase transition-all duration-300 hover:bg-emerald-100/50">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                            </span>
+                            <span>Built for scalable business automation</span>
+                        </div>
+                        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#0f172a] leading-[1.15]">
+                            Dipercaya untuk <br class="hidden sm:inline" />
+                            <span class="bg-gradient-to-r from-emerald-600 to-green-500 bg-clip-text text-transparent">Automasi Bisnis Modern</span>
+                        </h2>
+                        <p class="text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl">
+                            NexaBot AI membantu bisnis meningkatkan kecepatan respon, efisiensi operasional, dan kualitas pelayanan customer melalui sistem automation modern.
+                        </p>
+                    </div>
+
+                    <!-- Trust Badges -->
+                    <div class="space-y-3">
+                        <p class="text-xs font-medium uppercase tracking-[0.2em] text-slate-400">Core Capabilities</p>
+                        <div class="flex flex-wrap gap-2.5">
+                            @php
+                                $trustBadges = [
+                                    ['label' => 'AI Powered', 'icon' => 'cpu'],
+                                    ['label' => 'WhatsApp Automation', 'icon' => 'message-square'],
+                                    ['label' => 'Workflow System', 'icon' => 'git-branch'],
+                                    ['label' => 'Real-time Monitoring', 'icon' => 'activity'],
+                                    ['label' => 'Secure Integration', 'icon' => 'shield'],
+                                    ['label' => 'Smart Automation', 'icon' => 'zap']
+                                ];
+                            @endphp
+                            @foreach($trustBadges as $badge)
+                                <div class="inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-md px-4.5 py-2 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-all duration-300 hover:ring-emerald-500/40 hover:bg-emerald-50/60 hover:text-emerald-700 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-500/10">
+                                    <i data-lucide="{{ $badge['icon'] }}" class="h-4 w-4 text-slate-400 group-hover:text-emerald-500 transition-colors"></i>
+                                    <span>{{ $badge['label'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- Modern Stats Counters -->
+                    <div class="grid grid-cols-2 gap-4 sm:gap-6">
+                        <!-- Card 1 -->
+                        <div class="group rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.03)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(16,185,129,0.06)] hover:border-emerald-500/20 relative overflow-hidden">
+                            <div class="absolute -right-6 -top-6 h-12 w-12 rounded-full bg-emerald-500/5 blur-md group-hover:bg-emerald-500/10 transition-all duration-500"></div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/5 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
+                                    <i data-lucide="clock" class="h-5 w-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Automation Active</span>
+                            </div>
+                            <div class="mt-4">
+                                <span class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 font-sans counter-value" data-target="24">0</span><span class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600">/7</span>
+                                <p class="mt-2 text-xs text-slate-500 leading-relaxed">Operasional non-stop 24 jam penuh.</p>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="group rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.03)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(16,185,129,0.06)] hover:border-emerald-500/20 relative overflow-hidden">
+                            <div class="absolute -right-6 -top-6 h-12 w-12 rounded-full bg-emerald-500/5 blur-md group-hover:bg-emerald-500/10 transition-all duration-500"></div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/5 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
+                                    <i data-lucide="zap" class="h-5 w-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Faster Response</span>
+                            </div>
+                            <div class="mt-4">
+                                <span class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 font-sans counter-value" data-target="80">0</span><span class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600">%</span>
+                                <p class="mt-2 text-xs text-slate-500 leading-relaxed">Mengurangi delay respon chat.</p>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="group rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.03)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(16,185,129,0.06)] hover:border-emerald-500/20 relative overflow-hidden">
+                            <div class="absolute -right-6 -top-6 h-12 w-12 rounded-full bg-emerald-500/5 blur-md group-hover:bg-emerald-500/10 transition-all duration-500"></div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/5 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
+                                    <i data-lucide="cpu" class="h-5 w-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Workflow System</span>
+                            </div>
+                            <div class="mt-4">
+                                <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 font-sans">AI Powered</span>
+                                <p class="mt-2 text-xs text-slate-500 leading-relaxed">Sistem cerdas berbasis kecerdasan buatan.</p>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="group rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.03)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(16,185,129,0.06)] hover:border-emerald-500/20 relative overflow-hidden">
+                            <div class="absolute -right-6 -top-6 h-12 w-12 rounded-full bg-emerald-500/5 blur-md group-hover:bg-emerald-500/10 transition-all duration-500"></div>
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/5 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
+                                    <i data-lucide="layers" class="h-5 w-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Platform Integrations</span>
+                            </div>
+                            <div class="mt-4">
+                                <span class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 font-sans counter-value" data-target="10">0</span><span class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600">+</span>
+                                <p class="mt-2 text-xs text-slate-500 leading-relaxed">Terhubung ke seluruh saluran bisnis Anda.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Use Cases: Cocok Untuk -->
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Cocok Untuk</span>
+                            <div class="h-px flex-1 bg-slate-200/80"></div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            @php
+                                $useCases = [
+                                    ['label' => 'UMKM', 'icon' => 'store'],
+                                    ['label' => 'Online Shop', 'icon' => 'shopping-bag'],
+                                    ['label' => 'Kampus', 'icon' => 'graduation-cap'],
+                                    ['label' => 'Sekolah', 'icon' => 'book-open'],
+                                    ['label' => 'Agency', 'icon' => 'briefcase'],
+                                    ['label' => 'Customer Service', 'icon' => 'users']
+                                ];
+                            @endphp
+                            @foreach($useCases as $useCase)
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition-all duration-300 hover:bg-emerald-500 hover:text-white hover:-translate-y-0.5 cursor-default">
+                                    <i data-lucide="{{ $useCase['icon'] }}" class="h-3.5 w-3.5"></i>
+                                    <span>{{ $useCase['label'] }}</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- New Mini Testimonial Quote Card -->
+                    <div class="bg-white/60 backdrop-blur-md border border-slate-200/80 shadow-[0_12px_40px_rgba(0,0,0,0.03)] rounded-2xl p-5 mt-8 flex gap-4 items-start relative overflow-hidden transition-all duration-300 hover:shadow-[0_20px_50px_rgba(16,185,129,0.06)] hover:border-emerald-500/10">
+                        <!-- Top corner tiny green highlight line -->
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-emerald-500 to-green-400"></div>
+                        
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/10">
+                            <i data-lucide="quote" class="h-5 w-5"></i>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-slate-600 text-xs sm:text-sm italic leading-relaxed">
+                                "Automation membantu mempercepat respon customer dan mengurangi chat terlewat secara signifikan."
+                            </p>
+                            <div class="flex items-center gap-2">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Client Review</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: Futuristic Dashboard & n8n Workflow Preview -->
+                <div class="relative flex flex-col items-center justify-center lg:mt-0">
+                    <!-- Micro Copy Overlay Label -->
+                    <div class="absolute -top-6 right-6 z-10 hidden sm:flex items-center gap-2 rounded-full bg-slate-900 px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[#a8f7b2] ring-1 ring-white/10 shadow-lg">
+                        <i data-lucide="monitor" class="h-3.5 w-3.5"></i>
+                        <span>Modern workflow system designed for fast-growing businesses</span>
+                    </div>
+
+                    <!-- Main Premium Dark-Transparent Card -->
+                    <div class="w-full relative overflow-hidden rounded-[2.5rem] border border-white/[0.08] bg-[#071317] p-6 sm:p-8 shadow-2xl shadow-emerald-950/20 max-w-lg lg:max-w-xl">
+                        <!-- Ambient glows -->
+                        <div class="absolute -right-20 -bottom-20 h-48 w-48 rounded-full bg-emerald-500/10 blur-[80px] animate-glow-pulse"></div>
+                        <div class="absolute -left-20 -top-20 h-48 w-48 rounded-full bg-emerald-600/10 blur-[80px] animate-glow-pulse" style="animation-delay: 2s"></div>
+
+                        <!-- Floating particles -->
+                        <div class="absolute top-1/4 left-1/3 h-2 w-2 rounded-full bg-emerald-400/30 blur-[1px] animate-pulse-particle"></div>
+                        <div class="absolute bottom-1/3 right-1/4 h-3 w-3 rounded-full bg-emerald-500/20 blur-[2px] animate-pulse-particle" style="animation-delay: 2.5s;"></div>
+                        <div class="absolute top-1/2 right-1/3 h-1.5 w-1.5 rounded-full bg-green-400/40 blur-[1px] animate-pulse-particle" style="animation-delay: 4s;"></div>
+
+                        <!-- Top Browser Mockup -->
+                        <div class="flex items-center justify-between pb-6 border-b border-white/[0.06] mb-6">
+                            <div class="flex items-center gap-2">
+                                <span class="h-3 w-3 rounded-full bg-[#ff5f56]"></span>
+                                <span class="h-3 w-3 rounded-full bg-[#ffbd2e]"></span>
+                                <span class="h-3 w-3 rounded-full bg-[#27c93f]"></span>
+                                <span class="ml-2 text-xs font-mono text-slate-500 tracking-wider">nexabot-flow-engine.v2</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#a8f7b2] uppercase">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Live Engine
+                            </span>
+                        </div>
+
+                        <!-- n8n Workflow Visualizer Container -->
+                        <div class="space-y-8 relative">
+                            <!-- SVG Animated Connecting Lines -->
+                            <svg class="absolute inset-0 w-full h-full pointer-events-none hidden sm:block" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Webhook to AI Agent (Trigger line - double spark) -->
+                                <path d="M 120,38 L 220,95" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2"/>
+                                <path d="M 120,38 L 220,95" fill="none" stroke="#10b981" stroke-width="2" class="animate-svg-dash-fast"/>
+                                <path d="M 120,38 L 220,95" fill="none" stroke="#34d399" stroke-width="2" class="animate-svg-dash-slow" style="animation-delay: 0.8s;"/>
+                                
+                                <!-- AI Agent to WhatsApp -->
+                                <path d="M 330,105 L 140,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2"/>
+                                <path d="M 330,105 L 140,210" fill="none" stroke="#10b981" stroke-width="2" class="animate-svg-dash" style="animation-delay: 1s"/>
+                                
+                                <!-- AI Agent to Google Sheets -->
+                                <path d="M 330,120 L 370,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2"/>
+                                <path d="M 330,120 L 370,210" fill="none" stroke="#10b981" stroke-width="2" class="animate-svg-dash-slow" style="animation-delay: 1.5s"/>
+                            </svg>
+
+                            <!-- Node Row 1: Trigger -->
+                            <div class="flex justify-start relative z-10 animate-float-slow-1">
+                                <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl max-w-[220px] flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+                                        <i data-lucide="webhook" class="h-4.5 w-4.5"></i>
+                                    </div>
+                                    <div class="space-y-0.5">
+                                        <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trigger Node</p>
+                                        <p class="text-xs font-semibold text-white">WhatsApp Webhook</p>
+                                        <span class="inline-flex items-center gap-1 text-[8.5px] font-bold text-emerald-400 font-mono">
+                                            <span class="h-1 w-1 rounded-full bg-emerald-400 animate-ping"></span>
+                                            Connected
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Node Row 2: AI Processor -->
+                            <div class="flex justify-end relative z-10 animate-float-slow-2" style="animation-delay: 1s;">
+                                <div class="rounded-2xl border border-emerald-500/30 bg-[#0d262b]/95 p-4 shadow-xl max-w-[220px] flex items-center gap-3 ring-4 ring-emerald-500/5">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+                                        <i data-lucide="bot" class="h-5 w-5 animate-pulse"></i>
+                                    </div>
+                                    <div class="space-y-0.5">
+                                        <p class="text-[9px] uppercase tracking-wider text-emerald-400 font-bold">AI Processor</p>
+                                        <p class="text-xs font-semibold text-white">NexaBot AI Core</p>
+                                        <span class="inline-flex items-center gap-1 text-[8.5px] font-bold text-emerald-400 font-mono animate-pulse">
+                                            AI Processing
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Node Row 3: Action Nodes (Split Output) -->
+                            <div class="grid grid-cols-2 gap-4 relative z-10 pt-2">
+                                <!-- Action A: WhatsApp Response -->
+                                <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/10 text-[#25D366]">
+                                        <i data-lucide="message-square" class="h-4.5 w-4.5"></i>
+                                    </div>
+                                    <div class="space-y-0.5">
+                                        <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 01</p>
+                                        <p class="text-xs font-semibold text-white">Auto Reply Sent</p>
+                                        <span class="inline-flex items-center text-[8px] font-bold text-emerald-400/90 font-mono bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                                            Active
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Action B: Google Sheet Update -->
+                                <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-1" style="animation-delay: 2s;">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#107c41]/10 text-[#107c41]">
+                                        <i data-lucide="database" class="h-4.5 w-4.5"></i>
+                                    </div>
+                                    <div class="space-y-0.5">
+                                        <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 02</p>
+                                        <p class="text-xs font-semibold text-white">GSheet Logging</p>
+                                        <span class="inline-flex items-center text-[8px] font-bold text-sky-400 font-mono bg-sky-500/10 px-1.5 py-0.5 rounded">
+                                            Live Sync
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Live Actions Terminal Widget -->
+                        <div class="mt-6 rounded-2xl bg-black/40 border border-white/[0.04] p-4 font-mono text-[11px] text-slate-400 space-y-2">
+                            <div class="flex justify-between items-center text-emerald-400">
+                                <span class="flex items-center gap-1.5 font-bold uppercase tracking-wider">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                    System Active
+                                </span>
+                                <span class="font-bold">100% SUCCESS RATE</span>
+                            </div>
+                            <div class="space-y-1.5 border-t border-white/[0.04] pt-2">
+                                <div class="flex items-center gap-2 text-slate-300">
+                                    <span class="text-emerald-500">✔</span>
+                                    <span>[07:06:12] Trigger: Incoming message from +62896***</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-300">
+                                    <span class="text-emerald-500">✔</span>
+                                    <span>[07:06:13] AI Processing: Classifier intent -> order_inquiry</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-500">
+                                    <span class="text-slate-600">➔</span>
+                                    <span>[07:06:14] Action: Auto reply sent & Google Sheet synced</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating WhatsApp Chat Preview Overlay -->
+                    <div class="absolute bottom-[-20px] left-[-20px] sm:left-[-32px] z-20 rounded-2xl bg-white p-4 shadow-2xl border border-slate-200/80 max-w-[240px] animate-float-slow-3">
+                        <div class="flex items-center gap-2 pb-2 mb-2 border-b border-slate-100">
+                            <span class="h-2 w-2 rounded-full bg-[#25D366] animate-pulse"></span>
+                            <span class="text-[11px] font-bold text-slate-800">WhatsApp Automation</span>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="rounded-xl rounded-tl-none bg-slate-100 p-2.5 text-[10px] text-slate-700 leading-normal">
+                                Berapa harga paket Pro NexaBot AI?
+                            </div>
+                            <div class="rounded-xl rounded-tr-none bg-emerald-500 p-2.5 text-[10px] text-white leading-normal">
+                                Paket Pro hanya Rp149rb/bulan kak! Lengkap dengan follow up otomatis & custom workflow.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Orbiting Integration Floating Badges -->
+                    <div class="absolute -top-12 -left-12 h-11 w-11 rounded-full bg-[#0061ff]/10 border border-[#0061ff]/20 flex items-center justify-center shadow-lg animate-float-slow-1 z-0">
+                        <i data-lucide="share-2" class="h-4.5 w-4.5 text-[#0061ff]"></i>
+                    </div>
+                    <div class="absolute top-1/2 -right-8 h-10 w-10 rounded-full bg-[#ea4335]/10 border border-[#ea4335]/20 flex items-center justify-center shadow-lg animate-float-slow-2 z-0">
+                        <i data-lucide="mail" class="h-4 w-4 text-[#ea4335]"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Integration Proof Section -->
+            <div class="mt-20 pt-10 border-t border-slate-200/60">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="space-y-1 text-center md:text-left">
+                        <p class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Integration Ecosystem</p>
+                        <p class="text-xs text-slate-500 leading-relaxed">Integrated with modern automation tools & powered by AI workflow engine</p>
+                    </div>
+                    
+                    <!-- Monochrome Integration Icons Row -->
+                    <div class="flex flex-wrap justify-center items-center gap-6 sm:gap-8">
+                        <!-- WhatsApp -->
+                        <div class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
+                            <i data-lucide="message-circle" class="h-5 w-5 text-slate-800 group-hover:text-[#25D366] transition-colors"></i>
+                            <span class="text-xs font-bold text-slate-800 tracking-wider">WhatsApp</span>
+                        </div>
+                        
+                        <!-- Google Sheets -->
+                        <div class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
+                            <i data-lucide="sheet" class="h-5 w-5 text-slate-800 group-hover:text-[#107c41] transition-colors"></i>
+                            <span class="text-xs font-bold text-slate-800 tracking-wider">GSheets</span>
+                        </div>
+                        
+                        <!-- OpenAI -->
+                        <div class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
+                            <i data-lucide="cpu" class="h-5 w-5 text-slate-800 group-hover:text-[#10a37f] transition-colors"></i>
+                            <span class="text-xs font-bold text-slate-800 tracking-wider">OpenAI</span>
+                        </div>
+                        
+                        <!-- n8n -->
+                        <div class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
+                            <i data-lucide="git-merge" class="h-5 w-5 text-slate-800 group-hover:text-[#FF6C37] transition-colors"></i>
+                            <span class="text-xs font-bold text-slate-800 tracking-wider">n8n</span>
+                        </div>
+                        
+                        <!-- Gmail -->
+                        <div class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
+                            <i data-lucide="mail" class="h-5 w-5 text-slate-800 group-hover:text-[#ea4335] transition-colors"></i>
+                            <span class="text-xs font-bold text-slate-800 tracking-wider">Gmail</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -399,6 +841,174 @@
             </div>
         </section>
 
+        </section>
+
+        <!-- Interactive Demo Preview Section -->
+        <section class="my-24 lg:my-32 relative reveal-on-scroll" id="interactive-demo-preview">
+            <!-- Subtle background glows -->
+            <div class="absolute -left-20 top-1/4 h-80 w-80 rounded-full glow-spot-green pointer-events-none"></div>
+            <div class="absolute -right-20 bottom-1/4 h-96 w-96 rounded-full glow-spot-green pointer-events-none"></div>
+
+            <div class="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
+                <!-- LEFT COLUMN: Content & Interactive CTA -->
+                <div class="space-y-6 lg:max-w-xl">
+                    <!-- Micro copy badge -->
+                    <div class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 text-xs font-semibold tracking-wider text-emerald-700 ring-1 ring-emerald-500/10 uppercase">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span>Interactive Product Showcase</span>
+                    </div>
+
+                    <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0f172a] leading-tight">
+                        Lihat Simulasi Cara Kerja <span class="bg-gradient-to-r from-emerald-600 to-green-500 bg-clip-text text-transparent">NexaBot AI</span>
+                    </h2>
+                    
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                        Lihat bagaimana AI chatbot dan workflow automation bekerja secara otomatis untuk membantu operasional bisnis Anda. Coba langsung simulator interaktif kami untuk melihat kecepatan respon dan integrasi database secara real-time.
+                    </p>
+
+                    <!-- Premium Decorated CTA Button Showcase -->
+                    <div class="pt-2">
+                        <div class="relative inline-block group">
+                            <!-- Glowing outer background blur -->
+                            <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-emerald-600 to-green-500 opacity-70 blur-md group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-pulse"></div>
+                            
+                            <!-- Main Button -->
+                            <a href="/demo" class="relative inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-emerald-600 to-green-500 px-8 py-4.5 text-sm sm:text-base font-bold text-white shadow-xl transition-all duration-300 hover:scale-[1.03] hover:shadow-emerald-500/25">
+                                <i data-lucide="play" class="h-4.5 w-4.5 fill-current"></i>
+                                <span>Coba Simulasi Workflow</span>
+                                <i data-lucide="arrow-right" class="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5"></i>
+                            </a>
+                        </div>
+                        
+                        <!-- Mini Explanation & Badge -->
+                        <div class="flex items-center gap-3 mt-4 flex-wrap">
+                            <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 uppercase tracking-wider ring-1 ring-slate-200">
+                                Sandbox Mode
+                            </span>
+                            <p class="text-xs text-slate-400 flex items-center gap-1">
+                                <i data-lucide="info" class="h-3.5 w-3.5"></i>
+                                <span>Membuka simulator sandbox interaktif. Tanpa pendaftaran.</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: Futuristic Mockup Preview -->
+                <div class="relative flex flex-col items-center justify-center lg:mt-0">
+                    <!-- Subtle background glows inside card canvas -->
+                    <div class="absolute -right-16 -bottom-16 h-64 w-64 rounded-full bg-emerald-500/10 blur-[80px] animate-glow-pulse"></div>
+                    <div class="absolute -left-16 -top-16 h-64 w-64 rounded-full bg-emerald-600/10 blur-[80px] animate-glow-pulse" style="animation-delay: 2s"></div>
+
+                    <!-- Floating Particles -->
+                    <div class="absolute top-1/4 left-1/3 h-2 w-2 rounded-full bg-emerald-400/30 blur-[1px] animate-pulse-particle"></div>
+                    <div class="absolute bottom-1/3 right-1/4 h-3 w-3 rounded-full bg-emerald-500/20 blur-[2px] animate-pulse-particle" style="animation-delay: 2.5s;"></div>
+
+                    <!-- Main Card -->
+                    <div class="w-full relative overflow-hidden rounded-[2.5rem] border border-white/[0.08] bg-[#071317] p-6 sm:p-8 shadow-2xl shadow-emerald-950/20 max-w-lg lg:max-w-xl">
+                        <!-- Top Browser Mockup Header -->
+                        <div class="flex items-center justify-between pb-6 border-b border-white/[0.06] mb-6">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56]"></span>
+                                <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]"></span>
+                                <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f]"></span>
+                                <span class="ml-2 text-[10px] font-mono text-slate-500 tracking-wider">nexabot-sandbox-preview</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#a8f7b2] uppercase">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Live Workflow
+                            </span>
+                        </div>
+
+                        <!-- n8n Workflow visualizer inside demo preview -->
+                        <div class="space-y-8 relative">
+                            <!-- SVG lines linking nodes -->
+                            <svg class="absolute inset-0 w-full h-full pointer-events-none hidden sm:block" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M 120,38 L 220,95" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2"/>
+                                <path d="M 120,38 L 220,95" fill="none" stroke="#10b981" stroke-width="2" class="animate-svg-dash-fast"/>
+
+                                <path d="M 330,105 L 140,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2"/>
+                                <path d="M 330,105 L 140,210" fill="none" stroke="#10b981" stroke-width="2" class="animate-svg-dash" style="animation-delay: 0.5s;"/>
+
+                                <path d="M 330,120 L 370,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2"/>
+                                <path d="M 330,120 L 370,210" fill="none" stroke="#10b981" stroke-width="2" class="animate-svg-dash-slow" style="animation-delay: 1.2s;"/>
+                            </svg>
+
+                            <!-- Node Row 1: Chat Trigger -->
+                            <div class="flex justify-start relative z-10 animate-float-slow-1">
+                                <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl max-w-[210px] flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+                                        <i data-lucide="message-square" class="h-5 w-5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trigger</p>
+                                        <p class="text-xs font-semibold text-white">"Mau daftar paket Pro"</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Node Row 2: AI Core brain -->
+                            <div class="flex justify-end relative z-10 animate-float-slow-2" style="animation-delay: 1s;">
+                                <div class="rounded-2xl border border-emerald-500/30 bg-[#0d262b]/95 p-4 shadow-xl max-w-[210px] flex items-center gap-3 ring-4 ring-emerald-500/5">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+                                        <i data-lucide="bot" class="h-5 w-5 animate-pulse"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] uppercase tracking-wider text-emerald-400 font-bold">AI Core</p>
+                                        <p class="text-xs font-semibold text-white">Classifier & Router</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Node Row 3: Action Nodes -->
+                            <div class="grid grid-cols-2 gap-4 relative z-10 pt-2">
+                                <!-- Action A: Auto Response -->
+                                <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/10 text-[#25D366]">
+                                        <i data-lucide="check" class="h-5 w-5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 01</p>
+                                        <p class="text-xs font-semibold text-white">Link Invoice Sent</p>
+                                    </div>
+                                </div>
+
+                                <!-- Action B: CRM Update -->
+                                <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-1" style="animation-delay: 2s;">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#107c41]/10 text-[#107c41]">
+                                        <i data-lucide="database" class="h-4.5 w-4.5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 02</p>
+                                        <p class="text-xs font-semibold text-white">GSheet Saved</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live simulation stats bar -->
+                        <div class="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4 text-slate-500 text-[10px]">
+                            <span class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#a8f7b2]">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                simulation engine active
+                            </span>
+                            <span>latency: 12ms</span>
+                        </div>
+                    </div>
+
+                    <!-- Orbiting badges -->
+                    <div class="absolute -top-10 -left-10 h-10 w-10 rounded-full bg-[#25D366]/10 border border-[#25D366]/20 flex items-center justify-center shadow-lg animate-float-slow-1">
+                        <i data-lucide="message-square" class="h-4.5 w-4.5 text-[#25D366]"></i>
+                    </div>
+                    <div class="absolute top-1/2 -right-6 h-9 w-9 rounded-full bg-[#107c41]/10 border border-[#107c41]/20 flex items-center justify-center shadow-lg animate-float-slow-2">
+                        <i data-lucide="sheet" class="h-4 w-4 text-[#107c41]"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="mt-24 space-y-8 reveal-on-scroll" id="pricing">
             <div class="max-w-3xl">
                 <p class="text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a]">Pricing</p>
@@ -428,7 +1038,8 @@
                                     <p class="text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a]">
                                         {{ $plan['name'] }}
                                     </p>
-                                    <p class="mt-4 text-2xl font-semibold tracking-tight text-[#0f172a]">{{ $plan['price'] }}
+                                    <p class="mt-4 text-2xl font-semibold tracking-tight text-[#0f172a]">
+                                        {{ $plan['price'] }}
                                     </p>
                                 </div>
                                 @if ($plan['highlight'])
@@ -454,7 +1065,8 @@
                                 <a href="/pricing/{{ $plan['slug'] }}"
                                     class="text-sm font-medium inline-flex items-center gap-1.5 text-green-600 hover:text-green-700 transition-all duration-300 hover:translate-x-1 group">
                                     Lihat Detail Paket
-                                    <svg class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <svg class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                     </svg>
                                 </a>
@@ -663,10 +1275,10 @@
                         </div>
                     `;
                     document.body.appendChild(loader);
-                    
+
                     // Trigger reflow
                     loader.offsetHeight;
-                    
+
                     // Fade in
                     loader.classList.remove("opacity-0");
 
@@ -689,6 +1301,55 @@
 
             document.querySelectorAll(".reveal-on-scroll").forEach((el) => {
                 observer.observe(el);
+            });
+
+            // Initialize Lucide Icons
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            // Stats Count-Up Animation System
+            const counterObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const target = entry.target;
+                        const targetValue = parseFloat(target.getAttribute('data-target'));
+                        const duration = 2000; // 2 seconds
+                        const startTime = performance.now();
+
+                        const animate = (currentTime) => {
+                            const elapsedTime = currentTime - startTime;
+                            const progress = Math.min(elapsedTime / duration, 1);
+                            
+                            // Easing function (easeOutQuad)
+                            const easeProgress = progress * (2 - progress);
+                            
+                            let currentValue;
+                            if (targetValue % 1 === 0) {
+                                currentValue = Math.floor(easeProgress * targetValue);
+                            } else {
+                                currentValue = (easeProgress * targetValue).toFixed(1);
+                            }
+                            
+                            target.innerText = currentValue;
+
+                            if (progress < 1) {
+                                requestAnimationFrame(animate);
+                            } else {
+                                target.innerText = targetValue;
+                            }
+                        };
+                        
+                        requestAnimationFrame(animate);
+                        observer.unobserve(target);
+                    }
+                });
+            }, {
+                threshold: 0.2
+            });
+
+            document.querySelectorAll('.counter-value').forEach(el => {
+                counterObserver.observe(el);
             });
         });
     </script>
