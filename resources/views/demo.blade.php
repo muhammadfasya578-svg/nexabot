@@ -201,6 +201,60 @@
             background: #ffffff;
             box-shadow: 0 10px 30px rgba(22, 163, 74, 0.05);
         }
+
+        /* Feature Selector Button Styling */
+        .feature-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+        }
+
+        .feature-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .feature-btn.active::after,
+        .feature-btn:hover::after {
+            opacity: 0.1;
+        }
+
+        /* Package Button Styling */
+        .package-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .package-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .package-btn:hover::before {
+            opacity: 1;
+        }
+
+        /* Fade Transition for Content */
+        .fade-transition {
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        /* Chat and Workflow Container Transitions */
+        #chat-messages,
+        .flex-1 {
+            transition: opacity 0.3s ease-in-out;
+        }
     </style>
 </head>
 
@@ -344,21 +398,30 @@
 
             <!-- Package Tabs Switcher -->
             <div class="text-center space-y-4">
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-[2px]">Pilih Skala Simulasi</p>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-[2px]">Pilih Paket Simulasi</p>
                 <div class="inline-flex rounded-full bg-white p-1.5 border border-slate-200/80 shadow-sm relative">
-                    <button onclick="switchTab('basic')" id="tab-basic"
-                        class="tab-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] transition-all duration-300 bg-[#16a34a] text-white shadow-sm">
+                    <button onclick="switchPackage('basic')" id="pkg-basic"
+                        class="package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] transition-all duration-300 bg-[#16a34a] text-white shadow-sm">
                         Basic
                     </button>
-                    <button onclick="switchTab('pro')" id="tab-pro"
-                        class="tab-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300">
+                    <button onclick="switchPackage('pro')" id="pkg-pro"
+                        class="package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300">
                         Pro
                     </button>
-                    <button onclick="switchTab('business')" id="tab-business"
-                        class="tab-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300">
+                    <button onclick="switchPackage('business')" id="pkg-business"
+                        class="package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300">
                         Business
                     </button>
                 </div>
+            </div>
+
+            <!-- Feature Selector (Dynamic) -->
+            <div class="text-center space-y-4 transition-all duration-300">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-[2px]">Pilih Simulasi Fitur</p>
+                <div id="feature-selector" class="flex flex-wrap justify-center gap-2">
+                    <!-- Features injected dynamically -->
+                </div>
+                <p id="feature-description" class="text-xs text-slate-500 italic mt-3 h-5"></p>
             </div>
 
             <!-- Dynamic Workspace Grid: 2 COLUMN -->
@@ -740,283 +803,566 @@
 
     <!-- INTERACTIVE SIMULATION JAVASCRIPT CONTROLLER -->
     <script>
-        // Simulation Data Matrix
-        const flows = {
+        // Comprehensive Feature Simulation Data Matrix
+        const packageFeatures = {
             basic: {
-                badge: 'Basic Active',
-                speed: '2.1s',
-                leads: '120',
-                accuracy: 'Static Rules',
-                broadcast: 'Disabled',
-                automation: '25%',
-                chat: [
-                    { sender: 'customer', text: 'Halo kak, paket chatbot yang cocok apa?' },
-                    { sender: 'ai', text: 'Halo 👋 NexaBot AI siap membantu. Kami memiliki beberapa paket automation sesuai kebutuhan bisnis Anda.' }
-                ],
-                logs: [
-                    'SYSTEM_BOOT: Sandbox engine initialized in Basic Mode.',
-                    'TRIGGER: Incoming WhatsApp message detected from host +62852****01',
-                    'CLASSIFIER: AI Classifier bypassed. Running static reply rules.',
-                    'ACTION_01: Sent instant automated reply template.',
-                    'STATUS: Basic Workflow finished in 2.1s. Memory clean.'
-                ],
-                // Nodes to mark active
-                activeNodes: ['node-customer', 'node-ai'],
-                // Lines to animate (other lines will be faint/inactive)
-                activeConns: ['conn-1'],
-                // Custom node labels and descriptions
-                nodeDetails: {
-                    'node-ai': { desc: 'Static auto-reply active', locked: false },
-                    'node-sheet': { desc: 'Sync disabled', locked: true },
-                    'node-admin': { desc: 'Alert disabled', locked: true },
-                    'node-followup': { desc: 'Follow-up disabled', locked: true }
-                }
+                features: {
+                    'auto-reply': {
+                        name: 'Auto Reply',
+                        description: 'Respons otomatis untuk pesan masuk customer',
+                        icon: 'send',
+                        badge: 'Basic: Auto Reply',
+                        speed: '1.8s',
+                        leads: '120',
+                        accuracy: 'Static Rules',
+                        broadcast: 'Disabled',
+                        automation: '25%',
+                        chat: [
+                            { sender: 'customer', text: 'Halo kak, produk ready?' },
+                            { sender: 'ai', text: 'Halo 👋 Produk masih tersedia kak. Mau dibantu pilih paket terbaik?' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Basic Mode - Auto Reply Engine',
+                            'TRIGGER: Incoming WhatsApp message detected',
+                            'CLASSIFIER: Auto-reply template matched',
+                            'ACTION_01: Sent instant automated reply template',
+                            'STATUS: Auto Reply complete in 1.8s. Ready for next message.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai'],
+                        activeConns: ['conn-1'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'Auto-reply template active', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Alert disabled', locked: true },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    },
+                    'keyword-response': {
+                        name: 'Keyword Response',
+                        description: 'Deteksi keyword dan balas dengan template spesifik',
+                        icon: 'search',
+                        badge: 'Basic: Keyword Response',
+                        speed: '2.3s',
+                        leads: '85',
+                        accuracy: 'Keyword Match',
+                        broadcast: 'Disabled',
+                        automation: '30%',
+                        chat: [
+                            { sender: 'customer', text: 'Harga paket Pro berapa?' },
+                            { sender: 'ai', text: 'Paket Pro tersedia mulai Rp149.000/bulan dengan fitur automation lengkap.' },
+                            { sender: 'system', text: '🔍 Keyword terdeteksi: "harga" → Template pricing sent' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Basic Mode - Keyword Detection',
+                            'TRIGGER: Incoming WhatsApp message detected',
+                            'CLASSIFIER: Scanning keywords from message...',
+                            'KEYWORD_MATCH: Found "harga" keyword (confidence 98%)',
+                            'ACTION_01: Matched to pricing template',
+                            'ACTION_02: Sent pre-defined pricing response',
+                            'STATUS: Keyword response sent in 2.3s.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai'],
+                        activeConns: ['conn-1'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'Keyword classifier active', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Alert disabled', locked: true },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    }
+                },
+                default: 'auto-reply'
             },
             pro: {
-                badge: 'Pro Active',
-                speed: '0.8s',
-                leads: '450',
-                accuracy: 'AI Active (v1)',
-                broadcast: 'Disabled',
-                automation: '75%',
-                chat: [
-                    { sender: 'customer', text: 'Bisa custom integration dengan CRM?' },
-                    { sender: 'ai', text: 'Tentu bisa kak! Paket Pro kami sudah dilengkapi dengan custom AI logic dan router integrator yang terhubung ke dashboard admin.' },
-                    { sender: 'system', text: '⏰ Auto Follow-up scheduled: "Hi kak, apakah penjelasan CRM tadi sudah jelas?" (dalam 2 jam)' },
-                    { sender: 'system', text: '🔔 Notifikasi Admin terkirim ke Telegram' }
-                ],
-                logs: [
-                    'SYSTEM_BOOT: Sandbox engine upgraded to Pro Mode.',
-                    'TRIGGER: Incoming WhatsApp message detected from host +62811****88',
-                    'CLASSIFIER: Intent classified as "crm_integration" with 94% confidence.',
-                    'ACTION_01: Generated contextual response with OpenAI Engine.',
-                    'ACTION_02: Set scheduler follow up task inside cron scheduler.',
-                    'ACTION_03: Triggered Telegram dispatch webhook to sales admin.',
-                    'STATUS: Pro Workflow finished in 0.8s.'
-                ],
-                activeNodes: ['node-customer', 'node-ai', 'node-admin', 'node-followup'],
-                // Conn 1 (Customer -> AI), Conn 3 (Sheet -> Admin), Conn 4 (Admin -> Followup)
-                activeConns: ['conn-1', 'conn-3', 'conn-4'],
-                nodeDetails: {
-                    'node-ai': { desc: 'AI Brain Active (Confidence 94%)', locked: false },
-                    'node-sheet': { desc: 'Sync disabled (Upgrade to Business)', locked: true },
-                    'node-admin': { desc: 'Telegram Notification Sent', locked: false },
-                    'node-followup': { desc: 'Follow-up Scheduled', locked: false }
-                }
+                features: {
+                    'follow-up': {
+                        name: 'Follow Up Otomatis',
+                        description: 'Pengingat otomatis jika customer tidak membalas',
+                        icon: 'clock',
+                        badge: 'Pro: Follow Up Otomatis',
+                        speed: '0.9s',
+                        leads: '320',
+                        accuracy: 'AI Active (v1)',
+                        broadcast: 'Disabled',
+                        automation: '65%',
+                        chat: [
+                            { sender: 'customer', text: 'Tertarik dengan paket Pro nih' },
+                            { sender: 'ai', text: 'Mantap! Paket Pro kami cocok untuk bisnis yang sudah berkembang dengan automation penuh.' },
+                            { sender: 'system', text: '⏰ Auto Follow-up Scheduled: "Halo kak 👋 apakah masih tertarik dengan paket NexaBot AI?" (dalam 1 jam)' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Pro Mode - Follow-up Scheduler',
+                            'TRIGGER: Customer message received from +62811****88',
+                            'CLASSIFIER: Intent classified as "interest" with 92% confidence',
+                            'ACTION_01: Response generated via AI Engine',
+                            'ACTION_02: Setting auto-follow-up timer (3600 sec)',
+                            'SCHEDULER: Follow-up task queued in cron scheduler',
+                            'STATUS: Follow-up scheduled. Pro workflow active.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai', 'node-followup'],
+                        activeConns: ['conn-1', 'conn-4'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'AI Brain Active (Confidence 92%)', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Alert disabled', locked: true },
+                            'node-followup': { desc: 'Follow-up Scheduled (1 hour)', locked: false }
+                        }
+                    },
+                    'order-notification': {
+                        name: 'Order Notification',
+                        description: 'Notifikasi pesanan real-time ke admin',
+                        icon: 'package',
+                        badge: 'Pro: Order Notification',
+                        speed: '0.7s',
+                        leads: '280',
+                        accuracy: 'AI Active (v1)',
+                        broadcast: 'Disabled',
+                        automation: '70%',
+                        chat: [
+                            { sender: 'customer', text: 'Saya mau order paket Pro sekarang' },
+                            { sender: 'ai', text: 'Baik kak! Pesanan Anda sedang diproses. Akan kami konfirmasi dalam 5 menit.' },
+                            { sender: 'system', text: '🔔 Admin Notification: New Order Received - Order #PRO-2026-001' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Pro Mode - Order Detection',
+                            'TRIGGER: Order message detected from customer',
+                            'CLASSIFIER: Intent classified as "purchase" with 95% confidence',
+                            'ACTION_01: Order parsed and validated',
+                            'ACTION_02: Confirmation message sent to customer',
+                            'ADMIN_NOTIFY: Telegram webhook triggered to sales team',
+                            'STATUS: Order notification sent. Admin alerted.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai', 'node-admin'],
+                        activeConns: ['conn-1', 'conn-3'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'Order Processor Active', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Order Alert Sent to Admin', locked: false },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    },
+                    'ai-reply': {
+                        name: 'AI Reply',
+                        description: 'Respons cerdas berbasis AI untuk pertanyaan kompleks',
+                        icon: 'brain',
+                        badge: 'Pro: AI Reply',
+                        speed: '0.8s',
+                        leads: '450',
+                        accuracy: 'AI Active (v1)',
+                        broadcast: 'Disabled',
+                        automation: '75%',
+                        chat: [
+                            { sender: 'customer', text: 'Paket yang cocok untuk kampus apa ya?' },
+                            { sender: 'ai', text: 'Untuk kebutuhan kampus, kami sarankan Paket Pro karena memiliki dashboard monitoring, auto follow-up, dan AI reply yang bisa handle pertanyaan kompleks dari mahasiswa.' },
+                            { sender: 'system', text: '🧠 AI Analysis: Question classified as "recommendation" - Smart response generated' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Pro Mode - AI Reply Engine',
+                            'TRIGGER: Complex question received from customer',
+                            'CLASSIFIER: Intent classified as "product_recommendation" (88% confidence)',
+                            'AI_ENGINE: Running OpenAI context analysis...',
+                            'ACTION_01: Generated contextual response with business logic',
+                            'ACTION_02: Response confidence: 88% - Approved for send',
+                            'STATUS: AI reply sent successfully. Pro workflow complete.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai'],
+                        activeConns: ['conn-1'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'AI Brain Active (Confidence 88%)', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Alert disabled', locked: true },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    }
+                },
+                default: 'follow-up'
             },
             business: {
-                badge: 'Business Active',
-                speed: '0.3s',
-                leads: '1,840',
-                accuracy: 'AI Active (v2)',
-                broadcast: '1,500 / Hari',
-                automation: '100%',
-                chat: [
-                    { sender: 'customer', text: 'Saya mau kirim broadcast ke 1000 user dan update datanya otomatis' },
-                    { sender: 'ai', text: 'Siap! NexaBot Business memproses broadcast 1000 nomor, mencatat response langsung ke Google Sheets secara real-time, dan mengalokasikan lead ke tim CS.' },
-                    { sender: 'system', text: '📊 Database Saved: Baris 412 ditambahkan di Google Sheet "NexaBot Leads"' },
-                    { sender: 'system', text: '👥 Lead ditugaskan ke Multi-Admin "Team C"' }
-                ],
-                logs: [
-                    'SYSTEM_BOOT: Sandbox engine running Business Mode.',
-                    'TRIGGER: Incoming WhatsApp message detected from host +62899****99',
-                    'CLASSIFIER: Intent classified as "broadcast_sheets" with 98% confidence.',
-                    'ACTION_01: Invoking Google Sheets Row insertion API...',
-                    'SHEETS_API: Status 200 OK. Inserted row to spreadsheet NexaBot Leads.',
-                    'ACTION_02: Balancing workload. Dispatched lead context to Multi-Admin Routing Queue.',
-                    'ACTION_03: Generated and triggered broadcast scheduler campaign.',
-                    'STATUS: Business Workflow finished in 0.3s. System fully optimized.'
-                ],
-                activeNodes: ['node-customer', 'node-ai', 'node-sheet', 'node-admin', 'node-followup'],
-                activeConns: ['conn-1', 'conn-2', 'conn-3', 'conn-4'],
-                nodeDetails: {
-                    'node-ai': { desc: 'AI Brain Active (Confidence 98%)', locked: false },
-                    'node-sheet': { desc: 'Sync Active (Spreadsheet Logged)', locked: false },
-                    'node-admin': { desc: 'Multi-Admin Dispatcher Active', locked: false },
-                    'node-followup': { desc: '1,000 nomor Broadcast Sent', locked: false }
-                }
+                features: {
+                    'broadcast-whatsapp': {
+                        name: 'Broadcast WhatsApp',
+                        description: 'Kirim broadcast ke ribuan nomor dengan tracking real-time',
+                        icon: 'send',
+                        badge: 'Business: Broadcast WhatsApp',
+                        speed: '0.4s',
+                        leads: '1,200',
+                        accuracy: 'AI Active (v2)',
+                        broadcast: '2,500 / Hari',
+                        automation: '95%',
+                        chat: [
+                            { sender: 'customer', text: 'Saya mau broadcast promo ke 1000 user' },
+                            { sender: 'ai', text: 'Siap! Sistem NexaBot akan mengirim broadcast ke 1000 nomor dengan tracking delivery real-time.' },
+                            { sender: 'system', text: '📤 Broadcast Queue: 1000 messages queued for delivery' },
+                            { sender: 'system', text: '📊 Progress: 856/1000 delivered (85.6%) | Processing...' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Business Mode - Broadcast Engine',
+                            'TRIGGER: Broadcast command received',
+                            'VALIDATION: Processing 1000 recipient numbers...',
+                            'ACTION_01: Batch message queue created',
+                            'BROADCAST: Initiating bulk send via WhatsApp API',
+                            'DELIVERY_01: 250 messages delivered (25%)',
+                            'DELIVERY_02: 500 messages delivered (50%)',
+                            'DELIVERY_03: 850 messages delivered (85%)',
+                            'STATUS: Broadcast campaign in progress. 1000 messages queued.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai', 'node-followup'],
+                        activeConns: ['conn-1', 'conn-4'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'Broadcast Engine Processing', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Alert disabled', locked: true },
+                            'node-followup': { desc: '1000 Broadcast Messages Sent', locked: false }
+                        }
+                    },
+                    'dashboard-monitoring': {
+                        name: 'Dashboard Monitoring',
+                        description: 'Pantau semua metrik dan automasi di satu dashboard',
+                        icon: 'bar-chart-3',
+                        badge: 'Business: Dashboard Monitoring',
+                        speed: '0.3s',
+                        leads: '1,840',
+                        accuracy: 'AI Active (v2)',
+                        broadcast: '2,000 / Hari',
+                        automation: '100%',
+                        chat: [
+                            { sender: 'customer', text: 'Bagaimana cara monitor performance automation?' },
+                            { sender: 'ai', text: 'Anda mendapat akses penuh ke Dashboard Business kami dengan real-time analytics, lead tracking, dan automation performance metrics.' },
+                            { sender: 'system', text: '📊 Dashboard Access Granted: Premium Analytics Suite Activated' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Business Mode - Dashboard Monitoring',
+                            'TRIGGER: Dashboard metrics sync initiated',
+                            'METRIC_01: Leads today: 1,840',
+                            'METRIC_02: Response speed average: 0.3s',
+                            'METRIC_03: Automation rate: 100%',
+                            'METRIC_04: AI accuracy: 96% (v2 Model)',
+                            'METRIC_05: Broadcast delivered today: 2,000',
+                            'STATUS: All dashboard metrics synced and live.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai', 'node-sheet', 'node-admin'],
+                        activeConns: ['conn-1', 'conn-2', 'conn-3'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'AI Brain Active (Confidence 96%)', locked: false },
+                            'node-sheet': { desc: 'Dashboard Data Synced', locked: false },
+                            'node-admin': { desc: 'Premium Analytics Active', locked: false },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    },
+                    'google-sheet-integration': {
+                        name: 'Google Sheet Integration',
+                        description: 'Sinkronisasi data lead otomatis ke Google Sheet',
+                        icon: 'database',
+                        badge: 'Business: Google Sheet Integration',
+                        speed: '0.35s',
+                        leads: '1,620',
+                        accuracy: 'AI Active (v2)',
+                        broadcast: '1,800 / Hari',
+                        automation: '98%',
+                        chat: [
+                            { sender: 'customer', text: 'Saya mau data lead otomatis masuk ke Google Sheet kami' },
+                            { sender: 'ai', text: 'Setiap customer yang masuk akan otomatis tercatat di Google Sheet Anda dengan format yang rapi dan terstruktur.' },
+                            { sender: 'system', text: '📊 Database Saved: Baris 412 ditambahkan di Google Sheet "NexaBot Leads"' },
+                            { sender: 'system', text: '✅ Spreadsheet Sync Active - Real-time integration enabled' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Business Mode - Google Sheets Integration',
+                            'TRIGGER: Lead data captured from WhatsApp',
+                            'PARSE: Extracting customer info and interaction data',
+                            'SHEETS_API: Connecting to Google Sheets API...',
+                            'VALIDATE: Data schema validation passed',
+                            'INSERT_ROW: Row #412 inserted successfully',
+                            'SYNC_STATUS: Spreadsheet row synced (NexaBot Leads sheet)',
+                            'STATUS: Lead data synced to Google Sheets. Real-time integration active.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai', 'node-sheet'],
+                        activeConns: ['conn-1', 'conn-2'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'AI Brain Active (Confidence 96%)', locked: false },
+                            'node-sheet': { desc: 'Google Sheets Sync Active (Row 412)', locked: false },
+                            'node-admin': { desc: 'Alert disabled', locked: true },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    },
+                    'multi-admin': {
+                        name: 'Multi Admin',
+                        description: 'Distribusi lead ke multiple admin dengan smart routing',
+                        icon: 'users',
+                        badge: 'Business: Multi Admin',
+                        speed: '0.32s',
+                        leads: '2,100',
+                        accuracy: 'AI Active (v2)',
+                        broadcast: '2,500 / Hari',
+                        automation: '100%',
+                        chat: [
+                            { sender: 'customer', text: 'Kami punya 3 tim sales, bisa nggak langsung di-assign ke tim masing-masing?' },
+                            { sender: 'ai', text: 'Tentu! Sistem kami akan otomatis mendistribusikan lead ke team A, B, atau C berdasarkan workload balancing dan specialization.' },
+                            { sender: 'system', text: '👥 Lead Assignment: Customer assigned to Team C (Sales Lead Distribution)' },
+                            { sender: 'system', text: '🔔 Notification sent to: Admin A, Admin B, Admin C' }
+                        ],
+                        logs: [
+                            'SYSTEM_BOOT: Business Mode - Multi-Admin Distribution',
+                            'TRIGGER: Lead received from customer channel',
+                            'CLASSIFICATION: Lead type identified as "premium" (enterprise query)',
+                            'LOAD_BALANCE: Checking admin workloads...',
+                            'TEAM_A: Current load 8/10 tasks',
+                            'TEAM_B: Current load 9/10 tasks',
+                            'TEAM_C: Current load 6/10 tasks - SELECTED',
+                            'ACTION_01: Lead routed to Team C',
+                            'ACTION_02: Notification dispatched to all admins',
+                            'STATUS: Lead distributed. Multi-admin routing complete.'
+                        ],
+                        activeNodes: ['node-customer', 'node-ai', 'node-admin'],
+                        activeConns: ['conn-1', 'conn-3'],
+                        nodeDetails: {
+                            'node-ai': { desc: 'AI Brain Active (Confidence 98%)', locked: false },
+                            'node-sheet': { desc: 'Sync disabled', locked: true },
+                            'node-admin': { desc: 'Multi-Admin Dispatcher Active (Team C)', locked: false },
+                            'node-followup': { desc: 'Follow-up disabled', locked: true }
+                        }
+                    }
+                },
+                default: 'broadcast-whatsapp'
             }
         };
 
         // Active State Tracker
-        let currentActive = 'basic';
+        let currentPackage = 'basic';
+        let currentFeature = 'auto-reply';
 
         // Initial setup
         window.addEventListener('DOMContentLoaded', () => {
-            // Re-trigger Lucide Icons
             lucide.createIcons();
-            // Start default basic simulation
-            runSimulation('basic');
+            initializeFeatureSelector('basic');
+            runSimulation('basic', 'auto-reply');
         });
 
-        // Tab switcher function
-        function switchTab(target) {
-            if (target === currentActive) return;
+        // Initialize feature selector UI
+        function initializeFeatureSelector(pkg) {
+            const selector = document.getElementById('feature-selector');
+            selector.innerHTML = ''; // Clear
 
-            // Remove active classes from old button
-            const buttons = document.querySelectorAll('.tab-btn');
-            buttons.forEach(btn => {
-                btn.className = 'tab-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300';
+            const features = packageFeatures[pkg].features;
+            const defaultFeature = packageFeatures[pkg].default;
+
+            Object.entries(features).forEach(([key, feature]) => {
+                const btn = document.createElement('button');
+                btn.id = `feature-${key}`;
+                btn.className = `feature-btn transition-all duration-300 px-6 py-2 rounded-full text-xs font-semibold uppercase tracking-widest whitespace-nowrap ${
+                    key === defaultFeature
+                        ? 'bg-[#16a34a] text-white shadow-sm'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:text-[#16a34a] hover:border-[#16a34a]/30'
+                }`;
+                btn.onclick = () => switchFeature(pkg, key);
+                btn.innerHTML = `<span>${feature.name}</span>`;
+                selector.appendChild(btn);
+            });
+        }
+
+        // Switch Package
+        function switchPackage(pkg) {
+            if (pkg === currentPackage) return;
+
+            // Update package buttons
+            const pkgBtns = document.querySelectorAll('.package-btn');
+            pkgBtns.forEach(btn => {
+                btn.className = 'package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300';
             });
 
-            // Set active class to new button
-            const newActiveBtn = document.getElementById(`tab-${target}`);
-            newActiveBtn.className = 'tab-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] transition-all duration-300 bg-[#16a34a] text-white shadow-sm';
+            const newPkgBtn = document.getElementById(`pkg-${pkg}`);
+            newPkgBtn.className = 'package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] transition-all duration-300 bg-[#16a34a] text-white shadow-sm';
 
-            currentActive = target;
-            runSimulation(target);
+            currentPackage = pkg;
+            currentFeature = packageFeatures[pkg].default;
+
+            // Re-initialize feature selector with fade transition
+            const featureSelector = document.getElementById('feature-selector');
+            featureSelector.style.opacity = '0';
+            setTimeout(() => {
+                initializeFeatureSelector(pkg);
+                featureSelector.style.opacity = '1';
+            }, 150);
+
+            runSimulation(pkg, currentFeature);
+        }
+
+        // Switch Feature
+        function switchFeature(pkg, feature) {
+            if (currentFeature === feature) return;
+
+            // Update feature buttons
+            const featureBtns = document.querySelectorAll('.feature-btn');
+            featureBtns.forEach(btn => {
+                btn.className = 'feature-btn transition-all duration-300 px-6 py-2 rounded-full text-xs font-semibold uppercase tracking-widest whitespace-nowrap bg-white border border-slate-200 text-slate-600 hover:text-[#16a34a] hover:border-[#16a34a]/30';
+            });
+
+            const newFeatureBtn = document.getElementById(`feature-${feature}`);
+            newFeatureBtn.className = 'feature-btn transition-all duration-300 px-6 py-2 rounded-full text-xs font-semibold uppercase tracking-widest whitespace-nowrap bg-[#16a34a] text-white shadow-sm';
+
+            currentFeature = feature;
+            runSimulation(pkg, feature);
         }
 
         // Main Simulation Runner
-        function runSimulation(plan) {
-            const data = flows[plan];
+        function runSimulation(pkg, feature) {
+            const featureData = packageFeatures[pkg].features[feature];
+            
+            // Update description
+            const descEl = document.getElementById('feature-description');
+            descEl.style.opacity = '0';
+            setTimeout(() => {
+                descEl.innerText = featureData.description;
+                descEl.style.opacity = '1';
+            }, 150);
 
-            // 1. Update Badge & Execution Speed details
-            document.getElementById('active-flow-badge').innerText = data.badge;
-            document.getElementById('flow-execution-time').innerText = `latency: ${data.speed}`;
+            // 1. Update Badge & Execution Speed
+            document.getElementById('active-flow-badge').innerText = featureData.badge;
+            document.getElementById('flow-execution-time').innerText = `latency: ${featureData.speed}`;
 
-            // 2. Update Stats Counter UI
-            document.getElementById('stat-leads').innerText = data.leads;
-            document.getElementById('stat-accuracy').innerText = data.accuracy;
-            document.getElementById('stat-speed').innerText = data.speed;
-            document.getElementById('stat-broadcast').innerText = data.broadcast;
-            document.getElementById('stat-automation').innerText = `${data.automation}`;
+            // 2. Update Stats Counter
+            document.getElementById('stat-leads').innerText = featureData.leads;
+            document.getElementById('stat-accuracy').innerText = featureData.accuracy;
+            document.getElementById('stat-speed').innerText = featureData.speed;
+            document.getElementById('stat-broadcast').innerText = featureData.broadcast;
+            document.getElementById('stat-automation').innerText = featureData.automation;
 
-            // 3. Clear Chat screen and start simulated message typing
+            // 3. Apply fade transition to chat and workflow
             const chatWrapper = document.getElementById('chat-messages');
-            chatWrapper.innerHTML = ''; // Reset chat
+            const workflowContainer = document.querySelector('[id="node-customer"]').parentElement;
+            
+            chatWrapper.style.opacity = '0';
+            workflowContainer.style.opacity = '0';
 
-            const typingIndicator = document.getElementById('typing-indicator');
-            typingIndicator.classList.add('hidden');
+            setTimeout(() => {
+                // Clear Chat
+                chatWrapper.innerHTML = '';
 
-            // 4. Update Node visibility states and Lock/Unlock status
-            const allNodes = ['node-customer', 'node-ai', 'node-sheet', 'node-admin', 'node-followup'];
+                // Update Nodes
+                const allNodes = ['node-customer', 'node-ai', 'node-sheet', 'node-admin', 'node-followup'];
+                allNodes.forEach(nodeId => {
+                    const nodeEl = document.getElementById(nodeId);
+                    const isActive = featureData.activeNodes.includes(nodeId);
 
-            // Set Node active/locked states
-            allNodes.forEach(nodeId => {
-                const nodeEl = document.getElementById(nodeId);
-                const isActive = data.activeNodes.includes(nodeId);
+                    if (isActive) {
+                        nodeEl.classList.remove('locked');
+                        nodeEl.classList.add('active');
+                    } else {
+                        nodeEl.classList.remove('active');
+                        nodeEl.classList.add('locked');
+                    }
 
-                if (isActive) {
-                    nodeEl.classList.remove('locked');
-                    nodeEl.classList.add('active');
-                } else {
-                    nodeEl.classList.remove('active');
-                    nodeEl.classList.add('locked');
-                }
+                    // Update descriptions
+                    if (featureData.nodeDetails && featureData.nodeDetails[nodeId]) {
+                        const descEl = document.getElementById(`${nodeId}-desc`);
+                        if (descEl) {
+                            descEl.innerText = featureData.nodeDetails[nodeId].desc;
+                            descEl.className = featureData.nodeDetails[nodeId].locked
+                                ? 'text-[9px] text-slate-400 truncate'
+                                : 'text-[9px] text-[#16a34a] font-medium truncate';
+                        }
 
-                // If node details exist, update description and lock indicator visibility
-                if (data.nodeDetails && data.nodeDetails[nodeId]) {
-                    const descEl = document.getElementById(`${nodeId}-desc`);
-                    if (descEl) {
-                        descEl.innerText = data.nodeDetails[nodeId].desc;
-                        if (data.nodeDetails[nodeId].locked) {
-                            descEl.className = 'text-[9px] text-slate-400 truncate';
-                        } else {
-                            descEl.className = 'text-[9px] text-[#16a34a] font-medium truncate';
+                        const lockEl = nodeEl.querySelector('.lock-indicator');
+                        if (lockEl) {
+                            lockEl.style.display = featureData.nodeDetails[nodeId].locked ? 'block' : 'none';
                         }
                     }
-                    const lockEl = nodeEl.querySelector('.lock-indicator');
-                    if (lockEl) {
-                        lockEl.style.display = data.nodeDetails[nodeId].locked ? 'block' : 'none';
-                    }
-                }
-            });
+                });
 
-            // Set Connector Line styles
-            const allConns = ['conn-1', 'conn-2', 'conn-3', 'conn-4'];
-            allConns.forEach(connId => {
-                const connLine = document.getElementById(connId);
-                const isActive = data.activeConns.includes(connId);
+                // Update Connections
+                const allConns = ['conn-1', 'conn-2', 'conn-3', 'conn-4'];
+                allConns.forEach(connId => {
+                    const connLine = document.getElementById(connId);
+                    const isActive = featureData.activeConns.includes(connId);
 
-                if (isActive) {
-                    connLine.style.display = 'block';
-                    // Speed-dependent animation styling
-                    if (plan === 'basic') {
-                        connLine.setAttribute('class', 'glow-path-slow');
-                    } else if (plan === 'pro') {
-                        connLine.setAttribute('class', 'glow-path');
+                    if (isActive) {
+                        connLine.style.display = 'block';
+                        // Speed-dependent animation
+                        if (featureData.speed.includes('0.3') || featureData.speed.includes('0.32')) {
+                            connLine.setAttribute('class', 'glow-path-fast');
+                        } else if (featureData.speed.includes('0.4') || featureData.speed.includes('0.7') || featureData.speed.includes('0.8') || featureData.speed.includes('0.9')) {
+                            connLine.setAttribute('class', 'glow-path');
+                        } else {
+                            connLine.setAttribute('class', 'glow-path-slow');
+                        }
                     } else {
-                        connLine.setAttribute('class', 'glow-path-fast');
+                        connLine.style.display = 'none';
                     }
-                } else {
-                    connLine.style.display = 'none';
+                });
+
+                // Simulate typing messages
+                let currentMsgIndex = 0;
+                const typingIndicator = document.getElementById('typing-indicator');
+                typingIndicator.classList.add('hidden');
+
+                function typeNextMessage() {
+                    if (currentMsgIndex >= featureData.chat.length) {
+                        typingIndicator.classList.add('hidden');
+                        chatWrapper.style.opacity = '1';
+                        workflowContainer.style.opacity = '1';
+                        return;
+                    }
+
+                    const msg = featureData.chat[currentMsgIndex];
+
+                    if (msg.sender === 'customer') {
+                        appendMessage(msg.sender, msg.text);
+                        currentMsgIndex++;
+                        setTimeout(() => {
+                            typingIndicator.classList.remove('hidden');
+                            setTimeout(typeNextMessage, 1200);
+                        }, 400);
+                    } else {
+                        typingIndicator.classList.add('hidden');
+                        appendMessage(msg.sender, msg.text);
+                        currentMsgIndex++;
+                        setTimeout(typeNextMessage, 800);
+                    }
                 }
-            });
 
-            // 5. Simulating WhatsApp messages sequential typing
-            let currentMsgIndex = 0;
+                typeNextMessage();
 
-            function typeNextMessage() {
-                if (currentMsgIndex >= data.chat.length) {
-                    typingIndicator.classList.add('hidden');
-                    return;
-                }
+                // Simulate Terminal Logs
+                const terminal = document.getElementById('terminal-feed');
+                terminal.innerHTML = '';
 
-                const msg = data.chat[currentMsgIndex];
-
-                if (msg.sender === 'customer') {
-                    // Instantly append customer messages
-                    appendMessage(msg.sender, msg.text);
-                    currentMsgIndex++;
-                    // Trigger typing delay for next message (AI Response)
+                featureData.logs.forEach((logText, idx) => {
                     setTimeout(() => {
-                        typingIndicator.classList.remove('hidden');
-                        setTimeout(typeNextMessage, 1500);
-                    }, 400);
-                } else {
-                    // Mute typing indicator & append response
-                    typingIndicator.classList.add('hidden');
-                    appendMessage(msg.sender, msg.text);
-                    currentMsgIndex++;
-                    // Check if there are more automated system cards to follow
-                    setTimeout(typeNextMessage, 1000);
-                }
-            }
+                        const logLine = document.createElement('div');
+                        logLine.className = 'flex items-start gap-2 py-0.5 border-b border-slate-50';
 
-            typeNextMessage();
+                        let prefixColor = 'text-slate-700';
+                        let logStyle = 'font-mono text-slate-600';
+                        if (logText.includes('TRIGGER') || logText.includes('BROADCAST') || logText.includes('DELIVERY')) {
+                            prefixColor = 'text-[#16a34a] font-bold';
+                            logStyle = 'font-mono text-[#16a34a] font-semibold';
+                        }
+                        if (logText.includes('STATUS')) {
+                            prefixColor = 'text-amber-600 font-bold';
+                            logStyle = 'font-mono text-amber-700';
+                        }
+                        if (logText.includes('SYSTEM')) {
+                            prefixColor = 'text-slate-400';
+                            logStyle = 'font-mono text-slate-400';
+                        }
 
-            // 6. Simulating Terminal Log Prints
-            const terminal = document.getElementById('terminal-feed');
-            terminal.innerHTML = ''; // reset terminal
+                        logLine.innerHTML = `
+                            <span class="${prefixColor} shrink-0">➔</span>
+                            <span class="${logStyle}">${logText}</span>
+                        `;
+                        terminal.appendChild(logLine);
+                        terminal.scrollTop = terminal.scrollHeight;
+                    }, idx * 300);
+                });
 
-            data.logs.forEach((logText, idx) => {
-                setTimeout(() => {
-                    const logLine = document.createElement('div');
-                    logLine.className = 'flex items-start gap-2 py-0.5 border-b border-slate-50';
-
-                    let prefixColor = 'text-slate-700';
-                    let logStyle = 'font-mono text-slate-600';
-                    if (logText.includes('TRIGGER')) {
-                        prefixColor = 'text-[#16a34a] font-bold';
-                        logStyle = 'font-mono text-[#16a34a] font-semibold';
-                    }
-                    if (logText.includes('STATUS')) {
-                        prefixColor = 'text-amber-600 font-bold';
-                        logStyle = 'font-mono text-amber-700';
-                    }
-                    if (logText.includes('SYSTEM')) {
-                        prefixColor = 'text-slate-400';
-                        logStyle = 'font-mono text-slate-400';
-                    }
-
-                    logLine.innerHTML = `
-                        <span class="${prefixColor} shrink-0">➔</span>
-                        <span class="${logStyle}">${logText}</span>
-                    `;
-                    terminal.appendChild(logLine);
-                    // scroll to bottom
-                    terminal.scrollTop = terminal.scrollHeight;
-                }, idx * 500);
-            });
+                chatWrapper.style.opacity = '1';
+                workflowContainer.style.opacity = '1';
+            }, 200);
         }
 
-        // Append message wrapper in WhatsApp device mockup
+        // Append message helper
         function appendMessage(sender, text) {
             const chatWrapper = document.getElementById('chat-messages');
             const msgDiv = document.createElement('div');
-
-            // Current Time (Hour:Minute format)
             const now = new Date();
             const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -1042,7 +1388,6 @@
                     </div>
                 `;
             } else {
-                // System notification bubble
                 msgDiv.className = 'flex justify-center py-1';
                 msgDiv.innerHTML = `
                     <div class="chat-bubble-system max-w-[90%] font-medium">
@@ -1052,9 +1397,21 @@
             }
 
             chatWrapper.appendChild(msgDiv);
-            lucide.createIcons(); // re-init icons for checkmarks
+            lucide.createIcons();
             chatWrapper.scrollTop = chatWrapper.scrollHeight;
         }
+
+        // Add smooth transitions to feature selector
+        const style = document.createElement('style');
+        style.innerHTML = `
+            #feature-selector {
+                transition: opacity 0.3s ease;
+            }
+            #feature-description {
+                transition: opacity 0.3s ease;
+            }
+        `;
+        document.head.appendChild(style);
     </script>
 </body>
 
