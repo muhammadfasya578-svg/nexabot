@@ -17,11 +17,11 @@
     @vite(['resources/css/app.css'])
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        @verbatim
         :root {
             color-scheme: light;
         }
 
-        html,
         body {
             max-width: 100%;
             overflow-x: hidden;
@@ -274,33 +274,13 @@
         .animate-pulse-particle {
             animation: pulseParticle 6s ease-in-out infinite;
         }
-    </style>
+        @endverbatim
+</style>
 </head>
 
 <body class="min-h-screen bg-[#f8fafc] text-[#0f172a]">
     @include('components.preloader')
-    <div class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/75 backdrop-blur-xl">
-        <div
-            class="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-3 md:px-6 md:py-4 lg:px-10 xl:px-16">
-            <a href="#home"
-                class="flex items-center gap-2 md:gap-3 text-sm md:text-base font-semibold tracking-tight text-[#0f172a]">
-                <img src="{{ asset('landing_page/image/logo/logo.png') }}" class="h-7 md:h-9 w-auto object-contain"
-                    alt="NexaBot AI Logo" />
-                <span>NexaBot AI</span>
-            </a>
-            <nav class="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-                <a href="#home" class="transition hover:text-[#16a34a]">Home</a>
-                <a href="#features" class="transition hover:text-[#16a34a]">Features</a>
-                <a href="#pricing" class="transition hover:text-[#16a34a]">Pricing</a>
-                <a href="#contact" class="transition hover:text-[#16a34a]">Contact</a>
-                <a href="{{ route('blog.index') }}" class="transition hover:text-[#16a34a]">Artikel</a>
-            </nav>
-            <div class="flex items-center gap-2 md:gap-3">
-                <a href="{{ route('blog.index') }}"
-                    class="inline-flex items-center rounded-full border border-[#16a34a] bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#16a34a] shadow-sm transition hover:bg-[#f0fdf4] md:hidden">Artikel</a>
-            </div>
-        </div>
-    </div>
+    @include('components.navbar')
 
     <main class="mx-auto w-full max-w-[1400px] px-6 pb-20 pt-10 lg:px-12 xl:px-20" id="home">
         <!-- hero section -->
@@ -321,6 +301,9 @@
         <!-- Interactive Demo Preview Section -->
         @include('components.landing_page.interactive-semo-preview-section')
 
+        <!-- Solutions Section -->
+        @include('components.solutions-section')
+
         <!-- Workflow Automation Section -->
         @include('components.landing_page.pricing-section')
 
@@ -338,10 +321,28 @@
 
         <!-- Contact Section -->
         @include('components.landing_page.contact-section')
+        
     </main>
 
     @include('components.landing_page.footer')
 
+    <script type="application/ld+json">
+@verbatim
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "NexaBot AI",
+  "url": "https://nexabot.click",
+  "logo": "https://nexabot.click/landing_page/image/logo/logo.png",
+  "description": "Platform Chatbot WhatsApp AI yang membantu bisnis membalas pesan otomatis, melakukan follow up customer, mengirim broadcast WhatsApp.",
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "telephone": "+6289605309300",
+    "contactType": "customer service"
+  }
+}
+@endverbatim
+</script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             // Custom Page Transition for internal links

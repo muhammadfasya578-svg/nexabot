@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Menunggu Pembayaran — NexaBot AI</title>
+    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    @vite(['resources/css/app.css'])
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-6 bg-slate-50 relative overflow-hidden">
+    {{-- Background glows --}}
+    <div class="absolute top-0 left-0 w-96 h-96 bg-amber-100/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-emerald-100/10 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
+
+    <div class="w-full max-w-lg relative z-10 animate-fadeIn">
+        <div class="bg-white rounded-3xl border border-slate-100 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.06)] overflow-hidden">
+            {{-- Header --}}
+            <div class="p-8 text-center bg-gradient-to-b from-amber-50/50 to-white border-b border-slate-50">
+                <div class="w-16 h-16 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                    <i data-lucide="clock" class="w-10 h-10 animate-pulse"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Menunggu Pembayaran</h1>
+                <p class="text-xs text-slate-400 mt-1 font-semibold">Nomor Invoice: {{ $transaction->invoice_number }}</p>
+            </div>
+
+            {{-- Detail body --}}
+            <div class="p-8 space-y-6">
+                {{-- Countdown Timer --}}
+                <div class="text-center py-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Batas Waktu Pembayaran</span>
+                    <span id="countdown" class="text-lg font-extrabold text-slate-700">23 jam 59 menit 59 detik</span>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center text-xs font-semibold">
+                        <span class="text-slate-400">Paket Langganan</span>
+                        <span class="text-slate-800 font-extrabold">Paket {{ $transaction->package->name }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs font-semibold">
+                        <span class="text-slate-400">Metode Pembayaran</span>
+                        <span class="text-slate-800 font-extrabold uppercase">{{ $transaction->payment_method }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs font-semibold">
+                        <span class="text-slate-400">Total Nominal</span>
+                        <span class="text-slate-950 font-extrabold">Rp {{ number_format($transaction->amount, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-6 space-y-4">
+                    <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-500"></i>
+                        Petunjuk Pembayaran:
+                    </h3>
+                    <p class="text-xs text-slate-500 leading-relaxed font-medium">
+                        Silakan selesaikan pembayaran Anda menggunakan aplikasi mobile banking atau e-wallet pilihan Anda sesuai instruksi pembayaran dari link transaksi resmi. Setelah pembayaran lunas, status Anda akan berubah menjadi aktif secara instan.
+                    </p>
+                </div>
+
+                @if($transaction->payment_url && !str_contains($transaction->payment_url, 'payment/pending'))
+                    <a href="{{ $transaction->payment_url }}" target="_blank" class="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-amber-500 text-white hover:bg-amber-600 rounded-xl font-bold text-xs transition duration-200">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        Lihat Invoice / Halaman Pembayaran Asli
+                    </a>
+                @endif
+
+                {{-- Interactive Sandbox Webhook Simulator Section --}}
+                <div class="border-t border-dashed border-slate-200 pt-6">
+                    <div class="bg-emerald-50/50 rounded-2xl border border-emerald-100 p-4 space-y-4">
+                        <div>
+                            <span class="text-[9px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-extrabold uppercase inline-block mb-1.5">Staging Sandbox Only</span>
+                            <h4 class="text-xs font-bold text-slate-800">Simulasikan Konfirmasi Gateway</h4>
+                            <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed font-medium">Gunakan tombol di bawah untuk menyimulasikan respon pembayaran PAID yang dikirim oleh Gateway. Ini akan memproses tanda tangan keamanan webhook dan mengaktifkan subscription secara otomatis.</p>
+                        </div>
+                        <form action="{{ route('payment.simulate-confirm', $transaction->invoice_number) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98] rounded-2xl font-extrabold text-xs transition-all shadow-md shadow-emerald-600/10">
+                                <i data-lucide="zap" class="w-4 h-4 animate-bounce"></i>
+                                Konfirmasi Pembayaran Instan (Sandbox Simulasi)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Footer inside card --}}
+            <div class="px-8 py-4 bg-slate-50/50 border-t border-slate-50 flex items-center justify-between text-[10px] text-slate-400 font-bold">
+                <span>© 2026 NexaBot AI.</span>
+                <a href="{{ route('dashboard.subscription') }}" class="hover:text-green-600 transition">Kembali</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simple countdown logic (24 Hours from transaction creation)
+        const createdAt = new Date("{{ $transaction->created_at->toIso8601String() }}");
+        const expiryTime = new Date(createdAt.getTime() + (24 * 60 * 60 * 1000));
+
+        function updateCountdown() {
+            const now = new Date();
+            const diff = expiryTime - now;
+
+            if (diff <= 0) {
+                document.getElementById('countdown').innerText = "Kedaluwarsa";
+                document.getElementById('countdown').classList.add('text-red-500');
+                clearInterval(timer);
+                return;
+            }
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown').innerText = `${hours} jam ${minutes} menit ${seconds} detik`;
+        }
+
+        const timer = setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // Initialize Lucide Icons
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    </script>
+</body>
+
+</html>

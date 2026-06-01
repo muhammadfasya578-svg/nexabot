@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@yield('title', 'Dashboard') — NexaBot AI</title>
+    <meta name="description" content="Dashboard Customer NexaBot AI - Kelola WhatsApp Chatbot dan AI Automation." />
+    <meta name="robots" content="noindex,nofollow">
+    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    @vite(['resources/css/app.css'])
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .whatsapp-green-gradient {
+            background: linear-gradient(135deg, #128C7E 0%, #25D366 100%);
+        }
+        .sidebar-active {
+            background-color: rgba(22, 163, 74, 0.08);
+            color: #16a34a;
+            border-left: 4px solid #16a34a;
+        }
+        .sidebar-inactive {
+            color: #64748b;
+            border-left: 4px solid transparent;
+        }
+        .sidebar-inactive:hover {
+            background-color: #f1f5f9;
+            color: #334155;
+        }
+        .coming-soon-btn {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-50 flex overflow-hidden">
+
+    {{-- Mobile Sidebar Backdrop --}}
+    <div id="mobile-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+
+    {{-- Sidebar Layout --}}
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-72 bg-white border-r border-slate-100 flex flex-col z-50 transform -translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:shrink-0 transition-transform duration-300 ease-in-out">
+        
+        {{-- Logo --}}
+        <div class="h-20 px-6 border-b border-slate-50 flex items-center gap-3">
+            <a href="/" class="flex items-center gap-2.5 hover:opacity-90 transition">
+                <img src="{{ asset('landing_page/image/logo/logo.png') }}" class="h-9 w-auto object-contain" alt="NexaBot AI Logo" />
+                <span class="font-extrabold text-base text-slate-900">NexaBot <span class="text-green-600">AI</span></span>
+            </a>
+        </div>
+
+        {{-- Nav Links --}}
+        <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-7">
+            {{-- Main Menus --}}
+            <div>
+                <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Menu Utama</span>
+                <div class="space-y-1">
+                    {{-- Dashboard Overview --}}
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    {{-- Subscription --}}
+                    <a href="{{ route('dashboard.subscription') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.subscription') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                        <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
+                        <span>Subscription</span>
+                    </a>
+
+                    {{-- Billing & Invoice --}}
+                    <a href="{{ route('dashboard.billing') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.billing') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                        <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+                        <span>Billing & Invoice</span>
+                    </a>
+
+                    {{-- Profile --}}
+                    <a href="{{ route('dashboard.profile') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.profile') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                        <i data-lucide="user" class="w-4 h-4 shrink-0"></i>
+                        <span>Profile</span>
+                    </a>
+                </div>
+            </div>
+
+            {{-- Staging Features --}}
+            <div>
+                <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS (Staging)</span>
+                <div class="space-y-1">
+                    {{-- WhatsApp --}}
+                    <a href="{{ route('dashboard.devices.index') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.devices.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
+                            <span>WhatsApp Devices</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @endif
+                    </a>
+
+                    {{-- AI Settings --}}
+                    <a href="{{ route('dashboard.ai-settings') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.ai-settings') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
+                            <span>AI Settings</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @else
+                            <span class="text-[8px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-1.5 py-0.5 rounded font-extrabold uppercase">Soon</span>
+                        @endif
+                    </a>
+
+                    {{-- Knowledge Base --}}
+                    <a href="{{ route('dashboard.knowledge-base') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.knowledge-base') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+                            <span>Knowledge Base</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @else
+                            <span class="text-[8px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-1.5 py-0.5 rounded font-extrabold uppercase">Soon</span>
+                        @endif
+                    </a>
+
+                    {{-- Broadcast --}}
+                    <a href="{{ route('dashboard.broadcast') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.broadcast') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
+                            <span>Broadcast</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @else
+                            <span class="text-[8px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-1.5 py-0.5 rounded font-extrabold uppercase">Soon</span>
+                        @endif
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        {{-- Sidebar Footer (User info & Logout) --}}
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+            <div class="flex items-center gap-3 mb-4">
+                <img src="{{ Auth::user()->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim(Auth::user()->email))) . '?d=mp' }}" 
+                     class="h-10 w-10 rounded-full border border-slate-200 object-cover shrink-0" 
+                     alt="{{ Auth::user()->name }}">
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-800 truncate">{{ Auth::user()->name }}</p>
+                    <p class="text-[10px] text-slate-400 truncate">{{ Auth::user()->email }}</p>
+                </div>
+            </div>
+            
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-xs transition duration-200">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Keluar</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    {{-- Main Panel Layout --}}
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden h-screen">
+        
+        {{-- Header Navbar --}}
+        <header class="h-20 bg-white border-b border-slate-100 px-6 flex items-center justify-between shrink-0">
+            {{-- Left Part --}}
+            <div class="flex items-center gap-4">
+                <button class="lg:hidden p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition cursor-pointer" onclick="toggleMobileSidebar()">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <h2 class="text-lg font-extrabold text-slate-800 tracking-tight">@yield('page_title', 'Dashboard Overview')</h2>
+            </div>
+
+            {{-- Right Part --}}
+            <div class="flex items-center gap-4">
+                <div class="hidden sm:flex flex-col text-right">
+                    <span class="text-xs font-bold text-slate-800">{{ Auth::user()->name }}</span>
+                    <span class="text-[9px] text-green-600 font-extrabold flex items-center justify-end gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                        Active Session
+                    </span>
+                </div>
+                <div class="relative group">
+                    <img src="{{ Auth::user()->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim(Auth::user()->email))) . '?d=mp' }}" 
+                         class="h-10 w-10 rounded-full border border-slate-200 object-cover cursor-pointer" 
+                         alt="{{ Auth::user()->name }}">
+                    <div class="absolute right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-xl p-2 opacity-0 invisible scale-95 group-hover:opacity-100 group-hover:visible group-hover:scale-100 transition-all duration-200 z-50 w-48">
+                        <a href="{{ route('dashboard.profile') }}" class="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-400"></i> Profil Saya
+                        </a>
+                        <a href="{{ route('dashboard.subscription') }}" class="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">
+                            <i data-lucide="credit-card" class="w-4 h-4 text-slate-400"></i> Langganan
+                        </a>
+                        <div class="h-px bg-slate-50 my-1"></div>
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 hover:bg-red-50 text-red-600 rounded-xl text-xs font-bold text-left cursor-pointer">
+                                <i data-lucide="log-out" class="w-4 h-4 text-red-400"></i> Keluar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        {{-- Content Area --}}
+        <main class="flex-1 overflow-y-auto p-6 md:p-8">
+            {{-- Alerts / Success / Warning Messages --}}
+            @if (session('success'))
+                <div class="mb-6 p-4 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl flex items-start gap-3 text-sm animate-fadeIn">
+                    <i data-lucide="check-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                    <div class="font-semibold">{{ session('success') }}</div>
+                </div>
+            @endif
+
+            @if (session('warning'))
+                <div class="mb-6 p-4 bg-amber-50 border border-amber-100 text-amber-700 rounded-2xl flex items-start gap-3 text-sm animate-fadeIn animate-pulse">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                    <div class="font-semibold">{{ session('warning') }}</div>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="mb-6 p-4 bg-red-50 border border-red-100 text-red-700 rounded-2xl flex items-start gap-3 text-sm animate-fadeIn">
+                    <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                    <div class="font-semibold">{{ session('error') }}</div>
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+
+    </div>
+
+    <script>
+        // Toggle Mobile Sidebar
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('mobile-backdrop');
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // Initialize Lucide Icons
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    </script>
+</body>
+
+</html>

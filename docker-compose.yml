@@ -66,6 +66,27 @@ services:
               target: /var/www/html
               bind:
                 create_host_path: true
+    wa-engine:
+        build:
+            context: /home/blehkenzz/Docker/nexabot/wa-engine
+            dockerfile: Dockerfile
+        cpu_shares: 90
+        container_name: nexabot-wa-engine
+        hostname: nexabot-wa-engine
+        networks:
+            mariadb_default: null
+        ports:
+            - mode: ingress
+              target: 3000
+              published: "3000"
+              protocol: tcp
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: /home/blehkenzz/Docker/nexabot/wa-engine/sessions
+              target: /usr/src/app/sessions
+              bind:
+                create_host_path: true
 networks:
     default:
         name: nexabot_default

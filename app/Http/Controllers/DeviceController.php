@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\WhatsappDevice;
+use App\Services\EvolutionApiService;
+use Illuminate\Http\Request;
+use Exception;
+
+class DeviceController extends Controller
+{
+    protected EvolutionApiService $evolutionService;
+
+    public function __construct(EvolutionApiService $evolutionService)
+    {
+        $this->evolutionService = $evolutionService;
+    }
+
+    /**
+     * Display a list of WhatsApp devices.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $devices = $user->devices()->orderBy('created_at', 'desc')->get();
+        
+        $activeSubscription = $user->activeSubscription();
+        $deviceLimit = $user->whatsappDeviceLimit();
+        $deviceCount = $devices->where('status', 'connected')->count();
+
+        return view('dashboard.devices.index', compact('user', 'devices', 'activeSubscription', 'deviceLimit', 'deviceCount'));
+    }
+
+    /**
+     * Initiate a new WhatsApp connection session.
+     */
+    public function connect(Request $request)
+    {
+        $user = $request->user();
+
+        // 1. Subscription active validation
+        if (!$user->hasActiveSubscription()) {
+            return redirect()->route('dashboard.subscription')
+                ->with('error', 'Anda harus memiliki paket aktif untuk menghubungkan perangkat WhatsApp.');
+        }
+
+        // 2. Limit validation based on package tier
+        if ($user->hasReachedWhatsappDeviceLimit()) {
+            return redirect()->route('dashboard.devices.index')
+                ->with('error', 'Batas perangkat tercapai. Upgrade paket untuk menambah perangkat.');
+        }
+
+        $sessionSuffix = sprintf('%03d', $user->devices()->count() + 1);
+        $sessionName = "session_user_{$user->id}_{$sessionSuffix}_" . time();
+
+        try {
+            // 3. Create Instance in Evolution API
+            $this->evolutionService->createInstance($sessionName);
+
+            // 4. Create record in DB
+            $activeSub = $user->activeSubscription();
+            $device = WhatsappDevice::create([
+                'user_id' => $user->id,
+                'subscription_id' => $activeSub ? $activeSub->id : null,
+                'session_name' => $sessionName,
+                'status' => 'connecting',
+            ]);
+
+            return redirect()->route('dashboard.devices.connect', $device->id);
+        } catch (Exception $e) {
+            return redirect()->route('dashboard.devices.index')
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Show the QR code scanning connect page.
+     */
+    public function connectPage(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        // Security Check
+        if ($device->user_id !== $user->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        try {
+            $qrCode = $this->evolutionService->getQrCode($device->session_name);
+            return view('dashboard.devices.connect', compact('user', 'device', 'qrCode'));
+        } catch (Exception $e) {
+            return redirect()->route('dashboard.devices.index')
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * AJAX Polling endpoint to check connection state.
+     */
+    public function checkStatusAjax(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        // Security Check
+        if ($device->user_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $result = $this->evolutionService->checkConnection($device->session_name);
+
+        if ($result['connected']) {
+            // Update local DB device state
+            $device->update([
+                'phone_number' => $result['phone'],
+                'status' => 'connected',
+                'profile_name' => $result['profile_name'],
+                'profile_picture' => $result['profile_picture'],
+                'connected_at' => now(),
+                'last_seen' => now(),
+            ]);
+
+            return response()->json([
+                'connected' => true,
+                'redirect' => route('dashboard.devices.index')
+            ]);
+        }
+
+        return response()->json([
+            'connected' => false,
+            'state' => $result['state'] ?? 'connecting'
+        ]);
+    }
+
+    /**
+     * Show device details.
+     */
+    public function show(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        // Security Check
+        if ($device->user_id !== $user->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        return view('dashboard.devices.show', compact('user', 'device'));
+    }
+
+    /**
+     * Disconnect device connection session.
+     */
+    public function disconnect(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        // Security Check
+        if ($device->user_id !== $user->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $success = $this->evolutionService->disconnect($device->session_name);
+
+        if ($success) {
+            $device->update([
+                'status' => 'disconnected',
+            ]);
+
+            return redirect()->route('dashboard.devices.index')
+                ->with('success', 'Perangkat WhatsApp berhasil diputus koneksinya.');
+        }
+
+        return redirect()->route('dashboard.devices.index')
+            ->with('error', 'Gagal memutuskan koneksi perangkat dari server.');
+    }
+
+    /**
+     * Delete the instance and local DB device entry.
+     */
+    public function delete(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        // Security Check
+        if ($device->user_id !== $user->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        // Call Evolution delete instance
+        $this->evolutionService->deleteInstance($device->session_name);
+
+        // Delete from DB
+        $device->delete();
+
+        return redirect()->route('dashboard.devices.index')
+            ->with('success', 'Perangkat WhatsApp berhasil dihapus.');
+    }
+}

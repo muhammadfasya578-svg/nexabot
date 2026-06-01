@@ -11,7 +11,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'active.subscription' => \App\Http\Middleware\ActiveSubscription::class,
+        ]);
+        $middleware->validateCsrfTokens(except: [
+            'api/tripay/callback',
+            'api/midtrans/callback',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
