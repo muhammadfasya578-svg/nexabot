@@ -78,6 +78,7 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/devices/connect', [\App\Http\Controllers\DeviceController::class, 'connect'])->name('dashboard.devices.connect.initiate');
     Route::get('/devices/connect/{id}', [\App\Http\Controllers\DeviceController::class, 'connectPage'])->name('dashboard.devices.connect');
     Route::get('/devices/connect/{id}/status', [\App\Http\Controllers\DeviceController::class, 'checkStatusAjax'])->name('dashboard.devices.connect.status');
+    Route::get('/devices/connect/{id}/qr', [\App\Http\Controllers\DeviceController::class, 'qrStatusAjax'])->name('dashboard.devices.connect.qr');
     Route::get('/devices/{id}', [\App\Http\Controllers\DeviceController::class, 'show'])->name('dashboard.devices.show');
     Route::post('/devices/{id}/disconnect', [\App\Http\Controllers\DeviceController::class, 'disconnect'])->name('dashboard.devices.disconnect');
     Route::delete('/devices/{id}/delete', [\App\Http\Controllers\DeviceController::class, 'delete'])->name('dashboard.devices.delete');

@@ -2,9 +2,9 @@
     $packageData = [
         'basic' => [
             'title' => 'WhatsApp Chatbot AI untuk UMKM - NexaBot AI',
-            'name' => 'Basic',
+            'name' => 'Free',
             'badge' => 'WhatsApp Chatbot AI',
-            'price' => 'Rp49.000',
+            'price' => 'Gratis',
             'period' => '/bulan',
             'description' => 'Paket WhatsApp Chatbot AI untuk UMKM dan bisnis kecil yang ingin membalas chat pelanggan secara otomatis, meningkatkan respon customer, dan menjalankan WhatsApp Automation 24 jam nonstop.',
             'features' => [
@@ -42,9 +42,9 @@
                 ],
                 ['q' => 'Apakah nomor WhatsApp saya aman dari ban?', 'a' => 'Sangat aman selama digunakan wajar. Sistem kami dilengkapi fitur jeda pengiriman alami yang menyerupai cara mengetik manusia.'],
                 ['q' => 'Apakah saya bisa mengganti nomor WhatsApp yang terhubung?', 'a' => 'Tentu saja. Anda bisa memindahkan atau mengganti nomor WhatsApp terhubung kapan saja melalui dashboard.'],
-                ['q' => 'Berapa lama proses aktivasinya?', 'a' => 'Hanya butuh 5-10 menit. Setelah registrasi dan pembayaran, sistem Anda langsung aktif dan siap digunakan.']
+                ['q' => 'Berapa lama proses aktivasinya?', 'a' => 'Hanya butuh 5-10 menit. Setelah registrasi, sistem Anda langsung aktif dan siap digunakan.']
             ],
-            'cta_url' => 'https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Basic'
+            'cta_url' => 'https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Free'
         ],
         'pro' => [
             'name' => 'Pro',
@@ -54,7 +54,7 @@
             'period' => '/bulan',
             'description' => 'Paket WhatsApp Automation dan AI Chatbot untuk bisnis yang ingin melakukan follow up otomatis, meningkatkan closing penjualan, dan mengelola lead secara lebih efektif melalui WhatsApp.',
             'features' => [
-                'Semua Fitur Paket Basic',
+                'Semua Fitur Paket Free',
                 'Follow Up Otomatis (Mengirim pengingat terjadwal)',
                 'Deteksi Intent & Keyword AI yang natural',
                 'Notifikasi Order Masuk otomatis ke WhatsApp',

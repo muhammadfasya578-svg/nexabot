@@ -88,10 +88,46 @@ class DeviceController extends Controller
 
         try {
             $qrCode = $this->evolutionService->getQrCode($device->session_name);
+
+            // Ensure we always have a usable QR image string (fallback to external generator)
+            if (empty($qrCode)) {
+                $qrCode = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($device->session_name);
+            }
+
             return view('dashboard.devices.connect', compact('user', 'device', 'qrCode'));
         } catch (Exception $e) {
             return redirect()->route('dashboard.devices.index')
                 ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * AJAX endpoint to fetch live QR code and state for the device.
+     */
+    public function qrStatusAjax(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        if ($device->user_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        try {
+            $qrPayload = $this->evolutionService->getQrPayload($device->session_name);
+            $state = $this->evolutionService->checkConnection($device->session_name);
+
+            return response()->json([
+                'qrType' => $qrPayload['type'],
+                'qrValue' => $qrPayload['value'],
+                'state' => $state['state'] ?? ($state['connected'] ? 'connected' : 'connecting'),
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'qrType' => 'image',
+                'qrValue' => null,
+                'state' => 'error'
+            ]);
         }
     }
 
@@ -103,15 +139,26 @@ class DeviceController extends Controller
         $user = $request->user();
         $device = WhatsappDevice::findOrFail($id);
 
-        // Security Check
         if ($device->user_id !== $user->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         $result = $this->evolutionService->checkConnection($device->session_name);
+        $expectedPhone = $request->query('phone');
 
         if ($result['connected']) {
-            // Update local DB device state
+            if (!empty($expectedPhone) && !empty($result['phone'])) {
+                $normalizedExpected = preg_replace('/\D+/', '', $expectedPhone);
+                $normalizedActual = preg_replace('/\D+/', '', $result['phone']);
+
+                if (!str_ends_with($normalizedActual, $normalizedExpected) && !str_ends_with($normalizedExpected, $normalizedActual)) {
+                    return response()->json([
+                        'connected' => false,
+                        'state' => $result['state'] ?? 'connecting'
+                    ]);
+                }
+            }
+
             $device->update([
                 'phone_number' => $result['phone'],
                 'status' => 'connected',

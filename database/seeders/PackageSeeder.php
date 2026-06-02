@@ -14,7 +14,7 @@ class PackageSeeder extends Seeder
     {
         $packages = [
             [
-                'name' => 'Basic',
+                'name' => 'Free',
                 'slug' => 'basic',
                 'price' => 0,
                 'description' => 'Paket pemula untuk automasi WhatsApp skala kecil.',

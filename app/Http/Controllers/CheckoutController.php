@@ -6,6 +6,7 @@ use App\Models\Package;
 use App\Models\Transaction;
 use App\Services\Contracts\PaymentServiceInterface;
 use App\Services\InvoiceGenerator;
+use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -40,16 +41,51 @@ class CheckoutController extends Controller
      */
     public function processCheckout(Request $request, Package $package)
     {
-        $request->validate([
-            'payment_method' => 'required|string',
-        ]);
-
         $user = Auth::user();
-        
+
         // Block checkout if package is inactive
         if ($package->status !== 'active') {
             return redirect()->route('home')->with('error', 'Paket tidak tersedia.');
         }
+
+        // If package is free (price == 0), bypass payment flow and activate subscription directly
+        if ((int)$package->price === 0) {
+            // Generate Unique Invoice Number
+            $invoiceNumber = InvoiceGenerator::generate();
+
+            // Create completed transaction record
+            $transaction = Transaction::create([
+                'user_id' => $user->id,
+                'package_id' => $package->id,
+                'invoice_number' => $invoiceNumber,
+                'amount' => 0,
+                'payment_method' => 'free',
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            // Expire existing subscription if any
+            if ($user->subscription) {
+                $user->subscription->delete();
+            }
+
+            // Create active subscription for package duration (fallback to 30 days)
+            $duration = $package->duration_days ?? 30;
+            Subscription::create([
+                'user_id' => $user->id,
+                'package_id' => $package->id,
+                'started_at' => now(),
+                'expired_at' => now()->addDays($duration),
+                'status' => 'active',
+            ]);
+
+            return redirect()->route('dashboard')
+                ->with('success', 'Paket Free berhasil diaktifkan! Selamat menikmati NexaBot.');
+        }
+
+        $request->validate([
+            'payment_method' => 'required|string',
+        ]);
 
         // Generate Unique Invoice Number
         $invoiceNumber = InvoiceGenerator::generate();
@@ -86,7 +122,7 @@ class CheckoutController extends Controller
 
         // On failure, update status to failed and redirect back with error
         $transaction->update(['status' => 'failed']);
-        
+
         return redirect()->back()
             ->with('error', $response['message'] ?? 'Gagal memproses pembayaran. Silakan coba metode pembayaran lain.');
     }
@@ -210,7 +246,6 @@ class CheckoutController extends Controller
             );
         }
 
-        // 4. Directly invoke the Webhook controller to verify signatures & activate subscriptions
         $webhookController->handleCallback($fakeRequest);
 
         return redirect()->route('payment.success', ['invoice' => $invoice])

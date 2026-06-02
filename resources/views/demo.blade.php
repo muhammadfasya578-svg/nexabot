@@ -402,7 +402,7 @@
                 <div class="inline-flex rounded-full bg-white p-1.5 border border-slate-200/80 shadow-sm relative">
                     <button onclick="switchPackage('basic')" id="pkg-basic"
                         class="package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] transition-all duration-300 bg-[#16a34a] text-white shadow-sm">
-                        Basic
+                        Free
                     </button>
                     <button onclick="switchPackage('pro')" id="pkg-pro"
                         class="package-btn px-8 py-3 rounded-full text-xs font-bold uppercase tracking-[1.5px] text-slate-500 hover:text-[#16a34a] transition-all duration-300">
@@ -515,7 +515,7 @@
                         </div>
                         <span id="active-flow-badge"
                             class="text-[9px] bg-[#f0fdf4] text-[#16a34a] border border-[#dcfce7] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
-                            Basic Active
+                            Free Active
                         </span>
                     </div>
 
@@ -811,7 +811,7 @@
                         name: 'Auto Reply',
                         description: 'Respons otomatis untuk pesan masuk customer',
                         icon: 'send',
-                        badge: 'Basic: Auto Reply',
+                        badge: 'Free: Auto Reply',
                         speed: '1.8s',
                         leads: '120',
                         accuracy: 'Static Rules',
@@ -822,7 +822,7 @@
                             { sender: 'ai', text: 'Halo 👋 Produk masih tersedia kak. Mau dibantu pilih paket terbaik?' }
                         ],
                         logs: [
-                            'SYSTEM_BOOT: Basic Mode - Auto Reply Engine',
+                            'SYSTEM_BOOT: Free Mode - Auto Reply Engine',
                             'TRIGGER: Incoming WhatsApp message detected',
                             'CLASSIFIER: Auto-reply template matched',
                             'ACTION_01: Sent instant automated reply template',
@@ -841,7 +841,7 @@
                         name: 'Keyword Response',
                         description: 'Deteksi keyword dan balas dengan template spesifik',
                         icon: 'search',
-                        badge: 'Basic: Keyword Response',
+                        badge: 'Free: Keyword Response',
                         speed: '2.3s',
                         leads: '85',
                         accuracy: 'Keyword Match',
@@ -853,7 +853,7 @@
                             { sender: 'system', text: '🔍 Keyword terdeteksi: "harga" → Template pricing sent' }
                         ],
                         logs: [
-                            'SYSTEM_BOOT: Basic Mode - Keyword Detection',
+                            'SYSTEM_BOOT: Free Mode - Keyword Detection',
                             'TRIGGER: Incoming WhatsApp message detected',
                             'CLASSIFIER: Scanning keywords from message...',
                             'KEYWORD_MATCH: Found "harga" keyword (confidence 98%)',

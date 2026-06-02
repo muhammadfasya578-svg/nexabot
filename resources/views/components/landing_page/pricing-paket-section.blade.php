@@ -107,7 +107,7 @@
 
                 [
                     'question' => 'Berapa biaya WhatsApp Chatbot AI NexaBot?',
-                    'answer' => 'NexaBot AI menyediakan berbagai pilihan paket mulai dari paket Basic hingga Business yang dapat
+                    'answer' => 'NexaBot AI menyediakan berbagai pilihan paket mulai dari paket Free hingga Business yang dapat
                                 disesuaikan dengan kebutuhan dan skala bisnis Anda.',
                 ],
             ];

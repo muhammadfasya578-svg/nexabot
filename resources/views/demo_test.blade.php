@@ -1,5 +1,5 @@
 
-<h2 class="sr-only">NexaBot AI interactive simulation demo — compare Basic, Pro, and Business automation packages with live WhatsApp chat and workflow visualization</h2>
+<h2 class="sr-only">NexaBot AI interactive simulation demo — compare Free, Pro, and Business automation packages with live WhatsApp chat and workflow visualization</h2>
 
 <style>
 :root {
@@ -147,7 +147,7 @@ body { font-family: var(--font-sans); background: transparent; }
 
 <div class="demo-wrap">
   <div class="pkg-selector">
-    <button class="pkg-btn active" onclick="setPkg('basic')">Basic</button>
+    <button class="pkg-btn active" onclick="setPkg('basic')">Free</button>
     <button class="pkg-btn" onclick="setPkg('pro')">Pro</button>
     <button class="pkg-btn" onclick="setPkg('business')">Business</button>
   </div>
@@ -191,7 +191,7 @@ body { font-family: var(--font-sans); background: transparent; }
             <i class="ti ti-git-branch" style="font-size:14px;color:var(--green)" aria-hidden="true"></i>
             Workflow Studio
           </div>
-          <span class="flow-badge" id="flow-badge">Basic</span>
+          <span class="flow-badge" id="flow-badge">Free</span>
         </div>
         <div class="node-list" id="node-list"></div>
         <div class="log-feed" id="log-feed"></div>
@@ -203,7 +203,7 @@ body { font-family: var(--font-sans); background: transparent; }
 <script>
 const DATA = {
   basic: {
-    badge: 'Basic Active',
+    badge: 'Free Active',
     features: [
       {
         id: 'autoreply', label: 'Auto Reply',
@@ -219,8 +219,8 @@ const DATA = {
           {id:'followup', icon:'ti-send', label:'Campaign', name:'Follow Up', desc:'Locked (upgrade)', active:false},
         ],
         conns: [true, false, false, false],
-        stats: [{l:'Response', v:'2.1s', s:'Instant'},{l:'Handled', v:'1', s:'This session'},{l:'Automation', v:'25%', s:'Basic mode'}],
-        logs: ['BOOT: Basic sandbox active.','TRIGGER: WA message from +62852****01','ACTION: Static reply template dispatched.','STATUS: Done in 2.1s.']
+        stats: [{l:'Response', v:'2.1s', s:'Instant'},{l:'Handled', v:'1', s:'This session'},{l:'Automation', v:'25%', s:'Free mode'}],
+        logs: ['BOOT: Free sandbox active.','TRIGGER: WA message from +62852****01','ACTION: Static reply template dispatched.','STATUS: Done in 2.1s.']
       },
       {
         id: 'keyword', label: 'Keyword Response',
@@ -237,7 +237,7 @@ const DATA = {
         ],
         conns: [true, true, false, false],
         stats: [{l:'Keyword', v:'"harga"', s:'Matched'},{l:'Latency', v:'1.8s', s:'Fast'},{l:'Mode', v:'Keyword', s:'Rule-based'}],
-        logs: ['BOOT: Basic sandbox active.','TRIGGER: WA message from +62811****22','CLASSIFIER: Keyword "harga" matched at 100%.','ACTION: Price reply template dispatched.','STATUS: Done in 1.8s.']
+        logs: ['BOOT: Free sandbox active.','TRIGGER: WA message from +62811****22','CLASSIFIER: Keyword "harga" matched at 100%.','ACTION: Price reply template dispatched.','STATUS: Done in 1.8s.']
       }
     ]
   },

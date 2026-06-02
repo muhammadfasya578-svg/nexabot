@@ -17,8 +17,8 @@ class EvolutionApiService
         $this->baseUrl = rtrim(config('services.evolution.url', ''), '/');
         $this->apiKey = config('services.evolution.key', '');
 
-        // If credentials are empty or explicitly set to mock, activate mock mode
-        $this->isMock = empty($this->baseUrl) || empty($this->apiKey) || filter_var(env('EVOLUTION_MOCK', true), FILTER_VALIDATE_BOOLEAN);
+        // Use mock only when explicitly enabled.
+        $this->isMock = filter_var(env('EVOLUTION_MOCK', false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -91,86 +91,109 @@ class EvolutionApiService
      */
     public function getQrCode(string $instanceName): string
     {
+        $payload = $this->getQrPayload($instanceName);
+
+        if ($payload['type'] === 'image') {
+            return $payload['value'];
+        }
+
+        return '';
+    }
+
+    /**
+     * Get instance connect QR or pairing code payload.
+     */
+    public function getQrPayload(string $instanceName): array
+    {
         if ($this->isMock) {
-            Log::info("EvolutionAPI (Mock): Getting QR Code for {$instanceName}");
-            // Return a beautiful real dynamic QR code of the simulated instance
-            return "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=NexaBot_Simulated_Session_" . urlencode($instanceName);
+            Log::info("EvolutionAPI (Mock): Getting QR Code payload for {$instanceName}");
+            return [
+                'type' => 'image',
+                'value' => "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=NexaBot_Simulated_Session_" . urlencode($instanceName)
+            ];
         }
 
         try {
-        try {
-            // Attempt official QR endpoint (common pattern)
             $response = Http::withHeaders([
                 'apikey' => $this->apiKey
             ])
                 ->timeout(10)
-                ->get("{$this->baseUrl}/instance/{$instanceName}/connect");
+                ->get("{$this->baseUrl}/instance/qrcode/{$instanceName}");
 
-            // If endpoint missing or instance not found, create instance and fallback to external QR
-            if ($response->status() === 404) {
-                Log::info("EvolutionAPI: QR endpoint not found or instance {$instanceName} missing, creating instance and using external QR.");
-                $this->createInstance($instanceName);
-                return "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($instanceName);
+            if ($response->failed()) {
+                if ($response->status() === 404) {
+                    $this->createInstance($instanceName);
+                    $response = Http::withHeaders([
+                        'apikey' => $this->apiKey
+                    ])
+                        ->timeout(10)
+                        ->get("{$this->baseUrl}/instance/qrcode/{$instanceName}");
+                }
             }
 
             if ($response->failed()) {
-                Log::error("EvolutionAPI Error getting QR Code for {$instanceName}. Status: " . $response->status() . " Body: " . $response->body());
+                Log::error("EvolutionAPI Error getting QR Code payload for {$instanceName}. Status: " . $response->status() . " Body: " . $response->body());
                 throw new Exception("Gagal membuat QR Code");
             }
 
             $data = $response->json();
-            if (isset($data['code'])) {
-                return $data['code'];
+            $value = null;
+            $type = 'image';
+
+            if (isset($data['pairingCode'])) {
+                $value = $data['pairingCode'];
+                $type = 'code';
             } elseif (isset($data['base64'])) {
-                return $data['base64'];
-            } elseif (isset($data['pairingCode'])) {
-                return $data['pairingCode'];
+                $value = $data['base64'];
+                $type = 'image';
+            } elseif (isset($data['code'])) {
+                $value = $data['code'];
+                $type = $this->detectQrType($value);
+            } elseif (isset($data['qrcode'])) {
+                $value = $data['qrcode'];
+                $type = $this->detectQrType($value);
+            } elseif (is_string($data)) {
+                $value = $data;
+                $type = $this->detectQrType($value);
             }
 
-            Log::error("EvolutionAPI: Unexpected QR response structure: " . json_encode($data));
-            // Fallback to external QR generator
-            return "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($instanceName);
+            if (empty($value)) {
+                throw new Exception('Unexpected QR response structure');
+            }
+
+            return [
+                'type' => $type,
+                'value' => $value,
+            ];
         } catch (Exception $e) {
-            Log::error("EvolutionAPI Exception getting QR: " . $e->getMessage());
-            // Final fallback to external QR generator
-            return "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($instanceName);
+            Log::error("EvolutionAPI Exception getting QR payload: " . $e->getMessage());
+            return [
+                'type' => 'image',
+                'value' => "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($instanceName)
+            ];
+        }
+    }
+
+    protected function detectQrType(string $value): string
+    {
+        $trimmed = trim($value);
+        if (str_starts_with($trimmed, 'data:') || str_starts_with($trimmed, 'http')) {
+            return 'image';
         }
 
-            if ($response->status() === 404) {
-                // Instance doesn't exist on Evolution API yet — auto-create it
-                Log::info("EvolutionAPI: Instance {$instanceName} not found, auto-creating...");
-                $this->createInstance($instanceName);
-
-                // Retry QR code after creation
-                $response = Http::withHeaders([
-                    'apikey' => $this->apiKey
-                ])
-                    ->timeout(10)
-                    ->get("{$this->baseUrl}/instance/qrcode/{$instanceName}");
-            }
-
-            if ($response->failed()) {
-                Log::error("EvolutionAPI Error getting QR Code for {$instanceName}. Status: " . $response->status() . " Body: " . $response->body());
-                throw new Exception("Gagal membuat QR Code");
-            }
-
-            $data = $response->json();
-
-            // Evolution v2 returns base64 or code text inside code or base64 structure
-            if (isset($data['code'])) {
-                return $data['code'];
-            } elseif (isset($data['base64'])) {
-                return $data['base64'];
-            } elseif (isset($data['pairingCode'])) {
-                return $data['pairingCode'];
-            }
-
-            Log::error("EvolutionAPI: Unexpected QR response structure: " . json_encode($data));
-            throw new Exception("Gagal membuat QR Code");
-        } catch (Exception $e) {
-            Log::error("EvolutionAPI Exception getting QR: " . $e->getMessage());
-            throw new Exception("Gagal membuat QR Code");
+        if (preg_match('/^[0-9A-Z]{1,4}(?:-[0-9A-Z]{1,4})+$/i', $trimmed)) {
+            return 'code';
         }
+
+        if (preg_match('/[^A-Za-z0-9+\/\r\n=]/', $trimmed)) {
+            return 'code';
+        }
+
+        if (strlen($trimmed) > 100) {
+            return 'image';
+        }
+
+        return 'code';
     }
 
     /**
@@ -183,20 +206,19 @@ class EvolutionApiService
             $attempts = cache()->get($cacheKey, 0);
 
             if ($attempts >= 2) {
-                // Return connected simulation details
                 return [
                     'connected' => true,
                     'phone' => '6281234567890',
                     'profile_name' => 'NexaBot Simulator',
                     'profile_picture' => 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80',
                 ];
-            } else {
-                cache()->put($cacheKey, $attempts + 1, 120);
-                return [
-                    'connected' => false,
-                    'state' => 'connecting'
-                ];
             }
+
+            cache()->put($cacheKey, $attempts + 1, 120);
+            return [
+                'connected' => false,
+                'state' => 'connecting'
+            ];
         }
 
         try {
@@ -217,7 +239,6 @@ class EvolutionApiService
             $state = $data['instance']['state'] ?? 'close';
 
             if ($state === 'open') {
-                // Fetch profile data
                 $profile = $this->getProfile($instanceName);
                 return [
                     'connected' => true,

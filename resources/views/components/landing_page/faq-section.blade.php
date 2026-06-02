@@ -31,8 +31,8 @@
     <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         @php
             $plans = [
-                ['slug' => 'Basic Chatbot', 'name' => 'Basic', 'price' => 'Rp49.000/bulan', 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic'],
-                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Basic', 'Follow up otomatis', 'AI keyword', 'Order notification', 'Custom flow'], 'highlight' => true, 'url' => 'pro'],
+                ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic'],
+                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Order notification', 'Custom flow'], 'highlight' => true, 'url' => 'pro'],
                 ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp399.000/bulan', 'features' => ['Semua fitur Pro', 'Dashboard monitoring', 'Multi admin', 'Database customer', 'Broadcast WhatsApp', 'Google Sheet integration'], 'highlight' => false, 'url' => 'business'],
                 ['slug' => 'smart-admission', 'name' => 'Smart Admission System', 'price' => 'Setup Rp500.000+', 'features' => ['Sistem PMB otomatis', 'Dashboard monitoring', 'Landing page pendaftaran', 'Follow up calon siswa', 'Broadcast informasi'], 'highlight' => false, 'url' => 'smart-admission'],
             ];

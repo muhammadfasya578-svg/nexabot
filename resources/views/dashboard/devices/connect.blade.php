@@ -11,12 +11,20 @@
         {{-- Left Column: QR Code Display --}}
         <div class="md:col-span-6 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-100 pb-8 md:pb-0 md:pr-8">
             <div class="relative bg-slate-50 border border-slate-100 p-4 rounded-3xl shadow-inner flex items-center justify-center w-72 h-72">
-                @if(str_starts_with($qrCode, 'http') || str_starts_with($qrCode, 'data:image'))
-                    <img src="{{ $qrCode }}" class="w-64 h-64 object-contain rounded-2xl" alt="WhatsApp Connection QR Code">
-                @else
-                    {{-- Base64 standard fallback or plain base64 image data --}}
-                    <img src="data:image/png;base64,{{ $qrCode }}" class="w-64 h-64 object-contain rounded-2xl" alt="WhatsApp Connection QR Code">
-                @endif
+                <div id="qrPlaceholder" class="w-64 h-64 flex items-center justify-center text-center text-sm text-slate-400" style="display: none;">
+                    Data kode tidak tersedia. Silakan muat ulang halaman.
+                </div>
+
+                <div id="qrCodeContainer" class="w-64 h-64 rounded-2xl bg-white border border-slate-200 flex items-center justify-center" style="display: none;">
+                    <img id="qrImage" src="" class="max-w-full max-h-full" alt="WhatsApp Connection QR Code">
+                </div>
+
+                <div id="pairingCodeContainer" class="w-64 h-64 rounded-2xl bg-white border border-slate-200 p-4 flex flex-col items-center justify-center text-center" style="display: none;">
+                    <div class="text-xs text-slate-500 uppercase tracking-[0.25em] mb-3">Masukkan Kode di WhatsApp</div>
+                    <div id="pairingCodeValue" class="grid grid-cols-4 gap-2 text-lg font-semibold text-slate-900"></div>
+                    <div class="mt-3 text-[10px] text-slate-400">Buka WhatsApp di ponsel, pilih Tautkan Perangkat dengan nomor telepon, lalu masukkan kode berikut.</div>
+                </div>
+
 
                 {{-- Connected pulse spinner --}}
                 <div class="absolute -top-1 -right-1 w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center shadow animate-bounce">
@@ -27,7 +35,7 @@
             <div class="mt-6 text-center space-y-1">
                 <p class="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center justify-center gap-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                    Menunggu pemindaian
+                    Menunggu koneksi WhatsApp
                 </p>
                 <p class="text-[10px] text-slate-300 font-bold">QR Code diperbarui otomatis</p>
             </div>
@@ -64,7 +72,13 @@
                 <div class="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
                     <i data-lucide="info" class="w-5 h-5"></i>
                 </div>
-                <p class="text-[10px] text-slate-400 leading-relaxed font-medium">Halaman ini akan mengalihkan Anda secara otomatis setelah koneksi terverifikasi oleh server Evolution API.</p>
+                <p class="text-[10px] text-slate-400 leading-relaxed font-medium">Masukkan nomor WhatsApp Anda supaya sistem bisa menyelesaikan tautan perangkat dengan benar.</p>
+            </div>
+
+            <div class="mt-3">
+                <label class="block text-[10px] text-slate-500 font-semibold mb-1">Nomor WhatsApp yang akan ditautkan</label>
+                <input id="expectedPhone" type="text" placeholder="Contoh: 6281234567890" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                <p class="text-[10px] text-slate-400 mt-1">Tulis nomor yang sama dengan akun WhatsApp yang Anda gunakan saat memindai QR.</p>
             </div>
         </div>
 
@@ -72,19 +86,93 @@
 
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const checkStatusUrl = "{{ route('dashboard.devices.connect.status', $device->id) }}";
-        
-        // Start Polling Connection Status every 5 seconds
+        const qrStatusUrl = "{{ route('dashboard.devices.connect.qr', $device->id) }}";
+
+        function showQrImage(src) {
+            const img = document.getElementById('qrImage');
+            const qrContainer = document.getElementById('qrCodeContainer');
+            const codeContainer = document.getElementById('pairingCodeContainer');
+            const placeholder = document.getElementById('qrPlaceholder');
+
+            if (!src) {
+                img.style.display = 'none';
+                qrContainer.style.display = 'none';
+                codeContainer.style.display = 'none';
+                placeholder.style.display = 'flex';
+                return;
+            }
+
+            img.src = src;
+            img.style.display = 'block';
+            qrContainer.style.display = 'flex';
+            codeContainer.style.display = 'none';
+            placeholder.style.display = 'none';
+        }
+
+        function showPairingCode(code) {
+            const qrContainer = document.getElementById('qrCodeContainer');
+            const codeContainer = document.getElementById('pairingCodeContainer');
+            const placeholder = document.getElementById('qrPlaceholder');
+            const codeValue = document.getElementById('pairingCodeValue');
+
+            codeValue.innerHTML = '';
+            const tokens = code.trim().split(/[-\s]/g).filter(Boolean);
+            tokens.forEach(token => {
+                const group = document.createElement('div');
+                group.className = 'px-3 py-2 border border-slate-200 rounded-xl bg-slate-50';
+                group.textContent = token;
+                codeValue.appendChild(group);
+            });
+
+            qrContainer.style.display = 'none';
+            codeContainer.style.display = 'flex';
+            placeholder.style.display = 'none';
+        }
+
+        async function refreshQr() {
+            try {
+                const resp = await fetch(qrStatusUrl);
+                const jd = await resp.json();
+
+                if (jd.qrType === 'image' && jd.qrValue) {
+                    let src = jd.qrValue;
+                    if (!src.startsWith('http') && !src.startsWith('data:')) {
+                        src = 'data:image/png;base64,' + src;
+                    }
+                    showQrImage(src);
+                } else if (jd.qrType === 'code' && jd.qrValue) {
+                    showPairingCode(jd.qrValue);
+                } else {
+                    showQrImage(null);
+                }
+
+                if (jd.state === 'connected') {
+                    clearInterval(qrPoll);
+                }
+            } catch (e) {
+                console.error('QR poll error', e);
+            }
+        }
+
+        const qrPoll = setInterval(refreshQr, 2000);
+        refreshQr();
+
         const pollInterval = setInterval(async () => {
             try {
-                const response = await fetch(checkStatusUrl);
+                const phoneInput = document.getElementById('expectedPhone');
+                const phone = phoneInput ? phoneInput.value.trim() : '';
+                const url = phone ? `${checkStatusUrl}?phone=${encodeURIComponent(phone)}` : checkStatusUrl;
+
+                const response = await fetch(url);
                 const data = await response.json();
-                
+
                 if (data.connected && data.redirect) {
                     clearInterval(pollInterval);
-                    // Redirect browser to device list with success state
+                    clearInterval(qrPoll);
                     window.location.href = data.redirect;
                 }
             } catch (error) {

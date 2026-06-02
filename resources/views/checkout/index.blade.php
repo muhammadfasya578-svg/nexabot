@@ -121,59 +121,71 @@
             <div class="lg:col-span-7">
                 <form action="{{ route('checkout.process', $package->slug) }}" method="POST" class="bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.02)] p-6 md:p-8 space-y-6">
                     @csrf
-                    
-                    <div>
-                        <h2 class="text-lg font-extrabold text-slate-900">Pilih Metode Pembayaran</h2>
-                        <p class="text-xs text-slate-400 mt-0.5 font-medium">Semua saluran pembayaran terkonfirmasi otomatis.</p>
-                    </div>
+                    @if($package->price > 0)
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Pilih Metode Pembayaran</h2>
+                            <p class="text-xs text-slate-400 mt-0.5 font-medium">Semua saluran pembayaran terkonfirmasi otomatis.</p>
+                        </div>
 
-                    {{-- Grouped Payment Channels --}}
-                    @php
-                        $groupedChannels = collect($channels)->groupBy('group');
-                    @endphp
+                        {{-- Grouped Payment Channels --}}
+                        @php
+                            $groupedChannels = collect($channels)->groupBy('group');
+                        @endphp
 
-                    <div class="space-y-6">
-                        @foreach($groupedChannels as $group => $methods)
-                            <div class="space-y-3">
-                                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ $group }}</h3>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    @foreach($methods as $method)
-                                        <label class="relative flex items-center p-4 border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition-all duration-200 group-label">
-                                            <input type="radio" name="payment_method" value="{{ $method['code'] }}" class="peer hidden" required />
-                                            
-                                            {{-- Custom Active Border overlay --}}
-                                            <div class="absolute inset-0 border-2 border-transparent peer-checked:border-green-500 rounded-2xl pointer-events-none transition-all duration-150"></div>
+                        <div class="space-y-6">
+                            @foreach($groupedChannels as $group => $methods)
+                                <div class="space-y-3">
+                                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ $group }}</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        @foreach($methods as $method)
+                                            <label class="relative flex items-center p-4 border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition-all duration-200 group-label">
+                                                <input type="radio" name="payment_method" value="{{ $method['code'] }}" class="peer hidden" required />
+                                                
+                                                {{-- Custom Active Border overlay --}}
+                                                <div class="absolute inset-0 border-2 border-transparent peer-checked:border-green-500 rounded-2xl pointer-events-none transition-all duration-150"></div>
 
-                                            <div class="flex items-center justify-between w-full">
-                                                <div class="flex items-center gap-3">
-                                                    {{-- Radio circle --}}
-                                                    <div class="w-4 h-4 rounded-full border-2 border-slate-200 peer-checked:border-green-500 flex items-center justify-center shrink-0">
-                                                        <div class="w-2 h-2 rounded-full bg-green-500 scale-0 peer-checked:scale-100 transition-all duration-150"></div>
-                                                    </div>
-                                                    <div>
-                                                        <div class="text-xs font-bold text-slate-800">{{ $method['name'] }}</div>
-                                                        @if(isset($method['fee']) && $method['fee'] > 0)
-                                                            <div class="text-[9px] text-slate-400 mt-0.5 font-semibold">+ Biaya Rp {{ number_format($method['fee'], 0, ',', '.') }}</div>
-                                                        @else
-                                                            <div class="text-[9px] text-emerald-600 mt-0.5 font-bold">Bebas Biaya Admin</div>
-                                                        @endif
+                                                <div class="flex items-center justify-between w-full">
+                                                    <div class="flex items-center gap-3">
+                                                        {{-- Radio circle --}}
+                                                        <div class="w-4 h-4 rounded-full border-2 border-slate-200 peer-checked:border-green-500 flex items-center justify-center shrink-0">
+                                                            <div class="w-2 h-2 rounded-full bg-green-500 scale-0 peer-checked:scale-100 transition-all duration-150"></div>
+                                                        </div>
+                                                        <div>
+                                                            <div class="text-xs font-bold text-slate-800">{{ $method['name'] }}</div>
+                                                            @if(isset($method['fee']) && $method['fee'] > 0)
+                                                                <div class="text-[9px] text-slate-400 mt-0.5 font-semibold">+ Biaya Rp {{ number_format($method['fee'], 0, ',', '.') }}</div>
+                                                            @else
+                                                                <div class="text-[9px] text-emerald-600 mt-0.5 font-bold">Bebas Biaya Admin</div>
+                                                            @endif
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </label>
-                                    @endforeach
+                                            </label>
+                                        @endforeach
+                                    </div>
                                 </div>
-                            </div>
-                        @endforeach
-                    </div>
+                            @endforeach
+                        </div>
 
-                    {{-- Submit checkout --}}
-                    <div class="pt-4">
-                        <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-green-600 text-white font-extrabold text-sm hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-600/10">
-                            <i data-lucide="credit-card" class="w-4 h-4"></i>
-                            Bayar Sekarang (Rp {{ number_format($package->price, 0, ',', '.') }})
-                        </button>
-                    </div>
+                        {{-- Submit checkout --}}
+                        <div class="pt-4">
+                            <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-green-600 text-white font-extrabold text-sm hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-600/10">
+                                <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                Bayar Sekarang (Rp {{ number_format($package->price, 0, ',', '.') }})
+                            </button>
+                        </div>
+                    @else
+                        <div class="space-y-4">
+                            <p class="text-sm text-slate-600">Paket ini gratis. Klik tombol di bawah untuk mengaktifkan paket Free secara instan tanpa pembayaran.</p>
+                        </div>
+                        <input type="hidden" name="payment_method" value="free" />
+                        <div class="pt-4">
+                            <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-green-600 text-white font-extrabold text-sm hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-600/10">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                Aktifkan Sekarang (Gratis)
+                            </button>
+                        </div>
+                    @endif
                 </form>
             </div>
         </div>

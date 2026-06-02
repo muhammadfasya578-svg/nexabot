@@ -49,7 +49,7 @@ class PostSeeder extends Seeder
 <p>Proses automatisasi WhatsApp Chatbot AI biasanya dimulai dengan sambutan otomatis, lalu dilanjutkan dengan alur kualifikasi. Pengguna mungkin diminta memilih opsi, memasukkan nama, atau memberi informasi dasar. Berdasarkan input tersebut, bot akan memberikan respons yang sesuai.</p>
 
 <h2>Contoh alur percakapan yang efektif</h2>
-<p>Alur percakapan yang baik mencakup beberapa elemen penting: salam, klarifikasi kebutuhan, rekomendasi layanan, dan ajakan tindakan. NexaBot bisa mengarahkan prospek ke halaman <a href="/pricing/basic">Basic</a>, <a href="/pricing/pro">Pro</a>, <a href="/pricing/business">Business</a>, atau <a href="/pricing/smart-admission">Smart Admission</a> sesuai dengan kebutuhan mereka.</p>
+<p>Alur percakapan yang baik mencakup beberapa elemen penting: salam, klarifikasi kebutuhan, rekomendasi layanan, dan ajakan tindakan. NexaBot bisa mengarahkan prospek ke halaman <a href="/pricing/basic">Free</a>, <a href="/pricing/pro">Pro</a>, <a href="/pricing/business">Business</a>, atau <a href="/pricing/smart-admission">Smart Admission</a> sesuai dengan kebutuhan mereka.</p>
 
 <h2>Kelebihan WhatsApp sebagai kanal</h2>
 <p>Di Indonesia, WhatsApp adalah salah satu aplikasi dengan penetrasi tertinggi. Pelanggan merasa nyaman menggunakan WhatsApp karena familiar dan cepat. Menggunakan WhatsApp untuk chat otomatis adalah strategi yang efektif untuk menjangkau audiens yang luas.</p>
@@ -181,13 +181,13 @@ HTML,
 <p>UMKM sering menghadapi keterbatasan waktu. Dengan WhatsApp Automation, tugas rutin seperti konfirmasi stok, update status pesanan, dan informasi harga dapat ditangani otomatis, sehingga tim dapat fokus pada strategi pertumbuhan.</p>
 
 <h2>Contoh alur otomatisasi yang berhasil</h2>
-<p>Alur sederhana yang efektif meliputi: sambutan otomatis, menu pilihan produk, pendaftaran data pelanggan, konfirmasi pesanan, dan pesan follow up. Alur ini dapat disesuaikan untuk setiap paket, termasuk paket <a href="/pricing/basic">Basic</a>, <a href="/pricing/pro">Pro</a>, dan <a href="/pricing/business">Business</a>.</p>
+<p>Alur sederhana yang efektif meliputi: sambutan otomatis, menu pilihan produk, pendaftaran data pelanggan, konfirmasi pesanan, dan pesan follow up. Alur ini dapat disesuaikan untuk setiap paket, termasuk paket <a href="/pricing/basic">Free</a>, <a href="/pricing/pro">Pro</a>, dan <a href="/pricing/business">Business</a>.</p>
 
 <h2>Peran WhatsApp Automation dalam penjualan</h2>
 <p>Selain layanan pelanggan, WhatsApp Automation berguna sebagai sales funnel otomatis. Chatbot dapat mengarahkan prospek melalui tahap kualifikasi, penjelasan produk, dan penawaran khusus, sehingga closing menjadi lebih cepat.</p>
 
 <h2>Optimasi internal linking SEO</h2>
-<p>Setiap artikel NexaBot dapat dioptimalkan dengan tautan ke halaman internal seperti <a href="/">homepage</a>, <a href="/pricing/basic">pricing basic</a>, <a href="/pricing/pro">pricing pro</a>, <a href="/pricing/business">pricing business</a>, dan <a href="/pricing/smart-admission">pricing smart admission</a>. Ini membantu memperkuat struktur SEO dan meningkatkan keterlibatan pengguna.</p>
+<p>Setiap artikel NexaBot dapat dioptimalkan dengan tautan ke halaman internal seperti <a href="/">homepage</a>, <a href="/pricing/basic">pricing free</a>, <a href="/pricing/pro">pricing pro</a>, <a href="/pricing/business">pricing business</a>, dan <a href="/pricing/smart-admission">pricing smart admission</a>. Ini membantu memperkuat struktur SEO dan meningkatkan keterlibatan pengguna.</p>
 
 <h2>Manfaat bagi layanan purna jual</h2>
 <p>WhatsApp Automation tidak hanya untuk pre-sales. Layanan purna jual juga bisa berjalan otomatis melalui notifikasi garansi, reminder perawatan, dan penanganan pertanyaan teknis sederhana.</p>
@@ -328,7 +328,7 @@ HTML,
 <p>Segmentasi membuat pesan lebih relevan. Misalnya, calon pelanggan yang mencari solusi untuk UMKM akan menerima penawaran berbeda dibandingkan sekolah atau agen properti.</p>
 
 <h2>Integrasi dengan pricing NexaBot</h2>
-<p>Menunjukkan paket secara langsung saat percakapan membantu prospek memahami pilihan mereka. Tautan internal ke <a href="/pricing/basic">Basic</a>, <a href="/pricing/pro">Pro</a>, <a href="/pricing/business">Business</a>, dan <a href="/pricing/smart-admission">Smart Admission</a> memudahkan navigasi pembeli.</p>
+<p>Menunjukkan paket secara langsung saat percakapan membantu prospek memahami pilihan mereka. Tautan internal ke <a href="/pricing/basic">Free</a>, <a href="/pricing/pro">Pro</a>, <a href="/pricing/business">Business</a>, dan <a href="/pricing/smart-admission">Smart Admission</a> memudahkan navigasi pembeli.</p>
 
 <h2>Mengukur performa closing</h2>
 <p>Beberapa metrik penting adalah rasio lead ke closing, waktu dari interaksi pertama hingga closing, dan tingkat respon. Data ini membantu menyempurnakan alur chatbot dan menentukan pendekatan yang lebih efektif.</p>
@@ -343,7 +343,7 @@ HTML,
 <p>Walaupun chatbot penting, peran admin manusia tetap diperlukan dalam closing. Bot dapat membawa prospek hingga titik akhir, lalu menyerahkan ke sales untuk negosiasi akhir dan penutupan transaksi.</p>
 
 <h2>Optimalisasi internal linking SEO</h2>
-<p>Artikel ini sebaiknya dihubungkan dengan halaman internal utama seperti <a href="/">homepage</a>, <a href="/pricing/basic">pricing basic</a>, <a href="/pricing/pro">pricing pro</a>, dan <a href="/pricing/business">pricing business</a> untuk mendukung SEO serta memberikan akses langsung ke informasi paket.</p>
+<p>Artikel ini sebaiknya dihubungkan dengan halaman internal utama seperti <a href="/">homepage</a>, <a href="/pricing/basic">pricing free</a>, <a href="/pricing/pro">pricing pro</a>, dan <a href="/pricing/business">pricing business</a> untuk mendukung SEO serta memberikan akses langsung ke informasi paket.</p>
 
 <h2>Studi kasus success story</h2>
 <p>Sebuah tim sales e-commerce menggunakan WhatsApp Chatbot untuk menyaring prospek. Dengan otomatisasi, mereka mengurangi waktu tanggapan awal dan meningkatkan closing rate hingga 30% dalam beberapa minggu.</p>
@@ -498,7 +498,7 @@ HTML,
 <p>WhatsApp Chatbot bisa diterapkan di PAUD, SD, SMP, SMA, hingga lembaga kursus. Setiap jenjang dapat menyesuaikan alur pendaftaran dan informasi yang diberikan sesuai kebutuhan mereka.</p>
 
 <h2>Optimasi internal linking SEO</h2>
-<p>Artikel ini idealnya ditautkan ke <a href="/">homepage</a> dan halaman pricing seperti <a href="/pricing/basic">pricing basic</a>, <a href="/pricing/pro">pricing pro</a>, serta <a href="/pricing/business">pricing business</a>. Ini membantu pengunjung memahami pilihan paket yang tersedia.</p>
+<p>Artikel ini idealnya ditautkan ke <a href="/">homepage</a> dan halaman pricing seperti <a href="/pricing/basic">pricing free</a>, <a href="/pricing/pro">pricing pro</a>, serta <a href="/pricing/business">pricing business</a>. Ini membantu pengunjung memahami pilihan paket yang tersedia.</p>
 
 <h2>Case study sukses sekolah</h2>
 <p>Sebuah sekolah menengah menggunakan WhatsApp Chatbot untuk PPDB dan open house. Setelah implementasi, waktu respons terhadap pertanyaan orang tua turun dari 4 jam menjadi kurang dari 30 menit.</p>
@@ -661,7 +661,7 @@ HTML,
 <p>Pengalaman pelanggan terbaik sering kali diperoleh dari kombinasi keduanya. Chatbot AI memberikan respons cepat, sementara admin manusia memastikan sentuhan personal yang relevan.</p>
 
 <h2>Optimalisasi internal linking SEO</h2>
-<p>Artikel ini memanfaatkan tautan internal ke <a href="/">homepage</a>, <a href="/pricing/basic">pricing basic</a>, <a href="/pricing/pro">pricing pro</a>, <a href="/pricing/business">pricing business</a>, dan <a href="/pricing/smart-admission">pricing smart admission</a>. Struktur ini membantu pembaca menemukan informasi produk dan layanan lebih cepat.</p>
+<p>Artikel ini memanfaatkan tautan internal ke <a href="/">homepage</a>, <a href="/pricing/basic">pricing free</a>, <a href="/pricing/pro">pricing pro</a>, <a href="/pricing/business">pricing business</a>, dan <a href="/pricing/smart-admission">pricing smart admission</a>. Struktur ini membantu pembaca menemukan informasi produk dan layanan lebih cepat.</p>
 
 <h2>Contoh penggunaan yang nyata</h2>
 <p>Misalnya, sebuah perusahaan e-commerce menggunakan chatbot untuk menangani pertanyaan pengiriman dan admin untuk menyelesaikan pengembalian dana kompleks. Hasilnya, penanganan chat meningkat sementara kepuasan pelanggan tetap terjaga.</p>
