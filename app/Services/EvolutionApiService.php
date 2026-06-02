@@ -10,7 +10,7 @@ class EvolutionApiService
 {
     protected string $baseUrl;
     protected string $apiKey;
-    protected bool $isMock
+    protected bool $isMock;
 
     public function __construct()
     {
