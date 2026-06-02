@@ -21,7 +21,7 @@ class PaymentIntegrationTest extends TestCase
         Package::create([
             'name' => 'Basic',
             'slug' => 'basic',
-            'price' => 15000,
+            'price' => 0,
             'description' => 'Paket pemula untuk automasi WhatsApp skala kecil.',
             'status' => 'active',
             'duration_days' => 30,

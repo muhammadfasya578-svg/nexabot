@@ -53,9 +53,22 @@
                         {{-- Top Metadata Row --}}
                         <div class="flex items-start justify-between gap-4">
                             <div class="flex items-center gap-3">
-                                <img src="{{ $device->profile_picture ?? 'https://www.gravatar.com/avatar/' . md5($device->session_name) . '?d=mp' }}" 
-                                     class="w-12 h-12 rounded-full border border-slate-100 object-cover shrink-0" 
-                                     alt="Profile">
+                                @php
+                                    $deviceInitial = substr($device->profile_name ?? 'W', 0, 1);
+                                @endphp
+                                <div class="relative h-12 w-12 rounded-full border border-slate-100 shadow-sm overflow-hidden shrink-0">
+                                    @if ($device->profile_picture)
+                                        <img src="{{ $device->profile_picture }}" 
+                                             class="h-full w-full object-cover" 
+                                             alt="Profile"
+                                             onerror="document.getElementById('device-avatar-fallback-{{ $loop->index }}').style.display='flex'">
+                                    @endif
+                                    <div id="device-avatar-fallback-{{ $loop->index }}"
+                                         class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-sm {{ $device->profile_picture ? 'hidden' : '' }}"
+                                         style="{{ $device->profile_picture ? 'display:none' : '' }}">
+                                        {{ $deviceInitial }}
+                                    </div>
+                                </div>
                                 <div class="min-w-0">
                                     <h4 class="font-extrabold text-slate-900 truncate">{{ $device->profile_name ?? 'WhatsApp Session' }}</h4>
                                     <p class="text-xs text-slate-400 font-semibold truncate">{{ $device->phone_number ?? '-' }}</p>

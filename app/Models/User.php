@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 #[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'status'])]
 #[Hidden(['password', 'remember_token'])]
@@ -28,6 +29,38 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Get the user's avatar with proper asset URL generation.
+     */
+    protected function avatar(): Attribute
+    {
+        return Attribute::make(
+            get: function ($value) {
+                if (!$value) {
+                    return null;
+                }
+                
+                // If already a full URL, return as is
+                if (str_starts_with($value, 'http')) {
+                    return $value;
+                }
+                
+                // If it's just a filename, generate storage URL
+                if (!str_contains($value, '/')) {
+                    return asset('storage/avatars/' . $value);
+                }
+                
+                // If it contains storage/ path
+                if (str_contains($value, 'storage/')) {
+                    return asset($value);
+                }
+                
+                // Default: treat as avatar subdirectory filename
+                return asset('storage/avatars/' . $value);
+            }
+        );
     }
 
     /**
@@ -91,6 +124,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Alias for devices() - get the WhatsApp devices associated with the user.
+     */
+    public function whatsappDevices()
+    {
+        return $this->devices();
+    }
+
+    /**
      * Get the device limit based on active subscription package.
      */
     public function whatsappDeviceLimit(): int
@@ -120,5 +161,101 @@ class User extends Authenticatable
         $currentCount = $this->devices()->count();
 
         return $currentCount >= $limit;
+    }
+
+    /**
+     * Get the contacts associated with the user.
+     */
+    public function contacts()
+    {
+        return $this->hasMany(Contact::class);
+    }
+
+    /**
+     * Get the messages associated with the user.
+     */
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
+    }
+
+    /**
+     * Get the knowledge bases associated with the user.
+     */
+    public function knowledgeBases()
+    {
+        return $this->hasMany(KnowledgeBase::class);
+    }
+
+    /**
+     * Get the broadcasts associated with the user.
+     */
+    public function broadcasts()
+    {
+        return $this->hasMany(Broadcast::class);
+    }
+
+    /**
+     * Get the automations associated with the user.
+     */
+    public function automations()
+    {
+        return $this->hasMany(Automation::class);
+    }
+
+    /**
+     * Get the API keys associated with the user.
+     */
+    public function apiKeys()
+    {
+        return $this->hasMany(ApiKey::class);
+    }
+
+    /**
+     * Get the activity logs for the user.
+     */
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    /**
+     * Get the AI settings for the user.
+     */
+    public function aiSetting()
+    {
+        return $this->hasOne(AISetting::class);
+    }
+
+    /**
+     * Get the AI usage logs for the user.
+     */
+    public function aiUsageLogs()
+    {
+        return $this->hasMany(AIUsageLog::class);
+    }
+
+    /**
+     * Get the AI conversations for the user.
+     */
+    public function aiConversations()
+    {
+        return $this->hasMany(AIConversation::class);
+    }
+
+    /**
+     * Get the notifications for the user.
+     */
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    /**
+     * Get the unread notifications for the user.
+     */
+    public function unreadNotifications()
+    {
+        return $this->notifications()->whereNull('read_at');
     }
 }

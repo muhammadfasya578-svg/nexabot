@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+class Contact extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'device_id',
+        'phone_number',
+        'name',
+        'profile_picture',
+        'last_interaction',
+        'is_blocked',
+        'total_messages',
+        'status',
+    ];
+
+    protected $casts = [
+        'last_interaction' => 'datetime',
+        'is_blocked' => 'boolean',
+        'total_messages' => 'integer',
+    ];
+
+    /**
+     * Get the user that owns the contact.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the device associated with the contact.
+     */
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(WhatsappDevice::class, 'device_id');
+    }
+
+    /**
+     * Get the messages for the contact.
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class);
+    }
+
+    /**
+     * Get the conversation for the contact.
+     */
+    public function conversation(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    /**
+     * Get the tags for the contact.
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            ContactTag::class,
+            'contact_tag',           // pivot table
+            'contact_id',            // foreign key on pivot for this model
+            'contact_tag_id'         // foreign key on pivot for related model
+        );
+    }
+
+    /**
+     * Get the notes for the contact.
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ContactNote::class)->orderBy('is_pinned', 'desc')->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Get the broadcast logs for the contact.
+     */
+    public function broadcastLogs(): HasMany
+    {
+        return $this->hasMany(BroadcastLog::class);
+    }
+
+    /**
+     * Get unread message count
+     */
+    public function getUnreadCountAttribute(): int
+    {
+        return $this->messages()->where('direction', 'inbound')->whereNull('read_at')->count();
+    }
+}

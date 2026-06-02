@@ -22,19 +22,14 @@ class EvolutionApiService
     }
 
     /**
-     * Create a new Evolution API v2 WhatsApp Baileys Instance.
+     * Create a new WhatsApp session via wa-engine microservice.
+     * Maps to: POST /session/create
      */
     public function createInstance(string $instanceName): array
     {
         if ($this->isMock) {
-            Log::info("EvolutionAPI (Mock): Creating instance {$instanceName}");
-            return [
-                'success' => true,
-                'instance' => [
-                    'instanceName' => $instanceName,
-                    'status' => 'created'
-                ]
-            ];
+            Log::info("WA-Engine (Mock): Creating session {$instanceName}");
+            return ['success' => true, 'status' => 'connecting'];
         }
 
         try {
@@ -42,32 +37,31 @@ class EvolutionApiService
                 'apikey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
-                ->timeout(10)
-                ->post("{$this->baseUrl}/instance/create", [
-                    'instanceName' => $instanceName,
-                    'qrcode' => true,
-                    'integration' => 'WHATSAPP-BAILEYS'
+                ->timeout(15)
+                ->post("{$this->baseUrl}/session/create", [
+                    'sessionId' => $instanceName,
                 ]);
 
             if ($response->failed()) {
-                Log::error("EvolutionAPI Error: Failed to create instance {$instanceName}. Code: " . $response->status());
+                Log::error("WA-Engine Error: Failed to create session {$instanceName}. Code: " . $response->status());
                 throw new Exception("Server WhatsApp sedang tidak tersedia");
             }
 
             return $response->json();
         } catch (Exception $e) {
-            Log::error("EvolutionAPI Exception: " . $e->getMessage());
+            Log::error("WA-Engine Exception creating session: " . $e->getMessage());
             throw new Exception("Server WhatsApp sedang tidak tersedia");
         }
     }
 
     /**
-     * Delete an instance from Evolution API.
+     * Delete a session via wa-engine microservice.
+     * Maps to: DELETE /session/delete/{sessionId}
      */
     public function deleteInstance(string $instanceName): bool
     {
         if ($this->isMock) {
-            Log::info("EvolutionAPI (Mock): Deleting instance {$instanceName}");
+            Log::info("WA-Engine (Mock): Deleting session {$instanceName}");
             cache()->forget("mock_conn_state_" . $instanceName);
             return true;
         }
@@ -77,17 +71,17 @@ class EvolutionApiService
                 'apikey' => $this->apiKey
             ])
                 ->timeout(10)
-                ->delete("{$this->baseUrl}/instance/delete/{$instanceName}");
+                ->delete("{$this->baseUrl}/session/delete/{$instanceName}");
 
             return $response->successful();
         } catch (Exception $e) {
-            Log::error("EvolutionAPI Exception deleting instance: " . $e->getMessage());
+            Log::error("WA-Engine Exception deleting session: " . $e->getMessage());
             return false;
         }
     }
 
     /**
-     * Get instance connect QR code.
+     * Get QR code image (for initial page render).
      */
     public function getQrCode(string $instanceName): string
     {
@@ -101,14 +95,15 @@ class EvolutionApiService
     }
 
     /**
-     * Get instance connect QR or pairing code payload.
+     * Get the QR code or pairing code payload.
+     * Maps to: GET /session/status/{sessionId}
      */
     public function getQrPayload(string $instanceName): array
     {
         if ($this->isMock) {
-            Log::info("EvolutionAPI (Mock): Getting QR Code payload for {$instanceName}");
+            Log::info("WA-Engine (Mock): Getting QR payload for {$instanceName}");
             return [
-                'type' => 'image',
+                'type'  => 'image',
                 'value' => "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=NexaBot_Simulated_Session_" . urlencode($instanceName)
             ];
         }
@@ -118,86 +113,46 @@ class EvolutionApiService
                 'apikey' => $this->apiKey
             ])
                 ->timeout(10)
-                ->get("{$this->baseUrl}/instance/qrcode/{$instanceName}");
+                ->get("{$this->baseUrl}/session/status/{$instanceName}");
 
             if ($response->failed()) {
-                if ($response->status() === 404) {
-                    $this->createInstance($instanceName);
-                    $response = Http::withHeaders([
-                        'apikey' => $this->apiKey
-                    ])
-                        ->timeout(10)
-                        ->get("{$this->baseUrl}/instance/qrcode/{$instanceName}");
-                }
-            }
-
-            if ($response->failed()) {
-                Log::error("EvolutionAPI Error getting QR Code payload for {$instanceName}. Status: " . $response->status() . " Body: " . $response->body());
-                throw new Exception("Gagal membuat QR Code");
+                throw new Exception("Gagal mengambil status sesi dari WA-Engine");
             }
 
             $data = $response->json();
-            $value = null;
-            $type = 'image';
 
-            if (isset($data['pairingCode'])) {
-                $value = $data['pairingCode'];
-                $type = 'code';
-            } elseif (isset($data['base64'])) {
-                $value = $data['base64'];
-                $type = 'image';
-            } elseif (isset($data['code'])) {
-                $value = $data['code'];
-                $type = $this->detectQrType($value);
-            } elseif (isset($data['qrcode'])) {
-                $value = $data['qrcode'];
-                $type = $this->detectQrType($value);
-            } elseif (is_string($data)) {
-                $value = $data;
-                $type = $this->detectQrType($value);
+            // Already connected? No QR needed.
+            if (!empty($data['connected']) && $data['connected'] === true) {
+                return ['type' => 'connected', 'value' => ''];
             }
 
-            if (empty($value)) {
-                throw new Exception('Unexpected QR response structure');
+            $qrRaw  = $data['qrCode']  ?? null;
+            $qrType = $data['qrType']  ?? null;
+
+            if (empty($qrRaw)) {
+                // QR not ready yet, still initialising
+                return ['type' => 'pending', 'value' => ''];
             }
 
-            return [
-                'type' => $type,
-                'value' => $value,
-            ];
+            // wa-engine sends qrType explicitly: 'image' or 'code'
+            if ($qrType === 'code') {
+                return ['type' => 'code', 'value' => $qrRaw];
+            }
+
+            // Default: base64 image QR
+            return ['type' => 'image', 'value' => $qrRaw];
         } catch (Exception $e) {
-            Log::error("EvolutionAPI Exception getting QR payload: " . $e->getMessage());
+            Log::error("WA-Engine Exception getting QR payload: " . $e->getMessage());
             return [
-                'type' => 'image',
+                'type'  => 'image',
                 'value' => "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($instanceName)
             ];
         }
     }
 
-    protected function detectQrType(string $value): string
-    {
-        $trimmed = trim($value);
-        if (str_starts_with($trimmed, 'data:') || str_starts_with($trimmed, 'http')) {
-            return 'image';
-        }
-
-        if (preg_match('/^[0-9A-Z]{1,4}(?:-[0-9A-Z]{1,4})+$/i', $trimmed)) {
-            return 'code';
-        }
-
-        if (preg_match('/[^A-Za-z0-9+\/\r\n=]/', $trimmed)) {
-            return 'code';
-        }
-
-        if (strlen($trimmed) > 100) {
-            return 'image';
-        }
-
-        return 'code';
-    }
-
     /**
-     * Check connection state of instance.
+     * Check connection state.
+     * Maps to: GET /session/status/{sessionId}
      */
     public function checkConnection(string $instanceName): array
     {
@@ -207,18 +162,15 @@ class EvolutionApiService
 
             if ($attempts >= 2) {
                 return [
-                    'connected' => true,
-                    'phone' => '6281234567890',
-                    'profile_name' => 'NexaBot Simulator',
+                    'connected'       => true,
+                    'phone'           => '6281234567890',
+                    'profile_name'    => 'NexaBot Simulator',
                     'profile_picture' => 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80',
                 ];
             }
 
             cache()->put($cacheKey, $attempts + 1, 120);
-            return [
-                'connected' => false,
-                'state' => 'connecting'
-            ];
+            return ['connected' => false, 'state' => 'connecting'];
         }
 
         try {
@@ -226,48 +178,76 @@ class EvolutionApiService
                 'apikey' => $this->apiKey
             ])
                 ->timeout(5)
-                ->get("{$this->baseUrl}/instance/connectionState/{$instanceName}");
+                ->get("{$this->baseUrl}/session/status/{$instanceName}");
 
             if ($response->failed()) {
-                return [
-                    'connected' => false,
-                    'state' => 'error'
-                ];
+                return ['connected' => false, 'state' => 'error'];
             }
 
             $data = $response->json();
-            $state = $data['instance']['state'] ?? 'close';
 
-            if ($state === 'open') {
-                $profile = $this->getProfile($instanceName);
+            if (!empty($data['connected']) && $data['connected'] === true) {
                 return [
-                    'connected' => true,
-                    'phone' => $profile['phone'] ?? null,
-                    'profile_name' => $profile['name'] ?? 'WhatsApp User',
-                    'profile_picture' => $profile['picture'] ?? null,
+                    'connected'       => true,
+                    'phone'           => $data['phone'] ?? null,
+                    'profile_name'    => $data['profile_name'] ?? 'WhatsApp User',
+                    'profile_picture' => $data['profile_picture'] ?? null,
+                    'state'           => 'open',
                 ];
             }
 
             return [
                 'connected' => false,
-                'state' => $state
+                'state'     => $data['state'] ?? 'connecting'
             ];
         } catch (Exception $e) {
-            Log::error("EvolutionAPI Connection Check Exception: " . $e->getMessage());
-            return [
-                'connected' => false,
-                'state' => 'timeout'
-            ];
+            Log::error("WA-Engine Connection Check Exception: " . $e->getMessage());
+            return ['connected' => false, 'state' => 'timeout'];
+        }
+    }
+
+    /**
+     * Request a pairing code for linking a phone number without QR scan.
+     * Maps to: POST /session/pairing-code/{sessionId}
+     */
+    public function requestPairingCode(string $instanceName, string $phone): string
+    {
+        if ($this->isMock) {
+            Log::info("WA-Engine (Mock): Requesting pairing code for {$instanceName} with {$phone}");
+            return 'NEXA-1234';
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'apikey'       => $this->apiKey,
+                'Content-Type' => 'application/json'
+            ])
+                ->timeout(15)
+                ->post("{$this->baseUrl}/session/pairing-code/{$instanceName}", [
+                    'phone' => $phone
+                ]);
+
+            if ($response->failed()) {
+                Log::error("WA-Engine Error requesting pairing code: " . $response->status() . " " . $response->body());
+                throw new Exception("Gagal mendapatkan kode pairing. Pastikan nomor WhatsApp Anda benar dan coba lagi.");
+            }
+
+            $data = $response->json();
+            return $data['code'] ?? '';
+        } catch (Exception $e) {
+            Log::error("WA-Engine PairingCode Exception: " . $e->getMessage());
+            throw new Exception($e->getMessage());
         }
     }
 
     /**
      * Disconnect/Logout WhatsApp session.
+     * Maps to: POST /session/disconnect/{sessionId}
      */
     public function disconnect(string $instanceName): bool
     {
         if ($this->isMock) {
-            Log::info("EvolutionAPI (Mock): Disconnecting {$instanceName}");
+            Log::info("WA-Engine (Mock): Disconnecting {$instanceName}");
             cache()->forget("mock_conn_state_" . $instanceName);
             return true;
         }
@@ -277,75 +257,40 @@ class EvolutionApiService
                 'apikey' => $this->apiKey
             ])
                 ->timeout(10)
-                ->post("{$this->baseUrl}/instance/logout/{$instanceName}");
+                ->post("{$this->baseUrl}/session/disconnect/{$instanceName}");
 
             return $response->successful();
         } catch (Exception $e) {
-            Log::error("EvolutionAPI Disconnect Exception: " . $e->getMessage());
+            Log::error("WA-Engine Disconnect Exception: " . $e->getMessage());
             return false;
         }
     }
 
     /**
-     * Get profile of connected instance.
-     */
-    public function getProfile(string $instanceName): array
-    {
-        if ($this->isMock) {
-            return [
-                'phone' => '6281234567890',
-                'name' => 'NexaBot Simulator',
-                'picture' => 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80',
-            ];
-        }
-
-        try {
-            $response = Http::withHeaders([
-                'apikey' => $this->apiKey
-            ])
-                ->timeout(10)
-                ->get("{$this->baseUrl}/instance/profile/{$instanceName}");
-
-            if ($response->failed()) {
-                return [];
-            }
-
-            $data = $response->json();
-            return [
-                'phone' => $data['profile']['number'] ?? null,
-                'name' => $data['profile']['name'] ?? null,
-                'picture' => $data['profile']['profilePictureUrl'] ?? null,
-            ];
-        } catch (Exception $e) {
-            Log::error("EvolutionAPI Get Profile Exception: " . $e->getMessage());
-            return [];
-        }
-    }
-
-    /**
      * Send a WhatsApp message.
+     * Maps to: POST /session/send-text/{sessionId}
      */
     public function sendMessage(string $instanceName, string $to, string $message): array
     {
         if ($this->isMock) {
-            Log::info("EvolutionAPI (Mock): Sending message to {$to}: {$message}");
+            Log::info("WA-Engine (Mock): Sending message to {$to}: {$message}");
             return ['success' => true];
         }
 
         try {
             $response = Http::withHeaders([
-                'apikey' => $this->apiKey,
+                'apikey'       => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
                 ->timeout(10)
-                ->post("{$this->baseUrl}/message/sendText/{$instanceName}", [
-                    'number' => $to,
+                ->post("{$this->baseUrl}/session/send-text/{$instanceName}", [
+                    'to'   => $to,
                     'text' => $message
                 ]);
 
             return $response->json();
         } catch (Exception $e) {
-            Log::error("EvolutionAPI SendMessage Exception: " . $e->getMessage());
+            Log::error("WA-Engine SendMessage Exception: " . $e->getMessage());
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }

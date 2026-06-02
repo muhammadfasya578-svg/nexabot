@@ -9,9 +9,22 @@
     {{-- Welcome Section --}}
     <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="flex items-center gap-4 text-center md:text-left flex-col md:flex-row">
-            <img src="{{ $user->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($user->email))) . '?d=mp' }}" 
-                 class="h-16 w-16 rounded-full border-2 border-emerald-500/20 object-cover" 
-                 alt="{{ $user->name }}">
+            @php
+                $userInitial = substr($user->name ?? 'U', 0, 1);
+            @endphp
+            <div class="relative h-16 w-16 rounded-full border-2 border-emerald-500/20 shadow-sm overflow-hidden shrink-0">
+                @if ($user->avatar)
+                    <img src="{{ $user->avatar }}" 
+                         class="h-full w-full object-cover" 
+                         alt="{{ $user->name }}"
+                         onerror="document.getElementById('dashboard-avatar-fallback').style.display='flex'">
+                @endif
+                <div id="dashboard-avatar-fallback"
+                     class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg {{ $user->avatar ? 'hidden' : '' }}"
+                     style="{{ $user->avatar ? 'display:none' : '' }}">
+                    {{ $userInitial }}
+                </div>
+            </div>
             <div>
                 <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Halo, {{ $user->name }}!</h1>
                 <p class="text-sm text-slate-500 font-medium mt-1">Kelola automasi WhatsApp dan setelan AI Anda dalam satu platform terpadu.</p>

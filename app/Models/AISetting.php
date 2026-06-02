@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class AISetting extends Model
+{
+    protected $table = 'ai_settings';
+
+    protected $fillable = [
+        'user_id',
+        'bot_name',
+        'language',
+        'system_prompt',
+        'temperature',
+        'response_length',
+        'fallback_message',
+        'is_enabled',
+    ];
+
+    protected $casts = [
+        'is_enabled' => 'boolean',
+        'temperature' => 'float',
+    ];
+
+    /**
+     * Get the user that owns the AI settings.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the usage logs for this AI setting.
+     */
+    public function usageLogs(): HasMany
+    {
+        return $this->hasMany(AIUsageLog::class);
+    }
+
+    /**
+     * Get the AI conversations.
+     */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(AIConversation::class, 'user_id', 'user_id');
+    }
+
+    /**
+     * Get today's request count
+     */
+    public function getTodayRequestCount(): int
+    {
+        return $this->usageLogs()
+            ->where('created_at', '>=', now()->startOfDay())
+            ->where('status', 'success')
+            ->count();
+    }
+
+    /**
+     * Get today's token usage
+     */
+    public function getTodayTokenUsage(): int
+    {
+        return $this->usageLogs()
+            ->where('created_at', '>=', now()->startOfDay())
+            ->where('status', 'success')
+            ->sum('total_tokens');
+    }
+
+    /**
+     * Get daily limit based on package
+     */
+    public function getDailyLimit(): int
+    {
+        $user = $this->user;
+        $subscription = $user->activeSubscription();
+
+        if (!$subscription) {
+            return 0;
+        }
+
+        $packageSlug = $subscription->package->slug;
+
+        return match ($packageSlug) {
+            'basic' => 100,
+            'pro' => 1000,
+            'business' => 999999, // Effectively unlimited
+            'smart-admission' => 1000,
+            default => 0,
+        };
+    }
+
+    /**
+     * Check if daily limit reached
+     */
+    public function isDailyLimitReached(): bool
+    {
+        return $this->getTodayRequestCount() >= $this->getDailyLimit();
+    }
+
+    /**
+     * Get remaining daily requests
+     */
+    public function getRemainingDailyRequests(): int
+    {
+        $limit = $this->getDailyLimit();
+        $used = $this->getTodayRequestCount();
+        return max(0, $limit - $used);
+    }
+
+    /**
+     * Get average response time
+     */
+    public function getAverageResponseTime(): float
+    {
+        return $this->usageLogs()
+            ->where('status', 'success')
+            ->avg('response_time_ms') ?? 0;
+    }
+
+    /**
+     * Get monthly reply count
+     */
+    public function getMonthlyReplyCount(): int
+    {
+        return $this->usageLogs()
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->where('status', 'success')
+            ->count();
+    }
+
+    /**
+     * Get temperature label
+     */
+    public function getTemperatureLabel(): string
+    {
+        if ($this->temperature <= 0.3) {
+            return 'Very Accurate';
+        } elseif ($this->temperature <= 0.6) {
+            return 'Accurate';
+        } elseif ($this->temperature <= 0.8) {
+            return 'Balanced';
+        } else {
+            return 'Very Creative';
+        }
+    }
+
+    /**
+     * Get response length label
+     */
+    public function getResponseLengthLabel(): string
+    {
+        return match ($this->response_length) {
+            'short' => 'Short (50-100 chars)',
+            'medium' => 'Medium (100-300 chars)',
+            'long' => 'Long (300+ chars)',
+            default => 'Medium (100-300 chars)',
+        };
+    }
+
+    /**
+     * Get max response tokens based on length
+     */
+    public function getMaxResponseTokens(): int
+    {
+        return match ($this->response_length) {
+            'short' => 100,
+            'medium' => 300,
+            'long' => 1000,
+            default => 300,
+        };
+    }
+}

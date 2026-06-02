@@ -30,14 +30,12 @@ class ProfileController extends Controller
         $user->name = $request->name;
 
         if ($request->hasFile('avatar')) {
-            // Remove old local avatar file if exists
-            if ($user->avatar && str_contains($user->avatar, '/storage/avatars/')) {
-                $oldPath = str_replace('/storage/', '', $user->avatar);
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
-            }
-
+            // Store file
             $path = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar = asset('storage/' . $path);
+            
+            // Save only the filename to database
+            $filename = basename($path);
+            $user->avatar = $filename;
         }
 
         $user->save();

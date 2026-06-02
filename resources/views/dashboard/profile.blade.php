@@ -29,9 +29,23 @@
                 {{-- Photo Section --}}
                 <div class="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-50">
                     <div class="relative group">
-                        <img id="avatar-preview" src="{{ $user->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($user->email))) . '?d=mp' }}" 
-                             class="h-24 w-24 rounded-full border-4 border-slate-50 object-cover shadow-md shrink-0" 
-                             alt="{{ $user->name }}">
+                        @php
+                            $userInitial = substr($user->name ?? 'U', 0, 1);
+                        @endphp
+                        <div class="relative h-24 w-24 rounded-full border-4 border-slate-50 shadow-md shrink-0 overflow-hidden">
+                            @if ($user->avatar)
+                                <img id="avatar-preview" 
+                                     src="{{ $user->avatar }}" 
+                                     class="h-full w-full object-cover" 
+                                     alt="{{ $user->name }}"
+                                     onerror="console.log('Image failed to load'); document.getElementById('avatar-fallback').style.display='flex'">
+                            @endif
+                            <div id="avatar-fallback" 
+                                 class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-2xl {{ $user->avatar ? 'hidden' : '' }}"
+                                 style="{{ $user->avatar ? 'display:none' : '' }}">
+                                {{ $userInitial }}
+                            </div>
+                        </div>
                         <label for="avatar-input" class="absolute inset-0 bg-slate-900/60 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-200 cursor-pointer text-[10px] font-bold">
                             Ubah Foto
                         </label>
@@ -89,8 +103,21 @@
     function previewImage(event) {
         const reader = new FileReader();
         reader.onload = function() {
-            const output = document.getElementById('avatar-preview');
-            output.src = reader.result;
+            const preview = document.getElementById('avatar-preview');
+            const fallback = document.getElementById('avatar-fallback');
+            
+            if (!preview) {
+                const img = document.createElement('img');
+                img.id = 'avatar-preview';
+                img.className = 'h-full w-full object-cover';
+                img.src = reader.result;
+                document.querySelector('.relative.h-24').appendChild(img);
+            } else {
+                preview.src = reader.result;
+                preview.style.display = 'block';
+            }
+            
+            fallback.style.display = 'none';
         }
         if (event.target.files[0]) {
             reader.readAsDataURL(event.target.files[0]);

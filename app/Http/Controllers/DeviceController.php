@@ -132,6 +132,31 @@ class DeviceController extends Controller
     }
 
     /**
+     * AJAX endpoint to request pairing code using phone number.
+     */
+    public function requestPairingCodeAjax(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        if ($device->user_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $phone = $request->input('phone');
+        if (!$phone) {
+            return response()->json(['error' => 'Phone number required'], 400);
+        }
+
+        try {
+            $code = $this->evolutionService->requestPairingCode($device->session_name, $phone);
+            return response()->json(['success' => true, 'code' => $code]);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
      * AJAX Polling endpoint to check connection state.
      */
     public function checkStatusAjax(Request $request, $id)

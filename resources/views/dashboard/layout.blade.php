@@ -42,7 +42,7 @@
     </style>
 </head>
 
-<body class="min-h-screen bg-slate-50 flex overflow-hidden">
+<body class="min-h-screen bg-slate-50 flex flex-col lg:flex-row lg:overflow-hidden">
 
     {{-- Mobile Sidebar Backdrop --}}
     <div id="mobile-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
@@ -105,6 +105,28 @@
                         @endif
                     </a>
 
+                    {{-- Inbox --}}
+                    <a href="{{ route('dashboard.inbox') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.inbox*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="inbox" class="w-4 h-4 shrink-0"></i>
+                            <span>Inbox</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @endif
+                    </a>
+
+                    {{-- Contacts --}}
+                    <a href="{{ route('dashboard.contacts') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.contacts*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                            <span>Contacts</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @endif
+                    </a>
+
                     {{-- AI Settings --}}
                     <a href="{{ route('dashboard.ai-settings') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.ai-settings') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                         <div class="flex items-center gap-3">
@@ -113,8 +135,17 @@
                         </div>
                         @if(!auth()->user()->hasActiveSubscription())
                             <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                        @else
-                            <span class="text-[8px] bg-emerald-50 text-emerald-600 border border-emerald-100 px-1.5 py-0.5 rounded font-extrabold uppercase">Soon</span>
+                        @endif
+                    </a>
+
+                    {{-- AI Test --}}
+                    <a href="{{ route('dashboard.ai-test') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.ai-test') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="flask" class="w-4 h-4 shrink-0"></i>
+                            <span>Test AI</span>
+                        </div>
+                        @if(!auth()->user()->hasActiveSubscription())
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                         @endif
                     </a>
 
@@ -170,10 +201,10 @@
     </aside>
 
     {{-- Main Panel Layout --}}
-    <div class="flex-1 flex flex-col min-w-0 overflow-hidden h-screen">
+    <div class="flex-1 flex flex-col min-w-0 lg:overflow-hidden lg:h-screen h-auto">
         
         {{-- Header Navbar --}}
-        <header class="h-20 bg-white border-b border-slate-100 px-6 flex items-center justify-between shrink-0">
+        <header class="h-20 bg-white border-b border-slate-100 px-6 flex items-center justify-between shrink-0 lg:static sticky top-0 z-40">
             {{-- Left Part --}}
             <div class="flex items-center gap-4">
                 <button class="lg:hidden p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition cursor-pointer" onclick="toggleMobileSidebar()">
@@ -215,7 +246,7 @@
         </header>
 
         {{-- Content Area --}}
-        <main class="flex-1 overflow-y-auto p-6 md:p-8">
+        <main class="flex-1 overflow-y-auto p-6 md:p-8 pb-12">
             {{-- Alerts / Success / Warning Messages --}}
             @if (session('success'))
                 <div class="mb-6 p-4 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl flex items-start gap-3 text-sm animate-fadeIn">

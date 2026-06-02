@@ -69,9 +69,21 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
 
     // Locked/Placeholder Features
-    Route::get('/ai-settings', [DashboardController::class, 'aiSettings'])->name('dashboard.ai-settings');
     Route::get('/knowledge-base', [DashboardController::class, 'knowledgeBase'])->name('dashboard.knowledge-base');
     Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');
+
+    // AI Settings & Auto Reply (Phase 6)
+    Route::get('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'index'])->name('dashboard.ai-settings');
+    Route::post('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'update'])->name('dashboard.ai-settings.update');
+    Route::post('/ai-settings/toggle', [\App\Http\Controllers\AISettingController::class, 'toggle'])->name('dashboard.ai-settings.toggle');
+    Route::get('/ai-settings/get', [\App\Http\Controllers\AISettingController::class, 'getSettings'])->name('dashboard.ai-settings.get');
+    Route::get('/ai-settings/statistics', [\App\Http\Controllers\AISettingController::class, 'getStatistics'])->name('dashboard.ai-settings.statistics');
+
+    // AI Test Panel
+    Route::get('/ai-test', [\App\Http\Controllers\AITestController::class, 'index'])->name('dashboard.ai-test');
+    Route::post('/ai-test', [\App\Http\Controllers\AITestController::class, 'test'])->name('dashboard.ai-test.test');
+    Route::get('/ai-test/history', [\App\Http\Controllers\AITestController::class, 'getHistory'])->name('dashboard.ai-test.history');
+    Route::delete('/ai-test/history', [\App\Http\Controllers\AITestController::class, 'clearHistory'])->name('dashboard.ai-test.clear-history');
 
     // WhatsApp Devices Management (Phase 4)
     Route::get('/devices', [\App\Http\Controllers\DeviceController::class, 'index'])->name('dashboard.devices.index');
@@ -79,9 +91,38 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::get('/devices/connect/{id}', [\App\Http\Controllers\DeviceController::class, 'connectPage'])->name('dashboard.devices.connect');
     Route::get('/devices/connect/{id}/status', [\App\Http\Controllers\DeviceController::class, 'checkStatusAjax'])->name('dashboard.devices.connect.status');
     Route::get('/devices/connect/{id}/qr', [\App\Http\Controllers\DeviceController::class, 'qrStatusAjax'])->name('dashboard.devices.connect.qr');
+    Route::post('/devices/connect/{id}/pairing-code', [\App\Http\Controllers\DeviceController::class, 'requestPairingCodeAjax'])->name('dashboard.devices.connect.pairing-code');
     Route::get('/devices/{id}', [\App\Http\Controllers\DeviceController::class, 'show'])->name('dashboard.devices.show');
     Route::post('/devices/{id}/disconnect', [\App\Http\Controllers\DeviceController::class, 'disconnect'])->name('dashboard.devices.disconnect');
     Route::delete('/devices/{id}/delete', [\App\Http\Controllers\DeviceController::class, 'delete'])->name('dashboard.devices.delete');
+
+    // Inbox & Conversations (Phase 5)
+    Route::get('/inbox', [\App\Http\Controllers\InboxController::class, 'index'])->name('dashboard.inbox');
+    Route::get('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'show'])->name('dashboard.inbox.show');
+    Route::post('/inbox/{conversation}/send', [\App\Http\Controllers\InboxController::class, 'sendMessage'])->name('dashboard.inbox.send');
+    Route::post('/inbox/{conversation}/pin', [\App\Http\Controllers\InboxController::class, 'togglePin'])->name('dashboard.inbox.toggle-pin');
+    Route::post('/inbox/{conversation}/mute', [\App\Http\Controllers\InboxController::class, 'toggleMute'])->name('dashboard.inbox.toggle-mute');
+    Route::post('/inbox/{conversation}/archive', [\App\Http\Controllers\InboxController::class, 'archive'])->name('dashboard.inbox.archive');
+    Route::post('/inbox/{conversation}/unarchive', [\App\Http\Controllers\InboxController::class, 'unarchive'])->name('dashboard.inbox.unarchive');
+    Route::post('/inbox/{conversation}/mark-read', [\App\Http\Controllers\InboxController::class, 'markAsRead'])->name('dashboard.inbox.mark-read');
+    Route::delete('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'delete'])->name('dashboard.inbox.delete');
+
+    // Contacts (Phase 5)
+    Route::get('/contacts', [\App\Http\Controllers\ContactController::class, 'index'])->name('dashboard.contacts');
+    Route::get('/contacts/create', [\App\Http\Controllers\ContactController::class, 'create'])->name('dashboard.contacts.create');
+    Route::post('/contacts', [\App\Http\Controllers\ContactController::class, 'store'])->name('dashboard.contacts.store');
+    Route::get('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'show'])->name('dashboard.contacts.show');
+    Route::get('/contacts/{contact}/edit', [\App\Http\Controllers\ContactController::class, 'edit'])->name('dashboard.contacts.edit');
+    Route::post('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'update'])->name('dashboard.contacts.update');
+    Route::delete('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'delete'])->name('dashboard.contacts.delete');
+    Route::post('/contacts/{contact}/block', [\App\Http\Controllers\ContactController::class, 'block'])->name('dashboard.contacts.block');
+    Route::post('/contacts/{contact}/unblock', [\App\Http\Controllers\ContactController::class, 'unblock'])->name('dashboard.contacts.unblock');
+    Route::post('/contacts/{contact}/notes', [\App\Http\Controllers\ContactController::class, 'addNote'])->name('dashboard.contacts.add-note');
+    Route::post('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'updateNote'])->name('dashboard.contacts.update-note');
+    Route::delete('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'deleteNote'])->name('dashboard.contacts.delete-note');
+    Route::post('/contacts/notes/{note}/pin', [\App\Http\Controllers\ContactController::class, 'toggleNotePin'])->name('dashboard.contacts.toggle-note-pin');
+    Route::post('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'addTag'])->name('dashboard.contacts.add-tag');
+    Route::delete('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'removeTag'])->name('dashboard.contacts.remove-tag');
 });
 
 // Checkout & Payment Status pages

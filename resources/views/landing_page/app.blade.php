@@ -22,8 +22,8 @@
             color-scheme: light;
         }
 
-        body {
-            max-width: 100%;
+        html, body {
+            max-width: 100vw;
             overflow-x: hidden;
         }
 
@@ -278,7 +278,7 @@
 </style>
 </head>
 
-<body class="min-h-screen bg-[#f8fafc] text-[#0f172a]">
+<body class="min-h-screen bg-[#f8fafc] text-[#0f172a] overflow-x-hidden">
     @include('components.preloader')
     @include('components.navbar')
 
