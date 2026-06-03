@@ -22,6 +22,7 @@ export default defineConfig({
         hmr: {
             host: '100.100.10.10',
             port: 5173,
+            protocol: 'http',
         },
         watch: {
             ignored: ['**/storage/framework/views/**'],

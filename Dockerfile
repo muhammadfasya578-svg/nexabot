@@ -17,10 +17,6 @@ RUN curl -sS https://getcomposer.org/installer | php \
 
 RUN npm install && npm run build
 
-RUN php artisan config:cache \
-    && php artisan route:cache \
-    && php artisan view:cache
-
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 CMD service nginx start && php-fpm

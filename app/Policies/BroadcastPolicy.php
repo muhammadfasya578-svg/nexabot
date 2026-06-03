@@ -20,8 +20,13 @@ class BroadcastPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasActiveSubscription() && 
-               $user->activeSubscription()->package->slug !== 'basic';
+        $subscription = $user->activeSubscription();
+        
+        if (!$subscription) {
+            return false;
+        }
+
+        return $subscription->package->slug !== 'basic';
     }
 
     /**
@@ -37,6 +42,40 @@ class BroadcastPolicy
      */
     public function delete(User $user, Broadcast $broadcast): bool
     {
-        return $user->id === $broadcast->user_id && $broadcast->status !== 'sent';
+        return $user->id === $broadcast->user_id && in_array($broadcast->status, ['draft', 'cancelled']);
+    }
+
+    /**
+     * Determine if user can cancel broadcast.
+     */
+    public function cancel(User $user, Broadcast $broadcast): bool
+    {
+        return $user->id === $broadcast->user_id && 
+               in_array($broadcast->status, ['scheduled', 'queued']);
+    }
+
+    /**
+     * Determine if user can duplicate broadcast.
+     */
+    public function duplicate(User $user, Broadcast $broadcast): bool
+    {
+        return $user->id === $broadcast->user_id;
+    }
+
+    /**
+     * Determine if user can resend failed messages.
+     */
+    public function resendFailed(User $user, Broadcast $broadcast): bool
+    {
+        return $user->id === $broadcast->user_id && 
+               in_array($broadcast->status, ['sent', 'queued']);
+    }
+
+    /**
+     * Determine if user can export broadcast results.
+     */
+    public function export(User $user, Broadcast $broadcast): bool
+    {
+        return $user->id === $broadcast->user_id;
     }
 }

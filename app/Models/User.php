@@ -204,6 +204,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the mock sheets associated with the user.
+     */
+    public function mockSheets()
+    {
+        return $this->hasMany(AutomationMockSheet::class);
+    }
+
+    /**
      * Get the API keys associated with the user.
      */
     public function apiKeys()
@@ -241,6 +249,14 @@ class User extends Authenticatable
     public function aiConversations()
     {
         return $this->hasMany(AIConversation::class);
+    }
+
+    /**
+     * Get the AI connections for the user.
+     */
+    public function aiConnections()
+    {
+        return $this->hasMany(UserAIConnection::class);
     }
 
     /**

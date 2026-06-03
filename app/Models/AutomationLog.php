@@ -7,41 +7,30 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AutomationLog extends Model
 {
+    // Disable Laravel timestamps since we only have created_at in schema
+    public $timestamps = false;
+
     protected $fillable = [
-        'automation_id',
-        'trigger_contact_id',
-        'device_id',
+        'execution_id',
+        'node_id',
         'status',
-        'executed_nodes',
+        'input_data',
+        'output_data',
         'error_message',
-        'execution_time_ms',
+        'created_at',
     ];
 
     protected $casts = [
-        'executed_nodes' => 'json',
+        'input_data' => 'json',
+        'output_data' => 'json',
+        'created_at' => 'datetime',
     ];
 
     /**
-     * Get the automation that owns the log.
+     * Get the execution that owns the log.
      */
-    public function automation(): BelongsTo
+    public function execution(): BelongsTo
     {
-        return $this->belongsTo(Automation::class);
-    }
-
-    /**
-     * Get the contact that triggered the automation.
-     */
-    public function triggerContact(): BelongsTo
-    {
-        return $this->belongsTo(Contact::class, 'trigger_contact_id');
-    }
-
-    /**
-     * Get the device associated with the automation.
-     */
-    public function device(): BelongsTo
-    {
-        return $this->belongsTo(WhatsappDevice::class, 'device_id');
+        return $this->belongsTo(AutomationExecution::class, 'execution_id');
     }
 }

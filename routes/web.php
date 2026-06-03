@@ -69,8 +69,42 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
 
     // Locked/Placeholder Features
-    Route::get('/knowledge-base', [DashboardController::class, 'knowledgeBase'])->name('dashboard.knowledge-base');
-    Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');
+    // Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');
+
+    // WhatsApp Broadcast (Phase 4)
+    Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
+    Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
+    Route::post('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'store'])->name('dashboard.broadcast.store');
+    Route::get('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'show'])->name('dashboard.broadcast.show');
+    Route::get('/broadcast/{broadcast}/edit', [\App\Http\Controllers\BroadcastController::class, 'edit'])->name('dashboard.broadcast.edit');
+    Route::put('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'update'])->name('dashboard.broadcast.update');
+    Route::delete('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'destroy'])->name('dashboard.broadcast.destroy');
+    Route::post('/broadcast/{broadcast}/duplicate', [\App\Http\Controllers\BroadcastController::class, 'duplicate'])->name('dashboard.broadcast.duplicate');
+    Route::post('/broadcast/{broadcast}/cancel', [\App\Http\Controllers\BroadcastController::class, 'cancel'])->name('dashboard.broadcast.cancel');
+    Route::post('/broadcast/{broadcast}/resend-failed', [\App\Http\Controllers\BroadcastController::class, 'resendFailed'])->name('dashboard.broadcast.resend-failed');
+    Route::get('/broadcast/{broadcast}/export', [\App\Http\Controllers\BroadcastController::class, 'export'])->name('dashboard.broadcast.export');
+
+    // Knowledge Base (Phase 3)
+    Route::get('/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'index'])->name('dashboard.knowledge-base');
+    Route::get('/knowledge-base/statistics', [\App\Http\Controllers\KnowledgeBaseController::class, 'getStatistics'])->name('dashboard.knowledge-base.statistics');
+
+    // Documents
+    Route::get('/knowledge-base/documents', [\App\Http\Controllers\DocumentController::class, 'index'])->name('dashboard.knowledge-base.documents');
+    Route::post('/knowledge-base/documents/upload', [\App\Http\Controllers\DocumentController::class, 'upload'])->name('dashboard.knowledge-base.documents.upload');
+    Route::delete('/knowledge-base/documents/{document}', [\App\Http\Controllers\DocumentController::class, 'delete'])->name('dashboard.knowledge-base.documents.delete');
+    Route::get('/knowledge-base/documents/{document}/status', [\App\Http\Controllers\DocumentController::class, 'status'])->name('dashboard.knowledge-base.documents.status');
+
+    // FAQ Management
+    Route::get('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'index'])->name('dashboard.knowledge-base.faq');
+    Route::post('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'store'])->name('dashboard.knowledge-base.faq.store');
+    Route::put('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'update'])->name('dashboard.knowledge-base.faq.update');
+    Route::delete('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'delete'])->name('dashboard.knowledge-base.faq.delete');
+    Route::get('/knowledge-base/faq/categories', [\App\Http\Controllers\FAQController::class, 'getCategories'])->name('dashboard.knowledge-base.faq.categories');
+
+    // Knowledge Search
+    Route::get('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'index'])->name('dashboard.knowledge-base.search');
+    Route::post('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'search'])->name('dashboard.knowledge-base.search.query');
+    Route::post('/knowledge-base/search/test', [\App\Http\Controllers\KnowledgeSearchController::class, 'testResponse'])->name('dashboard.knowledge-base.search.test');
 
     // AI Settings & Auto Reply (Phase 6)
     Route::get('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'index'])->name('dashboard.ai-settings');
@@ -78,6 +112,14 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/ai-settings/toggle', [\App\Http\Controllers\AISettingController::class, 'toggle'])->name('dashboard.ai-settings.toggle');
     Route::get('/ai-settings/get', [\App\Http\Controllers\AISettingController::class, 'getSettings'])->name('dashboard.ai-settings.get');
     Route::get('/ai-settings/statistics', [\App\Http\Controllers\AISettingController::class, 'getStatistics'])->name('dashboard.ai-settings.statistics');
+    Route::post('/ai-settings/validate', [\App\Http\Controllers\AISettingController::class, 'validateKey'])->name('dashboard.ai-settings.validate');
+    Route::post('/ai-settings/connection', [\App\Http\Controllers\AISettingController::class, 'saveConnection'])->name('dashboard.ai-settings.connection');
+    Route::post('/ai-settings/select-model', [\App\Http\Controllers\AISettingController::class, 'selectModel'])->name('dashboard.ai-settings.select-model');
+    Route::post('/ai-settings/fetch-models', [\App\Http\Controllers\AISettingController::class, 'fetchModels'])->name('dashboard.ai-settings.fetch-models');
+    Route::post('/ai-settings/config', [\App\Http\Controllers\AISettingController::class, 'updateConfig'])->name('dashboard.ai-settings.config');
+    Route::post('/ai-settings/test-chat', [\App\Http\Controllers\AISettingController::class, 'testChat'])->name('dashboard.ai-settings.test-chat');
+    Route::post('/ai-settings/apply-template', [\App\Http\Controllers\AISettingController::class, 'applyTemplate'])->name('dashboard.ai-settings.apply-template');
+
 
     // AI Test Panel
     Route::get('/ai-test', [\App\Http\Controllers\AITestController::class, 'index'])->name('dashboard.ai-test');
@@ -123,6 +165,25 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/contacts/notes/{note}/pin', [\App\Http\Controllers\ContactController::class, 'toggleNotePin'])->name('dashboard.contacts.toggle-note-pin');
     Route::post('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'addTag'])->name('dashboard.contacts.add-tag');
     Route::delete('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'removeTag'])->name('dashboard.contacts.remove-tag');
+
+    // Automation Builder (Phase 5 - Business Package Only)
+    Route::middleware(['check.feature:automation'])->group(function () {
+        Route::get('/automation', [\App\Http\Controllers\AutomationController::class, 'index'])->name('dashboard.automation.index');
+        Route::get('/automation/create', [\App\Http\Controllers\AutomationController::class, 'create'])->name('dashboard.automation.create');
+        Route::post('/automation', [\App\Http\Controllers\AutomationController::class, 'store'])->name('dashboard.automation.store');
+        Route::get('/automation/{automation}/builder', [\App\Http\Controllers\AutomationController::class, 'builder'])->name('dashboard.automation.builder');
+        Route::put('/automation/{automation}/save', [\App\Http\Controllers\AutomationController::class, 'saveWorkflow'])->name('dashboard.automation.save');
+        Route::post('/automation/{automation}/toggle', [\App\Http\Controllers\AutomationController::class, 'toggleStatus'])->name('dashboard.automation.toggle');
+        Route::post('/automation/{automation}/duplicate', [\App\Http\Controllers\AutomationController::class, 'duplicate'])->name('dashboard.automation.duplicate');
+        Route::delete('/automation/{automation}', [\App\Http\Controllers\AutomationController::class, 'destroy'])->name('dashboard.automation.destroy');
+        Route::get('/automation/{automation}/logs', [\App\Http\Controllers\AutomationController::class, 'logs'])->name('dashboard.automation.logs');
+        Route::get('/automation/logs/{execution}', [\App\Http\Controllers\AutomationController::class, 'executionDetails'])->name('dashboard.automation.execution-details');
+
+        // Mock Google Sheets Routes
+        Route::get('/automation/mock-sheets', [\App\Http\Controllers\AutomationController::class, 'sheetsIndex'])->name('dashboard.automation.sheets.index');
+        Route::get('/automation/mock-sheets/{sheet}', [\App\Http\Controllers\AutomationController::class, 'sheetsShow'])->name('dashboard.automation.sheets.show');
+        Route::delete('/automation/mock-sheets/{sheet}', [\App\Http\Controllers\AutomationController::class, 'sheetsDestroy'])->name('dashboard.automation.sheets.destroy');
+    });
 });
 
 // Checkout & Payment Status pages
@@ -140,3 +201,6 @@ Route::middleware(['auth'])->group(function () {
 use App\Http\Controllers\WebhookController;
 Route::post('/api/tripay/callback', [WebhookController::class, 'handleCallback'])->name('api.tripay.callback');
 Route::post('/api/midtrans/callback', [WebhookController::class, 'handleCallback'])->name('api.midtrans.callback');
+
+// WhatsApp Webhook from wa-engine (CSRF Excluded in bootstrap/app.php)
+Route::post('/api/whatsapp/webhook', [\App\Http\Controllers\AutomationController::class, 'handleWebhook'])->name('api.whatsapp.webhook');

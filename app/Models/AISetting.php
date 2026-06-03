@@ -12,19 +12,41 @@ class AISetting extends Model
 
     protected $fillable = [
         'user_id',
+        'active_connection_id',
+        'active_template_id',
         'bot_name',
         'language',
         'system_prompt',
         'temperature',
+        'max_tokens',
         'response_length',
         'fallback_message',
         'is_enabled',
+        'auto_reply_delay',
     ];
 
     protected $casts = [
         'is_enabled' => 'boolean',
         'temperature' => 'float',
+        'max_tokens' => 'integer',
+        'auto_reply_delay' => 'integer',
     ];
+
+    /**
+     * Get the active connection for the AI settings.
+     */
+    public function activeConnection(): BelongsTo
+    {
+        return $this->belongsTo(UserAIConnection::class, 'active_connection_id');
+    }
+
+    /**
+     * Get the active AI template.
+     */
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(AITemplate::class, 'active_template_id');
+    }
 
     /**
      * Get the user that owns the AI settings.
@@ -39,7 +61,7 @@ class AISetting extends Model
      */
     public function usageLogs(): HasMany
     {
-        return $this->hasMany(AIUsageLog::class);
+        return $this->hasMany(AIUsageLog::class, 'user_id', 'user_id');
     }
 
     /**

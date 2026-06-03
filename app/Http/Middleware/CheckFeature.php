@@ -28,8 +28,38 @@ class CheckFeature
 
         // Check if feature is available in package
         if (!$this->hasFeature($subscription->package->slug, $feature)) {
-            return redirect()->back()
-                ->with('error', 'Fitur ini tidak tersedia di paket Anda. Silakan upgrade untuk mengakses.');
+            // Map feature keys to placeholder view metadata
+            $map = [
+                'broadcast' => [
+                    'title' => 'WhatsApp Broadcast Campaign',
+                    'icon' => 'send',
+                    'description' => 'Kirim pesan siaran massal terjadwal ke daftar kontak WhatsApp Anda.'
+                ],
+                'automation' => [
+                    'title' => 'Automation',
+                    'icon' => 'git-branch',
+                    'description' => 'Buat dan jalankan workflow otomasi untuk follow-up, lead management, dan integrasi bisnis.'
+                ],
+                'knowledge_base' => [
+                    'title' => 'Knowledge Base',
+                    'icon' => 'database',
+                    'description' => 'Bangun basis pengetahuan untuk menjawab pertanyaan pelanggan secara otomatis.'
+                ],
+            ];
+
+            $meta = $map[$feature] ?? [
+                'title' => ucfirst($feature),
+                'icon' => 'alert-triangle',
+                'description' => 'Fitur ini memerlukan paket berlangganan yang sesuai.'
+            ];
+
+            return response()->view('dashboard.feature_placeholder', [
+                'user' => $user,
+                'title' => $meta['title'],
+                'icon' => $meta['icon'],
+                'description' => $meta['description'],
+                'hasActiveSubscription' => false,
+            ]);
         }
 
         return $next($request);

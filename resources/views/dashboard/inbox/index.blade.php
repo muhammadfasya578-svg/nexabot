@@ -4,10 +4,18 @@
 @section('page_title', 'Inbox')
 
 @section('content')
-<div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full">
+<style>
+    main {
+        overflow: hidden !important;
+        height: calc(100vh - 5rem) !important; /* h-20 header is 5rem */
+        min-height: 0 !important;
+        padding-bottom: 1.5rem !important; /* balanced space at bottom */
+    }
+</style>
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full min-h-0">
     
     {{-- Left Sidebar: Conversations List --}}
-    <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm">
+    <div class="{{ isset($activeConversation) ? 'hidden lg:flex' : 'flex' }} lg:col-span-1 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm h-full min-h-0">
         {{-- Header with Search --}}
         <div class="p-4 border-b border-slate-100 space-y-3">
             <div class="flex items-center gap-2">
@@ -79,24 +87,27 @@
     </div>
 
     {{-- Center: Message Thread --}}
-    @isset($conversation)
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm">
+    @isset($activeConversation)
+        <div class="col-span-1 lg:col-span-2 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm h-full min-h-0">
             {{-- Header --}}
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                 <div class="flex items-center gap-3">
+                    <a href="{{ route('dashboard.inbox') }}" class="lg:hidden p-2 hover:bg-slate-50 rounded-lg mr-1 transition text-slate-500 shrink-0">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
                     <div class="h-10 w-10 rounded-full overflow-hidden">
-                        @if($conversation->contact->profile_picture)
-                            <img src="{{ $conversation->contact->profile_picture }}" 
-                                 class="h-full w-full object-cover" alt="{{ $conversation->contact->name }}">
+                        @if($activeConversation->contact->profile_picture)
+                            <img src="{{ $activeConversation->contact->profile_picture }}" 
+                                 class="h-full w-full object-cover" alt="{{ $activeConversation->contact->name }}">
                         @else
                             <div class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold">
-                                {{ substr($conversation->contact->name ?? 'C', 0, 1) }}
+                                {{ substr($activeConversation->contact->name ?? 'C', 0, 1) }}
                             </div>
                         @endif
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-900">{{ $conversation->contact->name }}</h3>
-                        <p class="text-xs text-slate-500">{{ $conversation->contact->phone_number }}</p>
+                        <h3 class="font-bold text-slate-900">{{ $activeConversation->contact->name }}</h3>
+                        <p class="text-xs text-slate-500">{{ $activeConversation->contact->phone_number }}</p>
                     </div>
                 </div>
 
@@ -112,7 +123,7 @@
             </div>
 
             {{-- Messages --}}
-            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-4">
                 @forelse($messages as $message)
                     <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}">
                         <div class="max-w-xs {{ $message->isOutbound() ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-900' }} rounded-2xl px-4 py-2">
@@ -155,7 +166,7 @@
             </div>
 
             {{-- Message Composer --}}
-            <form action="{{ route('dashboard.inbox.send', $conversation) }}" method="POST" class="p-4 border-t border-slate-100">
+            <form action="{{ route('dashboard.inbox.send', $activeConversation) }}" method="POST" class="p-4 border-t border-slate-100">
                 @csrf
                 <div class="flex items-end gap-3">
                     <button type="button" class="p-2 hover:bg-slate-50 rounded-lg transition">
@@ -173,11 +184,11 @@
                 </div>
             </form>
         </div>
-    @endif
+    @endisset
 
     {{-- Right Sidebar: Contact Info --}}
     @isset($contact)
-        <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm overflow-hidden">
+        <div class="hidden lg:flex lg:col-span-1 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm overflow-hidden h-full min-h-0">
             {{-- Contact Header --}}
             <div class="p-4 border-b border-slate-100 text-center">
                 <div class="h-12 w-12 rounded-full mx-auto mb-3 overflow-hidden">
@@ -235,5 +246,10 @@
 
 <script>
     lucide.createIcons();
+    // Auto-scroll to bottom of messages
+    const messageContainer = document.getElementById('message-thread-container');
+    if (messageContainer) {
+        messageContainer.scrollTop = messageContainer.scrollHeight;
+    }
 </script>
 @endsection

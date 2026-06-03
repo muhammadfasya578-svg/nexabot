@@ -10,20 +10,9 @@ class Automation extends Model
 {
     protected $fillable = [
         'user_id',
-        'subscription_id',
         'name',
         'description',
-        'workflow',
-        'trigger_config',
         'status',
-        'execution_count',
-        'last_executed_at',
-    ];
-
-    protected $casts = [
-        'workflow' => 'json',
-        'trigger_config' => 'json',
-        'last_executed_at' => 'datetime',
     ];
 
     /**
@@ -35,18 +24,34 @@ class Automation extends Model
     }
 
     /**
-     * Get the subscription associated with the automation.
+     * Get the nodes for the automation.
      */
-    public function subscription(): BelongsTo
+    public function nodes(): HasMany
     {
-        return $this->belongsTo(Subscription::class);
+        return $this->hasMany(AutomationNode::class);
     }
 
     /**
-     * Get the logs for the automation.
+     * Get the connections for the automation.
      */
-    public function logs(): HasMany
+    public function connections(): HasMany
     {
-        return $this->hasMany(AutomationLog::class);
+        return $this->hasMany(AutomationConnection::class);
+    }
+
+    /**
+     * Get the triggers for the automation.
+     */
+    public function triggers(): HasMany
+    {
+        return $this->hasMany(AutomationTrigger::class);
+    }
+
+    /**
+     * Get the executions for the automation.
+     */
+    public function executions(): HasMany
+    {
+        return $this->hasMany(AutomationExecution::class);
     }
 }

@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Services\AI\Providers\BYOK;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class GoogleDriver implements BYOKDriverInterface
+{
+    protected string $apiKey;
+    protected string $model;
+    protected string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+    public function __construct(string $apiKey, string $model = 'gemini-1.5-flash')
+    {
+        $this->apiKey = $apiKey;
+        $model = $model ?: 'gemini-1.5-flash';
+        if (str_starts_with($model, 'models/')) {
+            $model = substr($model, 7);
+        }
+        $this->model = $model;
+    }
+
+    public function generateResponse(
+        string $systemPrompt,
+        array $messageHistory,
+        string $userMessage,
+        float $temperature = 0.7,
+        int $maxTokens = 300
+    ): array {
+        $messages = [];
+
+        // Build messages in Gemini format
+        if (!empty($systemPrompt)) {
+            $userMessage = "SYSTEM INSTRUCTION: $systemPrompt\n\n$userMessage";
+        }
+
+        foreach ($messageHistory as $msg) {
+            $messages[] = [
+                'role' => $msg['role'] === 'assistant' ? 'model' : 'user',
+                'parts' => [
+                    ['text' => $msg['content']]
+                ]
+            ];
+        }
+
+        $messages[] = [
+            'role' => 'user',
+            'parts' => [
+                ['text' => $userMessage]
+            ]
+        ];
+
+        try {
+            $response = Http::timeout(30)
+                ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", [
+                    'contents' => $messages,
+                    'generationConfig' => [
+                        'temperature' => $temperature,
+                        'maxOutputTokens' => $maxTokens,
+                    ]
+                ]);
+
+            if ($response->status() === 400 || $response->status() === 403) {
+                $body = $response->json();
+                if (str_contains(strtolower($body['error']['message'] ?? ''), 'api_key')) {
+                    throw new \Exception('API Key is invalid');
+                }
+            }
+
+            if ($response->status() === 429) {
+                throw new \Exception('Quota Exceeded or rate limited');
+            }
+
+            if (!$response->successful()) {
+                throw new \Exception('Google Gemini API Error: ' . ($response->json()['error']['message'] ?? $response->body()));
+            }
+
+            $data = $response->json();
+            $content = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
+            
+            // Estimating tokens roughly
+            $inputLen = strlen($systemPrompt . $userMessage);
+            foreach ($messageHistory as $m) {
+                $inputLen += strlen($m['content']);
+            }
+            $inputTokens = intval(ceil(str_word_count($systemPrompt . ' ' . $userMessage) / 1.3));
+            $outputTokens = intval(ceil(str_word_count($content) / 1.3));
+
+            return [
+                'content' => $content,
+                'input_tokens' => $inputTokens,
+                'output_tokens' => $outputTokens,
+                'total_tokens' => $inputTokens + $outputTokens,
+                'model' => $this->model,
+            ];
+        } catch (\Exception $e) {
+            Log::error('Google Driver error: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    public function validateConnection(): string
+    {
+        try {
+            // Test with a lightweight list models request
+            $response = Http::timeout(10)
+                ->get("{$this->baseUrl}?key={$this->apiKey}");
+
+            if ($response->status() === 400 || $response->status() === 403) {
+                return 'invalid_key';
+            }
+
+            if ($response->successful()) {
+                return 'connected';
+            }
+
+            return 'invalid_key';
+        } catch (\Exception $e) {
+            Log::error('Google key validation failed: ' . $e->getMessage());
+            return 'network_error';
+        }
+    }
+
+    public function listModels(): array
+    {
+        try {
+            $response = Http::timeout(10)
+                ->get("{$this->baseUrl}?key={$this->apiKey}");
+
+            if (!$response->successful()) {
+                return [];
+            }
+
+            $models = $response->json()['models'] ?? [];
+            
+            // Filter to include only models supporting generateContent
+            $filtered = array_filter($models, function($item) {
+                $methods = $item['supportedGenerationMethods'] ?? [];
+                return in_array('generateContent', $methods);
+            });
+
+            return array_map(function($item) {
+                $id = $item['name'] ?? 'unknown';
+                if (str_starts_with($id, 'models/')) {
+                    $id = substr($id, 7);
+                }
+                
+                // Format display name nicely
+                $name = $item['displayName'] ?? $id;
+                
+                return [
+                    'id' => $id,
+                    'name' => $name,
+                    'context' => ($item['inputTokenLimit'] ?? '128K') . ' tokens',
+                    'pricing' => 'See Google AI Studio',
+                    'speed' => 3,
+                    'recommended' => false,
+                    'filters' => ['all']
+                ];
+            }, $filtered);
+        } catch (\Exception $e) {
+            Log::error('Google list models failed: ' . $e->getMessage());
+            return [];
+        }
+    }
+}

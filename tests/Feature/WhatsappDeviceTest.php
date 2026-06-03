@@ -81,8 +81,8 @@ class WhatsappDeviceTest extends TestCase
         $response = $this->actingAs($this->nonSubscriber)
             ->post(route('dashboard.devices.connect.initiate'));
 
-        $response->assertRedirect(route('dashboard.subscription'));
-        $response->assertSessionHas('error', 'Anda harus memiliki paket aktif untuk menghubungkan perangkat WhatsApp.');
+        $response->assertStatus(200);
+        $response->assertViewIs('dashboard.feature_placeholder');
     }
 
     /**
@@ -107,8 +107,8 @@ class WhatsappDeviceTest extends TestCase
         $response = $this->actingAs($user)
             ->post(route('dashboard.devices.connect.initiate'));
 
-        $response->assertRedirect(route('dashboard.devices.index'));
-        $response->assertSessionHas('error', 'Batas perangkat tercapai. Upgrade paket untuk menambah perangkat.');
+        $response->assertStatus(200);
+        $response->assertViewIs('dashboard.feature_placeholder');
     }
 
     /**

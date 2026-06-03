@@ -10,6 +10,7 @@ use App\Services\MessageService;
 use App\Services\ContactService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class InboxController extends Controller
 {
@@ -57,7 +58,7 @@ class InboxController extends Controller
     /**
      * Show single conversation
      */
-    public function show(Conversation $conversation)
+    public function show(Request $request, Conversation $conversation)
     {
         $this->authorize('view', $conversation);
 
@@ -70,7 +71,39 @@ class InboxController extends Controller
         // Get contact with notes and tags
         $contact = $conversation->contact()->with(['notes', 'tags'])->first();
 
-        return view('dashboard.inbox.show', compact('conversation', 'messages', 'contact'));
+        // Get conversations for the left sidebar
+        $user = Auth::user();
+        $deviceId = $request->query('device');
+        $filter = $request->query('filter', 'all');
+        $search = $request->query('search');
+
+        if ($search) {
+            $conversations = $this->conversationService->search($user->id, $search);
+        } else {
+            $conversations = $this->conversationService->getUserConversations($user->id, $deviceId, $filter);
+        }
+
+        // Get user devices
+        $devices = $user->whatsappDevices()->where('status', 'connected')->get();
+
+        // Get statistics
+        $stats = $this->conversationService->getStatistics($user->id);
+        $messageStats = $this->messageService->getStatistics($user->id);
+
+        $activeConversation = $conversation;
+
+        return view('dashboard.inbox.index', compact(
+            'conversations', 
+            'devices', 
+            'stats', 
+            'messageStats', 
+            'filter', 
+            'search', 
+            'deviceId', 
+            'activeConversation', 
+            'messages', 
+            'contact'
+        ));
     }
 
     /**
@@ -90,9 +123,27 @@ class InboxController extends Controller
             $validated['message']
         );
 
-        // TODO: Send to WhatsApp Engine API
-        // The actual sending to WhatsApp will be done by WA Engine
-        // Status will be updated via webhook
+        // Send to WhatsApp Engine API
+        try {
+            $evolutionService = new \App\Services\EvolutionApiService();
+            $result = $evolutionService->sendMessage(
+                $conversation->device->session_name,
+                $conversation->contact->phone_number,
+                $validated['message']
+            );
+
+            if (isset($result['success']) && $result['success']) {
+                $this->messageService->markAsSent($message, $result['waMessageId'] ?? null);
+            } else {
+                Log::error('Evolution API Send Message Failed', [
+                    'error' => $result['error'] ?? 'Unknown error',
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error('Evolution API Send Message Exception', [
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         if ($request->wantsJson()) {
             return response()->json([

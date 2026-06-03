@@ -274,7 +274,7 @@ class EvolutionApiService
     {
         if ($this->isMock) {
             Log::info("WA-Engine (Mock): Sending message to {$to}: {$message}");
-            return ['success' => true];
+            return ['success' => true, 'waMessageId' => 'mock_wa_msg_' . uniqid()];
         }
 
         try {
@@ -288,7 +288,11 @@ class EvolutionApiService
                     'text' => $message
                 ]);
 
-            return $response->json();
+            $data = $response->json();
+            if (isset($data['success']) && $data['success']) {
+                $data['waMessageId'] = $data['messageId'] ?? $data['waMessageId'] ?? null;
+            }
+            return $data;
         } catch (Exception $e) {
             Log::error("WA-Engine SendMessage Exception: " . $e->getMessage());
             return ['success' => false, 'error' => $e->getMessage()];

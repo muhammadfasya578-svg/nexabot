@@ -59,7 +59,7 @@ services:
               target: 5173
               published: "5173"
               protocol: tcp
-        restart: unless-stopped
+        restart: "no"
         volumes:
             - type: bind
               source: /home/blehkenzz/Docker/nexabot

@@ -40,14 +40,24 @@ class DeviceController extends Controller
 
         // 1. Subscription active validation
         if (!$user->hasActiveSubscription()) {
-            return redirect()->route('dashboard.subscription')
-                ->with('error', 'Anda harus memiliki paket aktif untuk menghubungkan perangkat WhatsApp.');
+            return view('dashboard.feature_placeholder', [
+                'user' => $user,
+                'title' => 'WhatsApp Devices',
+                'icon' => 'message-square',
+                'description' => 'Hubungkan perangkat WhatsApp Anda ke NexaBot untuk mulai mengirim dan menerima pesan.',
+                'hasActiveSubscription' => false,
+            ]);
         }
 
         // 2. Limit validation based on package tier
         if ($user->hasReachedWhatsappDeviceLimit()) {
-            return redirect()->route('dashboard.devices.index')
-                ->with('error', 'Batas perangkat tercapai. Upgrade paket untuk menambah perangkat.');
+            return view('dashboard.feature_placeholder', [
+                'user' => $user,
+                'title' => 'WhatsApp Devices',
+                'icon' => 'message-square',
+                'description' => 'Batas perangkat tercapai untuk paket Anda. Upgrade paket untuk menambah perangkat.',
+                'hasActiveSubscription' => true,
+            ]);
         }
 
         $sessionSuffix = sprintf('%03d', $user->devices()->count() + 1);

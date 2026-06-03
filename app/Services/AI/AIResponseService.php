@@ -8,6 +8,7 @@ use App\Models\AIUsageLog;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Services\AI\Providers\GeminiProvider;
+use App\Services\AI\Providers\BYOKProviderManager;
 use Illuminate\Support\Facades\Log;
 
 class AIResponseService
@@ -64,14 +65,26 @@ class AIResponseService
                 10 // last 10 messages for context
             );
 
-            // Generate response via provider
-            $response = $this->provider->generateResponse(
-                $promptData['system_prompt'],
-                $promptData['message_history'],
-                $userMessage,
-                $aiSetting->temperature,
-                $aiSetting->getMaxResponseTokens()
-            );
+            // Generate response via active BYOK connection if available, otherwise default fallback
+            $connection = $aiSetting->activeConnection;
+            if ($connection) {
+                $driver = BYOKProviderManager::makeDriver($connection);
+                $response = $driver->generateResponse(
+                    $promptData['system_prompt'],
+                    $promptData['message_history'],
+                    $userMessage,
+                    $aiSetting->temperature,
+                    $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
+                );
+            } else {
+                $response = $this->provider->generateResponse(
+                    $promptData['system_prompt'],
+                    $promptData['message_history'],
+                    $userMessage,
+                    $aiSetting->temperature,
+                    $aiSetting->getMaxResponseTokens()
+                );
+            }
 
             $responseTime = round((microtime(true) - $startTime) * 1000); // milliseconds
 
@@ -154,25 +167,37 @@ class AIResponseService
             ];
         }
 
-        // Check if provider is available
-        if (!$this->provider->isAvailable()) {
-            return [
-                'status' => 'error',
-                'message' => 'AI provider is currently unavailable',
-            ];
-        }
+        $connection = $aiSetting->activeConnection;
 
         try {
             $startTime = microtime(true);
 
-            // Simple test without conversation context
-            $response = $this->provider->generateResponse(
-                $aiSetting->system_prompt,
-                [], // no history for test
-                $testMessage,
-                $aiSetting->temperature,
-                $aiSetting->getMaxResponseTokens()
-            );
+            if ($connection) {
+                $driver = BYOKProviderManager::makeDriver($connection);
+                $response = $driver->generateResponse(
+                    $aiSetting->system_prompt,
+                    [], // no history for test
+                    $testMessage,
+                    $aiSetting->temperature,
+                    $aiSetting->getMaxResponseTokens()
+                );
+            } else {
+                // Check if default provider is available
+                if (!$this->provider->isAvailable()) {
+                    return [
+                        'status' => 'error',
+                        'message' => 'AI provider is currently unavailable',
+                    ];
+                }
+
+                $response = $this->provider->generateResponse(
+                    $aiSetting->system_prompt,
+                    [], // no history for test
+                    $testMessage,
+                    $aiSetting->temperature,
+                    $aiSetting->getMaxResponseTokens()
+                );
+            }
 
             $responseTime = round((microtime(true) - $startTime) * 1000);
 
@@ -205,6 +230,25 @@ class AIResponseService
                 'user_id' => $user->id,
                 'error' => $e->getMessage(),
             ]);
+
+            // Log test request failure
+            try {
+                AIUsageLog::create([
+                    'user_id' => $user->id,
+                    'device_id' => null,
+                    'conversation_id' => null,
+                    'request_type' => 'test',
+                    'input_tokens' => 0,
+                    'output_tokens' => 0,
+                    'total_tokens' => 0,
+                    'response_time_ms' => 0,
+                    'status' => 'failed',
+                    'input_text' => $testMessage,
+                    'response_text' => $e->getMessage(),
+                ]);
+            } catch (\Exception $dbEx) {
+                Log::error('Failed to log failed AI Test to DB', ['error' => $dbEx->getMessage()]);
+            }
 
             return [
                 'status' => 'error',

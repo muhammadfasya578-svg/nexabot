@@ -20,8 +20,13 @@ class KnowledgeBasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasActiveSubscription() && 
-               in_array($user->activeSubscription()->package->slug, ['pro', 'business']);
+        $subscription = $user->activeSubscription();
+        if (!$subscription) {
+            return false;
+        }
+
+        // Pro, Business, and SmartAdmission plans allowed
+        return in_array(strtolower($subscription->package->slug), ['pro', 'business', 'smartadmission']);
     }
 
     /**
@@ -38,5 +43,49 @@ class KnowledgeBasePolicy
     public function delete(User $user, KnowledgeBase $knowledgeBase): bool
     {
         return $user->id === $knowledgeBase->user_id;
+    }
+
+    /**
+     * Determine if user can manage documents.
+     */
+    public function manageDocuments(User $user, KnowledgeBase $knowledgeBase): bool
+    {
+        return $this->view($user, $knowledgeBase);
+    }
+
+    /**
+     * Determine if user can add documents.
+     */
+    public function addDocument(User $user, KnowledgeBase $knowledgeBase): bool
+    {
+        if (!$this->view($user, $knowledgeBase)) {
+            return false;
+        }
+
+        return !$knowledgeBase->isDocumentLimitReached() && !$knowledgeBase->isStorageLimitReached();
+    }
+
+    /**
+     * Determine if user can delete documents.
+     */
+    public function deleteDocument(User $user, KnowledgeBase $knowledgeBase): bool
+    {
+        return $this->view($user, $knowledgeBase);
+    }
+
+    /**
+     * Determine if user can manage FAQ.
+     */
+    public function manageFaq(User $user, KnowledgeBase $knowledgeBase): bool
+    {
+        return $this->view($user, $knowledgeBase);
+    }
+
+    /**
+     * Determine if user can search knowledge base.
+     */
+    public function search(User $user, KnowledgeBase $knowledgeBase): bool
+    {
+        return $this->view($user, $knowledgeBase);
     }
 }

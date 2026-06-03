@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\Automation;
+use App\Models\AutomationExecution;
+use App\Services\Automation\WorkflowRunner;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+
+class ExecuteWorkflowJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    protected Automation $automation;
+    protected string $triggerType;
+    protected array $context;
+    protected ?string $resumeNodeId;
+    protected ?int $executionId;
+
+    /**
+     * Create a new job instance.
+     */
+    public function __construct(
+        Automation $automation,
+        string $triggerType,
+        array $context,
+        ?string $resumeNodeId = null,
+        ?int $executionId = null
+    ) {
+        $this->automation = $automation;
+        $this->triggerType = $triggerType;
+        $this->context = $context;
+        $this->resumeNodeId = $resumeNodeId;
+        $this->executionId = $executionId;
+    }
+
+    /**
+     * Execute the job.
+     */
+    public function handle(): void
+    {
+        Log::info("Executing workflow: {$this->automation->name} for trigger: {$this->triggerType}");
+
+        // Find or create execution track
+        if ($this->executionId) {
+            $execution = AutomationExecution::find($this->executionId);
+        } else {
+            $execution = AutomationExecution::create([
+                'automation_id' => $this->automation->id,
+                'status' => 'running',
+                'started_at' => now(),
+            ]);
+        }
+
+        if (!$execution) {
+            Log::error("Failed to find or create execution context for automation ID: {$this->automation->id}");
+            return;
+        }
+
+        try {
+            $runner = new WorkflowRunner();
+            $runner->run($execution, $this->triggerType, $this->context, $this->resumeNodeId);
+        } catch (\Exception $e) {
+            Log::error("ExecuteWorkflowJob Failed: " . $e->getMessage());
+            $execution->update([
+                'status' => 'failed',
+                'completed_at' => now(),
+                'execution_time' => now()->diffInMilliseconds($execution->started_at)
+            ]);
+        }
+    }
+}

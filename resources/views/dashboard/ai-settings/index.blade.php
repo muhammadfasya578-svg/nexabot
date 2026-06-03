@@ -1,333 +1,1284 @@
-@extends('layouts.layout')
+@extends('dashboard.layout')
 
 @section('content')
-<div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-6">
-    <!-- Header -->
-    <div class="mb-8">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-3xl font-bold text-white mb-2">⚙️ AI Settings</h1>
-                <p class="text-slate-400">Configure your AI auto-reply system</p>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="px-4 py-2 rounded-full {{ $aiSetting->is_enabled ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400' }} text-sm font-medium">
-                    {{ $aiSetting->is_enabled ? '✓ AI Enabled' : '✗ AI Disabled' }}
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Main Settings Form -->
-        <div class="lg:col-span-2">
-            <!-- Package Info Card -->
-            <div class="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-xl p-6 mb-6">
-                <h3 class="text-lg font-semibold text-white mb-4">📦 Package Limits</h3>
-                <div class="grid grid-cols-3 gap-4">
-                    <div>
-                        <p class="text-slate-400 text-sm">Daily Limit</p>
-                        <p class="text-2xl font-bold text-white mt-1">
-                            @if($aiSetting->getDailyLimit() >= 999999)
-                                ∞
-                            @else
-                                {{ $aiSetting->getDailyLimit() }}
-                            @endif
-                        </p>
-                        <p class="text-xs text-slate-500 mt-1">{{ $package->name }} Package</p>
-                    </div>
-                    <div>
-                        <p class="text-slate-400 text-sm">Today Used</p>
-                        <p class="text-2xl font-bold text-blue-400 mt-1">{{ $stats['today_replies'] }}</p>
-                        <div class="w-full bg-slate-700 rounded-full h-2 mt-2">
-                            <div class="bg-blue-500 h-2 rounded-full" style="width: {{ ($stats['today_replies'] / max(1, $aiSetting->getDailyLimit())) * 100 }}%"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <p class="text-slate-400 text-sm">Remaining</p>
-                        <p class="text-2xl font-bold text-green-400 mt-1">{{ $stats['remaining_daily'] }}</p>
-                        <p class="text-xs text-slate-500 mt-1">replies today</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Settings Form -->
-            <form id="aiSettingsForm" class="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-xl p-6">
-                @csrf
-
-                <!-- Bot Name -->
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-white mb-2">🤖 Bot Name</label>
-                    <input 
-                        type="text" 
-                        name="bot_name" 
-                        value="{{ $aiSetting->bot_name }}"
-                        placeholder="e.g., NexaBot Assistant"
-                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    >
-                    <p class="text-xs text-slate-400 mt-1">The name customers will see</p>
-                </div>
-
-                <!-- Language Selection -->
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-white mb-2">🌍 Language</label>
-                    <select 
-                        name="language"
-                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    >
-                        <option value="indonesian" {{ $aiSetting->language === 'indonesian' ? 'selected' : '' }}>🇮🇩 Indonesian</option>
-                        <option value="english" {{ $aiSetting->language === 'english' ? 'selected' : '' }}>🇬🇧 English</option>
-                        <option value="malay" {{ $aiSetting->language === 'malay' ? 'selected' : '' }}>🇲🇾 Malay</option>
-                        <option value="custom" {{ $aiSetting->language === 'custom' ? 'selected' : '' }}>⚙️ Custom</option>
-                    </select>
-                </div>
-
-                <!-- System Prompt -->
-                <div class="mb-6">
-                    <div class="flex items-center justify-between mb-2">
-                        <label class="block text-sm font-medium text-white">📝 System Prompt</label>
-                        <span class="text-xs text-slate-400">
-                            <span id="charCount">{{ strlen($aiSetting->system_prompt) }}</span>/2000
+    <div class="text-slate-800" x-data="aiSettingsPage()">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 pb-6 border-b border-slate-200">
+                <div>
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                        <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg border border-emerald-100">
+                            <i data-lucide="brain-circuit" class="w-7 h-7"></i>
                         </span>
-                    </div>
-                    <textarea 
-                        name="system_prompt"
-                        rows="6"
-                        maxlength="2000"
-                        class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 font-mono text-sm"
-                        placeholder="You are a professional customer service assistant. Always answer politely..."
-                    >{{ $aiSetting->system_prompt }}</textarea>
-                    <p class="text-xs text-slate-400 mt-2">
-                        Instructions that guide the AI's behavior. Be specific about tone, language, and constraints.
+                        AI Settings
+                    </h1>
+                    <p class="text-slate-500 mt-2 text-sm">
+                        Connect your preferred AI provider, select models, and customize your automated virtual assistant.
                     </p>
                 </div>
-
-                <!-- Temperature Slider -->
-                <div class="mb-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <label class="block text-sm font-medium text-white">🌡️ Temperature (Creativity)</label>
-                        <div class="flex items-center gap-3">
-                            <input 
-                                type="range" 
-                                name="temperature" 
-                                min="0" 
-                                max="1" 
-                                step="0.1"
-                                value="{{ $aiSetting->temperature }}"
-                                class="w-32 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
-                                id="tempSlider"
-                            >
-                            <span class="text-white font-semibold min-w-[40px]">{{ number_format($aiSetting->temperature, 1) }}</span>
-                        </div>
+                <div class="mt-4 md:mt-0 flex items-center gap-3">
+                    <div
+                        class="flex items-center gap-2 bg-white border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full"
+                            :class="isEnabled ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-slate-400'"></span>
+                        <span x-text="isEnabled ? 'AI Auto Reply Enabled' : 'AI Auto Reply Disabled'"></span>
                     </div>
-                    <div class="flex justify-between text-xs text-slate-400">
-                        <span>🎯 Accurate</span>
-                        <span id="tempLabel">{{ $aiSetting->getTemperatureLabel() }}</span>
-                        <span>✨ Creative</span>
-                    </div>
-                </div>
-
-                <!-- Response Length -->
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-white mb-2">📏 Response Length</label>
-                    <div class="grid grid-cols-3 gap-3">
-                        <label class="flex items-center p-3 bg-slate-700 border border-slate-600 rounded-lg cursor-pointer {{ $aiSetting->response_length === 'short' ? 'border-blue-500 bg-blue-500/10' : '' }} hover:border-blue-400">
-                            <input type="radio" name="response_length" value="short" {{ $aiSetting->response_length === 'short' ? 'checked' : '' }} class="mr-2">
-                            <span class="text-white text-sm">Short</span>
-                        </label>
-                        <label class="flex items-center p-3 bg-slate-700 border border-slate-600 rounded-lg cursor-pointer {{ $aiSetting->response_length === 'medium' ? 'border-blue-500 bg-blue-500/10' : '' }} hover:border-blue-400">
-                            <input type="radio" name="response_length" value="medium" {{ $aiSetting->response_length === 'medium' ? 'checked' : '' }} class="mr-2">
-                            <span class="text-white text-sm">Medium</span>
-                        </label>
-                        <label class="flex items-center p-3 bg-slate-700 border border-slate-600 rounded-lg cursor-pointer {{ $aiSetting->response_length === 'long' ? 'border-blue-500 bg-blue-500/10' : '' }} hover:border-blue-400">
-                            <input type="radio" name="response_length" value="long" {{ $aiSetting->response_length === 'long' ? 'checked' : '' }} class="mr-2">
-                            <span class="text-white text-sm">Long</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Fallback Message -->
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-white mb-2">🚨 Fallback Message</label>
-                    <textarea 
-                        name="fallback_message"
-                        rows="3"
-                        maxlength="1000"
-                        class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                        placeholder="Message sent when AI fails..."
-                    >{{ $aiSetting->fallback_message }}</textarea>
-                    <p class="text-xs text-slate-400 mt-2">Shown if AI can't generate a response</p>
-                </div>
-
-                <!-- Enable/Disable Toggle -->
-                <div class="flex items-center gap-4 p-4 bg-slate-700/50 rounded-lg mb-6">
-                    <div class="flex-1">
-                        <p class="text-white font-medium">AI Auto Reply Status</p>
-                        <p class="text-sm text-slate-400">Enable to automatically reply to messages</p>
-                    </div>
-                    <button 
-                        type="button"
-                        id="enableToggle"
-                        class="px-6 py-2 rounded-lg font-medium transition-all {{ $aiSetting->is_enabled ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-green-600 text-white hover:bg-green-700' }}"
-                    >
-                        {{ $aiSetting->is_enabled ? '🔴 Disable AI' : '🟢 Enable AI' }}
+                    <button @click="toggleAI()" class="px-4 py-2 text-xs font-bold rounded-lg transition-all shadow-sm border"
+                        :class="isEnabled ? 'bg-red-50 hover:bg-red-100 text-red-600 border-red-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white border-transparent'">
+                        <span x-text="isEnabled ? 'Disable AI' : 'Enable AI'"></span>
                     </button>
-                </div>
-
-                <!-- Save Button -->
-                <div class="flex gap-3">
-                    <button 
-                        type="submit"
-                        class="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all"
-                    >
-                        💾 Save Settings
-                    </button>
-                    <a 
-                        href="{{ route('dashboard.ai-test') }}"
-                        class="px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-all"
-                    >
-                        🧪 Test AI
-                    </a>
-                </div>
-            </form>
-        </div>
-
-        <!-- Right Sidebar - Statistics & Info -->
-        <div class="lg:col-span-1">
-            <!-- Stats Card -->
-            <div class="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-xl p-6 mb-6">
-                <h3 class="text-lg font-semibold text-white mb-4">📊 Statistics</h3>
-
-                <div class="space-y-4">
-                    <!-- Today's Replies -->
-                    <div class="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
-                        <div>
-                            <p class="text-slate-400 text-sm">Today's Replies</p>
-                            <p class="text-2xl font-bold text-white mt-1">{{ $stats['today_replies'] }}</p>
-                        </div>
-                        <span class="text-3xl">📤</span>
-                    </div>
-
-                    <!-- Monthly Replies -->
-                    <div class="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
-                        <div>
-                            <p class="text-slate-400 text-sm">Monthly Replies</p>
-                            <p class="text-2xl font-bold text-white mt-1">{{ $stats['monthly_replies'] }}</p>
-                        </div>
-                        <span class="text-3xl">📈</span>
-                    </div>
-
-                    <!-- Avg Response Time -->
-                    <div class="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
-                        <div>
-                            <p class="text-slate-400 text-sm">Avg Response Time</p>
-                            <p class="text-2xl font-bold text-white mt-1">{{ round($stats['average_response_time']) }}ms</p>
-                        </div>
-                        <span class="text-3xl">⚡</span>
-                    </div>
-
-                    <!-- Tokens Used Today -->
-                    <div class="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
-                        <div>
-                            <p class="text-slate-400 text-sm">Tokens Used Today</p>
-                            <p class="text-2xl font-bold text-white mt-1">{{ $stats['tokens_used_today'] }}</p>
-                        </div>
-                        <span class="text-3xl">🔋</span>
-                    </div>
                 </div>
             </div>
 
-            <!-- Quick Tips -->
-            <div class="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
-                <h4 class="text-white font-semibold mb-3 flex items-center gap-2">
-                    <span>💡</span> Tips
-                </h4>
-                <ul class="text-sm text-slate-300 space-y-2">
-                    <li>✓ Be specific in system prompt</li>
-                    <li>✓ Test before enabling</li>
-                    <li>✓ Monitor token usage</li>
-                    <li>✓ Update prompts regularly</li>
-                </ul>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                <!-- Left 2 Columns: Settings Canvas -->
+                <div class="lg:col-span-2 space-y-8">
+
+                    <!-- SECTION 1: AI Provider Selection -->
+                    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
+                        <div
+                            class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 rounded-t-2xl">
+                        </div>
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="cpu" class="w-5 h-5 text-emerald-600"></i>
+                                    1. Select AI Provider
+                                </h2>
+                                <p class="text-slate-500 text-xs mt-1">Search and pick the provider to connect in seconds.
+                                </p>
+                            </div>
+                            <span
+                                class="text-xs bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md text-slate-600 font-mono">
+                                Connected: <span class="text-slate-900 font-bold"
+                                    x-text="Object.keys(connections).length"></span> / <span
+                                    x-text="providerLimit === 999999 ? '∞' : providerLimit"></span>
+                            </span>
+                        </div>
+
+                        <!-- Provider Search Dropdown -->
+                        <div class="space-y-4">
+                            <!-- AI Provider Dropdown -->
+                            <div>
+                                <label
+                                    class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Select
+                                    Provider</label>
+                                <div class="relative" @click.outside="providerDropdownOpen = false">
+                                    <!-- Main Dropdown Button -->
+                                    <button type="button" @click="providerDropdownOpen = !providerDropdownOpen"
+                                        class="w-full px-4 py-3.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-left text-slate-700 flex items-center justify-between gap-3 transition-all duration-200 shadow-sm"
+                                        :class="selectedProvider ? 'ring-1 ring-emerald-500/20 border-emerald-500/50' : ''">
+                                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                                            <div class="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
+                                                :class="selectedProvider ? getCurrentProviderBg() : 'bg-slate-100 text-slate-400'">
+                                                <span x-text="selectedProvider ? getCurrentProviderLogo() : '↓'"></span>
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="text-sm font-semibold text-slate-900"
+                                                    x-text="selectedProvider ? getCurrentProviderName() : 'Choose AI Provider'">
+                                                </div>
+                                                <div class="text-[11px] text-slate-500 truncate"
+                                                    x-text="selectedProvider ? getCurrentProviderDesc() : 'Search and select'">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <i data-lucide="chevron-down"
+                                            class="w-5 h-5 text-slate-400 flex-shrink-0 transition-transform"
+                                            :class="providerDropdownOpen ? 'rotate-180' : ''"></i>
+                                    </button>
+
+                                    <!-- Dropdown Menu -->
+                                    <div x-show="providerDropdownOpen" x-cloak x-transition
+                                        class="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden z-50">
+                                        <!-- Search Input -->
+                                        <div class="p-3 border-b border-slate-100 bg-slate-50/50">
+                                            <input type="search" x-model="providerSearch" placeholder="Cari provider..."
+                                                class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm">
+                                        </div>
+
+                                        <!-- Provider List -->
+                                        <div class="max-h-64 overflow-y-auto">
+                                            <template x-for="provider in filteredProviders()" :key="provider.id">
+                                                <button type="button"
+                                                    @click="selectProvider(provider.id); providerDropdownOpen = false"
+                                                    class="w-full text-left px-3.5 py-2.5 border-b border-slate-100 hover:bg-slate-50 transition-colors flex items-start gap-3"
+                                                    :class="selectedProvider === provider.id ? 'bg-emerald-50 border-l-2 border-l-emerald-500' : ''">
+                                                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
+                                                        :class="provider.bg">
+                                                        <span x-text="provider.logo"></span>
+                                                    </div>
+                                                    <div class="flex-1 min-w-0">
+                                                        <div class="flex items-center justify-between gap-2">
+                                                            <span class="font-semibold text-slate-800 text-sm"
+                                                                x-text="provider.name"></span>
+                                                            <span
+                                                                class="text-[9px] uppercase tracking-wide font-bold rounded px-1.5 py-0.5 flex-shrink-0"
+                                                                :class="connections[provider.id] ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'"
+                                                                x-text="connections[provider.id] ? '✓' : ''"></span>
+                                                        </div>
+                                                        <p class="text-slate-500 text-xs mt-1 line-clamp-2"
+                                                            x-text="provider.desc"></p>
+                                                    </div>
+                                                </button>
+                                            </template>
+
+                                            <!-- No Results -->
+                                            <div x-show="filteredProviders().length === 0"
+                                                class="px-3.5 py-4 text-slate-500 text-sm text-center">
+                                                Tidak ada provider yang cocok
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Selected Provider Info Card -->
+                            <div x-show="selectedProvider" x-transition
+                                class="p-3.5 bg-emerald-50/50 border border-emerald-100 rounded-xl">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-10 h-10 rounded-lg flex items-center justify-center text-lg font-bold flex-shrink-0"
+                                        :class="getCurrentProviderBg()">
+                                        <span x-text="getCurrentProviderLogo()"></span>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-slate-800 font-semibold text-sm" x-text="getCurrentProviderName()"></p>
+                                        <p class="text-slate-500 text-xs mt-1" x-text="getCurrentProviderDesc()"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: API Key Configuration -->
+                    <div x-show="selectedProvider"
+                        class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm"
+                        x-transition>
+                        <h2 class="text-xl font-bold text-slate-900 mb-5 flex items-center gap-2">
+                            <i data-lucide="key-round" class="w-5 h-5 text-emerald-600"></i>
+                            2. Configure API Key
+                        </h2>
+
+                        <div class="space-y-4">
+                            <!-- Custom URL for OpenAI Compatible & Ollama -->
+                            <div x-show="['openai_compatible', 'ollama'].includes(selectedProvider)" x-transition>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5"
+                                    x-text="selectedProvider === 'ollama' ? '🔌 Ollama Server URL' : '🔗 Base Endpoint URL'"></label>
+                                <input type="text" x-model="customUrl"
+                                    :placeholder="selectedProvider === 'ollama' ? 'e.g. http://localhost:11434' : 'e.g. http://localhost:11434/v1'"
+                                    class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
+                            </div>
+
+                            <!-- API Key Input -->
+                            <div x-show="selectedProvider !== 'ollama'" x-transition>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">🔑
+                                    API Key</label>
+                                <div class="relative">
+                                    <input :type="showKey ? 'text' : 'password'" x-model="apiKey"
+                                        placeholder="Paste your API key here"
+                                        class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
+
+                                    <button type="button" @click="showKey = !showKey"
+                                        class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
+                                        <i :data-lucide="showKey ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1.5">Your API key is encrypted and stored securely
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons and Status -->
+                        <div class="pt-4 border-t border-slate-100">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <template x-if="validationStatus === 'validating'">
+                                        <span
+                                            class="inline-flex items-center text-xs text-yellow-600 font-semibold gap-1.5">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse"></span>
+                                            Validating credentials...
+                                        </span>
+                                    </template>
+                                    <template x-if="validationStatus === 'connected'">
+                                        <span
+                                            class="inline-flex items-center text-xs text-emerald-600 font-semibold gap-1.5">
+                                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                            ✓ Connected successfully
+                                        </span>
+                                    </template>
+                                    <template x-if="validationStatus === 'invalid_key'">
+                                        <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                            Invalid API key
+                                        </span>
+                                    </template>
+                                    <template x-if="validationStatus === 'quota_exceeded'">
+                                        <span
+                                            class="inline-flex items-center text-xs text-orange-600 font-semibold gap-1.5">
+                                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                            Quota exceeded
+                                        </span>
+                                    </template>
+                                    <template x-if="validationStatus === 'network_error'">
+                                        <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                            <i data-lucide="wifi-off" class="w-4 h-4"></i>
+                                            Network error
+                                        </span>
+                                    </template>
+                                </div>
+                                <div class="flex items-center gap-2 ml-auto">
+                                    <button @click="validateApiKey()"
+                                        :disabled="!apiKey || validationStatus === 'validating'"
+                                        class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm">
+                                        <i data-lucide="check" class="w-3.5 h-3.5 inline mr-1"></i>
+                                        Validate
+                                    </button>
+                                    <button @click="saveConnection()"
+                                        :disabled="!apiKey || validationStatus === 'validating'"
+                                        class="px-5 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 disabled:cursor-not-allowed transition border border-transparent shadow-sm">
+                                        <i data-lucide="save" class="w-3.5 h-3.5 inline mr-1.5"></i>
+                                        Save
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: Model Selection -->
+                    <div x-show="connections[selectedProvider]"
+                        class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm"
+                        x-transition>
+                        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="layers" class="w-5 h-5 text-emerald-600"></i>
+                                    3. Active AI Model
+                                </h2>
+                                <p class="text-slate-500 text-xs mt-1.5">Choose the model for your automations</p>
+                            </div>
+                            <!-- Model Filter Tabs -->
+                            <div
+                                class="flex flex-wrap gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200 w-fit">
+                                <button @click="activeFilter = 'all'; showAllModels = false;"
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+                                    :class="activeFilter === 'all' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">All</button>
+                                <button @click="activeFilter = 'fast'; showAllModels = false;"
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+                                    :class="activeFilter === 'fast' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">⚡
+                                    Fast</button>
+                                <button @click="activeFilter = 'cheap'; showAllModels = false;"
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+                                    :class="activeFilter === 'cheap' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">💰
+                                    Cheap</button>
+                                <button @click="activeFilter = 'reasoning'; showAllModels = false;"
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+                                    :class="activeFilter === 'reasoning' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">🧠
+                                    Smart</button>
+                            </div>
+                        </div>
+
+                        <!-- Models Grid -->
+                        <div class="space-y-2.5">
+                            <template x-for="model in (showAllModels ? filteredModels() : filteredModels().slice(0, 5))" :key="model.id">
+                                <button type="button"
+                                    class="w-full border rounded-lg p-4 flex items-start justify-between gap-4 transition-all duration-200"
+                                    :class="isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'"
+                                    @click="selectModel(model.id)">
+
+                                    <div class="flex items-start gap-3 flex-1 text-left">
+                                        <div class="w-5 h-5 rounded-full flex items-center justify-center border flex-shrink-0 mt-0.5"
+                                            :class="isActiveModel(model.id) ? 'border-emerald-500 bg-emerald-100 text-emerald-600' : 'border-slate-300 text-slate-300'">
+                                            <i data-lucide="check" class="w-3 h-3 text-emerald-600"
+                                                x-show="isActiveModel(model.id)"></i>
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2 mb-1.5">
+                                                <span class="font-bold text-slate-800 text-sm" x-text="model.name"></span>
+                                                <template x-if="model.recommended">
+                                                    <span
+                                                        class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 text-[8px] font-bold uppercase tracking-wide">⭐
+                                                        Best</span>
+                                                </template>
+                                            </div>
+                                            <div
+                                                class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-500 text-xs">
+                                                <span class="font-mono text-[11px] text-slate-500" x-text="model.id"></span>
+                                                <span class="text-slate-300">•</span>
+                                                <span x-text="'~' + model.context + ' tokens'"></span>
+                                                <span class="text-slate-300">•</span>
+                                                <span class="text-slate-500" x-text="model.pricing"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Speed Rating & Action -->
+                                    <div class="flex items-center gap-3">
+                                        <div class="flex items-center gap-0.5 text-yellow-500" title="Speed">
+                                            <template x-for="i in Array.from({length: Math.min(model.speed || 3, 3)})">
+                                                <i data-lucide="zap" class="w-3 h-3 fill-current"></i>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </button>
+                            </template>
+
+                            <!-- No Models -->
+                            <div x-show="filteredModels().length === 0" class="text-center py-6">
+                                <p class="text-slate-500 text-sm">No models available for this filter</p>
+                            </div>
+                        </div>
+
+                        <!-- View All Button -->
+                        <div class="mt-4 flex justify-center" x-show="filteredModels().length > 5">
+                            <button type="button" @click="showAllModels = !showAllModels"
+                                class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition duration-200 shadow-sm">
+                                <span x-text="showAllModels ? 'Show Less' : 'View All Models (' + (filteredModels().length - 5) + ' more)'"></span>
+                                <svg class="w-4 h-4 text-slate-550 text-slate-500 transition-transform duration-200" :class="showAllModels ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Model Help Text -->
+                        <div class="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500">
+                            💡 <span class="text-slate-700 font-semibold">Tip:</span> The active model is used for all
+                            automated responses. You can switch models anytime.
+                        </div>
+                    </div>
+
+                    <!-- SECTION 4: Assistant Configuration -->
+                    <div
+                        class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                        <h2 class="text-xl font-bold text-slate-900 mb-5 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-emerald-600"></i>
+                            4. Bot Settings
+                        </h2>
+
+                        <form @submit.prevent="saveConfig()" class="space-y-6">
+                            <!-- Tab Navigation -->
+                            <div class="flex gap-1 border-b border-slate-100 -mx-6 px-6 pb-0 mb-1">
+                                <button type="button" @click="configTab = 'general'"
+                                    class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5"
+                                    :class="configTab === 'general' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-400 hover:text-slate-700'">
+                                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> General
+                                </button>
+                                <button type="button" @click="configTab = 'prompt'"
+                                    class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5"
+                                    :class="configTab === 'prompt' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-400 hover:text-slate-700'">
+                                    <i data-lucide="bot" class="w-3.5 h-3.5"></i> System Prompt
+                                </button>
+                                <button type="button" @click="configTab = 'fallback'"
+                                    class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5"
+                                    :class="configTab === 'fallback' ? 'border-amber-500 text-amber-600' : 'border-transparent text-slate-400 hover:text-slate-700'">
+                                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Fallback
+                                </button>
+                            </div>
+                            <!-- TAB: General -->
+                            <div x-show="configTab === 'general'" class="space-y-5">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">Bot Name</label>
+                                        <input type="text" x-model="botName" placeholder="e.g. Customer Assistant"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">Language</label>
+                                        <select x-model="language"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
+                                            <option value="indonesian">🇮🇩 Indonesian</option>
+                                            <option value="english">🇬🇧 English</option>
+                                            <option value="malay">🇲🇾 Malay</option>
+                                            <option value="custom">✏️ Custom (in prompt)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2.5">
+                                            <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">🎨 Creativity</label>
+                                            <span class="text-sm font-bold text-emerald-600" x-text="temperature"></span>
+                                        </div>
+                                        <input type="range" min="0" max="1" step="0.1" x-model="temperature"
+                                            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                                        <div class="flex justify-between text-[10px] text-slate-500 mt-2">
+                                            <span>Precise</span><span>Creative</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">📏 Output Length</label>
+                                        <input type="number" min="50" max="2000" x-model="maxTokens"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
+                                        <span class="text-[10px] text-slate-500 mt-1.5 block">Max 2000 tokens</span>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">⏱️ Reply Delay</label>
+                                        <input type="number" min="0" max="60" x-model="autoReplyDelay"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
+                                        <span class="text-[10px] text-slate-500 mt-1.5 block">Seconds (0–60)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB: System Prompt + Template Gallery -->
+                            <div x-show="configTab === 'prompt'" style="display:none" class="space-y-5">
+
+                                <!-- Template Gallery Header -->
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                                        Template Gallery
+                                    </p>
+                                    <span class="text-[10px] text-slate-400" x-text="allTemplates.filter(t=>t.is_accessible).length + ' tersedia · ' + allTemplates.filter(t=>!t.is_accessible).length + ' dikunci'"></span>
+                                </div>
+
+                                <!-- Search + Category Filter -->
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <div class="relative flex-1">
+                                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                                        <input type="text" x-model="templateSearch" placeholder="Cari template..."
+                                            class="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/20 transition">
+                                    </div>
+                                    <select x-model="templateCategory" class="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-emerald-400 transition">
+                                        <option value="all">Semua Kategori</option>
+                                        <option value="customer_service">Customer Service</option>
+                                        <option value="sales">Sales</option>
+                                        <option value="education">Education</option>
+                                        <option value="healthcare">Healthcare</option>
+                                        <option value="marketing">Marketing</option>
+                                        <option value="support">Support</option>
+                                        <option value="business">Business</option>
+                                        <option value="hr">HR</option>
+                                        <option value="legal">Legal</option>
+                                        <option value="finance">Finance</option>
+                                    </select>
+                                </div>
+
+                                <!-- Template Cards Grid -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <template x-for="tpl in (showAllTemplates ? filteredTemplates : filteredTemplates.slice(0,6))" :key="tpl.id">
+                                        <div class="relative border rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-200"
+                                            :class="tpl.is_accessible
+                                                ? (activeTemplateId === tpl.id ? 'border-emerald-400 bg-emerald-50/50 shadow-sm' : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm')
+                                                : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'">
+
+                                            <!-- Active badge -->
+                                            <span x-show="activeTemplateId === tpl.id"
+                                                class="absolute top-2 right-2 text-[9px] font-bold bg-emerald-500 text-white px-1.5 py-0.5 rounded-full">
+                                                ACTIVE
+                                            </span>
+
+                                            <!-- Card header -->
+                                            <div class="flex items-start gap-2.5">
+                                                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                                                    :class="tpl.color_class">
+                                                    <i :data-lucide="tpl.icon" class="w-4 h-4"></i>
+                                                </div>
+                                                <div class="min-w-0 flex-1">
+                                                    <p class="text-sm font-semibold text-slate-800 leading-tight" x-text="tpl.name"></p>
+                                                    <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-snug" x-text="tpl.description"></p>
+                                                </div>
+                                            </div>
+
+                                            <!-- Badges -->
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+                                                    :class="packageBadge(tpl).cls"
+                                                    x-text="packageBadge(tpl).label"></span>
+                                                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 capitalize"
+                                                    x-text="tpl.category.replace('_',' ')"></span>
+                                            </div>
+
+                                            <!-- Action buttons -->
+                                            <div class="flex items-center gap-1.5 mt-auto">
+                                                <button type="button" @click.stop="previewTemplate = tpl"
+                                                    class="flex-1 py-1.5 text-[11px] font-semibold border border-slate-200 rounded-md text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1">
+                                                    <i data-lucide="eye" class="w-3 h-3"></i> Preview
+                                                </button>
+                                                <template x-if="tpl.is_accessible">
+                                                    <button type="button" @click.stop="applyTemplate(tpl)"
+                                                        :disabled="applyingTemplate === tpl.id"
+                                                        class="flex-1 py-1.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white rounded-md transition flex items-center justify-center gap-1">
+                                                        <i data-lucide="check" class="w-3 h-3" x-show="applyingTemplate !== tpl.id"></i>
+                                                        <i data-lucide="loader-2" class="w-3 h-3 animate-spin" x-show="applyingTemplate === tpl.id" style="display:none"></i>
+                                                        <span x-text="applyingTemplate === tpl.id ? 'Menerapkan...' : 'Gunakan'"></span>
+                                                    </button>
+                                                </template>
+                                                <template x-if="!tpl.is_accessible">
+                                                    <div class="flex-1 py-1.5 text-[11px] font-semibold bg-slate-100 text-slate-400 rounded-md flex items-center justify-center gap-1 cursor-not-allowed">
+                                                        <i data-lucide="lock" class="w-3 h-3"></i>
+                                                        <span x-text="packageBadge(tpl).label + ' only'"></span>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Empty state -->
+                                    <template x-if="filteredTemplates.length === 0">
+                                        <div class="col-span-2 py-8 flex flex-col items-center justify-center text-slate-400 text-xs gap-2">
+                                            <i data-lucide="search-x" class="w-8 h-8"></i>
+                                            <span>Tidak ada template ditemukan</span>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- View All / Show Less toggle -->
+                                <template x-if="filteredTemplates.length > 6">
+                                    <button type="button" @click="showAllTemplates = !showAllTemplates"
+                                        class="w-full py-2 text-xs font-semibold text-emerald-600 hover:text-emerald-700 border border-emerald-200 hover:border-emerald-300 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition flex items-center justify-center gap-1.5">
+                                        <i :data-lucide="showAllTemplates ? 'chevron-up' : 'chevron-down'" class="w-3.5 h-3.5"></i>
+                                        <span x-text="showAllTemplates ? 'Show Less' : 'View All (' + filteredTemplates.length + ' templates)'"></span>
+                                    </button>
+                                </template>
+
+                                <!-- Divider -->
+                                <div class="border-t border-slate-100 pt-4">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                            System Prompt
+                                            <span class="normal-case font-normal text-slate-400">(edit bebas setelah pilih template)</span>
+                                        </label>
+                                        <span class="text-xs font-mono"
+                                            :class="systemPrompt.length > promptMaxLength * 0.9 ? 'text-red-500 font-bold' : systemPrompt.length > promptMaxLength * 0.7 ? 'text-amber-500' : 'text-slate-400'">
+                                            <span x-text="systemPrompt.length"></span>/<span x-text="promptMaxLength === 99999 ? '∞' : promptMaxLength.toLocaleString()"></span>
+                                        </span>
+                                    </div>
+                                    <textarea x-model="systemPrompt" rows="7"
+                                        :maxlength="promptMaxLength === 99999 ? 999999 : promptMaxLength"
+                                        placeholder="Tulis instruksi perilaku bot di sini, atau pilih template di atas..."
+                                        class="w-full px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono leading-relaxed resize-none transition placeholder-slate-400 shadow-sm"></textarea>
+                                    <!-- Limit warning -->
+                                    <p x-show="systemPrompt.length >= promptMaxLength && promptMaxLength !== 99999"
+                                        class="text-xs text-red-500 mt-1 flex items-center gap-1" style="display:none">
+                                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                                        Batas karakter paket Anda tercapai. Upgrade untuk prompt lebih panjang.
+                                    </p>
+                                </div>
+                            </div>
+
+
+                            <!-- TAB: Fallback Message -->
+                            <div x-show="configTab === 'fallback'" style="display:none" class="space-y-4">
+                                <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg flex gap-3 items-start">
+                                    <i data-lucide="shield-alert" class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5"></i>
+                                    <p class="text-xs text-amber-700 leading-relaxed">Pesan ini otomatis dikirim ke WhatsApp customer saat AI mengalami <strong>rate limit</strong>, quota habis, atau error jaringan — agar bot tidak terlihat diam tanpa respon.</p>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Pesan Fallback</label>
+                                        <span class="text-xs text-slate-500"><span x-text="fallbackMessage.length"></span>/1000</span>
+                                    </div>
+                                    <textarea x-model="fallbackMessage" rows="6" maxlength="1000"
+                                        placeholder="Contoh: Maaf, sistem kami sedang sibuk. Silakan coba lagi dalam beberapa menit atau hubungi admin kami."
+                                        class="w-full px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/20 text-sm font-sans leading-relaxed resize-none transition placeholder-slate-400 shadow-sm"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Save Button -->
+                            <div class="pt-5 border-t border-slate-100 flex justify-end">
+                                <button type="submit"
+                                    class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold shadow-sm transition-all border border-transparent">
+                                    <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+                                    Save Settings
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Column: Chat Simulator & Stats -->
+                <div class="lg:col-span-1 space-y-6">
+
+                    <!-- SECTION 5: Chat Simulator -->
+                    <div
+                        class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col h-[480px]">
+                        <div class="border-b border-slate-100 pb-4 mb-4 shrink-0 flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="message-square" class="w-4 h-4 text-emerald-600"></i>
+                                    Test Chat
+                                </h2>
+                                <p class="text-slate-500 text-[11px] mt-1">Try out your bot in real-time</p>
+                            </div>
+                            <button @click="clearChat()"
+                                class="text-slate-400 hover:text-slate-600 p-1.5 rounded transition text-xs flex items-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                Clear
+                            </button>
+                        </div>
+
+                        <!-- Conversation Window -->
+                        <div class="grow overflow-y-auto space-y-4 p-4 rounded-xl bg-[#efeae2] text-sm scrollbar shadow-inner border border-slate-200/40" id="chatWindow">
+                            <!-- Empty State -->
+                            <template x-if="chatMessages.length === 0">
+                                <div
+                                    class="h-full flex flex-col items-center justify-center text-center text-slate-500 p-4">
+                                    <div
+                                        class="w-12 h-12 bg-white border border-slate-200 rounded-full flex items-center justify-center mb-3 shadow-sm">
+                                        <i data-lucide="message-square" class="w-6 h-6 text-slate-400"></i>
+                                    </div>
+                                    <span class="font-bold text-slate-700 mb-1 text-xs">No active chat sessions</span>
+                                    <p class="text-[10px] text-slate-500 max-w-[200px]">Send a message to see how the
+                                        assistant replies under the current system prompt and provider routing.</p>
+                                </div>
+                            </template>
+
+                            <!-- Messages List -->
+                            <template x-for="msg in chatMessages">
+                                <div class="flex flex-col" :class="msg.role === 'user' ? 'items-end' : 'items-start'">
+                                    <div class="max-w-[85%] rounded-xl px-3.5 py-2 text-xs leading-relaxed shadow-sm border"
+                                        :class="msg.role === 'user' ? 'bg-[#d9fdd3] text-slate-800 border-[#c3f7b9] rounded-tr-none' : 'bg-white text-slate-800 border-slate-100 rounded-tl-none'">
+                                        <p x-text="msg.content" class="whitespace-pre-wrap"></p>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-1 text-[9px] text-slate-400 font-mono">
+                                        <span x-text="msg.time"></span>
+                                        <template x-if="msg.meta">
+                                            <span>&bull; <span x-text="msg.meta"></span></span>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Loading Indicator -->
+                            <template x-if="isGeneratingResponse">
+                                <div class="flex flex-col items-start">
+                                    <div
+                                        class="bg-white text-slate-500 rounded-xl rounded-tl-none px-3.5 py-2.5 text-xs flex items-center gap-2 border border-slate-100 shadow-sm">
+                                        <span class="flex gap-1">
+                                            <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span>
+                                            <span
+                                                class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                                            <span
+                                                class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                                        </span>
+                                        <span>AI Assistant is writing...</span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Input Form -->
+                        <form @submit.prevent="sendMessage()"
+                            class="mt-4 pt-4 border-t border-slate-100 shrink-0 flex gap-2">
+                            <input type="text" x-model="chatInput" placeholder="Ask something..."
+                                :disabled="isGeneratingResponse || !connections[selectedProvider]"
+                                class="grow px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-50 transition shadow-sm">
+                            <button type="submit"
+                                :disabled="!chatInput || isGeneratingResponse || !connections[selectedProvider]"
+                                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition disabled:opacity-50 border border-transparent flex items-center justify-center shrink-0 shadow-sm">
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- SECTION 6: Usage Stats -->
+                    <div
+                        class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                        <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-600"></i>
+                            Status
+                        </h2>
+
+                        <div class="space-y-3">
+                            <!-- Active Model Status -->
+                            <div
+                                class="bg-emerald-50 border border-emerald-100 rounded-lg p-3.5">
+                                <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🤖 Active
+                                    Model</span>
+                                <div class="text-sm font-bold text-emerald-700 mt-2 flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span x-text="getActiveModelLabel()"></span>
+                                </div>
+                            </div>
+
+                            <!-- Stats Grid -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div
+                                    class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
+                                    <span class="text-[10px] text-slate-500 uppercase tracking-wider block">Messages
+                                        Today</span>
+                                    <span class="text-2xl font-bold text-emerald-600 block mt-1.5"
+                                        x-text="stats.today_replies"></span>
+                                    <span class="text-[9px] text-slate-500 mt-1">of <span
+                                            x-text="stats.daily_limit >= 999999 ? '∞' : stats.daily_limit"></span></span>
+                                </div>
+                                <div
+                                    class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
+                                    <span class="text-[10px] text-slate-500 uppercase tracking-wider block">⚡ Response
+                                        Speed</span>
+                                    <span class="text-2xl font-bold text-indigo-600 block mt-1.5"
+                                        x-text="Math.round(stats.average_response_time) + 'ms'"></span>
+                                    <span class="text-[9px] text-slate-500 mt-1">Average</span>
+                                </div>
+                            </div>
+
+                            <!-- Token Usage Progress -->
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <div class="flex justify-between text-xs text-slate-500 mb-2">
+                                    <span class="font-semibold">Daily Tokens</span>
+                                    <span class="font-bold text-emerald-600" x-text="stats.tokens_used_today"></span>
+                                </div>
+                                <div
+                                    class="w-full bg-slate-200 rounded-full h-2 overflow-hidden border border-slate-200">
+                                    <div class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500"
+                                        :style="'width: ' + Math.min(100, (stats.tokens_used_today / 500000) * 100) + '%'">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+        </div>
+    </div>
+
+    <!-- ── Preview Modal (INSIDE x-data wrapper) ── -->
+    <div x-show="previewTemplate !== null" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        @keydown.escape.window="previewTemplate = null">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="previewTemplate = null"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-100">
+            <div class="flex items-start justify-between p-5 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                        :class="previewTemplate?.color_class">
+                        <i :data-lucide="previewTemplate?.icon" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base" x-text="previewTemplate?.name"></h3>
+                        <p class="text-xs text-slate-500 mt-0.5" x-text="previewTemplate?.description"></p>
+                    </div>
+                </div>
+                <button type="button" @click="previewTemplate = null" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-5">
+                <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">System Prompt Preview</label>
+                <pre class="text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-4 min-h-[120px]" x-text="previewTemplate?.system_prompt"></pre>
+            </div>
+            <div class="p-4 border-t border-slate-100 shrink-0 flex justify-end gap-2">
+                <button type="button" @click="previewTemplate = null"
+                    class="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition">Tutup</button>
+                <template x-if="previewTemplate && previewTemplate.is_accessible">
+                    <button type="button" @click="applyTemplate(previewTemplate); previewTemplate = null"
+                        class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition flex items-center gap-1.5">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Gunakan Template Ini
+                    </button>
+                </template>
+                <template x-if="previewTemplate && !previewTemplate.is_accessible">
+                    <div class="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-400 rounded-lg flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        <span x-text="'Upgrade ke ' + packageBadge(previewTemplate).label"></span>
+                    </div>
+                </template>
             </div>
         </div>
     </div>
-</div>
 
-<script>
-document.getElementById('tempSlider').addEventListener('input', function(e) {
-    const temp = parseFloat(e.target.value);
-    const labels = {
-        0: 'Very Accurate',
-        0.3: 'Accurate',
-        0.6: 'Balanced',
-        0.8: 'Creative',
-        1: 'Very Creative'
-    };
+</div>{{-- END x-data --}}
 
-    let label = 'Balanced';
-    if (temp <= 0.3) label = 'Very Accurate';
-    else if (temp <= 0.6) label = 'Accurate';
-    else if (temp <= 0.8) label = 'Balanced';
-    else label = 'Very Creative';
+    <script>
+        function aiSettingsPage() {
+            return {
+                // Core Configurations from Backend
+                isEnabled: @json($aiSetting->is_enabled),
+                botName: @json($aiSetting->bot_name),
+                language: @json($aiSetting->language),
+                systemPrompt: @json($aiSetting->system_prompt),
+                fallbackMessage: @json($aiSetting->fallback_message),
+                temperature: @json($aiSetting->temperature),
+                maxTokens: @json($aiSetting->max_tokens),
+                autoReplyDelay: @json($aiSetting->auto_reply_delay),
+                configTab: 'general',
 
-    document.getElementById('tempLabel').textContent = label;
-});
+                // Package & Template State
+                packageSlug: @json($packageSlug),
+                promptMaxLength: @json($promptMaxLength),
+                allTemplates: @json($allTemplates),
+                activeTemplateId: @json($aiSetting->active_template_id),
+                templateSearch: '',
+                templateCategory: 'all',
+                previewTemplate: null,
+                applyingTemplate: false,
+                showAllTemplates: false,
 
-document.getElementById('aiSettingsForm').addEventListener('input', function(e) {
-    if (e.target.name === 'system_prompt') {
-        document.getElementById('charCount').textContent = e.target.value.length;
-    }
-});
+                // Connection status & provider settings
+                connections: @json($connections),
+                providerLimit: @json($providerLimit),
+                modelCatalog: @json($modelCatalog),
 
-document.getElementById('aiSettingsForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
+                // Selected interactive state
+                selectedProvider: '',
+                providerSearch: '',
+                providerDropdownOpen: false,
+                showAllModels: false,
+                apiKey: '',
+                customUrl: '',
+                showKey: false,
+                validationStatus: '', // validating, connected, invalid_key, quota_exceeded, network_error
+                activeFilter: 'all',
+                providerModels: {},
+                stats: @json($stats),
 
-    const formData = new FormData(this);
-    formData.append('is_enabled', document.querySelector('input[name="is_enabled"]')?.checked || false);
+                // Chat simulator state
+                chatInput: '',
+                chatMessages: [],
+                isGeneratingResponse: false,
 
-    try {
-        const response = await fetch('{{ route("dashboard.ai-settings.update") }}', {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify(Object.fromEntries(formData))
-        });
+                // Template helpers
+                get filteredTemplates() {
+                    return this.allTemplates.filter(t => {
+                        const matchCat = this.templateCategory === 'all' || t.category === this.templateCategory;
+                        const matchSearch = !this.templateSearch || t.name.toLowerCase().includes(this.templateSearch.toLowerCase()) || t.description.toLowerCase().includes(this.templateSearch.toLowerCase());
+                        return matchCat && matchSearch;
+                    });
+                },
 
-        const data = await response.json();
+                packageBadge(tpl) {
+                    const map = { basic: { label: 'Basic', cls: 'bg-slate-100 text-slate-600' }, pro: { label: 'Pro', cls: 'bg-violet-100 text-violet-700' }, business: { label: 'Business', cls: 'bg-amber-100 text-amber-700' }, all: { label: 'Free', cls: 'bg-emerald-100 text-emerald-700' } };
+                    return map[tpl.package_type] || map.basic;
+                },
 
-        if (data.status === 'success') {
-            alert('✓ Settings saved successfully');
-        } else {
-            alert('Error: ' + (data.message || 'Unknown error'));
+                async applyTemplate(tpl) {
+                    if (!tpl.is_accessible) return;
+                    this.applyingTemplate = tpl.id;
+                    try {
+                        const res = await fetch('{{ route("dashboard.ai-settings.apply-template") }}', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                            body: JSON.stringify({ template_id: tpl.id })
+                        });
+                        const data = await res.json();
+                        if (data.status === 'success') {
+                            this.systemPrompt = data.system_prompt;
+                            this.activeTemplateId = data.template_id;
+                            this.configTab = 'prompt';
+                        } else {
+                            alert(data.message || 'Gagal menerapkan template.');
+                        }
+                    } catch(e) { alert('Network error.'); }
+                    this.applyingTemplate = false;
+                },
+
+                // Supported Provider metadata
+                providers: [
+                    { id: 'google', name: 'Google AI Studio (Gemini)', logo: 'G', bg: 'bg-blue-50 border border-blue-100 text-blue-600', desc: 'Google Gemini via a managed cloud endpoint; no URL needed.' },
+                    { id: 'openrouter', name: 'OpenRouter', logo: 'OR', bg: 'bg-indigo-50 border border-indigo-100 text-indigo-600', desc: 'Connect with OpenRouter using only your API key.' },
+                    { id: 'openai', name: 'OpenAI', logo: 'AI', bg: 'bg-emerald-50 border border-emerald-100 text-emerald-600', desc: 'Official OpenAI models with a preconfigured endpoint.' },
+                    { id: 'anthropic', name: 'Anthropic Claude', logo: 'A', bg: 'bg-amber-50 border border-amber-100 text-amber-600', desc: 'Claude access with automatic cloud endpoint assignment.' },
+                    { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-600', desc: 'Grok from xAI with a managed API endpoint.' },
+                    { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-600', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
+                    { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-150 text-slate-600', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
+                ],
+
+                init() {
+                    // Find active provider and set it as selected
+                    const activeConnId = @json($aiSetting->active_connection_id);
+                    if (activeConnId) {
+                        for (const providerId in this.connections) {
+                            if (this.connections[providerId].id === activeConnId) {
+                                this.selectedProvider = providerId;
+                                this.apiKey = '••••••••••••••••';
+                                this.customUrl = this.connections[providerId].custom_url || '';
+                                break;
+                            }
+                        }
+                    } else if (Object.keys(this.connections).length > 0) {
+                        this.selectedProvider = Object.keys(this.connections)[0];
+                        this.apiKey = '••••••••••••••••';
+                        this.customUrl = this.connections[this.selectedProvider].custom_url || '';
+                    }
+
+                    if (this.selectedProvider) {
+                        this.loadProviderModels(this.selectedProvider);
+                    }
+                },
+
+                getCurrentProviderName() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.name : '';
+                },
+
+                getCurrentProviderLogo() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.logo : '';
+                },
+
+                getCurrentProviderDesc() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.desc : '';
+                },
+
+                getCurrentProviderBg() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.bg : 'bg-slate-100 text-slate-600 border border-slate-200';
+                },
+
+                filteredProviders() {
+                    const query = this.providerSearch.trim().toLowerCase();
+                    return this.providers.filter(provider => {
+                        if (!query) return true;
+                        return provider.name.toLowerCase().includes(query) || (provider.desc && provider.desc.toLowerCase().includes(query));
+                    });
+                },
+
+                selectProvider(providerId) {
+                    this.selectedProvider = providerId;
+                    this.validationStatus = '';
+                    this.showKey = false;
+                    this.providerSearch = '';
+                    this.showAllModels = false;
+
+                    if (this.connections[providerId]) {
+                        this.apiKey = '••••••••••••••••';
+                        this.customUrl = this.connections[providerId].custom_url || '';
+                        this.loadProviderModels(providerId);
+                    } else {
+                        this.apiKey = '';
+                        this.customUrl = '';
+                    }
+                },
+
+                async loadProviderModels(providerId) {
+                    if (!this.connections[providerId]) return;
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.fetch-models") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({ provider: providerId })
+                        });
+                        const data = await response.json();
+                        if (data.status === 'success' && data.models && data.models.length > 0) {
+                            this.providerModels[providerId] = data.models;
+                        }
+                    } catch (err) {
+                        console.error('Error fetching models for provider:', providerId, err);
+                    }
+                },
+
+                filteredModels() {
+                    if (!this.selectedProvider) return [];
+                    let models = this.providerModels[this.selectedProvider] && this.providerModels[this.selectedProvider].length > 0
+                        ? this.providerModels[this.selectedProvider]
+                        : this.modelCatalog.filter(m => m.provider === this.selectedProvider);
+
+                    if (this.activeFilter !== 'all') {
+                        models = models.filter(m => !m.filters || m.filters.includes(this.activeFilter));
+                    }
+
+                    // Sort: Active model first, then Recommended model first
+                    return [...models].sort((a, b) => {
+                        const aActive = this.isActiveModel(a.id);
+                        const bActive = this.isActiveModel(b.id);
+                        if (aActive && !bActive) return -1;
+                        if (!aActive && bActive) return 1;
+
+                        const aRec = a.recommended ? 1 : 0;
+                        const bRec = b.recommended ? 1 : 0;
+                        if (aRec !== bRec) return bRec - aRec;
+
+                        return 0;
+                    });
+                },
+
+                isActiveModel(modelId) {
+                    const conn = this.connections[this.selectedProvider];
+                    return conn && conn.selected_model === modelId;
+                },
+
+                getActiveModelLabel() {
+                    if (!this.selectedProvider || !this.connections[this.selectedProvider]) {
+                        return 'No provider selected';
+                    }
+                    const activeModelId = this.connections[this.selectedProvider].selected_model;
+                    if (!activeModelId) return 'No model selected';
+
+                    const modelObj = this.modelCatalog.find(m => m.id === activeModelId);
+                    return modelObj ? modelObj.name : activeModelId;
+                },
+
+                async validateApiKey() {
+                    if (!this.apiKey && this.selectedProvider !== 'ollama') return;
+
+                    this.validationStatus = 'validating';
+
+                    // If the user hasn't changed the masked password, we cannot revalidate without a real key.
+                    if (this.apiKey === '••••••••••••••••') {
+                        this.validationStatus = 'invalid_key';
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                provider: this.selectedProvider,
+                                api_key: this.apiKey,
+                                custom_url: this.customUrl
+                            })
+                        });
+
+                        const data = await response.json();
+                        this.validationStatus = data.status;
+                        if (data.models && data.models.length) {
+                            this.providerModels[this.selectedProvider] = data.models;
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        this.validationStatus = 'network_error';
+                    }
+                },
+
+                async saveConnection() {
+                    if (!this.apiKey && this.selectedProvider !== 'ollama') return;
+
+                    this.validationStatus = 'validating';
+
+                    try {
+                        const payload = {
+                            provider: this.selectedProvider,
+                            api_key: this.apiKey === '••••••••••••••••' ? null : this.apiKey,
+                            custom_url: this.customUrl
+                        };
+
+                        const response = await fetch('{{ route("dashboard.ai-settings.connection") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.connections[this.selectedProvider] = data.connection;
+                            this.validationStatus = 'connected';
+                            if (data.models && data.models.length) {
+                                this.providerModels[this.selectedProvider] = data.models;
+                            }
+
+                            // Trigger select first model by default if not set
+                            const availableModels = this.filteredModels();
+                            if (availableModels.length > 0 && !data.connection.selected_model) {
+                                this.selectModel(availableModels[0].id);
+                            } else {
+                                // Refresh stats
+                                this.refreshStats();
+                            }
+
+                            alert('✓ Provider saved and active');
+                        } else {
+                            alert('Error: ' + (data.message || 'Failed to save provider connection'));
+                            this.validationStatus = 'invalid_key';
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Connection failure error occurred');
+                        this.validationStatus = 'network_error';
+                    }
+                },
+
+                async selectModel(modelId) {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.select-model") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                provider: this.selectedProvider,
+                                model: modelId
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.connections[this.selectedProvider] = data.connection;
+                            this.refreshStats();
+                        } else {
+                            alert(data.message || 'Error selecting model');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+
+                async saveConfig() {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.config") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                bot_name: this.botName,
+                                language: this.language,
+                                system_prompt: this.systemPrompt,
+                                fallback_message: this.fallbackMessage,
+                                temperature: this.temperature,
+                                max_tokens: this.maxTokens,
+                                auto_reply_delay: this.autoReplyDelay,
+                                is_enabled: this.isEnabled
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            alert('✓ Configuration saved successfully');
+                        } else {
+                            alert(data.message || 'Error saving configuration');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+
+                async toggleAI() {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.toggle") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.isEnabled = data.is_enabled;
+                        }
+                    } catch (error) {
+                        console.error('Error toggling AI:', error);
+                    }
+                },
+
+                async refreshStats() {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.statistics") }}');
+                        this.stats = await response.json();
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+
+                // Chat Simulator Logics
+                sendMessage() {
+                    if (!this.chatInput.trim() || this.isGeneratingResponse) return;
+
+                    const userText = this.chatInput;
+                    const now = new Date();
+                    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    this.chatMessages.push({
+                        role: 'user',
+                        content: userText,
+                        time: timeStr
+                    });
+
+                    this.chatInput = '';
+                    this.isGeneratingResponse = true;
+
+                    this.$nextTick(() => {
+                        this.scrollToBottom();
+                    });
+
+                    fetch('{{ route("dashboard.ai-settings.test-chat") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ message: userText })
+                    })
+                        .then(res => res.json())
+                        .then(data => {
+                            this.isGeneratingResponse = false;
+                            if (data.status === 'success') {
+                                const aiNow = new Date();
+                                const aiTime = aiNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                                this.chatMessages.push({
+                                    role: 'assistant',
+                                    content: data.response,
+                                    time: aiTime,
+                                    meta: `${data.model} (${data.response_time}ms)`
+                                });
+                                this.refreshStats();
+                            } else {
+                                this.chatMessages.push({
+                                    role: 'assistant',
+                                    content: 'Error: ' + (data.message || 'Unable to contact AI provider.'),
+                                    time: timeStr
+                                });
+                            }
+                            this.$nextTick(() => {
+                                this.scrollToBottom();
+                            });
+                        })
+                        .catch(err => {
+                            this.isGeneratingResponse = false;
+                            this.chatMessages.push({
+                                role: 'assistant',
+                                content: 'Error: Connection error. Please verify key credentials and endpoint URLs.',
+                                time: timeStr
+                            });
+                            this.$nextTick(() => {
+                                this.scrollToBottom();
+                            });
+                        });
+                },
+
+                clearChat() {
+                    this.chatMessages = [];
+                },
+
+                scrollToBottom() {
+                    const chatWindow = document.getElementById('chatWindow');
+                    if (chatWindow) {
+                        chatWindow.scrollTop = chatWindow.scrollHeight;
+                    }
+                }
+            };
         }
-    } catch (error) {
-        console.error('Error:', error);
-        alert('Error saving settings');
-    }
-});
+    </script>
 
-document.getElementById('enableToggle').addEventListener('click', async function(e) {
-    e.preventDefault();
-
-    try {
-        const response = await fetch('{{ route("dashboard.ai-settings.toggle") }}', {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            }
-        });
-
-        const data = await response.json();
-
-        if (data.status === 'success') {
-            location.reload();
+    <style>
+        .scrollbar::-webkit-scrollbar {
+            width: 4px;
         }
-    } catch (error) {
-        console.error('Error:', error);
-    }
-});
-</script>
+
+        .scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
 @endsection

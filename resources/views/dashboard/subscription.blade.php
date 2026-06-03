@@ -101,7 +101,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 @foreach($packages as $pkg)
                     <div
-                        class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-[420px] transition duration-300 hover:shadow-lg {{ $subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active' ? 'border-emerald-500 ring-4 ring-emerald-500/10' : 'border-slate-100' }}">
+                        class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-[275px] transition duration-300 hover:shadow-lg {{ $subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active' ? 'border-emerald-500 ring-4 ring-emerald-500/10' : 'border-slate-100' }}">
                         <div>
                             {{-- Badge if active --}}
                             @if($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active')

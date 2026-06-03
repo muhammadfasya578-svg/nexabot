@@ -1,0 +1,228 @@
+@extends('dashboard.layout')
+
+@section('content')
+<div class="min-h-screen bg-slate-50">
+    <!-- Header -->
+    <div class="bg-white border-b border-slate-200 p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-4xl font-bold text-slate-900 mb-1">Knowledge Search</h1>
+                <p class="text-slate-600">Test your knowledge base with sample questions</p>
+            </div>
+            <a href="{{ route('dashboard.knowledge-base') }}" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-medium transition">
+                ← Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Search Panel -->
+            <div class="lg:col-span-2">
+                <!-- Search Form -->
+                <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">Search Knowledge Base</h3>
+
+                    <form id="searchForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-900 mb-2">Your Question</label>
+                            <textarea id="query" name="query" rows="3" placeholder="Ask any question about your business..." maxlength="500" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:border-green-500"></textarea>
+                            <p class="text-xs text-slate-500 mt-1"><span id="queryCharCount">0</span>/500</p>
+                        </div>
+
+                        <button type="submit" class="w-full px-4 py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition">
+                            🔍 Search Knowledge
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Test Response -->
+                <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">Test AI Response</h3>
+
+                    <form id="testForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-900 mb-2">Test Message</label>
+                            <textarea id="message" name="message" rows="3" placeholder="Test how AI responds with your knowledge base..." maxlength="2000" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:border-green-500"></textarea>
+                            <p class="text-xs text-slate-500 mt-1"><span id="msgCharCount">0</span>/2000</p>
+                        </div>
+
+                        <button type="submit" class="w-full px-4 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition">
+                            🧪 Test Response
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Results -->
+                <div id="resultsContainer" class="hidden">
+                    <div class="bg-green-50 border border-green-200 rounded-xl p-6 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4">Results</h3>
+
+                        <div id="responseContent" class="bg-white border border-slate-200 rounded-lg p-4 mb-4">
+                            <p id="responseText" class="text-slate-900 leading-relaxed"></p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 text-center mb-4">
+                            <div class="p-3 bg-slate-50 rounded-lg">
+                                <p class="text-slate-600 text-sm">Sources Found</p>
+                                <p id="sourcesCount" class="text-2xl font-bold text-slate-900">0</p>
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-lg">
+                                <p class="text-slate-600 text-sm">Relevance</p>
+                                <p id="relevanceScore" class="text-2xl font-bold text-green-600">0%</p>
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-lg">
+                                <p class="text-slate-600 text-sm">Chunks Used</p>
+                                <p id="chunksUsed" class="text-2xl font-bold text-slate-900">0</p>
+                            </div>
+                        </div>
+
+                        <!-- Sources -->
+                        <div>
+                            <h4 class="font-semibold text-slate-900 mb-2">Knowledge Sources Used</h4>
+                            <div id="sourcesList" class="space-y-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="lg:col-span-1">
+                <!-- Quick Examples -->
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm mb-6">
+                    <h4 class="font-bold text-slate-900 mb-3">Example Queries</h4>
+                    <div class="space-y-2">
+                        <button onclick="setQuery('What are your business hours?')" class="w-full text-left p-2 text-sm text-slate-700 hover:bg-slate-100 rounded transition">
+                            📅 Business hours
+                        </button>
+                        <button onclick="setQuery('Tell me about your pricing')" class="w-full text-left p-2 text-sm text-slate-700 hover:bg-slate-100 rounded transition">
+                            💰 Pricing info
+                        </button>
+                        <button onclick="setQuery('What products do you offer?')" class="w-full text-left p-2 text-sm text-slate-700 hover:bg-slate-100 rounded transition">
+                            🛍️ Product info
+                        </button>
+                        <button onclick="setQuery('How do I contact support?')" class="w-full text-left p-2 text-sm text-slate-700 hover:bg-slate-100 rounded transition">
+                            📞 Contact support
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Knowledge Stats -->
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 shadow-sm">
+                    <h4 class="font-bold text-slate-900 mb-3">Knowledge Stats</h4>
+                    <div class="space-y-2 text-sm text-slate-700">
+                        <p>📄 Total Documents: <strong>{{ $knowledgeBase->total_documents }}</strong></p>
+                        <p>📑 Total Chunks: <strong>{{ $knowledgeBase->total_chunks }}</strong></p>
+                        <p>❓ FAQ Entries: <strong>{{ $knowledgeBase->sources()->where('type', 'faq')->count() }}</strong></p>
+                        <p>✏️ Manual Entries: <strong>{{ $knowledgeBase->sources()->where('type', 'manual')->count() }}</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('query').addEventListener('input', (e) => {
+    document.getElementById('queryCharCount').textContent = e.target.value.length;
+});
+
+document.getElementById('message').addEventListener('input', (e) => {
+    document.getElementById('msgCharCount').textContent = e.target.value.length;
+});
+
+document.getElementById('searchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const query = document.getElementById('query').value;
+
+    if (!query.trim()) {
+        alert('Please enter a question');
+        return;
+    }
+
+    try {
+        const response = await fetch('{{ route("dashboard.knowledge-base.search.query") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ query })
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            displayResults(data.results, data.total);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+document.getElementById('testForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = document.getElementById('message').value;
+
+    if (!message.trim()) {
+        alert('Please enter a message');
+        return;
+    }
+
+    try {
+        const response = await fetch('{{ route("dashboard.knowledge-base.search.test") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ message })
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            document.getElementById('responseText').textContent = data.response;
+            document.getElementById('sourcesCount').textContent = data.sources.length;
+            document.getElementById('chunksUsed').textContent = data.sources_used || 0;
+            
+            const sourcesList = document.getElementById('sourcesList');
+            sourcesList.innerHTML = data.sources
+                .map(src => `<div class="p-2 bg-slate-50 rounded text-sm text-slate-700">📌 ${src}</div>`)
+                .join('');
+
+            document.getElementById('resultsContainer').classList.remove('hidden');
+        } else {
+            alert('Error: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+});
+
+function displayResults(results, total) {
+    const sourcesList = document.getElementById('sourcesList');
+    sourcesList.innerHTML = results
+        .map((r, i) => `
+            <div class="p-3 bg-slate-50 rounded-lg">
+                <p class="text-xs text-slate-500 mb-1">Result ${i + 1}</p>
+                <p class="text-sm text-slate-900">${r.content.substring(0, 200)}...</p>
+                <p class="text-xs text-slate-500 mt-1">From: ${r.source}</p>
+            </div>
+        `)
+        .join('');
+
+    document.getElementById('sourcesCount').textContent = total;
+    document.getElementById('resultsContainer').classList.remove('hidden');
+}
+
+function setQuery(query) {
+    document.getElementById('query').value = query;
+    document.getElementById('queryCharCount').textContent = query.length;
+    document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+}
+</script>
+@endsection
