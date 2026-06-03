@@ -113,24 +113,25 @@
 
             {{-- Staging Features --}}
             <div>
-                <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS (Staging)</span>
+                <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS
+                    (Staging)</span>
 
                 @php
                     // Compute package level once for the whole sidebar
-                    $sidebarSub  = auth()->user()->activeSubscription();
-                    $sidebarPkg  = $sidebarSub?->package?->slug ?? null;
+                    $sidebarSub = auth()->user()->activeSubscription();
+                    $sidebarPkg = $sidebarSub?->package?->slug ?? null;
                     // Levels: null = no plan, basic = 1, pro/smart-admission = 2, business = 3
-                    $sidebarLevel = match($sidebarPkg) {
-                        'business'        => 3,
+                    $sidebarLevel = match ($sidebarPkg) {
+                        'business' => 3,
                         'pro', 'smart-admission' => 2,
-                        'basic'           => 1,
-                        default           => 0,
+                        'basic' => 1,
+                        default => 0,
                     };
                     // Feature minimum levels
-                    $lvlCore      = 1; // basic+: Devices, Inbox, Contacts, AI Settings, Test AI
-                    $lvlKB        = 2; // pro+: Knowledge Base
+                    $lvlCore = 1; // basic+: Devices, Inbox, Contacts, AI Settings, Test AI
+                    $lvlKB = 2; // pro+: Knowledge Base
                     $lvlBroadcast = 2; // pro+: Broadcast
-                    $lvlAuto      = 3; // business only: Automation
+                    $lvlAuto = 3; // business only: Automation
                 @endphp
 
                 <div class="space-y-1">
@@ -194,14 +195,26 @@
                         @endif
                     </a>
 
-                    {{-- Knowledge Base (Pro+) --}}
+                    {{-- Data AI (Pro+) --}}
                     <a href="{{ route('dashboard.knowledge-base') }}"
                         class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.knowledge-base') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
-                            <span>Knowledge Base</span>
+                            <i data-lucide="brain" class="w-4 h-4 shrink-0"></i>
+                            <span> Data AI</span>
                         </div>
                         @if($sidebarLevel < $lvlKB)
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @endif
+                    </a>
+
+                    {{-- AI Follow Up (Basic+) --}}
+                    <a href="{{ route('dashboard.follow-up.index') }}"
+                        class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.follow-up.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+                            <span>AI Follow Up</span>
+                        </div>
+                        @if($sidebarLevel < $lvlCore)
                             <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                         @endif
                     </a>

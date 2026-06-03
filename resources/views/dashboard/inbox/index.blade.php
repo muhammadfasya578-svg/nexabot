@@ -5,11 +5,26 @@
 
 @section('content')
 <style>
-    main {
+    /* Desktop layout constraints */
+    html body main.flex-1.overflow-y-auto {
         overflow: hidden !important;
         height: calc(100vh - 5rem) !important; /* h-20 header is 5rem */
         min-height: 0 !important;
         padding-bottom: 1.5rem !important; /* balanced space at bottom */
+    }
+
+    /* Mobile responsive chat constraints */
+    @media (max-width: 1023px) {
+        html body main.flex-1.overflow-y-auto {
+            height: auto !important;
+            overflow: visible !important;
+            padding: 1rem !important;
+        }
+        /* Make the chat card itself fit the viewport height on mobile */
+        html body main.flex-1.overflow-y-auto > div.grid > div {
+            height: calc(100vh - 11rem) !important;
+            min-height: 450px !important;
+        }
     }
 </style>
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full min-h-0">
@@ -126,17 +141,15 @@
             <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-4">
                 @forelse($messages as $message)
                     <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}">
-                        <div class="max-w-xs {{ $message->isOutbound() ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-900' }} rounded-2xl px-4 py-2">
-                            <p class="text-sm">{{ $message->message_text }}</p>
-                            <div class="flex items-center gap-2 mt-1">
-                                <span class="text-xs {{ $message->isOutbound() ? 'text-emerald-100' : 'text-slate-500' }}">
-                                    {{ $message->created_at->format('H:i') }}
-                                </span>
+                        <div class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-900' }} rounded-2xl px-4 py-2 shadow-sm">
+                            <p class="text-sm leading-relaxed">{{ $message->message_text }}</p>
+                            <div class="flex items-center justify-end gap-1.5 mt-1 text-[10px] {{ $message->isOutbound() ? 'text-emerald-100/80' : 'text-slate-400' }}">
+                                <span>{{ $message->created_at->format('H:i') }}</span>
                                 @if($message->isOutbound())
                                     @if($message->status === 'delivered')
-                                        <i data-lucide="check-check" class="w-3 h-3 text-emerald-200"></i>
+                                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
                                     @else
-                                        <i data-lucide="check" class="w-3 h-3 text-emerald-200"></i>
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
                                     @endif
                                 @endif
                             </div>
@@ -146,7 +159,7 @@
                                 <div class="mt-2 space-y-1">
                                     @foreach($message->attachments as $attachment)
                                         @if($attachment->isImage())
-                                            <img src="{{ $attachment->file_url }}" class="max-w-xs rounded-lg mt-2">
+                                            <img src="{{ $attachment->file_url }}" class="max-w-full rounded-lg mt-2 object-cover">
                                         @else
                                             <a href="{{ $attachment->file_url }}" class="block text-xs underline {{ $message->isOutbound() ? 'text-emerald-100' : 'text-emerald-600' }}">
                                                 📎 {{ $attachment->file_name }}

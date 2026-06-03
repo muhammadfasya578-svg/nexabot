@@ -16,11 +16,10 @@ class KnowledgeBaseController extends Controller
     {
         $user = $request->user();
 
-        // Check subscription
-        $subscription = $user->activeSubscription();
-        if (!$subscription || $subscription->package->slug === 'basic') {
+        // Check subscription and feature access
+        if (!$user->canAccessKnowledgeBase()) {
             return view('dashboard.knowledge-base-locked', [
-                'message' => 'Knowledge Base is available for Pro and Business plans.',
+                'message' => 'Fitur Data AI hanya tersedia pada paket Pro, Business, atau SmartAdmission.',
             ]);
         }
 
@@ -66,6 +65,11 @@ class KnowledgeBaseController extends Controller
     public function getStatistics(Request $request)
     {
         $user = $request->user();
+
+        if (!$user->canAccessKnowledgeBase()) {
+            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
+
         $knowledgeBase = $user->knowledgeBases()->first();
 
         if (!$knowledgeBase) {

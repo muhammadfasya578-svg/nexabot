@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Log;
 
 class AnthropicDriver implements BYOKDriverInterface
 {
+    use HasRateLimitHeaders;
+
     protected string $apiKey;
     protected string $model;
 
@@ -75,6 +77,7 @@ class AnthropicDriver implements BYOKDriverInterface
                 'output_tokens' => $outputTokens,
                 'total_tokens' => $inputTokens + $outputTokens,
                 'model' => $this->model,
+                'rate_limit' => $this->extractRateLimitHeaders($response),
             ];
         } catch (\Exception $e) {
             Log::error('Anthropic Driver error: ' . $e->getMessage());

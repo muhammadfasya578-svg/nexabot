@@ -56,11 +56,6 @@ class KnowledgeBase extends Model
             return false;
         }
 
-        // Basic package has no access
-        if ($subscription->package->slug === 'basic') {
-            return false;
-        }
-
         // Only owner can access
         return $this->user_id === $user->id;
     }
@@ -77,10 +72,10 @@ class KnowledgeBase extends Model
         }
 
         return match ($subscription->package->slug) {
-            'pro' => 20,
-            'business' => 999999,
-            'smart-admission' => 50,
-            default => 0,
+            'basic' => 20,
+            'pro' => 200,
+            'business' => 999999, // Effectively unlimited
+            default => 20,
         };
     }
 
@@ -96,10 +91,29 @@ class KnowledgeBase extends Model
         }
 
         return match ($subscription->package->slug) {
-            'pro' => 100 * 1024 * 1024, // 100 MB
-            'business' => 999999 * 1024 * 1024, // Effectively unlimited
-            'smart-admission' => 500 * 1024 * 1024, // 500 MB
-            default => 0,
+            'basic' => 100 * 1024 * 1024, // 100 MB
+            'pro' => 2 * 1024 * 1024 * 1024, // 2 GB
+            'business' => 999999 * 1024 * 1024 * 1024, // Effectively unlimited
+            default => 100 * 1024 * 1024,
+        };
+    }
+
+    /**
+     * Get maximum chunks allowed.
+     */
+    public function getMaxChunks(): int
+    {
+        $subscription = $this->user->activeSubscription();
+
+        if (!$subscription) {
+            return 0;
+        }
+
+        return match ($subscription->package->slug) {
+            'basic' => 2000,
+            'pro' => 20000,
+            'business' => 999999, // Effectively unlimited
+            default => 2000,
         };
     }
 
@@ -120,6 +134,14 @@ class KnowledgeBase extends Model
     }
 
     /**
+     * Check if chunk limit reached.
+     */
+    public function isChunkLimitReached(): bool
+    {
+        return $this->total_chunks >= $this->getMaxChunks();
+    }
+
+    /**
      * Get remaining document slots.
      */
     public function getRemainingDocumentSlots(): int
@@ -133,5 +155,13 @@ class KnowledgeBase extends Model
     public function getRemainingStorage(): int
     {
         return max(0, $this->getMaxStorage() - $this->storage_usage);
+    }
+
+    /**
+     * Get remaining chunk slots.
+     */
+    public function getRemainingChunkSlots(): int
+    {
+        return max(0, $this->getMaxChunks() - $this->total_chunks);
     }
 }

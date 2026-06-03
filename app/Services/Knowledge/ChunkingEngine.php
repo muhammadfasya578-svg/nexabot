@@ -6,7 +6,7 @@ class ChunkingEngine
 {
     private const MIN_CHUNK_SIZE = 500;
     private const MAX_CHUNK_SIZE = 1000;
-    private const OVERLAP = 100;
+    private const OVERLAP = 200;
 
     /**
      * Split content into chunks.

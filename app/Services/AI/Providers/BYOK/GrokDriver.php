@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Log;
 
 class GrokDriver implements BYOKDriverInterface
 {
+    use HasRateLimitHeaders;
+
     protected string $apiKey;
     protected string $model;
     protected string $baseUrl = 'https://api.x.ai/v1';
@@ -72,6 +74,7 @@ class GrokDriver implements BYOKDriverInterface
                 'output_tokens' => $outputTokens,
                 'total_tokens' => $inputTokens + $outputTokens,
                 'model' => $this->model,
+                'rate_limit' => $this->extractRateLimitHeaders($response),
             ];
         } catch (\Exception $e) {
             Log::error('Grok Driver error: ' . $e->getMessage());

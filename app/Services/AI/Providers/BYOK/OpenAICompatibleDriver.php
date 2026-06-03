@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Log;
 
 class OpenAICompatibleDriver implements BYOKDriverInterface
 {
+    use HasRateLimitHeaders;
+
     protected ?string $apiKey;
     protected string $model;
     protected string $customUrl;
@@ -81,6 +83,7 @@ class OpenAICompatibleDriver implements BYOKDriverInterface
                 'output_tokens' => $outputTokens,
                 'total_tokens' => $inputTokens + $outputTokens,
                 'model' => $this->model,
+                'rate_limit' => $this->extractRateLimitHeaders($response, 'openai_compatible'),
             ];
         } catch (\Exception $e) {
             Log::error('OpenAI Compatible Driver error: ' . $e->getMessage());

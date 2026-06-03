@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleDriver implements BYOKDriverInterface
 {
+    use HasRateLimitHeaders;
+
     protected string $apiKey;
     protected string $model;
     protected string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -30,11 +32,6 @@ class GoogleDriver implements BYOKDriverInterface
     ): array {
         $messages = [];
 
-        // Build messages in Gemini format
-        if (!empty($systemPrompt)) {
-            $userMessage = "SYSTEM INSTRUCTION: $systemPrompt\n\n$userMessage";
-        }
-
         foreach ($messageHistory as $msg) {
             $messages[] = [
                 'role' => $msg['role'] === 'assistant' ? 'model' : 'user',
@@ -52,14 +49,24 @@ class GoogleDriver implements BYOKDriverInterface
         ];
 
         try {
-            $response = Http::timeout(30)
-                ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", [
-                    'contents' => $messages,
-                    'generationConfig' => [
-                        'temperature' => $temperature,
-                        'maxOutputTokens' => $maxTokens,
+            $payload = [
+                'contents' => $messages,
+                'generationConfig' => [
+                    'temperature' => $temperature,
+                    'maxOutputTokens' => $maxTokens,
+                ]
+            ];
+
+            if (!empty($systemPrompt)) {
+                $payload['systemInstruction'] = [
+                    'parts' => [
+                        ['text' => $systemPrompt]
                     ]
-                ]);
+                ];
+            }
+
+            $response = Http::timeout(30)
+                ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", $payload);
 
             if ($response->status() === 400 || $response->status() === 403) {
                 $body = $response->json();
@@ -93,6 +100,7 @@ class GoogleDriver implements BYOKDriverInterface
                 'output_tokens' => $outputTokens,
                 'total_tokens' => $inputTokens + $outputTokens,
                 'model' => $this->model,
+                'rate_limit' => $this->extractRateLimitHeaders($response, 'google'),
             ];
         } catch (\Exception $e) {
             Log::error('Google Driver error: ' . $e->getMessage());

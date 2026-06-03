@@ -30,12 +30,6 @@ class GeminiProvider implements AIProviderInterface
             // Build the message array
             $messages = [];
 
-            // Add system instruction as first message
-            if (!empty($systemPrompt)) {
-                // Gemini uses a different approach - we'll prepend to first user message
-                $userMessage = "SYSTEM INSTRUCTION: $systemPrompt\n\n$userMessage";
-            }
-
             // Add conversation history
             foreach ($messageHistory as $msg) {
                 $messages[] = [
@@ -57,29 +51,39 @@ class GeminiProvider implements AIProviderInterface
             // Calculate estimated tokens for input
             $inputTokens = $this->estimateTokens($systemPrompt . ' ' . $userMessage);
 
+            // Build payload
+            $payload = [
+                'contents' => $messages,
+                'generationConfig' => [
+                    'temperature' => $temperature,
+                    'maxOutputTokens' => $maxTokens,
+                    'topP' => 0.95,
+                    'topK' => 40,
+                ],
+                'safetySettings' => [
+                    [
+                        'category' => 'HARM_CATEGORY_HARASSMENT',
+                        'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
+                    ],
+                    [
+                        'category' => 'HARM_CATEGORY_HATE_SPEECH',
+                        'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
+                    ],
+                ],
+            ];
+
+            // Use the official systemInstruction parameter if system prompt is present
+            if (!empty($systemPrompt)) {
+                $payload['systemInstruction'] = [
+                    'parts' => [
+                        ['text' => $systemPrompt]
+                    ]
+                ];
+            }
+
             // Call Gemini API
             $response = Http::timeout(30)
-                ->post("{$this->baseUrl}/{$this->model}:generateContent", [
-                    'contents' => $messages,
-                    'generationConfig' => [
-                        'temperature' => $temperature,
-                        'maxOutputTokens' => $maxTokens,
-                        'topP' => 0.95,
-                        'topK' => 40,
-                    ],
-                    'safetySettings' => [
-                        [
-                            'category' => 'HARM_CATEGORY_HARASSMENT',
-                            'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
-                        ],
-                        [
-                            'category' => 'HARM_CATEGORY_HATE_SPEECH',
-                            'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
-                        ],
-                    ],
-                ], [
-                    'key' => $this->apiKey,
-                ]);
+                ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", $payload);
 
             if (!$response->successful()) {
                 Log::error('Gemini API Error', [

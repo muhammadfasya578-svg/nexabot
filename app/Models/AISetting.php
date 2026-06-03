@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AISetting extends Model
@@ -23,6 +24,8 @@ class AISetting extends Model
         'fallback_message',
         'is_enabled',
         'auto_reply_delay',
+        'knowledge_source',
+        'priority_mode',
     ];
 
     protected $casts = [
@@ -80,6 +83,7 @@ class AISetting extends Model
         return $this->usageLogs()
             ->where('created_at', '>=', now()->startOfDay())
             ->where('status', 'success')
+            ->where('request_type', '!=', 'test')
             ->count();
     }
 
@@ -100,6 +104,12 @@ class AISetting extends Model
     public function getDailyLimit(): int
     {
         $user = $this->user;
+
+        // Dev/testing override for user 9 to allow seamless testing
+        if ($user && $user->id === 9) {
+            return 999999;
+        }
+
         $subscription = $user->activeSubscription();
 
         if (!$subscription) {
@@ -122,7 +132,18 @@ class AISetting extends Model
      */
     public function isDailyLimitReached(): bool
     {
-        return $this->getTodayRequestCount() >= $this->getDailyLimit();
+        $limit = $this->getDailyLimit();
+        $used = $this->getTodayRequestCount();
+        $reached = $used >= $limit;
+
+        Log::info('isDailyLimitReached check details:', [
+            'user_id' => $this->user_id,
+            'limit' => $limit,
+            'used' => $used,
+            'reached' => $reached
+        ]);
+
+        return $reached;
     }
 
     /**

@@ -59,5 +59,41 @@ class AppServiceProvider extends ServiceProvider
 
         // Custom pagination view
         \Illuminate\Pagination\Paginator::useBootstrapFive();
+
+        // Auto run migrations if database columns are missing
+        try {
+            $hasSettings = \Illuminate\Support\Facades\Schema::hasTable('ai_settings');
+            $hasColumn = $hasSettings && \Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'knowledge_source');
+            
+            $migrationsTableExists = \Illuminate\Support\Facades\Schema::hasTable('migrations');
+            $pendingMigrationMissing = false;
+            $migrations = [];
+            
+            if ($migrationsTableExists) {
+                $migrations = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->toArray();
+                if (!in_array('2026_06_03_150000_add_data_ai_type_to_knowledge_sources', $migrations)) {
+                    $pendingMigrationMissing = true;
+                }
+            }
+            
+            // Write database status for agent debugging
+            $statusData = [
+                'time' => date('Y-m-d H:i:s'),
+                'ai_settings_exists' => $hasSettings,
+                'knowledge_source_exists' => $hasColumn,
+                'pending_migration_missing' => $pendingMigrationMissing,
+                'migrations_count' => count($migrations),
+                'migrations' => $migrations,
+                'ai_settings_columns' => $hasSettings ? \Illuminate\Support\Facades\Schema::getColumnListing('ai_settings') : [],
+                'knowledge_sources_columns' => \Illuminate\Support\Facades\Schema::hasTable('knowledge_sources') ? \Illuminate\Support\Facades\Schema::getColumnListing('knowledge_sources') : [],
+            ];
+            
+            if (($hasSettings && !$hasColumn) || $pendingMigrationMissing) {
+                \Illuminate\Support\Facades\Log::info('Auto-running migrations: columns or enum missing');
+                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            }
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Auto-migration error: ' . $e->getMessage());
+        }
     }
 }

@@ -17,6 +17,13 @@ class DocumentController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+
+        if (!$user->canAccessKnowledgeBase()) {
+            return view('dashboard.knowledge-base-locked', [
+                'message' => 'Fitur Data AI hanya tersedia pada paket Pro, Business, atau SmartAdmission.',
+            ]);
+        }
+
         $knowledgeBase = $user->knowledgeBases()->first();
 
         if (!$knowledgeBase) {
@@ -34,6 +41,11 @@ class DocumentController extends Controller
     public function upload(Request $request): JsonResponse
     {
         $user = $request->user();
+
+        if (!$user->canAccessKnowledgeBase()) {
+            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
+
         $knowledgeBase = $user->knowledgeBases()->first();
 
         if (!$knowledgeBase) {
@@ -49,14 +61,11 @@ class DocumentController extends Controller
         }
 
         $request->validate([
-            'file' => 'required|file|mimes:pdf,docx,txt|max:20480', // 20 MB
+            'file' => 'required|file|mimes:pdf,docx,txt,csv,xlsx,json,md|max:20480', // 20 MB
         ]);
 
         try {
             $file = $request->file('file');
-
-            // Store file
-            $filePath = $file->store('knowledge', 'private');
             $fileSize = $file->getSize();
 
             // Check storage limit
@@ -67,10 +76,14 @@ class DocumentController extends Controller
                 ], 403);
             }
 
+            // Store file under knowledge-base/{user-id}
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $filePath = $file->storeAs("knowledge-base/{$user->id}", $filename, 'local');
+
             // Create document record
             $document = $knowledgeBase->documents()->create([
                 'file_name' => $file->getClientOriginalName(),
-                'file_type' => $file->getClientOriginalExtension(),
+                'file_type' => strtolower($file->getClientOriginalExtension()),
                 'file_size' => $fileSize,
                 'status' => 'pending',
                 'source_type' => 'upload',
@@ -107,6 +120,11 @@ class DocumentController extends Controller
     public function delete(Request $request, KnowledgeDocument $document): JsonResponse
     {
         $user = $request->user();
+
+        if (!$user->canAccessKnowledgeBase()) {
+            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
+
         $knowledgeBase = $user->knowledgeBases()->first();
 
         if (!$knowledgeBase || $document->knowledge_base_id !== $knowledgeBase->id) {
@@ -124,8 +142,8 @@ class DocumentController extends Controller
             $knowledgeBase->decrement('storage_usage', $document->file_size);
 
             // Delete file
-            if ($document->file_path && \Storage::exists($document->file_path)) {
-                \Storage::delete($document->file_path);
+            if ($document->file_path && \Storage::disk('local')->exists($document->file_path)) {
+                \Storage::disk('local')->delete($document->file_path);
             }
 
             // Delete document
@@ -143,6 +161,11 @@ class DocumentController extends Controller
     public function status(Request $request, KnowledgeDocument $document): JsonResponse
     {
         $user = $request->user();
+
+        if (!$user->canAccessKnowledgeBase()) {
+            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
+
         $knowledgeBase = $user->knowledgeBases()->first();
 
         if (!$knowledgeBase || $document->knowledge_base_id !== $knowledgeBase->id) {
@@ -156,5 +179,44 @@ class DocumentController extends Controller
             'error_message' => $document->error_message,
             'processed_at' => $document->processed_at?->format('Y-m-d H:i:s'),
         ]);
+    }
+
+    /**
+     * Reindex a document.
+     */
+    public function reindex(Request $request, KnowledgeDocument $document): JsonResponse
+    {
+        $user = $request->user();
+
+        if (!$user->canAccessKnowledgeBase()) {
+            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
+
+        $knowledgeBase = $user->knowledgeBases()->first();
+
+        if (!$knowledgeBase || $document->knowledge_base_id !== $knowledgeBase->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        try {
+            // Delete old chunks
+            $chunkCount = $document->chunks()->count();
+            $document->chunks()->delete();
+
+            // Update knowledge base and document
+            $knowledgeBase->decrement('total_chunks', $chunkCount);
+            $document->update([
+                'status' => 'pending',
+                'chunk_count' => 0,
+                'error_message' => null,
+            ]);
+
+            // Dispatch processing job
+            ProcessDocumentJob::dispatch($document);
+
+            return response()->json(['status' => 'success', 'message' => 'Reindexing started']);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

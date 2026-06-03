@@ -419,11 +419,19 @@ class AutomationController extends Controller
 
         // 4. Save Message in local database
         $messageService = new MessageService();
-        $message = $messageService->receiveMessage($device, $contact, $text ?? '', $messageType);
+        $messageId = $request->input('messageId');
+        $message = $messageService->receiveMessage($device, $contact, $text ?? '', $messageType, $messageId);
 
         // Dispatch AI Auto Reply if enabled
         $aiSetting = $user->aiSetting;
+        Log::info('Webhook AI Auto Reply dispatch checks:', [
+            'user_id' => $user->id,
+            'ai_setting_exists' => !empty($aiSetting),
+            'is_enabled' => $aiSetting?->is_enabled,
+            'active_connection_id' => $aiSetting?->active_connection_id,
+        ]);
         if ($aiSetting && $aiSetting->is_enabled) {
+            Log::info('Dispatching ProcessAIAutoReplyJob for message: ' . $message->id);
             \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
         }
 

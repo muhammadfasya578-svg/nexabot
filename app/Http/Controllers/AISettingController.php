@@ -38,6 +38,13 @@ class AISettingController extends Controller
         // Get or create AI settings
         $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
 
+        Log::info('AISettings Loaded Debug:', [
+            'user_id' => $user->id,
+            'ai_setting' => $aiSetting->toArray(),
+            'active_connection_id' => $aiSetting->active_connection_id,
+            'has_active_connection' => $aiSetting->activeConnection()->exists(),
+        ]);
+
         // Get user connections
         $connections = $user->aiConnections()->get()->keyBy('provider');
 
@@ -97,13 +104,23 @@ class AISettingController extends Controller
     }
 
     /**
+     * Get statistics JSON for the frontend
+     */
+    public function getStatistics()
+    {
+        $user = Auth::user();
+        $stats = $this->aiService->getStatistics($user);
+        return response()->json($stats);
+    }
+
+    /**
      * Validate key without saving
      */
     public function validateKey(Request $request)
     {
         $request->validate([
             'provider' => 'required|string',
-            'api_key' => 'nullable|string|required_if:provider,google,openrouter,openai,anthropic,grok,deepseek',
+            'api_key' => 'nullable|string|required_if:provider,google,openrouter,openai,anthropic,groq,grok,deepseek',
             'custom_url' => 'nullable|string|required_if:provider,ollama,openai_compatible',
         ]);
 
@@ -155,7 +172,7 @@ class AISettingController extends Controller
         $packageSlug = $subscription ? $subscription->package->slug : 'basic';
 
         $request->validate([
-            'provider' => 'required|string|in:openrouter,google,openai,anthropic,deepseek,grok,ollama,openai_compatible',
+            'provider' => 'required|string|in:openrouter,google,openai,anthropic,deepseek,groq,grok,ollama,openai_compatible',
             'api_key' => 'nullable|string',
             'custom_url' => 'nullable|string',
         ]);
@@ -169,7 +186,7 @@ class AISettingController extends Controller
             ], 422);
         }
 
-        $isCloud = in_array($request->provider, ['google', 'openrouter', 'openai', 'anthropic', 'grok', 'deepseek'], true);
+        $isCloud = in_array($request->provider, ['google', 'openrouter', 'openai', 'anthropic', 'groq', 'grok', 'deepseek'], true);
         if ($isCloud && !$connection->exists && empty($request->api_key)) {
             return response()->json([
                 'status' => 'error',
@@ -226,6 +243,56 @@ class AISettingController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to save connection: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Delete an AI Provider connection
+     */
+    public function deleteConnection(Request $request)
+    {
+        $request->validate([
+            'provider' => 'required|string',
+        ]);
+
+        $user = Auth::user();
+        $connection = $user->aiConnections()->where('provider', $request->provider)->first();
+
+        if (!$connection) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Connection not found.'
+            ], 404);
+        }
+
+        try {
+            $aiSetting = $user->aiSetting;
+            if ($aiSetting && $aiSetting->active_connection_id == $connection->id) {
+                $aiSetting->active_connection_id = null;
+                $aiSetting->save();
+            }
+
+            $connection->delete();
+
+            // Set next available connection as active if exists
+            if ($aiSetting) {
+                $nextConn = $user->aiConnections()->first();
+                if ($nextConn) {
+                    $aiSetting->active_connection_id = $nextConn->id;
+                    $aiSetting->save();
+                }
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Provider disconnected successfully'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('BYOK delete error: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to delete connection: ' . $e->getMessage()
             ], 500);
         }
     }
@@ -332,10 +399,19 @@ class AISettingController extends Controller
             'auto_reply_delay' => 'required|integer|min:0|max:60',
             'fallback_message' => 'required|string|max:1000',
             'is_enabled'       => 'boolean',
+            'knowledge_source' => 'required|string|in:use_knowledge,ignore_knowledge',
+            'priority_mode'    => 'required|string|in:knowledge_first,balanced,ai_first',
         ]);
 
         try {
             $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
+            
+            // Force disable knowledge base settings if user cannot access knowledge base
+            if (!$user->canAccessKnowledgeBase()) {
+                $validated['knowledge_source'] = 'ignore_knowledge';
+                $validated['priority_mode'] = 'ai_first';
+            }
+
             $aiSetting->fill($validated);
             
             // Handle is_enabled since checkbox doesn't send false if unchecked
@@ -443,19 +519,81 @@ class AISettingController extends Controller
             ], 404);
         }
 
+        Log::info('testChat Debug Start:', [
+            'user_id' => $user->id,
+            'message' => $request->message,
+            'ai_setting_enabled' => $aiSetting->is_enabled,
+            'active_connection_id' => $aiSetting->active_connection_id,
+            'connection_provider' => $connection->provider,
+            'connection_model' => $connection->model_name,
+        ]);
+
         $startTime = microtime(true);
 
         try {
+            $systemPrompt = $aiSetting->system_prompt;
+            
+            // Search Knowledge Base if enabled and not in 'ai_first' mode
+            if (($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge' && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first') {
+                $knowledgeBase = $user->knowledgeBases()->first();
+                if ($knowledgeBase) {
+                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
+                    $searchResults = $searchEngine->search($request->message, $knowledgeBase->id, 5);
+                    $relevantChunks = $searchResults['combined'] ?? [];
+                    
+                    if (!empty($relevantChunks)) {
+                        $knowledgeContext = "Available Knowledge Base Information:\n";
+                        foreach ($relevantChunks as $idx => $chunk) {
+                            $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
+                        }
+                        
+                        $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
+                            'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. If the answer cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
+                            'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
+                            default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
+                        };
+                        
+                        $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
+                    }
+                }
+            }
+
+            // Append language instruction if configured and not 'custom'
+            if ($aiSetting->language && $aiSetting->language !== 'custom') {
+                $langName = match ($aiSetting->language) {
+                    'indonesian' => 'Indonesian',
+                    'english' => 'English',
+                    'malay' => 'Malay',
+                    default => null
+                };
+                if ($langName) {
+                    $systemPrompt .= "\n\nCRITICAL: You MUST write your response in {$langName}. Do not use any other language.";
+                }
+            }
+
+            Log::info('testChat System Prompt constructed:', ['systemPrompt' => $systemPrompt]);
+
             $driver = BYOKProviderManager::makeDriver($connection);
             $response = $driver->generateResponse(
-                $aiSetting->system_prompt,
+                $systemPrompt,
                 [], // empty history for chat test simulator
                 $request->message,
                 $aiSetting->temperature,
                 $aiSetting->max_tokens
             );
 
+            Log::info('testChat AI Driver Response:', ['response' => $response]);
+
             $responseTime = round((microtime(true) - $startTime) * 1000);
+
+            // Cache rate limit data if returned
+            if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                \Illuminate\Support\Facades\Cache::put(
+                    "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                    $response['rate_limit'],
+                    now()->addHours(24)
+                );
+            }
 
             // Log the usage
             AIUsageLog::create([
@@ -480,7 +618,33 @@ class AISettingController extends Controller
                 'model' => $response['model'],
             ]);
         } catch (\Exception $e) {
-            Log::error('BYOK test chat failed: ' . $e->getMessage());
+            Log::error('BYOK test chat failed: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            // Check if rate limited
+            $errorMessage = $e->getMessage();
+            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') || 
+                           str_contains(strtolower($errorMessage), 'ratelimit') || 
+                           str_contains(strtolower($errorMessage), 'quota') || 
+                           str_contains(strtolower($errorMessage), '429') || 
+                           str_contains(strtolower($errorMessage), 'too many requests');
+
+            if ($isRateLimit && isset($aiSetting)) {
+                $providerKey = $aiSetting->activeConnection ? $aiSetting->activeConnection->provider : 'google';
+                \Illuminate\Support\Facades\Cache::put(
+                    "user_ai_rate_limit:{$user->id}:{$providerKey}",
+                    [
+                        'limit_requests' => 'Limit Reached',
+                        'remaining_requests' => 'Rate Limited',
+                        'reset_requests' => 'Try again later',
+                        'limit_tokens' => 'Limit Reached',
+                        'remaining_tokens' => 'Rate Limited',
+                        'reset_tokens' => 'Try again later',
+                    ],
+                    now()->addHours(24)
+                );
+            }
 
             $responseTime = round((microtime(true) - $startTime) * 1000);
             AIUsageLog::create([
@@ -538,6 +702,8 @@ class AISettingController extends Controller
             'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
             'is_enabled' => false,
             'auto_reply_delay' => 0,
+            'knowledge_source' => 'use_knowledge',
+            'priority_mode' => 'balanced',
         ]);
     }
 
@@ -549,6 +715,7 @@ class AISettingController extends Controller
             'openai' => 'https://api.openai.com/v1',
             'anthropic' => 'https://api.anthropic.com',
             'grok' => 'https://api.x.ai/v1',
+            'groq' => 'https://api.groq.com/openai/v1',
             'deepseek' => 'https://api.deepseek.com',
             'ollama', 'openai_compatible' => $customUrl ? rtrim($customUrl, '/') : null,
             default => null,

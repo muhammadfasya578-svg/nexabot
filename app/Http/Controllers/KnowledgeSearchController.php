@@ -82,43 +82,99 @@ class KnowledgeSearchController extends Controller
 
         try {
             $message = $request->input('message');
+            $aiSetting = $user->aiSetting;
+            $priorityMode = $aiSetting?->priority_mode ?? 'balanced';
+            $knowledgeSource = $aiSetting?->knowledge_source ?? 'use_knowledge';
 
-            // Search for relevant chunks
-            $searchResults = $this->searchEngine->search($message, $knowledgeBase->id, 3);
-            $relevantChunks = $searchResults['combined'];
+            $relevantChunks = [];
 
-            if (empty($relevantChunks)) {
+            // Only search knowledge base if it's active and NOT in 'ai_first' mode
+            if ($knowledgeSource === 'use_knowledge' && $priorityMode !== 'ai_first') {
+                $searchResults = $this->searchEngine->search($message, $knowledgeBase->id, 5);
+                $relevantChunks = $searchResults['combined'] ?? [];
+            }
+
+            // In knowledge-focused modes, if we have no chunks, we return early
+            if ($priorityMode !== 'ai_first' && empty($relevantChunks)) {
                 return response()->json([
                     'status' => 'success',
                     'response' => 'No relevant information found in knowledge base.',
                     'chunks' => [],
                     'sources' => [],
+                    'sources_used' => 0,
                 ]);
             }
 
             // Build context from chunks
-            $context = $this->buildContext($relevantChunks);
+            $context = !empty($relevantChunks) ? $this->buildContext($relevantChunks) : '';
 
             // Get AI settings
-            $aiSetting = $user->aiSettings()->first();
+            $aiSetting = $user->aiSetting;
 
-            if (!$aiSetting || !$aiSetting->is_enabled) {
+            if (!$aiSetting || !$aiSetting->is_enabled || !$aiSetting->active_connection_id) {
                 return response()->json([
                     'status' => 'success',
-                    'response' => $context,
+                    'response' => $context . "\n\n(AI Assistant not fully enabled or no active connection)",
                     'chunks' => $relevantChunks,
-                    'sources' => array_map(fn ($chunk) => $chunk['source'], $relevantChunks),
+                    'sources' => array_map(fn ($chunk) => $chunk['source'] ?? 'Unknown', $relevantChunks),
+                    'sources_used' => count($relevantChunks),
                 ]);
             }
 
-            // In a real implementation, you would call the AI service here
-            // For now, return the context as the response
+            $connection = $aiSetting->activeConnection;
+            if ($connection) {
+                $systemPrompt = $aiSetting->system_prompt;
+
+                // Only append context if we have relevant chunks
+                if (!empty($relevantChunks)) {
+                    $knowledgeContext = "Available Knowledge Base Information:\n";
+                    foreach ($relevantChunks as $idx => $chunk) {
+                        $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . ($chunk['source'] ?? 'Unknown') . ")\n";
+                    }
+                    
+                    $priorityInstruction = match ($priorityMode) {
+                        'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. If the answer cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
+                        default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
+                    };
+                    
+                    $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
+                }
+
+                if ($aiSetting->language && $aiSetting->language !== 'custom') {
+                    $langName = match ($aiSetting->language) {
+                        'indonesian' => 'Indonesian',
+                        'english' => 'English',
+                        'malay' => 'Malay',
+                        default => null
+                    };
+                    if ($langName) {
+                        $systemPrompt .= "\n\nCRITICAL: You MUST write your response in {$langName}. Do not use any other language.";
+                    }
+                }
+
+                $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
+                $response = $driver->generateResponse(
+                    $systemPrompt,
+                    [], // empty history for testing
+                    $message,
+                    $aiSetting->temperature,
+                    $aiSetting->max_tokens
+                );
+
+                return response()->json([
+                    'status' => 'success',
+                    'response' => $response['content'],
+                    'chunks' => $relevantChunks,
+                    'sources' => array_map(fn ($chunk) => $chunk['source'] ?? 'Unknown', $relevantChunks),
+                    'sources_used' => count($relevantChunks),
+                ]);
+            }
 
             return response()->json([
                 'status' => 'success',
                 'response' => $context,
                 'chunks' => $relevantChunks,
-                'sources' => array_map(fn ($chunk) => $chunk['source'], $relevantChunks),
+                'sources' => array_map(fn ($chunk) => $chunk['source'] ?? 'Unknown', $relevantChunks),
                 'sources_used' => count($relevantChunks),
             ]);
         } catch (\Exception $e) {

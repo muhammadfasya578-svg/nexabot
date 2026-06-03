@@ -298,4 +298,62 @@ class EvolutionApiService
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
+
+    /**
+     * Send a read receipt (mark message as read / blue checkmark).
+     * Maps to: POST /session/mark-read/{sessionId}
+     */
+    public function sendReadReceipt(string $instanceName, string $to, string $messageId): array
+    {
+        if ($this->isMock) {
+            Log::info("WA-Engine (Mock): Mark read for {$to}, msg ID {$messageId}");
+            return ['success' => true];
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'apikey'       => $this->apiKey,
+                'Content-Type' => 'application/json'
+            ])
+                ->timeout(5)
+                ->post("{$this->baseUrl}/session/mark-read/{$instanceName}", [
+                    'to'        => $to,
+                    'messageId' => $messageId
+                ]);
+
+            return $response->json() ?? ['success' => $response->successful()];
+        } catch (Exception $e) {
+            Log::error("WA-Engine sendReadReceipt Exception: " . $e->getMessage());
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send presence status update (e.g. typing/composing).
+     * Maps to: POST /session/presence/{sessionId}
+     */
+    public function sendPresenceUpdate(string $instanceName, string $to, string $presence = 'composing'): array
+    {
+        if ($this->isMock) {
+            Log::info("WA-Engine (Mock): Send presence {$presence} to {$to}");
+            return ['success' => true];
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'apikey'       => $this->apiKey,
+                'Content-Type' => 'application/json'
+            ])
+                ->timeout(5)
+                ->post("{$this->baseUrl}/session/presence/{$instanceName}", [
+                    'to'       => $to,
+                    'presence' => $presence
+                ]);
+
+            return $response->json() ?? ['success' => $response->successful()];
+        } catch (Exception $e) {
+            Log::error("WA-Engine sendPresenceUpdate Exception: " . $e->getMessage());
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
 }

@@ -47,18 +47,31 @@ class KnowledgeSource extends Model
         };
     }
 
-    /**
-     * Search for relevant sources.
-     */
     public static function search(string $query, int $knowledgeBaseId = null, int $limit = 5)
     {
-        $search = self::whereRaw("MATCH(question, answer) AGAINST(? IN BOOLEAN MODE)", [$query])
-            ->where('status', 'active');
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $search = self::where('status', 'active');
 
         if ($knowledgeBaseId) {
             $search->where('knowledge_base_id', $knowledgeBaseId);
         }
 
-        return $search->limit($limit)->get();
+        if ($driver === 'sqlite') {
+            return $search->where(function($q) use ($query) {
+                $q->where('question', 'like', "%{$query}%")
+                  ->orWhere('answer', 'like', "%{$query}%");
+            })->limit($limit)->get();
+        }
+
+        try {
+            return $search->whereRaw("MATCH(question, answer) AGAINST(? IN BOOLEAN MODE)", [$query])
+                ->limit($limit)
+                ->get();
+        } catch (\Exception $e) {
+            return $search->where(function($q) use ($query) {
+                $q->where('question', 'like', "%{$query}%")
+                  ->orWhere('answer', 'like', "%{$query}%");
+            })->limit($limit)->get();
+        }
     }
 }

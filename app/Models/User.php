@@ -153,6 +153,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if the user has access to the Knowledge Base / Data AI feature.
+     */
+    public function canAccessKnowledgeBase(): bool
+    {
+        $activeSub = $this->activeSubscription();
+        if (!$activeSub) {
+            return false;
+        }
+
+        $packageSlug = $activeSub->package->slug ?? null;
+        
+        // Basic plan explicitly excludes Knowledge Base
+        return $packageSlug !== 'basic';
+    }
+
+    /**
      * Check if the user has reached their WhatsApp device limit.
      */
     public function hasReachedWhatsappDeviceLimit(): bool
@@ -201,6 +217,21 @@ class User extends Authenticatable
     public function automations()
     {
         return $this->hasMany(Automation::class);
+    }
+
+    public function followUpCampaigns()
+    {
+        return $this->hasMany(FollowUpCampaign::class);
+    }
+
+    public function followUpCustomers()
+    {
+        return $this->hasMany(FollowUpCustomer::class);
+    }
+
+    public function followUpLogs()
+    {
+        return $this->hasMany(FollowUpLog::class);
     }
 
     /**

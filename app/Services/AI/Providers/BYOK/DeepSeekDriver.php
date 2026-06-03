@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Log;
 
 class DeepSeekDriver implements BYOKDriverInterface
 {
+    use HasRateLimitHeaders;
+
     protected string $apiKey;
     protected string $model;
 
@@ -71,6 +73,7 @@ class DeepSeekDriver implements BYOKDriverInterface
                 'output_tokens' => $outputTokens,
                 'total_tokens' => $inputTokens + $outputTokens,
                 'model' => $this->model,
+                'rate_limit' => $this->extractRateLimitHeaders($response),
             ];
         } catch (\Exception $e) {
             Log::error('DeepSeek Driver error: ' . $e->getMessage());

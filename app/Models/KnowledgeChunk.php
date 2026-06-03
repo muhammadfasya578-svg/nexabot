@@ -44,8 +44,21 @@ class KnowledgeChunk extends Model
      */
     public static function search(string $query, int $limit = 5)
     {
-        return self::whereRaw("MATCH(content) AGAINST(? IN BOOLEAN MODE)", [$query])
-            ->limit($limit)
-            ->get();
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        if ($driver === 'sqlite') {
+            return self::where('content', 'like', "%{$query}%")
+                ->limit($limit)
+                ->get();
+        }
+
+        try {
+            return self::whereRaw("MATCH(content) AGAINST(? IN BOOLEAN MODE)", [$query])
+                ->limit($limit)
+                ->get();
+        } catch (\Exception $e) {
+            return self::where('content', 'like', "%{$query}%")
+                ->limit($limit)
+                ->get();
+        }
     }
 }

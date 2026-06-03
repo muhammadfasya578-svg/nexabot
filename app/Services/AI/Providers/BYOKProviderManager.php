@@ -10,6 +10,7 @@ use App\Services\AI\Providers\BYOK\OpenAIDriver;
 use App\Services\AI\Providers\BYOK\AnthropicDriver;
 use App\Services\AI\Providers\BYOK\DeepSeekDriver;
 use App\Services\AI\Providers\BYOK\GrokDriver;
+use App\Services\AI\Providers\BYOK\GroqDriver;
 use App\Services\AI\Providers\BYOK\OpenAICompatibleDriver;
 
 class BYOKProviderManager
@@ -31,6 +32,7 @@ class BYOKProviderManager
             'anthropic' => new AnthropicDriver($apiKey ?: '', $model),
             'deepseek' => new DeepSeekDriver($apiKey ?: '', $model),
             'grok' => new GrokDriver($apiKey ?: '', $model),
+            'groq' => new GroqDriver($apiKey ?: '', $model),
             'ollama' => new OpenAICompatibleDriver($apiKey, $customUrl, $model),
             'openai_compatible' => new OpenAICompatibleDriver($apiKey, $customUrl, $model),
             default => throw new \InvalidArgumentException("Unsupported AI provider: {$provider}"),
@@ -194,6 +196,41 @@ class BYOKProviderManager
                 'reasoning' => true,
                 'recommended' => true,
                 'filters' => ['reasoning', 'popular']
+            ],
+
+            // Groq
+            [
+                'id' => 'llama-3.3-70b-versatile',
+                'name' => 'Llama 3.3 70B Versatile',
+                'provider' => 'groq',
+                'context' => '128K tokens',
+                'pricing' => 'High speed reasoning',
+                'speed' => 5,
+                'reasoning' => false,
+                'recommended' => true,
+                'filters' => ['popular', 'fast']
+            ],
+            [
+                'id' => 'llama-3.1-8b-instant',
+                'name' => 'Llama 3.1 8B Instant',
+                'provider' => 'groq',
+                'context' => '128K tokens',
+                'pricing' => 'Ultra fast',
+                'speed' => 5,
+                'reasoning' => false,
+                'recommended' => false,
+                'filters' => ['fast', 'cheap']
+            ],
+            [
+                'id' => 'mixtral-8x7b-32768',
+                'name' => 'Mixtral 8x7B Instruct',
+                'provider' => 'groq',
+                'context' => '32K tokens',
+                'pricing' => 'Mixture of Experts',
+                'speed' => 4,
+                'reasoning' => false,
+                'recommended' => false,
+                'filters' => ['all']
             ],
 
             // OpenAI Compatible

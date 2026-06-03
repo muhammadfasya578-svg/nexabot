@@ -55,24 +55,58 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 return;
             }
 
+            $evolutionService = app(EvolutionApiService::class);
+
+            // 1. Send Read Receipt (Ceklis Biru)
+            if ($this->inboundMessage->wa_message_id) {
+                $evolutionService->sendReadReceipt(
+                    $conversation->device->session_name,
+                    $conversation->contact->phone_number,
+                    $this->inboundMessage->wa_message_id
+                );
+            }
+
+            // 2. Send Presence Update (Typing...)
+            $evolutionService->sendPresenceUpdate(
+                $conversation->device->session_name,
+                $conversation->contact->phone_number,
+                'composing'
+            );
+
             // Optional delay before replying (if configured)
             if ($aiSetting->auto_reply_delay > 0) {
                 sleep($aiSetting->auto_reply_delay);
             }
 
             // Generate AI Response
+            Log::info('ProcessAIAutoReplyJob: calling AIResponseService->generateResponse', [
+                'user_id' => $user->id,
+                'conversation_id' => $conversation->id,
+                'message_text' => $this->inboundMessage->message_text,
+            ]);
+
             $aiService = app(AIResponseService::class);
             $result = $aiService->generateResponse($user, $conversation, $this->inboundMessage->message_text);
+
+            Log::info('ProcessAIAutoReplyJob: AIResponseService returned result', [
+                'result_status' => $result['status'] ?? null,
+                'response_empty' => empty($result['response']),
+            ]);
 
             if ($result['status'] === 'success' || $result['status'] === 'fallback') {
                 $replyText = $result['response'];
 
                 if (empty($replyText)) {
+                    // Stop typing indicator on empty reply
+                    $evolutionService->sendPresenceUpdate(
+                        $conversation->device->session_name,
+                        $conversation->contact->phone_number,
+                        'paused'
+                    );
                     return;
                 }
 
                 // Send the generated message via WhatsApp
-                $evolutionService = app(EvolutionApiService::class);
                 $sendResult = $evolutionService->sendMessage(
                     $conversation->device->session_name,
                     $conversation->contact->phone_number,
@@ -94,6 +128,13 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                         'error' => $sendResult['error'] ?? 'Unknown error'
                     ]);
                 }
+            } else {
+                // Stop typing indicator if response generation failed
+                $evolutionService->sendPresenceUpdate(
+                    $conversation->device->session_name,
+                    $conversation->contact->phone_number,
+                    'paused'
+                );
             }
         } catch (\Exception $e) {
             Log::error('ProcessAIAutoReplyJob Exception: ' . $e->getMessage());

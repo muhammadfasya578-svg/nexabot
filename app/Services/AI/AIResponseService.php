@@ -47,16 +47,83 @@ class AIResponseService
         }
 
         try {
+            $baseSystemPrompt = $aiSetting->system_prompt;
+
+            // Sanitize the base system prompt to remove any conflicting language directives (like "always respond in user's language")
+            $baseSystemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($baseSystemPrompt, $aiSetting->language);
+
+            // Search Knowledge Base if enabled, supported by subscription package, and not in 'ai_first' mode
+            $hasKnowledge = false;
+            $knowledgeContext = "";
+            if ($user->canAccessKnowledgeBase() && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge' && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first') {
+                $knowledgeBase = $user->knowledgeBases()->first();
+                if ($knowledgeBase) {
+                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
+                    $searchResults = $searchEngine->search($userMessage, $knowledgeBase->id, 5);
+                    $relevantChunks = $searchResults['combined'] ?? [];
+                    if (!empty($relevantChunks)) {
+                        $hasKnowledge = true;
+                        $knowledgeContext = "Available Knowledge Base Information:\n";
+                        foreach ($relevantChunks as $idx => $chunk) {
+                            $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
+                        }
+                    }
+                }
+            }
+
+            if ($hasKnowledge) {
+                // Determine target language name for knowledge instructions
+                $langName = null;
+                if ($aiSetting->language && $aiSetting->language !== 'custom') {
+                    $langName = match ($aiSetting->language) {
+                        'indonesian' => 'Indonesian',
+                        'english' => 'English',
+                        'malay' => 'Malay',
+                        default => null
+                    };
+                }
+
+                $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
+                    'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. If the answer cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
+                    'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
+                    default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
+                };
+                
+                if ($langName) {
+                    $priorityInstruction .= " REMEMBER: Your final answer MUST be written strictly in {$langName} language.";
+                }
+
+                $baseSystemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $baseSystemPrompt . $priorityInstruction;
+            }
+
             // Build prompt with context
             $systemPrompt = PromptBuilder::addContactContext(
-                $aiSetting->system_prompt,
+                $baseSystemPrompt,
                 $conversation
             );
 
-            // Validate prompt length
-            if (!PromptBuilder::validatePromptLength($systemPrompt, 2000)) {
-                $systemPrompt = PromptBuilder::truncatePrompt($systemPrompt, 2000);
+            // Re-enforce language directive at the very end of the system prompt to override everything
+            if ($aiSetting->language && $aiSetting->language !== 'custom') {
+                $langName = match ($aiSetting->language) {
+                    'indonesian' => 'Indonesian',
+                    'english' => 'English',
+                    'malay' => 'Malay',
+                    default => null
+                };
+                if ($langName) {
+                    $systemPrompt .= "\n\nFINAL CRITICAL DIRECTIVE: You MUST write your response in {$langName}. Do not use any other language under any circumstances.";
+                }
             }
+
+            // Validate prompt length
+            if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
+                $systemPrompt = PromptBuilder::truncatePrompt($systemPrompt, 50000);
+            }
+
+            Log::info('AIResponseService constructed system prompt:', [
+                'system_prompt' => $systemPrompt,
+                'length' => strlen($systemPrompt),
+            ]);
 
             // Get conversation history
             $promptData = PromptBuilder::buildPrompt(
@@ -67,6 +134,12 @@ class AIResponseService
 
             // Generate response via active BYOK connection if available, otherwise default fallback
             $connection = $aiSetting->activeConnection;
+            Log::info('AIResponseService generateResponse call details:', [
+                'has_connection' => !empty($connection),
+                'connection_provider' => $connection?->provider,
+                'connection_model' => $connection?->model_name,
+            ]);
+
             if ($connection) {
                 $driver = BYOKProviderManager::makeDriver($connection);
                 $response = $driver->generateResponse(
@@ -76,7 +149,18 @@ class AIResponseService
                     $aiSetting->temperature,
                     $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
                 );
+
+                Log::info('AIResponseService: Connection response:', ['content_empty' => empty($response['content'])]);
+
+                if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                    \Illuminate\Support\Facades\Cache::put(
+                        "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                        $response['rate_limit'],
+                        now()->addHours(24)
+                    );
+                }
             } else {
+                Log::info('AIResponseService: Using default Gemini fallback');
                 $response = $this->provider->generateResponse(
                     $promptData['system_prompt'],
                     $promptData['message_history'],
@@ -84,6 +168,7 @@ class AIResponseService
                     $aiSetting->temperature,
                     $aiSetting->getMaxResponseTokens()
                 );
+                Log::info('AIResponseService: Default Gemini fallback response:', ['content_empty' => empty($response['content'])]);
             }
 
             $responseTime = round((microtime(true) - $startTime) * 1000); // milliseconds
@@ -121,6 +206,30 @@ class AIResponseService
 
         } catch (\Exception $e) {
             $responseTime = round((microtime(true) - $startTime) * 1000);
+
+            // Check if rate limited
+            $errorMessage = $e->getMessage();
+            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') || 
+                           str_contains(strtolower($errorMessage), 'ratelimit') || 
+                           str_contains(strtolower($errorMessage), 'quota') || 
+                           str_contains(strtolower($errorMessage), '429') || 
+                           str_contains(strtolower($errorMessage), 'too many requests');
+
+            if ($isRateLimit && isset($aiSetting)) {
+                $providerKey = $aiSetting->activeConnection ? $aiSetting->activeConnection->provider : 'google';
+                \Illuminate\Support\Facades\Cache::put(
+                    "user_ai_rate_limit:{$user->id}:{$providerKey}",
+                    [
+                        'limit_requests' => 'Limit Reached',
+                        'remaining_requests' => 'Rate Limited',
+                        'reset_requests' => 'Try again later',
+                        'limit_tokens' => 'Limit Reached',
+                        'remaining_tokens' => 'Rate Limited',
+                        'reset_tokens' => 'Try again later',
+                    ],
+                    now()->addHours(24)
+                );
+            }
 
             // Log failure
             $this->saveUsageLog(
@@ -172,15 +281,26 @@ class AIResponseService
         try {
             $startTime = microtime(true);
 
+            $systemPrompt = $aiSetting->system_prompt;
+            $systemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($systemPrompt, $aiSetting->language);
+
             if ($connection) {
                 $driver = BYOKProviderManager::makeDriver($connection);
                 $response = $driver->generateResponse(
-                    $aiSetting->system_prompt,
+                    $systemPrompt,
                     [], // no history for test
                     $testMessage,
                     $aiSetting->temperature,
                     $aiSetting->getMaxResponseTokens()
                 );
+
+                if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                    \Illuminate\Support\Facades\Cache::put(
+                        "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                        $response['rate_limit'],
+                        now()->addHours(24)
+                    );
+                }
             } else {
                 // Check if default provider is available
                 if (!$this->provider->isAvailable()) {
@@ -191,7 +311,7 @@ class AIResponseService
                 }
 
                 $response = $this->provider->generateResponse(
-                    $aiSetting->system_prompt,
+                    $systemPrompt,
                     [], // no history for test
                     $testMessage,
                     $aiSetting->temperature,
@@ -231,6 +351,30 @@ class AIResponseService
                 'error' => $e->getMessage(),
             ]);
 
+            // Check if rate limited
+            $errorMessage = $e->getMessage();
+            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') || 
+                           str_contains(strtolower($errorMessage), 'ratelimit') || 
+                           str_contains(strtolower($errorMessage), 'quota') || 
+                           str_contains(strtolower($errorMessage), '429') || 
+                           str_contains(strtolower($errorMessage), 'too many requests');
+
+            if ($isRateLimit && isset($aiSetting)) {
+                $providerKey = $aiSetting->activeConnection ? $aiSetting->activeConnection->provider : 'google';
+                \Illuminate\Support\Facades\Cache::put(
+                    "user_ai_rate_limit:{$user->id}:{$providerKey}",
+                    [
+                        'limit_requests' => 'Limit Reached',
+                        'remaining_requests' => 'Rate Limited',
+                        'reset_requests' => 'Try again later',
+                        'limit_tokens' => 'Limit Reached',
+                        'remaining_tokens' => 'Rate Limited',
+                        'reset_tokens' => 'Try again later',
+                    ],
+                    now()->addHours(24)
+                );
+            }
+
             // Log test request failure
             try {
                 AIUsageLog::create([
@@ -255,6 +399,62 @@ class AIResponseService
                 'message' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Clean and enforce strict language consistency in the system prompt.
+     */
+    protected function sanitizeSystemPromptAndEnforceLanguage(string $systemPrompt, ?string $language): string
+    {
+        if (empty($language) || $language === 'custom') {
+            return $systemPrompt;
+        }
+
+        $langName = match ($language) {
+            'indonesian' => 'Indonesian',
+            'english' => 'English',
+            'malay' => 'Malay',
+            default => null
+        };
+
+        if (!$langName) {
+            return $systemPrompt;
+        }
+
+        // Split into lines to remove any guidelines that tell the model to adapt to the user's language
+        $lines = explode("\n", $systemPrompt);
+        $cleanedLines = [];
+        foreach ($lines as $line) {
+            $lowerLine = strtolower($line);
+            
+            // Check for patterns related to using/answering in the customer's preferred/used language
+            if (
+                str_contains($lowerLine, 'language the customer uses') ||
+                str_contains($lowerLine, 'customer\'s preferred language') ||
+                str_contains($lowerLine, 'language used by the user') ||
+                str_contains($lowerLine, 'language the user uses') ||
+                str_contains($lowerLine, 'language the customer prefers') ||
+                str_contains($lowerLine, 'language used by the customer') ||
+                str_contains($lowerLine, 'customer prefers') ||
+                str_contains($lowerLine, 'user prefers') ||
+                (str_contains($lowerLine, 'language') && (str_contains($lowerLine, 'customer') || str_contains($lowerLine, 'user') || str_contains($lowerLine, 'prefer')))
+            ) {
+                continue;
+            }
+            $cleanedLines[] = $line;
+        }
+        
+        $systemPrompt = implode("\n", $cleanedLines);
+
+        // Append an absolute, overriding directive at the very end of the prompt
+        $enforcement = "\n\n" . 
+            "[CRITICAL LANGUAGE DIRECTIVE]\n" .
+            "You MUST reply EXCLUSIVELY in the {$langName} language. " .
+            "This is a strict system requirement. Even if the customer greets or writes to you in a different language, " .
+            "or if the conversation history is in a different language, you MUST ignore their language and respond " .
+            "ONLY in {$langName}. Do not write a single word in any language other than {$langName}.";
+
+        return trim($systemPrompt) . $enforcement;
     }
 
     /**
@@ -338,6 +538,99 @@ class AIResponseService
             ];
         }
 
+        $connection = $aiSetting->activeConnection;
+        $providerKey = $connection ? $connection->provider : 'google';
+        $rateLimit = \Illuminate\Support\Facades\Cache::get("user_ai_rate_limit:{$user->id}:{$providerKey}");
+        
+        if (!$rateLimit) {
+            if ($connection) {
+                $rateLimit = match ($connection->provider) {
+                    'google' => [
+                        'limit_requests' => '1,500 / day',
+                        'remaining_requests' => '15 RPM limit',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => '1,000,000 / min',
+                        'remaining_tokens' => 'Standard free tier',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'openrouter' => [
+                        'limit_requests' => 'Unlimited',
+                        'remaining_requests' => 'Key budget dependent',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => 'Unlimited',
+                        'remaining_tokens' => 'Key budget dependent',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'openai' => [
+                        'limit_requests' => '3,000 RPM',
+                        'remaining_requests' => 'Tier dependent',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => '250,000 TPM',
+                        'remaining_tokens' => 'Tier dependent',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'anthropic' => [
+                        'limit_requests' => '1,000 RPM',
+                        'remaining_requests' => 'Tier dependent',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => '80,000 TPM',
+                        'remaining_tokens' => 'Tier dependent',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'deepseek' => [
+                        'limit_requests' => 'Unlimited',
+                        'remaining_requests' => 'Balance dependent',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => 'Unlimited',
+                        'remaining_tokens' => 'Balance dependent',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'grok' => [
+                        'limit_requests' => '5,000 RPM',
+                        'remaining_requests' => 'Tier dependent',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => '100,000 TPM',
+                        'remaining_tokens' => 'Tier dependent',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'groq' => [
+                        'limit_requests' => '14,400 / day',
+                        'remaining_requests' => 'Rate limited',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => '500,000 / day',
+                        'remaining_tokens' => 'Rate limited',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    'ollama', 'openai_compatible' => [
+                        'limit_requests' => 'Unlimited',
+                        'remaining_requests' => 'Unlimited',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => 'Unlimited',
+                        'remaining_tokens' => 'Unlimited',
+                        'reset_tokens' => 'N/A',
+                    ],
+                    default => [
+                        'limit_requests' => 'Unlimited',
+                        'remaining_requests' => 'Unlimited',
+                        'reset_requests' => 'N/A',
+                        'limit_tokens' => 'Unlimited',
+                        'remaining_tokens' => 'Unlimited',
+                        'reset_tokens' => 'N/A',
+                    ],
+                };
+            } else {
+                // Default built-in Gemini provider fallback
+                $rateLimit = [
+                    'limit_requests' => '1,500 / day',
+                    'remaining_requests' => '15 RPM limit',
+                    'reset_requests' => 'N/A',
+                    'limit_tokens' => '1,000,000 / min',
+                    'remaining_tokens' => 'Standard free tier',
+                    'reset_tokens' => 'N/A',
+                ];
+            }
+        }
+
         return [
             'is_enabled' => $aiSetting->is_enabled,
             'today_replies' => $aiSetting->getTodayRequestCount(),
@@ -346,6 +639,7 @@ class AIResponseService
             'remaining_daily' => $aiSetting->getRemainingDailyRequests(),
             'average_response_time' => $aiSetting->getAverageResponseTime(),
             'tokens_used_today' => $aiSetting->getTodayTokenUsage(),
+            'rate_limit' => $rateLimit,
         ];
     }
 }

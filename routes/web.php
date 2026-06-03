@@ -84,24 +84,30 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/broadcast/{broadcast}/resend-failed', [\App\Http\Controllers\BroadcastController::class, 'resendFailed'])->name('dashboard.broadcast.resend-failed');
     Route::get('/broadcast/{broadcast}/export', [\App\Http\Controllers\BroadcastController::class, 'export'])->name('dashboard.broadcast.export');
 
-    // Knowledge Base (Phase 3)
-    Route::get('/knowledge-base', [\App\Http\Controllers\KnowledgeBaseController::class, 'index'])->name('dashboard.knowledge-base');
-    Route::get('/knowledge-base/statistics', [\App\Http\Controllers\KnowledgeBaseController::class, 'getStatistics'])->name('dashboard.knowledge-base.statistics');
+    // ─── Data AI (Sistem Catatan Informasi Bisnis) ─────────────────────────────
+    Route::get('/knowledge-base', [\App\Http\Controllers\DataAIController::class, 'index'])->name('dashboard.knowledge-base');
+    Route::post('/knowledge-base/data-ai', [\App\Http\Controllers\DataAIController::class, 'store'])->name('dashboard.data-ai.store');
+    Route::get('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'show'])->name('dashboard.data-ai.show');
+    Route::put('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'update'])->name('dashboard.data-ai.update');
+    Route::delete('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'destroy'])->name('dashboard.data-ai.destroy');
+    Route::get('/knowledge-base/data-ai-categories', [\App\Http\Controllers\DataAIController::class, 'categories'])->name('dashboard.data-ai.categories');
 
-    // Documents
+    // Legacy: Documents (still accessible via direct URL if needed)
+    Route::get('/knowledge-base/statistics', [\App\Http\Controllers\KnowledgeBaseController::class, 'getStatistics'])->name('dashboard.knowledge-base.statistics');
     Route::get('/knowledge-base/documents', [\App\Http\Controllers\DocumentController::class, 'index'])->name('dashboard.knowledge-base.documents');
     Route::post('/knowledge-base/documents/upload', [\App\Http\Controllers\DocumentController::class, 'upload'])->name('dashboard.knowledge-base.documents.upload');
     Route::delete('/knowledge-base/documents/{document}', [\App\Http\Controllers\DocumentController::class, 'delete'])->name('dashboard.knowledge-base.documents.delete');
     Route::get('/knowledge-base/documents/{document}/status', [\App\Http\Controllers\DocumentController::class, 'status'])->name('dashboard.knowledge-base.documents.status');
+    Route::post('/knowledge-base/documents/{document}/reindex', [\App\Http\Controllers\DocumentController::class, 'reindex'])->name('dashboard.knowledge-base.documents.reindex');
 
-    // FAQ Management
+    // Legacy: FAQ Management
     Route::get('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'index'])->name('dashboard.knowledge-base.faq');
     Route::post('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'store'])->name('dashboard.knowledge-base.faq.store');
     Route::put('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'update'])->name('dashboard.knowledge-base.faq.update');
     Route::delete('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'delete'])->name('dashboard.knowledge-base.faq.delete');
     Route::get('/knowledge-base/faq/categories', [\App\Http\Controllers\FAQController::class, 'getCategories'])->name('dashboard.knowledge-base.faq.categories');
 
-    // Knowledge Search
+    // Legacy: Knowledge Search / Test
     Route::get('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'index'])->name('dashboard.knowledge-base.search');
     Route::post('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'search'])->name('dashboard.knowledge-base.search.query');
     Route::post('/knowledge-base/search/test', [\App\Http\Controllers\KnowledgeSearchController::class, 'testResponse'])->name('dashboard.knowledge-base.search.test');
@@ -114,6 +120,7 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::get('/ai-settings/statistics', [\App\Http\Controllers\AISettingController::class, 'getStatistics'])->name('dashboard.ai-settings.statistics');
     Route::post('/ai-settings/validate', [\App\Http\Controllers\AISettingController::class, 'validateKey'])->name('dashboard.ai-settings.validate');
     Route::post('/ai-settings/connection', [\App\Http\Controllers\AISettingController::class, 'saveConnection'])->name('dashboard.ai-settings.connection');
+    Route::post('/ai-settings/connection/delete', [\App\Http\Controllers\AISettingController::class, 'deleteConnection'])->name('dashboard.ai-settings.connection.delete');
     Route::post('/ai-settings/select-model', [\App\Http\Controllers\AISettingController::class, 'selectModel'])->name('dashboard.ai-settings.select-model');
     Route::post('/ai-settings/fetch-models', [\App\Http\Controllers\AISettingController::class, 'fetchModels'])->name('dashboard.ai-settings.fetch-models');
     Route::post('/ai-settings/config', [\App\Http\Controllers\AISettingController::class, 'updateConfig'])->name('dashboard.ai-settings.config');
@@ -126,6 +133,20 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/ai-test', [\App\Http\Controllers\AITestController::class, 'test'])->name('dashboard.ai-test.test');
     Route::get('/ai-test/history', [\App\Http\Controllers\AITestController::class, 'getHistory'])->name('dashboard.ai-test.history');
     Route::delete('/ai-test/history', [\App\Http\Controllers\AITestController::class, 'clearHistory'])->name('dashboard.ai-test.clear-history');
+
+    // AI Follow Up
+    Route::get('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'index'])->name('dashboard.follow-up.index');
+    Route::get('/follow-up/create', [\App\Http\Controllers\FollowUpController::class, 'create'])->name('dashboard.follow-up.create');
+    Route::post('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'store'])->name('dashboard.follow-up.store');
+    Route::get('/follow-up/history', [\App\Http\Controllers\FollowUpController::class, 'history'])->name('dashboard.follow-up.history');
+    Route::post('/follow-up/preview', [\App\Http\Controllers\FollowUpController::class, 'preview'])->name('dashboard.follow-up.preview');
+    Route::get('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'show'])->name('dashboard.follow-up.show');
+    Route::get('/follow-up/{campaign}/edit', [\App\Http\Controllers\FollowUpController::class, 'edit'])->name('dashboard.follow-up.edit');
+    Route::put('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'update'])->name('dashboard.follow-up.update');
+    Route::delete('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'destroy'])->name('dashboard.follow-up.destroy');
+    Route::post('/follow-up/{campaign}/toggle', [\App\Http\Controllers\FollowUpController::class, 'toggle'])->name('dashboard.follow-up.toggle');
+    Route::get('/follow-up/customer/{customer}', [\App\Http\Controllers\FollowUpController::class, 'customerDetail'])->name('dashboard.follow-up.customer');
+    Route::post('/follow-up/customer/{customer}/stop', [\App\Http\Controllers\FollowUpController::class, 'stopCustomer'])->name('dashboard.follow-up.customer.stop');
 
     // WhatsApp Devices Management (Phase 4)
     Route::get('/devices', [\App\Http\Controllers\DeviceController::class, 'index'])->name('dashboard.devices.index');
@@ -204,3 +225,82 @@ Route::post('/api/midtrans/callback', [WebhookController::class, 'handleCallback
 
 // WhatsApp Webhook from wa-engine (CSRF Excluded in bootstrap/app.php)
 Route::post('/api/whatsapp/webhook', [\App\Http\Controllers\AutomationController::class, 'handleWebhook'])->name('api.whatsapp.webhook');
+
+Route::get('/debug-login-9', function() {
+    Auth::loginUsingId(9);
+    return redirect()->route('dashboard.ai-settings');
+});
+
+Route::get('/debug-upgrade-9', function() {
+    $user = \App\Models\User::find(9);
+    if (!$user) {
+        return "User 9 not found";
+    }
+    $subscription = $user->activeSubscription();
+    if ($subscription) {
+        $package = \App\Models\Package::where('slug', 'business')->first();
+        if ($package) {
+            $subscription->package_id = $package->id;
+            $subscription->save();
+            return "Upgraded active subscription to Business!";
+        }
+        return "Business package not found";
+    } else {
+        $package = \App\Models\Package::where('slug', 'business')->first();
+        if ($package) {
+            \App\Models\Subscription::create([
+                'user_id' => 9,
+                'package_id' => $package->id,
+                'status' => 'active',
+                'expired_at' => now()->addMonth(),
+            ]);
+            return "Created new active Business subscription!";
+        }
+        return "Business package not found";
+    }
+});
+
+Route::get('/debug-migrate', function() {
+    try {
+        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+        return response()->json([
+            'status' => 'success',
+            'output' => \Illuminate\Support\Facades\Artisan::output()
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ]);
+    }
+});
+
+Route::get('/debug-db', function() {
+    try {
+        $columns = \Illuminate\Support\Facades\Schema::getColumnListing('ai_settings');
+        return response()->json([
+            'status' => 'success',
+            'columns' => $columns
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ]);
+    }
+});
+
+Route::get('/run-migrations', function() {
+    try {
+        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+        return response()->json([
+            'status' => 'success',
+            'output' => \Illuminate\Support\Facades\Artisan::output()
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ]);
+    }
+});

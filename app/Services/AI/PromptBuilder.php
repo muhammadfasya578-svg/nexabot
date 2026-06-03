@@ -31,8 +31,6 @@ class PromptBuilder
         Conversation $conversation,
         int $limit = 10
     ): array {
-        $messages = [];
-
         // Get message history from the conversation
         $dbMessages = $conversation->messages()
             ->with('contact')
@@ -41,27 +39,15 @@ class PromptBuilder
             ->get()
             ->reverse();
 
-        foreach ($dbMessages as $message) {
-            $messages[] = [
-                'role' => $message->isOutbound() ? 'assistant' : 'user',
-                'content' => $message->body,
-            ];
-        }
-
-        // Also include any stored AI conversation context
-        $aiMessages = AIConversation::where('conversation_id', $conversation->id)
-            ->latest('id')
-            ->limit($limit)
-            ->get()
-            ->reverse();
-
-        // Merge with message history, prioritizing recent messages
         $allMessages = [];
         foreach ($dbMessages as $msg) {
-            $allMessages[] = [
-                'role' => $msg->isOutbound() ? 'assistant' : 'user',
-                'content' => $msg->body,
-            ];
+            $content = $msg->message_text;
+            if ($content !== null && trim($content) !== '') {
+                $allMessages[] = [
+                    'role' => $msg->isOutbound() ? 'assistant' : 'user',
+                    'content' => $content,
+                ];
+            }
         }
 
         return $allMessages;

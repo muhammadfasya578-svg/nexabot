@@ -38,26 +38,70 @@ class KnowledgeSearchEngine
      */
     private function searchChunks(string $query, int $knowledgeBaseId, int $limit): array
     {
-        $query = $this->sanitizeQuery($query);
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $rawQuery = preg_replace('/[+\-><"()~*:\.\\@]/', '', $query);
 
-        return KnowledgeChunk::with(['document.knowledgeBase'])
+        $baseQuery = KnowledgeChunk::with(['document.knowledgeBase'])
             ->whereHas('document', function ($q) use ($knowledgeBaseId) {
                 $q->where('knowledge_base_id', $knowledgeBaseId)
                   ->where('status', 'completed');
-            })
-            ->whereRaw("MATCH(content) AGAINST(? IN BOOLEAN MODE)", [$query])
-            ->limit($limit)
-            ->get()
-            ->map(function ($chunk) {
+            });
+
+        $words = array_filter(explode(' ', strtolower($rawQuery)), function($w) {
+            $cleaned = preg_replace('/[^a-zA-Z0-9]/', '', $w);
+            return strlen($cleaned) >= 3;
+        });
+
+        $chunks = collect();
+
+        if ($driver !== 'sqlite' && !empty($words)) {
+            try {
+                $chunks = (clone $baseQuery)
+                    ->whereRaw("MATCH(content) AGAINST(? IN NATURAL LANGUAGE MODE)", [$query])
+                    ->limit($limit * 2)
+                    ->get();
+            } catch (\Exception $e) {
+                // Fallback
+            }
+        }
+
+        if ($chunks->isEmpty() && !empty($words)) {
+            $chunks = (clone $baseQuery)->where(function($q) use ($words) {
+                foreach ($words as $word) {
+                    $q->orWhere('content', 'like', "%{$word}%");
+                }
+            })->limit($limit * 3)->get();
+        }
+
+        if ($chunks->isEmpty()) {
+            $chunks = (clone $baseQuery)->where('content', 'like', "%{$rawQuery}%")->limit($limit)->get();
+        }
+
+        return $chunks->map(function ($chunk) use ($words) {
+                $contentLower = strtolower($chunk->content);
+                $matchCount = 0;
+                foreach ($words as $word) {
+                    if (str_contains($contentLower, $word)) {
+                        $matchCount++;
+                    }
+                }
+                
+                $keywordRelevance = count($words) > 0 ? ($matchCount / count($words)) : 0.5;
+                $lengthRelevance = $this->calculateRelevance($chunk->content);
+                $relevance = min(1.0, ($keywordRelevance * 0.7) + ($lengthRelevance * 0.3));
+
                 return [
                     'type' => 'chunk',
                     'id' => $chunk->id,
                     'content' => $chunk->content,
                     'source' => $chunk->document->file_name,
                     'source_type' => $chunk->document->source_type,
-                    'relevance' => $this->calculateRelevance($chunk->content),
+                    'relevance' => $relevance,
                 ];
             })
+            ->sortByDesc('relevance')
+            ->take($limit)
+            ->values()
             ->toArray();
     }
 
@@ -66,23 +110,76 @@ class KnowledgeSearchEngine
      */
     private function searchSources(string $query, int $knowledgeBaseId, int $limit): array
     {
-        $query = $this->sanitizeQuery($query);
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $rawQuery = preg_replace('/[+\-><"()~*:\.\\@]/', '', $query);
 
-        return KnowledgeSource::where('knowledge_base_id', $knowledgeBaseId)
-            ->where('status', 'active')
-            ->whereRaw("MATCH(question, answer) AGAINST(? IN BOOLEAN MODE)", [$query])
-            ->limit($limit)
-            ->get()
-            ->map(function ($source) {
+        $baseQuery = KnowledgeSource::where('knowledge_base_id', $knowledgeBaseId)
+            ->where('status', 'active');
+
+        $words = array_filter(explode(' ', strtolower($rawQuery)), function($w) {
+            $cleaned = preg_replace('/[^a-zA-Z0-9]/', '', $w);
+            return strlen($cleaned) >= 3;
+        });
+
+        $sources = collect();
+
+        if ($driver !== 'sqlite' && !empty($words)) {
+            try {
+                $sources = (clone $baseQuery)
+                    ->whereRaw("MATCH(question, answer) AGAINST(? IN NATURAL LANGUAGE MODE)", [$query])
+                    ->limit($limit * 2)
+                    ->get();
+            } catch (\Exception $e) {
+                // Fallback
+            }
+        }
+
+        if ($sources->isEmpty() && !empty($words)) {
+            $sources = (clone $baseQuery)->where(function($q) use ($words) {
+                foreach ($words as $word) {
+                    $q->orWhere('question', 'like', "%{$word}%")
+                      ->orWhere('answer', 'like', "%{$word}%")
+                      ->orWhere('title', 'like', "%{$word}%")
+                      ->orWhere('category', 'like', "%{$word}%");
+                }
+            })->limit($limit * 3)->get();
+        }
+
+        if ($sources->isEmpty()) {
+            $sources = (clone $baseQuery)->where(function($q) use ($rawQuery) {
+                $q->where('question', 'like', "%{$rawQuery}%")
+                  ->orWhere('answer', 'like', "%{$rawQuery}%")
+                  ->orWhere('title', 'like', "%{$rawQuery}%");
+            })->limit($limit)->get();
+        }
+
+        return $sources->map(function ($source) use ($words) {
+                $content = ($source->answer ?? '') . ' ' . ($source->question ?? '') . ' ' . ($source->title ?? '') . ' ' . ($source->category ?? '');
+                $contentLower = strtolower($content);
+                
+                $matchCount = 0;
+                foreach ($words as $word) {
+                    if (str_contains($contentLower, $word)) {
+                        $matchCount++;
+                    }
+                }
+                
+                $keywordRelevance = count($words) > 0 ? ($matchCount / count($words)) : 0.5;
+                $lengthRelevance = $this->calculateRelevance($source->answer ?? $source->question);
+                $relevance = min(1.0, ($keywordRelevance * 0.7) + ($lengthRelevance * 0.3));
+
                 return [
                     'type' => 'source',
                     'id' => $source->id,
                     'content' => $source->answer ?? $source->question,
                     'source' => $source->title,
                     'source_type' => $source->type,
-                    'relevance' => $this->calculateRelevance($source->answer ?? $source->question),
+                    'relevance' => $relevance,
                 ];
             })
+            ->sortByDesc('relevance')
+            ->take($limit)
+            ->values()
             ->toArray();
     }
 

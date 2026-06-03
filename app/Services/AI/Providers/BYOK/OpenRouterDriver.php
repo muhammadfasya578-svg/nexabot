@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Log;
 
 class OpenRouterDriver implements BYOKDriverInterface
 {
+    use HasRateLimitHeaders;
+
     protected string $apiKey;
     protected string $model;
 
@@ -72,6 +74,7 @@ class OpenRouterDriver implements BYOKDriverInterface
                 'output_tokens' => $outputTokens,
                 'total_tokens' => $inputTokens + $outputTokens,
                 'model' => $this->model,
+                'rate_limit' => $this->extractRateLimitHeaders($response, 'openrouter'),
             ];
         } catch (\Exception $e) {
             Log::error('OpenRouter driver error: ' . $e->getMessage());

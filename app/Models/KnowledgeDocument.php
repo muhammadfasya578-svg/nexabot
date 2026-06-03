@@ -21,6 +21,7 @@ class KnowledgeDocument extends Model
         'chunk_count',
         'error_message',
         'processed_at',
+        'file_path',
     ];
 
     protected $casts = [

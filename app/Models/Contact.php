@@ -88,6 +88,16 @@ class Contact extends Model
         return $this->hasMany(BroadcastLog::class);
     }
 
+    public function followUpCustomers(): HasMany
+    {
+        return $this->hasMany(FollowUpCustomer::class);
+    }
+
+    public function followUpLogs(): HasMany
+    {
+        return $this->hasMany(FollowUpLog::class);
+    }
+
     /**
      * Get unread message count
      */
