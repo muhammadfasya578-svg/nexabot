@@ -99,7 +99,12 @@ class FollowUpController extends Controller
             'tag_based' => config("package_features.{$packageSlug}.follow_up_tag_based", false),
         ];
 
-        return view('dashboard.follow-up.create', compact('limits', 'packageSlug'));
+        $templates = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('follow_up_templates')) {
+            $templates = \App\Models\FollowUpTemplate::all();
+        }
+
+        return view('dashboard.follow-up.create', compact('limits', 'packageSlug', 'templates'));
     }
 
     /**
@@ -185,7 +190,12 @@ class FollowUpController extends Controller
             'tag_based' => config("package_features.{$packageSlug}.follow_up_tag_based", false),
         ];
 
-        return view('dashboard.follow-up.edit', compact('campaign', 'limits', 'packageSlug'));
+        $templates = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('follow_up_templates')) {
+            $templates = \App\Models\FollowUpTemplate::all();
+        }
+
+        return view('dashboard.follow-up.edit', compact('campaign', 'limits', 'packageSlug', 'templates'));
     }
 
     /**

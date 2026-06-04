@@ -1,18 +1,46 @@
 @extends('dashboard.layout')
 
+@php
+    $packageSlug = Auth::user()->activeSubscription()?->package?->slug ?? 'default';
+@endphp
+
 @section('content')
 <div class="min-h-screen bg-slate-50">
     <!-- Header -->
-    <div class="bg-white border-b border-slate-200 p-6">
-        <div class="flex items-center justify-between">
+    <div class="bg-white border-b border-slate-100">
+        <div class="px-6 py-5 flex items-center justify-between">
             <div>
-                <h1 class="text-2xl font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+                <h1 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
                     <span>🔍</span> Tes Data AI
                 </h1>
-                <p class="text-sm text-slate-500">Uji coba bagaimana AI menjawab menggunakan data bisnis yang telah Anda simpan</p>
+                <p class="text-xs text-slate-500 mt-0.5">Uji coba bagaimana AI menjawab menggunakan data bisnis yang telah Anda simpan</p>
             </div>
-            <a href="{{ route('dashboard.knowledge-base') }}" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-900 rounded-lg font-medium transition">
+            <a href="{{ route('dashboard.knowledge-base') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-sm transition">
                 ← Kembali
+            </a>
+        </div>
+
+        <!-- Tabs -->
+        <div class="px-6 flex gap-6 border-t border-slate-50 overflow-x-auto">
+            <a href="{{ route('dashboard.knowledge-base') }}" 
+               class="py-3 text-xs font-bold border-b-2 transition whitespace-nowrap {{ Request::routeIs('dashboard.knowledge-base') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                Catatan (Manual Q&A)
+            </a>
+            
+            <a href="{{ route('dashboard.knowledge-base.documents') }}" 
+               class="py-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap {{ Request::routeIs('dashboard.knowledge-base.documents') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                Upload Dokumen
+                @if(($packageSlug ?? '') === 'basic')
+                    <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                @endif
+            </a>
+
+            <a href="{{ route('dashboard.knowledge-base.search') }}" 
+               class="py-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap {{ Request::routeIs('dashboard.knowledge-base.search') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                Pencarian & Uji Coba AI
+                @if(($packageSlug ?? '') === 'basic')
+                    <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                @endif
             </a>
         </div>
     </div>

@@ -74,6 +74,7 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     // WhatsApp Broadcast (Phase 4)
     Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
     Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
+    Route::post('/broadcast/ai-generate', [\App\Http\Controllers\BroadcastController::class, 'aiGenerate'])->name('dashboard.broadcast.ai-generate');
     Route::post('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'store'])->name('dashboard.broadcast.store');
     Route::get('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'show'])->name('dashboard.broadcast.show');
     Route::get('/broadcast/{broadcast}/edit', [\App\Http\Controllers\BroadcastController::class, 'edit'])->name('dashboard.broadcast.edit');

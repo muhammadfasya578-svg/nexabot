@@ -6,6 +6,8 @@ use App\Models\Broadcast;
 use App\Models\BroadcastRecipient;
 use App\Models\BroadcastLog;
 use App\Services\Broadcast\BroadcastService;
+use App\Services\EvolutionApiService;
+use App\Services\MessageService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -138,14 +140,9 @@ class SendBroadcastJob implements ShouldQueue
         }
     }
 
-    /**
-     * Send message via WhatsApp API.
-     */
     protected function sendViaWhatsApp(string $message): array
     {
         try {
-            // Integration point with EvolutionApiService or WhatsApp API
-            // This should use the device connected to this broadcast
             $device = $this->broadcast->device;
             
             if (!$device || $device->status !== 'connected') {
@@ -155,20 +152,41 @@ class SendBroadcastJob implements ShouldQueue
                 ];
             }
 
-            // TODO: Integrate with Evolution API or WhatsApp Business API
-            // Example implementation:
-            // $messageService = new MessageService();
-            // $result = $messageService->sendMessage(
-            //     $device->phone_number,
-            //     $this->recipient->phone_number,
-            //     $message,
-            //     $this->broadcast->message_type
-            // );
+            // Real integration with Evolution API
+            $evolutionService = app(EvolutionApiService::class);
+            $sendResult = $evolutionService->sendMessage(
+                $device->session_name,
+                $this->recipient->phone_number,
+                $message
+            );
 
-            // For now, simulate success
+            if (isset($sendResult['success']) && $sendResult['success']) {
+                // Record the outbound message in local message history so it shows up in Inbox
+                try {
+                    $contact = $this->recipient->contact;
+                    if ($contact) {
+                        $messageService = app(MessageService::class);
+                        $outboundMessage = $messageService->sendMessage(
+                            $device,
+                            $contact,
+                            $message,
+                            $this->broadcast->message_type ?? 'text'
+                        );
+                        $messageService->markAsSent($outboundMessage, $sendResult['waMessageId'] ?? null);
+                    }
+                } catch (Exception $e) {
+                    Log::error('SendBroadcastJob: Failed to log message to Inbox: ' . $e->getMessage());
+                }
+
+                return [
+                    'success' => true,
+                    'message_id' => $sendResult['waMessageId'] ?? ('wamid_' . uniqid()),
+                ];
+            }
+
             return [
-                'success' => true,
-                'message_id' => 'wamid_' . uniqid(),
+                'success' => false,
+                'error' => $sendResult['error'] ?? 'WhatsApp API Error',
             ];
         } catch (Exception $e) {
             Log::error('WhatsApp Send Error: ' . $e->getMessage());

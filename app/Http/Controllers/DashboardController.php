@@ -18,7 +18,75 @@ class DashboardController extends Controller
         $activeSubscription = $user->activeSubscription();
         $whatsappCount = $user->devices()->where('status', 'connected')->count();
 
-        return view('dashboard.index', compact('user', 'subscription', 'activeSubscription', 'whatsappCount'));
+        // Data AI / Knowledge Base stats
+        $knowledgeBase = $user->knowledgeBases()->first();
+        
+        $packageSlug = $activeSubscription?->package?->slug ?? 'default';
+        $limitData = config("package_features.{$packageSlug}.data_ai_entries_max", 0);
+        
+        $limitStorageBytes = match ($packageSlug) {
+            'basic' => 500 * 1024,
+            'pro', 'smart-admission' => 200 * 1024 * 1024,
+            'business' => 999999 * 1024 * 1024 * 1024,
+            default => 0,
+        };
+        
+        $totalData = 0;
+        $storageUsedBytes = 0;
+        $lastUpdatedText = 'Belum ada data';
+
+        if ($knowledgeBase) {
+            $totalData = $knowledgeBase->sources()
+                ->whereIn('type', ['data_ai', 'manual'])
+                ->count();
+            
+            $sourcesContentLength = $knowledgeBase->sources()
+                ->whereIn('type', ['data_ai', 'manual'])
+                ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
+                ->first()
+                ->total_length ?? 0;
+            
+            $docsSize = $knowledgeBase->documents()->sum('file_size');
+            $storageUsedBytes = ((int)$sourcesContentLength) + $docsSize;
+            
+            $lastUpdatedEntry = $knowledgeBase->sources()
+                ->whereIn('type', ['data_ai', 'manual'])
+                ->latest('updated_at')
+                ->first();
+            if ($lastUpdatedEntry) {
+                $lastUpdatedText = 'Terakhir diperbarui ' . $lastUpdatedEntry->updated_at->diffForHumans();
+            }
+        }
+
+        // Format storage usage
+        if ($storageUsedBytes < 1024) {
+            $storageUsedText = $storageUsedBytes . ' B';
+        } elseif ($storageUsedBytes < 1024 * 1024) {
+            $storageUsedText = round($storageUsedBytes / 1024, 1) . ' KB';
+        } else {
+            $storageUsedText = round($storageUsedBytes / (1024 * 1024), 1) . ' MB';
+        }
+
+        // Format storage limit
+        if ($limitStorageBytes >= 999999 * 1024 * 1024 * 1024) {
+            $limitStorageText = 'Unlimited';
+        } elseif ($limitStorageBytes < 1024 * 1024) {
+            $limitStorageText = round($limitStorageBytes / 1024, 0) . ' KB';
+        } else {
+            $limitStorageText = round($limitStorageBytes / (1024 * 1024), 0) . ' MB';
+        }
+
+        return view('dashboard.index', compact(
+            'user', 
+            'subscription', 
+            'activeSubscription', 
+            'whatsappCount',
+            'totalData',
+            'limitData',
+            'storageUsedText',
+            'limitStorageText',
+            'lastUpdatedText'
+        ));
     }
 
     /**

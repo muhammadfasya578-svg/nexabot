@@ -28,6 +28,9 @@ services:
               published: "8000"
               protocol: tcp
         restart: unless-stopped
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
         volumes:
             - type: bind
               source: /home/blehkenzz/Docker/nexabot
@@ -60,6 +63,49 @@ services:
               published: "5173"
               protocol: tcp
         restart: "no"
+        volumes:
+            - type: bind
+              source: /home/blehkenzz/Docker/nexabot
+              target: /var/www/html
+              bind:
+                create_host_path: true
+    scheduler:
+        cpu_shares: 50
+        command:
+            - php
+            - artisan
+            - schedule:work
+        container_name: nexabot-scheduler
+        hostname: nexabot-scheduler
+        image: nexabot-base:latest
+        networks:
+            mariadb_default: null
+        restart: unless-stopped
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
+        volumes:
+            - type: bind
+              source: /home/blehkenzz/Docker/nexabot
+              target: /var/www/html
+              bind:
+                create_host_path: true
+    queue-worker:
+        cpu_shares: 50
+        command:
+            - php
+            - artisan
+            - queue:work
+            - --queue=default
+        container_name: nexabot-queue-worker
+        hostname: nexabot-queue-worker
+        image: nexabot-base:latest
+        networks:
+            mariadb_default: null
+        restart: unless-stopped
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
         volumes:
             - type: bind
               source: /home/blehkenzz/Docker/nexabot

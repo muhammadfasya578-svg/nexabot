@@ -73,7 +73,7 @@
     @endif
 
     {{-- Stats Cards Grid --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         
         {{-- Card: Active Package --}}
         <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
@@ -104,6 +104,24 @@
                     {{ $whatsappCount }} Device Aktif
                 </h3>
                 <p class="text-xs text-slate-400 mt-1 font-semibold">Status: <span class="{{ $whatsappCount > 0 ? 'text-emerald-500 font-bold' : 'text-slate-400' }}">{{ $whatsappCount > 0 ? 'Online' : 'Offline' }}</span></p>
+            </div>
+        </div>
+
+        {{-- Card: Data AI --}}
+        <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Data AI</span>
+                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
+                    <i data-lucide="brain" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div>
+                <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
+                    {{ $totalData }} / {{ $limitData >= 999999 ? '∞' : $limitData }} Data
+                </h3>
+                <p class="text-xs text-slate-500 font-medium">
+                    {{ $storageUsedText }} / {{ $limitStorageText }} | <span class="text-[10px] text-slate-400">{{ $lastUpdatedText }}</span>
+                </p>
             </div>
         </div>
 

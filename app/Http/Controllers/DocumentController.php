@@ -14,14 +14,21 @@ class DocumentController extends Controller
     /**
      * Show documents page.
      */
-    public function index(Request $request): View
+    public function index(Request $request)
     {
         $user = $request->user();
 
         if (!$user->canAccessKnowledgeBase()) {
             return view('dashboard.knowledge-base-locked', [
-                'message' => 'Fitur Data AI hanya tersedia pada paket Pro, Business, atau SmartAdmission.',
+                'message' => 'Fitur Data AI hanya tersedia pada paket aktif.',
             ]);
+        }
+
+        $activeSub = $user->activeSubscription();
+        $packageSlug = $activeSub?->package?->slug ?? 'default';
+        if ($packageSlug === 'basic') {
+            return redirect()->route('dashboard.knowledge-base')
+                ->with('error', 'Batas maksimal Paket Basic hanya mendukung Tambah Informasi Manual. Silakan upgrade ke Paket Pro untuk mengunggah dokumen.');
         }
 
         $knowledgeBase = $user->knowledgeBases()->first();
@@ -44,6 +51,12 @@ class DocumentController extends Controller
 
         if (!$user->canAccessKnowledgeBase()) {
             return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
+
+        $activeSub = $user->activeSubscription();
+        $packageSlug = $activeSub?->package?->slug ?? 'default';
+        if ($packageSlug === 'basic') {
+            return response()->json(['error' => 'Fitur Upload Dokumen tidak tersedia untuk paket Basic. Silakan upgrade ke Paket Pro.'], 403);
         }
 
         $knowledgeBase = $user->knowledgeBases()->first();

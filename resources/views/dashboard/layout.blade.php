@@ -129,7 +129,7 @@
                     };
                     // Feature minimum levels
                     $lvlCore = 1; // basic+: Devices, Inbox, Contacts, AI Settings, Test AI
-                    $lvlKB = 2; // pro+: Knowledge Base
+                    $lvlKB = 1; // basic+: Knowledge Base
                     $lvlBroadcast = 2; // pro+: Broadcast
                     $lvlAuto = 3; // business only: Automation
                 @endphp

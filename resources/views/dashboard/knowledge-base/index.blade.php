@@ -23,9 +23,79 @@
                 Tambah Informasi
             </button>
         </div>
+
+        <!-- Tabs -->
+        <div class="px-6 flex gap-6 border-t border-slate-50 overflow-x-auto">
+            <a href="{{ route('dashboard.knowledge-base') }}" 
+               class="py-3 text-xs font-bold border-b-2 transition whitespace-nowrap {{ Request::routeIs('dashboard.knowledge-base') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                Catatan (Manual Q&A)
+            </a>
+            
+            <a href="{{ route('dashboard.knowledge-base.documents') }}" 
+               class="py-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap {{ Request::routeIs('dashboard.knowledge-base.documents') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                Upload Dokumen
+                @if(($packageSlug ?? '') === 'basic')
+                    <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                @endif
+            </a>
+
+            <a href="{{ route('dashboard.knowledge-base.search') }}" 
+               class="py-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap {{ Request::routeIs('dashboard.knowledge-base.search') ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-900' }}">
+                Pencarian & Uji Coba AI
+                @if(($packageSlug ?? '') === 'basic')
+                    <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                @endif
+            </a>
+        </div>
     </div>
 
     <div class="px-6 py-6 max-w-5xl mx-auto space-y-5">
+
+        @if(session('error'))
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-bold flex items-center gap-2">
+            <span>⚠️</span>
+            <span>{{ session('error') }}</span>
+        </div>
+        @endif
+
+        {{-- Usage limits progress bar card --}}
+        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
+                        <span class="flex items-center gap-1">
+                            🧠 Data AI Terpakai
+                        </span>
+                        <span>{{ $totalEntries }} / {{ $limitData >= 999999 ? 'Tak Terbatas' : $limitData }} Entri</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div class="bg-emerald-500 h-2 rounded-full transition-all duration-300"
+                             style="width: {{ $limitData > 0 ? min(100, ($totalEntries / $limitData) * 100) : 0 }}%">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
+                        <span class="flex items-center gap-1">
+                            💾 Penyimpanan Data AI
+                        </span>
+                        <span>{{ $storageUsedText }} / {{ $limitStorageText }}</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div class="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                             style="width: {{ $limitStorageBytes > 0 ? min(100, ($storageUsedBytes / $limitStorageBytes) * 100) : 0 }}%">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            @if($totalEntries >= $limitData && $packageSlug === 'basic')
+                <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-semibold">
+                    ⚠️ Anda telah mencapai batas maksimal {{ $limitData }} Data AI. 
+                    <a href="{{ route('dashboard.subscription') }}" class="text-emerald-700 underline font-bold ml-1">Upgrade ke Paket Pro</a> untuk menambahkan lebih banyak informasi dan upload dokumen.
+                </div>
+            @endif
+        </div>
 
         {{-- ══════════════════════════════════
              ONBOARDING CARD (shown if empty)

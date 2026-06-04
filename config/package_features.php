@@ -13,6 +13,7 @@ return [
     'basic' => [
         'prompt_max_length'     => 1000,
         'kb_documents_max'      => 20,
+        'data_ai_entries_max'   => 5,
         'whatsapp_devices_max'  => 1,
         'template_access'       => 'basic',   // templates available to this package
         'custom_variables'      => false,
@@ -40,6 +41,7 @@ return [
     'pro' => [
         'prompt_max_length'     => 5000,
         'kb_documents_max'      => 200,
+        'data_ai_entries_max'   => 200,
         'whatsapp_devices_max'  => 3,
         'template_access'       => 'pro',
         'custom_variables'      => true,
@@ -61,13 +63,14 @@ return [
         'follow_up_analytics'          => true,
         'follow_up_advanced_analytics' => false,
         'follow_up_segmentation'       => false,
-        'follow_up_tag_based'          => false,
+        'follow_up_tag_based'          => true,
     ],
 
     // smart-admission maps to pro
     'smart-admission' => [
         'prompt_max_length'     => 5000,
         'kb_documents_max'      => 200,
+        'data_ai_entries_max'   => 200,
         'whatsapp_devices_max'  => 5,
         'template_access'       => 'pro',
         'custom_variables'      => true,
@@ -89,12 +92,13 @@ return [
         'follow_up_analytics'          => true,
         'follow_up_advanced_analytics' => false,
         'follow_up_segmentation'       => false,
-        'follow_up_tag_based'          => false,
+        'follow_up_tag_based'          => true,
     ],
 
     'business' => [
         'prompt_max_length'     => 99999,
         'kb_documents_max'      => 999999,
+        'data_ai_entries_max'   => 999999,
         'whatsapp_devices_max'  => 10,
         'template_access'       => 'business',
         'custom_variables'      => true,
@@ -123,6 +127,7 @@ return [
     'default' => [
         'prompt_max_length'     => 500,
         'kb_documents_max'      => 5,
+        'data_ai_entries_max'   => 0,
         'whatsapp_devices_max'  => 0,
         'template_access'       => 'basic',
         'custom_variables'      => false,

@@ -45,9 +45,10 @@ class FollowUpEngine
                     $searchEngine = app(KnowledgeSearchEngine::class);
                     // Search knowledge based on campaign instructions
                     $searchResults = $searchEngine->search($campaign->ai_instruction, $knowledgeBase->id, 5);
-                    if (!empty($searchResults)) {
+                    $combinedResults = $searchResults['combined'] ?? [];
+                    if (!empty($combinedResults)) {
                         $knowledgeContext = "Informasi Tambahan Bisnis (Data AI):\n";
-                        foreach ($searchResults as $idx => $chunk) {
+                        foreach ($combinedResults as $idx => $chunk) {
                             $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . "\n";
                         }
                     }

@@ -62,7 +62,7 @@ class DataAIController extends Controller
         // Check subscription and feature access
         if (!$user->canAccessKnowledgeBase()) {
             return view('dashboard.knowledge-base-locked', [
-                'message' => 'Fitur Data AI hanya tersedia pada paket Pro, Business, atau SmartAdmission.',
+                'message' => 'Fitur Data AI hanya tersedia pada paket aktif.',
             ]);
         }
 
@@ -99,108 +99,228 @@ class DataAIController extends Controller
 
         $totalEntries = $knowledgeBase->sources()->whereIn('type', self::DATA_AI_TYPES)->count();
 
+        // Calculate limits and storage
+        $activeSubscription = $user->activeSubscription();
+        $packageSlug = $activeSubscription?->package?->slug ?? 'default';
+        $limitData = config("package_features.{$packageSlug}.data_ai_entries_max", 0);
+        
+        $limitStorageBytes = match ($packageSlug) {
+            'basic' => 500 * 1024,
+            'pro', 'smart-admission' => 200 * 1024 * 1024,
+            'business' => 999999 * 1024 * 1024 * 1024,
+            default => 0,
+        };
+
+        $sourcesContentLength = $knowledgeBase->sources()
+            ->whereIn('type', self::DATA_AI_TYPES)
+            ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
+            ->first()
+            ->total_length ?? 0;
+        
+        $docsSize = $knowledgeBase->documents()->sum('file_size');
+        $storageUsedBytes = ((int)$sourcesContentLength) + $docsSize;
+
+        // Format storage usage
+        if ($storageUsedBytes < 1024) {
+            $storageUsedText = $storageUsedBytes . ' B';
+        } elseif ($storageUsedBytes < 1024 * 1024) {
+            $storageUsedText = round($storageUsedBytes / 1024, 1) . ' KB';
+        } else {
+            $storageUsedText = round($storageUsedBytes / (1024 * 1024), 1) . ' MB';
+        }
+
+        // Format storage limit
+        if ($limitStorageBytes >= 999999 * 1024 * 1024 * 1024) {
+            $limitStorageText = 'Unlimited';
+        } elseif ($limitStorageBytes < 1024 * 1024) {
+            $limitStorageText = round($limitStorageBytes / 1024, 0) . ' KB';
+        } else {
+            $limitStorageText = round($limitStorageBytes / (1024 * 1024), 0) . ' MB';
+        }
+
         return view('dashboard.knowledge-base.index', compact(
             'knowledgeBase',
             'entries',
             'categories',
             'totalEntries',
             'search',
-            'filter'
+            'filter',
+            'limitData',
+            'storageUsedText',
+            'limitStorageText',
+            'storageUsedBytes',
+            'limitStorageBytes',
+            'packageSlug'
         ));
     }
 
     /**
      * Store a new Data AI entry.
      */
-    public function store(Request $request): JsonResponse
-    {
-        $user = $request->user();
+     public function store(Request $request): JsonResponse
+     {
+         $user = $request->user();
+ 
+         if (!$user->canAccessKnowledgeBase()) {
+             return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+         }
+ 
+         $request->validate([
+             'title'    => 'required|string|max:255',
+             'content'  => 'required|string|max:10000',
+             'category' => 'nullable|string|max:100',
+         ]);
+ 
+         $knowledgeBase = $this->getOrCreateKnowledgeBase($user);
+ 
+         // Enforce package-specific entry limits
+         $subscription = $user->activeSubscription();
+         $packageSlug = $subscription?->package?->slug ?? 'default';
+         $maxEntries = config("package_features.{$packageSlug}.data_ai_entries_max", 0);
+         $currentCount = $knowledgeBase->sources()->whereIn('type', self::DATA_AI_TYPES)->count();
+ 
+         if ($currentCount >= $maxEntries) {
+             if ($packageSlug === 'basic') {
+                 return response()->json([
+                     'error' => 'Anda telah mencapai batas maksimal 20 Data AI. Upgrade ke Paket Pro untuk menambahkan lebih banyak informasi dan upload dokumen.'
+                 ], 403);
+             }
+             return response()->json([
+                 'error' => "Batas maksimal Informasi Data AI untuk paket Anda adalah {$maxEntries} entri. Silakan upgrade paket Anda untuk menambah lebih banyak."
+             ], 403);
+         }
 
-        if (!$user->canAccessKnowledgeBase()) {
-            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
-        }
+         // Calculate storage limits and usage
+         $limitStorageBytes = match ($packageSlug) {
+             'basic' => 500 * 1024,
+             'pro', 'smart-admission' => 200 * 1024 * 1024,
+             'business' => 999999 * 1024 * 1024 * 1024,
+             default => 0,
+         };
 
-        $request->validate([
-            'title'    => 'required|string|max:255',
-            'content'  => 'required|string|max:10000',
-            'category' => 'nullable|string|max:100',
-        ]);
+         $newSize = strlen($request->input('title') ?? '') + strlen($request->input('content') ?? '');
+         
+         $sourcesSize = $knowledgeBase->sources()
+             ->whereIn('type', self::DATA_AI_TYPES)
+             ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
+             ->first()
+             ->total_length ?? 0;
+             
+         $docsSize = $knowledgeBase->documents()->sum('file_size');
+         $totalStorageUsed = $sourcesSize + $docsSize;
 
-        $knowledgeBase = $this->getOrCreateKnowledgeBase($user);
+         if ($totalStorageUsed + $newSize > $limitStorageBytes) {
+             $formattedLimit = $packageSlug === 'basic' ? '500 KB' : '200 MB';
+             return response()->json([
+                 'error' => "Penyimpanan penuh! Batas penyimpanan paket Anda adalah {$formattedLimit}."
+             ], 403);
+         }
+ 
+         try {
+             $entry = $knowledgeBase->sources()->create([
+                 'type'     => $this->resolveType(),
+                 'title'    => $request->input('title'),
+                 'question' => $request->input('title'), // keep compat with existing search
+                 'answer'   => $request->input('content'),
+                 'category' => $request->input('category') ?: null,
+                 'status'   => 'active',
+             ]);
+ 
+             return response()->json([
+                 'status'  => 'success',
+                 'message' => 'Informasi berhasil disimpan.',
+                 'entry'   => [
+                     'id'         => $entry->id,
+                     'title'      => $entry->title,
+                     'content'    => $entry->answer,
+                     'preview'    => \Str::limit($entry->answer, 120),
+                     'category'   => $entry->category,
+                     'updated_at' => $entry->updated_at->diffForHumans(),
+                 ],
+             ]);
+         } catch (\Exception $e) {
+             return response()->json(['error' => $e->getMessage()], 500);
+         }
+     }
+ 
+     /**
+      * Update an existing Data AI entry.
+      */
+     public function update(Request $request, KnowledgeSource $entry): JsonResponse
+     {
+         $user = $request->user();
+ 
+         if (!$user->canAccessKnowledgeBase()) {
+             return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+         }
+ 
+         $knowledgeBase = $user->knowledgeBases()->first();
+ 
+         if (!$knowledgeBase || $entry->knowledge_base_id !== $knowledgeBase->id || !in_array($entry->type, self::DATA_AI_TYPES)) {
+             return response()->json(['error' => 'Tidak diizinkan.'], 403);
+         }
+ 
+         $request->validate([
+             'title'    => 'required|string|max:255',
+             'content'  => 'required|string|max:10000',
+             'category' => 'nullable|string|max:100',
+         ]);
 
-        try {
-            $entry = $knowledgeBase->sources()->create([
-                'type'     => $this->resolveType(),
-                'title'    => $request->input('title'),
-                'question' => $request->input('title'), // keep compat with existing search
-                'answer'   => $request->input('content'),
-                'category' => $request->input('category') ?: null,
-                'status'   => 'active',
-            ]);
+         // Calculate old size and new size
+         $oldSize = strlen($entry->title ?? '') + strlen($entry->answer ?? '');
+         $newSize = strlen($request->input('title') ?? '') + strlen($request->input('content') ?? '');
+         $diff = $newSize - $oldSize;
 
-            return response()->json([
-                'status'  => 'success',
-                'message' => 'Informasi berhasil disimpan.',
-                'entry'   => [
-                    'id'         => $entry->id,
-                    'title'      => $entry->title,
-                    'content'    => $entry->answer,
-                    'preview'    => \Str::limit($entry->answer, 120),
-                    'category'   => $entry->category,
-                    'updated_at' => $entry->updated_at->diffForHumans(),
-                ],
-            ]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
-    }
+         if ($diff > 0) {
+             $subscription = $user->activeSubscription();
+             $packageSlug = $subscription?->package?->slug ?? 'default';
+             $limitStorageBytes = match ($packageSlug) {
+                 'basic' => 500 * 1024,
+                 'pro', 'smart-admission' => 200 * 1024 * 1024,
+                 'business' => 999999 * 1024 * 1024 * 1024,
+                 default => 0,
+             };
 
-    /**
-     * Update an existing Data AI entry.
-     */
-    public function update(Request $request, KnowledgeSource $entry): JsonResponse
-    {
-        $user = $request->user();
+             $sourcesSize = $knowledgeBase->sources()
+                 ->whereIn('type', self::DATA_AI_TYPES)
+                 ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
+                 ->first()
+                 ->total_length ?? 0;
+                 
+             $docsSize = $knowledgeBase->documents()->sum('file_size');
+             $totalStorageUsed = $sourcesSize + $docsSize;
 
-        if (!$user->canAccessKnowledgeBase()) {
-            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
-        }
-
-        $knowledgeBase = $user->knowledgeBases()->first();
-
-        if (!$knowledgeBase || $entry->knowledge_base_id !== $knowledgeBase->id || !in_array($entry->type, self::DATA_AI_TYPES)) {
-            return response()->json(['error' => 'Tidak diizinkan.'], 403);
-        }
-
-        $request->validate([
-            'title'    => 'required|string|max:255',
-            'content'  => 'required|string|max:10000',
-            'category' => 'nullable|string|max:100',
-        ]);
-
-        try {
-            $entry->update([
-                'title'    => $request->input('title'),
-                'question' => $request->input('title'),
-                'answer'   => $request->input('content'),
-                'category' => $request->input('category') ?: null,
-            ]);
-
-            return response()->json([
-                'status'  => 'success',
-                'message' => 'Informasi berhasil diperbarui.',
-                'entry'   => [
-                    'id'         => $entry->id,
-                    'title'      => $entry->title,
-                    'content'    => $entry->answer,
-                    'preview'    => \Str::limit($entry->answer, 120),
-                    'category'   => $entry->category,
-                    'updated_at' => $entry->updated_at->diffForHumans(),
-                ],
-            ]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
+             if ($totalStorageUsed + $diff > $limitStorageBytes) {
+                 $formattedLimit = $packageSlug === 'basic' ? '500 KB' : '200 MB';
+                 return response()->json([
+                     'error' => "Penyimpanan penuh! Batas penyimpanan paket Anda adalah {$formattedLimit}."
+                 ], 403);
+             }
+         }
+ 
+         try {
+             $entry->update([
+                 'title'    => $request->input('title'),
+                 'question' => $request->input('title'),
+                 'answer'   => $request->input('content'),
+                 'category' => $request->input('category') ?: null,
+             ]);
+ 
+             return response()->json([
+                 'status'  => 'success',
+                 'message' => 'Informasi berhasil diperbarui.',
+                 'entry'   => [
+                     'id'         => $entry->id,
+                     'title'      => $entry->title,
+                     'content'    => $entry->answer,
+                     'preview'    => \Str::limit($entry->answer, 120),
+                     'category'   => $entry->category,
+                     'updated_at' => $entry->updated_at->diffForHumans(),
+                 ],
+             ]);
+         } catch (\Exception $e) {
+             return response()->json(['error' => $e->getMessage()], 500);
+         }
     }
 
     /**

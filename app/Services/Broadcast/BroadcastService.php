@@ -172,11 +172,12 @@ class BroadcastService
 
             // Queue jobs for each recipient with delay
             foreach ($recipients as $index => $recipient) {
+                // Update recipient status to queued BEFORE dispatching the job
+                $recipient->update(['status' => 'queued']);
+
                 $delay = $index * ($broadcast->message_delay ?? 3);
                 SendBroadcastJob::dispatch($broadcast, $recipient)
                     ->delay(now()->addSeconds($delay));
-                
-                $recipient->update(['status' => 'queued']);
             }
 
             return true;
@@ -223,14 +224,23 @@ class BroadcastService
     {
         $content = $broadcast->message_content;
 
-        if (!$broadcast->variables) {
-            return $content;
+        // Replace default placeholder styles: @name, @phone, @tag
+        $defaultReplacements = [
+            '@name' => $contactData['name'] ?? '',
+            '@phone' => $contactData['phone'] ?? '',
+            '@tag' => $contactData['tag'] ?? '',
+        ];
+
+        foreach ($defaultReplacements as $placeholder => $value) {
+            $content = str_replace($placeholder, $value, $content);
         }
 
-        foreach ($broadcast->variables as $variable) {
-            $placeholder = '{{' . $variable . '}}';
-            $value = $contactData[$variable] ?? '';
-            $content = str_replace($placeholder, $value, $content);
+        // Also support custom variables format if configured
+        if ($broadcast->variables) {
+            foreach ($broadcast->variables as $variable) {
+                $content = str_replace('{{' . $variable . '}}', $contactData[$variable] ?? '', $content);
+                $content = str_replace('@' . $variable, $contactData[$variable] ?? '', $content);
+            }
         }
 
         return $content;
@@ -285,11 +295,9 @@ class BroadcastService
      */
     public function updateBroadcastCounters(Broadcast $broadcast): void
     {
-        $recipients = $broadcast->recipients();
-        
-        $successCount = $recipients->whereIn('status', ['sent', 'delivered'])->count();
-        $failedCount = $recipients->where('status', 'failed')->count();
-        $deliveredCount = $recipients->where('status', 'delivered')->count();
+        $successCount = $broadcast->recipients()->whereIn('status', ['sent', 'delivered'])->count();
+        $failedCount = $broadcast->recipients()->where('status', 'failed')->count();
+        $deliveredCount = $broadcast->recipients()->where('status', 'delivered')->count();
 
         $broadcast->update([
             'success_count' => $successCount,
@@ -298,7 +306,7 @@ class BroadcastService
         ]);
 
         // Check if broadcast is complete
-        $pendingCount = $recipients->whereIn('status', ['pending', 'queued', 'sending'])->count();
+        $pendingCount = $broadcast->recipients()->whereIn('status', ['pending', 'queued', 'sending'])->count();
         if ($pendingCount === 0) {
             $broadcast->update([
                 'status' => 'sent',

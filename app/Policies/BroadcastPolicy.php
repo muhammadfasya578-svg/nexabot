@@ -42,7 +42,7 @@ class BroadcastPolicy
      */
     public function delete(User $user, Broadcast $broadcast): bool
     {
-        return $user->id === $broadcast->user_id && in_array($broadcast->status, ['draft', 'cancelled']);
+        return $user->id === $broadcast->user_id;
     }
 
     /**

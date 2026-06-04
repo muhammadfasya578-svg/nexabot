@@ -8,4 +8,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 use Illuminate\Support\Facades\Schedule;
-Schedule::command('nexabot:process-follow-ups')->everyFiveMinutes();
+Schedule::command('nexabot:process-follow-ups')->everyMinute();

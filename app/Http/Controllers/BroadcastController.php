@@ -75,7 +75,7 @@ class BroadcastController extends Controller
     /**
      * Show the form for creating a new broadcast.
      */
-    public function create(Request $request): View
+    public function create(Request $request)
     {
         $user = $request->user();
 
@@ -147,8 +147,15 @@ class BroadcastController extends Controller
             $recipients = $this->getRecipientsFromRequest($request, $user);
             $this->broadcastService->addRecipients($broadcast, $recipients);
 
-            // Queue or schedule
-            $sendNow = $request->boolean('send_now', false);
+            // Queue, schedule, or save as draft
+            $isDraft = !$request->has('send_now');
+            
+            if ($isDraft) {
+                return redirect()->route('dashboard.broadcast.show', $broadcast->id)
+                    ->with('success', 'Broadcast saved as draft successfully');
+            }
+
+            $sendNow = empty($validated['scheduled_at']);
             if ($sendNow) {
                 $this->broadcastService->queueBroadcast($broadcast, true);
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
@@ -499,5 +506,82 @@ class BroadcastController extends Controller
     {
         $recipients = $this->getRecipientsFromRequest($request, $user);
         return count($recipients);
+    }
+
+    /**
+     * Generate / rewrite message content using user's active AI connection.
+     */
+    public function aiGenerate(Request $request)
+    {
+        $request->validate([
+            'message_content' => 'nullable|string',
+            'prompt' => 'nullable|string',
+        ]);
+
+        $user = $request->user();
+        $aiSetting = $user->aiSetting;
+
+        if (!$aiSetting || !$aiSetting->is_enabled || !$aiSetting->active_connection_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Koneksi AI Asisten belum diaktifkan. Silakan hubungkan dan aktifkan AI Anda di menu Pengaturan AI terlebih dahulu.',
+            ], 422);
+        }
+
+        $connection = $aiSetting->activeConnection;
+        if (!$connection) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Tidak ditemukan koneksi AI aktif.',
+            ], 422);
+        }
+
+        $userMessage = $request->input('message_content') ?: '';
+        $customPrompt = $request->input('prompt') ?: '';
+
+        if (empty($userMessage) && empty($customPrompt)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Silakan ketik draf pesan atau instruksi AI terlebih dahulu.',
+            ], 422);
+        }
+
+        $systemPrompt = "You are a professional marketing and communications assistant. " .
+            "Your task is to create, improve, rewrite, or expand the user's draft WhatsApp message.\n\n" .
+            "CRITICAL RULES:\n" .
+            "1. You MUST preserve or include custom variables in the text where appropriate, specifically: `@name`, `@phone`, and `@tag`. " .
+            "Ensure these variables remain in the message exactly as written (e.g. do not translate them, do not replace them with dummy names, do not wrap them in braces, do not remove the `@` symbol).\n" .
+            "2. Make the message engaging, neat, and highly effective for WhatsApp broadcasting.\n" .
+            "3. Format the response nicely using line breaks, emojis, and professional formatting.\n" .
+            "4. Return ONLY the final message content. Do not include conversational remarks, prefixes like 'Here is your message:', or quotes around the text.";
+
+        if ($customPrompt && !empty($userMessage)) {
+            $systemPrompt .= "\n\nSpecific Instruction from user: " . $customPrompt;
+        }
+
+        try {
+            $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
+            
+            $userPrompt = empty($userMessage) 
+                ? "Create a new WhatsApp broadcast message from scratch based on this instruction: " . $customPrompt
+                : "Rewrite this message: " . $userMessage;
+
+            $response = $driver->generateResponse(
+                $systemPrompt,
+                [],
+                $userPrompt
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'content' => trim($response['content']),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('AI generate broadcast message failed: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal menghasilkan pesan via AI: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

@@ -12,25 +12,24 @@
                         </div>
                     </div>
 
-                    <h2 class="text-3xl font-bold text-slate-900 mb-3">Feature Locked</h2>
+                    <h2 class="text-3xl font-bold text-slate-900 mb-3">Fitur Terkunci</h2>
                     <p class="text-lg text-slate-600 mb-6">
-                        Knowledge Base is only available on <strong>Pro</strong>, <strong>Business</strong>, or
-                        <strong>SmartAdmission</strong> plans.
+                        Fitur Data AI / Knowledge Base memerlukan langganan paket aktif.
                     </p>
 
                     <div class="bg-slate-50 rounded-xl p-6 mb-8 text-left">
-                        <h3 class="font-bold text-slate-900 mb-4">Your Current Plan</h3>
+                        <h3 class="font-bold text-slate-900 mb-4">Paket Anda Saat Ini</h3>
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-slate-700">Current Subscription:</span>
+                            <span class="text-slate-700">Langganan Aktif:</span>
                             <span class="font-semibold text-slate-900">
-                                {{ auth()->user()->activeSubscription()?->package->name ?? 'No Active Plan' }}
+                                {{ auth()->user()->activeSubscription()?->package->name ?? 'Belum berlangganan' }}
                             </span>
                         </div>
                         @if(auth()->user()->activeSubscription()?->expires_at)
                             <div class="flex items-center justify-between">
-                                <span class="text-slate-700">Expires:</span>
+                                <span class="text-slate-700">Berakhir Pada:</span>
                                 <span class="font-semibold text-slate-900">
-                                    {{ auth()->user()->activeSubscription()->expires_at->format('M d, Y') }}
+                                    {{ auth()->user()->activeSubscription()->expires_at->format('d M Y') }}
                                 </span>
                             </div>
                         @endif
@@ -38,26 +37,26 @@
 
                     <!-- Plan Comparison -->
                     <div class="mb-8">
-                        <h3 class="font-bold text-slate-900 mb-4 text-left">Plan Features</h3>
+                        <h3 class="font-bold text-slate-900 mb-4 text-left">Fitur Berdasarkan Paket</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <!-- Basic Plan -->
-                            <div class="bg-slate-50 rounded-xl p-4 text-left">
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left">
                                 <p class="font-semibold text-slate-900 mb-3">Basic Plan</p>
                                 <ul class="space-y-2 text-sm text-slate-700">
-                                    <li>✗ Knowledge Base</li>
-                                    <li>✗ Document Upload</li>
-                                    <li>✗ FAQ Management</li>
-                                    <li>✗ AI Training</li>
+                                    <li>✓ Data AI (Max 5 Entri Q&A)</li>
+                                    <li>✓ Unggah Dokumen (Max 20 file)</li>
+                                    <li>✓ Manajemen FAQ</li>
+                                    <li>✓ AI Training</li>
                                 </ul>
                             </div>
 
                             <!-- Pro Plan & Above -->
                             <div class="bg-green-50 border-2 border-green-300 rounded-xl p-4 text-left">
-                                <p class="font-semibold text-green-900 mb-3">Pro/Business/SmartAdmission</p>
+                                <p class="font-semibold text-green-900 mb-3">Pro / Business / SmartAdmission</p>
                                 <ul class="space-y-2 text-sm text-green-900">
-                                    <li>✓ Knowledge Base</li>
-                                    <li>✓ Document Upload</li>
-                                    <li>✓ FAQ Management</li>
+                                    <li>✓ Data AI (200+ hingga Unlimited)</li>
+                                    <li>✓ Unggah Dokumen (200+ hingga Unlimited)</li>
+                                    <li>✓ Manajemen FAQ</li>
                                     <li>✓ AI Training</li>
                                 </ul>
                             </div>

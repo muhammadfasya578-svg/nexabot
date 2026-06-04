@@ -54,10 +54,17 @@ class ProcessFollowUps extends Command
     protected function enrollContacts()
     {
         $campaigns = FollowUpCampaign::where('is_active', true)->get();
+        $this->info("Found " . $campaigns->count() . " active follow-up campaign(s).");
 
         foreach ($campaigns as $campaign) {
             $user = $campaign->user;
-            if (!$user) continue;
+            if (!$user) {
+                $this->warn("Campaign #{$campaign->id} has no owner/user. Skipping.");
+                continue;
+            }
+
+            $this->line("--------------------------------------------------");
+            $this->info("Processing Campaign: '{$campaign->name}' (ID: {$campaign->id}) owned by User: '{$user->name}' (ID: {$user->id})");
 
             // Enforce plan limit for campaigns count
             $subscription = $user->activeSubscription();
@@ -73,6 +80,7 @@ class ProcessFollowUps extends Command
 
             // If campaign is outside limit, skip it
             if (array_search($campaign->id, $userCampaigns) >= $campaignLimit) {
+                $this->warn("Campaign #{$campaign->id} exceeds subscription limit ({$campaignLimit}) for package '{$packageSlug}'. Skipping.");
                 continue;
             }
 
@@ -95,47 +103,71 @@ class ProcessFollowUps extends Command
                 $threshold = $threshold->subDays($delayValue);
             }
 
-            // Get contacts belonging to this tenant with active devices
-            $contacts = Contact::where('user_id', $user->id)
-                ->where('is_blocked', false)
-                ->whereNotNull('device_id')
-                ->where(function($query) use ($threshold) {
-                    $query->where('last_interaction', '<=', $threshold)
-                          ->orWhereNull('last_interaction');
-                })
-                ->get();
+            $this->line("Time delay threshold check: contacts must be inactive since: " . $threshold->toDateTimeString() . " ({$delayValue} {$delayUnit} ago)");
 
-            foreach ($contacts as $contact) {
+            // Fetch ALL contacts of this user to diagnose
+            $allContacts = Contact::where('user_id', $user->id)->get();
+            $this->line("Found " . $allContacts->count() . " total contacts for User '{$user->name}' (ID: {$user->id})");
+
+            foreach ($allContacts as $contact) {
+                $this->line("  Checking Contact: {$contact->name} ({$contact->phone_number}) [ID: {$contact->id}]");
+
+                // Check blocked
+                if ($contact->is_blocked) {
+                    $this->line("    -> Skipped: Contact is blocked.");
+                    continue;
+                }
+
+                // Check device_id
+                if (empty($contact->device_id)) {
+                    $this->line("    -> Skipped: Contact has no associated WhatsApp device (device_id is null/empty).");
+                    continue;
+                }
+
+                // Check last interaction threshold
+                if ($contact->last_interaction && $contact->last_interaction->gt($threshold)) {
+                    $this->line("    -> Skipped: Last interaction was " . $contact->last_interaction->toDateTimeString() . ", which is newer than the delay threshold.");
+                    continue;
+                }
+
                 // Ensure there is at least one message in the thread
                 $lastMessage = Message::where('contact_id', $contact->id)
                     ->orderBy('created_at', 'desc')
                     ->first();
 
-                if (!$lastMessage) continue;
-
-                // Stop conditions / Gating check
-                // 1. If last message was inbound, then the customer replied! Skip enrolling or stop them if they replied.
-                if ($lastMessage->direction === 'inbound') {
+                if (!$lastMessage) {
+                    $this->line("    -> Skipped: No messages found in the database for this contact.");
                     continue;
                 }
 
-                // 2. Condition-based gating
+                // If last message was inbound, then the customer replied! Skip enrolling
+                if ($lastMessage->direction === 'inbound') {
+                    $this->line("    -> Skipped: Last message in thread was sent by the customer (inbound).");
+                    continue;
+                }
+
+                // Condition-based gating
                 if ($campaign->run_condition === 'no_buy') {
-                    // Check if tagged as customer or buyer
                     $hasBuyerTag = $contact->tags()->where(function($q) {
                         $q->where('name', 'like', '%buy%')
                           ->orWhere('name', 'like', '%customer%')
                           ->orWhere('name', 'like', '%pelanggan%');
                     })->exists();
-                    if ($hasBuyerTag) continue;
+                    if ($hasBuyerTag) {
+                        $this->line("    -> Skipped: Contact has a buyer/customer tag (run condition: no_buy).");
+                        continue;
+                    }
                 }
 
-                // 3. Prevent duplicate enrollment
+                // Prevent duplicate enrollment
                 $alreadyEnrolled = FollowUpCustomer::where('campaign_id', $campaign->id)
                     ->where('contact_id', $contact->id)
-                    ->exists();
+                    ->first();
 
-                if ($alreadyEnrolled) continue;
+                if ($alreadyEnrolled) {
+                    $this->line("    -> Already Enrolled: Current status is '{$alreadyEnrolled->status}'.");
+                    continue;
+                }
 
                 // Enroll customer
                 FollowUpCustomer::create([
@@ -144,11 +176,11 @@ class ProcessFollowUps extends Command
                     'contact_id' => $contact->id,
                     'follow_up_count' => 0,
                     'last_follow_up_at' => null,
-                    'next_follow_up_at' => now(), // schedule immediately for check
+                    'next_follow_up_at' => now(), // schedule immediately for processing
                     'status' => 'scheduled',
                 ]);
 
-                $this->info("Enrolled Contact #{$contact->id} ({$contact->phone_number}) into Campaign #{$campaign->id}");
+                $this->info("    => SUCCESS: Enrolled Contact #{$contact->id} ({$contact->phone_number}) into Campaign '{$campaign->name}'");
             }
         }
     }
@@ -158,17 +190,28 @@ class ProcessFollowUps extends Command
      */
     protected function sendScheduledFollowUps()
     {
+        $this->line("--------------------------------------------------");
+        $this->info("Scanning queue for scheduled follow-ups...");
+
         $pending = FollowUpCustomer::whereIn('status', ['waiting', 'scheduled'])
             ->where('next_follow_up_at', '<=', now())
             ->get();
+
+        $this->info("Found " . $pending->count() . " pending follow-up(s) ready to send.");
 
         foreach ($pending as $item) {
             $campaign = $item->campaign;
             $contact = $item->contact;
             $user = $item->user;
 
+            $this->line("  Processing follow-up queue item #{$item->id} for Contact: {$contact->name} (Campaign: '{$campaign->name}')");
+
             if (!$campaign || !$contact || !$user) {
-                $item->update(['status' => 'stopped']);
+                $this->warn("    -> Missing campaign, contact, or user entity. Stopping follow-up.");
+                $item->update([
+                    'status' => 'stopped',
+                    'next_follow_up_at' => null,
+                ]);
                 continue;
             }
 
@@ -176,31 +219,44 @@ class ProcessFollowUps extends Command
             $subscription = $user->activeSubscription();
             $packageSlug = $subscription?->package?->slug ?? 'default';
             $enabled = config("package_features.{$packageSlug}.follow_up_enabled", false);
-            if (!$enabled || !$campaign->is_active) {
-                $item->update(['status' => 'stopped']);
+            if (!$enabled) {
+                $this->warn("    -> Follow-up feature disabled for package '{$packageSlug}'. Stopping follow-up.");
+                $item->update([
+                    'status' => 'stopped',
+                    'next_follow_up_at' => null,
+                ]);
+                continue;
+            }
+
+            if (!$campaign->is_active) {
+                $this->warn("    -> Campaign is paused/inactive. Skipping.");
                 continue;
             }
 
             // Stop Conditions Check
             // 1. Customer replied? Let's check if there is an inbound message since the last follow up
+            $sinceTime = $item->last_follow_up_at ?: $item->created_at;
             $lastInbound = Message::where('contact_id', $contact->id)
                 ->where('direction', 'inbound')
-                ->where(function($query) use ($item) {
-                    if ($item->last_follow_up_at) {
-                        $query->where('created_at', '>', $item->last_follow_up_at);
-                    }
-                })
+                ->where('created_at', '>', $sinceTime)
                 ->exists();
 
             if ($lastInbound) {
-                $item->update(['status' => 'replied']);
-                $this->info("Customer #{$contact->id} replied. Stopped follow up.");
+                $item->update([
+                    'status' => 'replied',
+                    'next_follow_up_at' => null,
+                ]);
+                $this->info("    => Customer replied! Status updated to 'replied'.");
                 continue;
             }
 
             // 2. Blocked or Tagged as customer
             if ($contact->is_blocked) {
-                $item->update(['status' => 'stopped']);
+                $this->warn("    -> Contact is blocked. Stopping follow-up.");
+                $item->update([
+                    'status' => 'stopped',
+                    'next_follow_up_at' => null,
+                ]);
                 continue;
             }
 
@@ -211,8 +267,11 @@ class ProcessFollowUps extends Command
             })->exists();
 
             if ($hasBuyerTag) {
-                $item->update(['status' => 'converted']);
-                $this->info("Customer #{$contact->id} converted. Stopped follow up.");
+                $item->update([
+                    'status' => 'converted',
+                    'next_follow_up_at' => null,
+                ]);
+                $this->info("    => Customer converted (has buyer tag). Status updated to 'converted'.");
                 continue;
             }
 
@@ -225,6 +284,7 @@ class ProcessFollowUps extends Command
             }
 
             if ($item->follow_up_count >= $maxFollowUpLimit) {
+                $this->line("    -> Already reached maximum follow-up count ({$item->follow_up_count}/{$maxFollowUpLimit}). Completing.");
                 $item->update(['status' => 'completed']);
                 continue;
             }
@@ -239,17 +299,20 @@ class ProcessFollowUps extends Command
                 ->toArray();
 
             // Generate message
+            $this->line("    -> Generating message from AI Engine (Step {$nextCount}/{$maxFollowUpLimit})...");
             $messageText = $this->engine->generateFollowUpMessage($user, $contact, $campaign, $nextCount, $previousMessages);
 
             if (empty($messageText)) {
-                $this->error("Failed to generate follow up message for customer #{$contact->id}");
+                $this->error("    -> Failed to generate follow-up message text.");
                 continue;
             }
+
+            $this->line("    -> Message generated: \"{$messageText}\"");
 
             // Get device
             $device = $contact->device;
             if (!$device || $device->status !== 'connected') {
-                $this->error("Device for contact #{$contact->id} is not connected");
+                $this->error("    -> WhatsApp Device '{$device->session_name}' is not connected/online. Skipping.");
                 continue;
             }
 
@@ -268,11 +331,12 @@ class ProcessFollowUps extends Command
                 if (isset($result['success']) && $result['success']) {
                     $this->messageService->markAsSent($message, $result['waMessageId'] ?? null);
                     $sent = true;
+                    $this->info("    => Message successfully sent via Evolution API.");
                 } else {
-                    Log::error('FollowUp send via Evolution failed: ' . ($result['error'] ?? 'Unknown error'));
+                    $this->error('    => Evolution API return error: ' . ($result['error'] ?? 'Unknown error'));
                 }
             } catch (\Exception $e) {
-                Log::error('FollowUp send via Evolution Exception: ' . $e->getMessage());
+                $this->error('    => Evolution API Exception: ' . $e->getMessage());
             }
 
             // Create Log
@@ -312,7 +376,8 @@ class ProcessFollowUps extends Command
                 'status' => $newStatus,
             ]);
 
-            $this->info("Sent follow-up #{$nextCount} to {$contact->phone_number}");
+            $this->info("    => Saved log and updated status to '{$newStatus}'.");
         }
     }
 }
+

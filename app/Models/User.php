@@ -157,15 +157,7 @@ class User extends Authenticatable
      */
     public function canAccessKnowledgeBase(): bool
     {
-        $activeSub = $this->activeSubscription();
-        if (!$activeSub) {
-            return false;
-        }
-
-        $packageSlug = $activeSub->package->slug ?? null;
-        
-        // Basic plan explicitly excludes Knowledge Base
-        return $packageSlug !== 'basic';
+        return $this->activeSubscription() !== null;
     }
 
     /**

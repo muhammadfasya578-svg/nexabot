@@ -19,68 +19,90 @@ class KnowledgeSearchController extends Controller
     /**
      * Show knowledge search page.
      */
-    public function index(Request $request): View
+    public function index(Request $request)
     {
         $user = $request->user();
+        
+        $activeSub = $user->activeSubscription();
+        $packageSlug = $activeSub?->package?->slug ?? 'default';
+        if ($packageSlug === 'basic') {
+            return redirect()->route('dashboard.knowledge-base')
+                ->with('error', 'Fitur Tes/Pencarian Lanjutan hanya tersedia untuk Paket Pro ke atas. Silakan upgrade paket Anda.');
+        }
+
         $knowledgeBase = $user->knowledgeBases()->first();
+ 
+         if (!$knowledgeBase) {
+             abort(404);
+         }
+ 
+         return view('dashboard.knowledge-base.search', compact('knowledgeBase'));
+     }
+ 
+     /**
+      * Search knowledge base.
+      */
+     public function search(Request $request): JsonResponse
+     {
+         $user = $request->user();
 
-        if (!$knowledgeBase) {
-            abort(404);
-        }
+         $activeSub = $user->activeSubscription();
+         $packageSlug = $activeSub?->package?->slug ?? 'default';
+         if ($packageSlug === 'basic') {
+             return response()->json(['error' => 'Fitur ini tidak tersedia untuk paket Basic.'], 403);
+         }
 
-        return view('dashboard.knowledge-base.search', compact('knowledgeBase'));
-    }
+         $knowledgeBase = $user->knowledgeBases()->first();
+ 
+         if (!$knowledgeBase) {
+             return response()->json(['error' => 'Knowledge base not found'], 404);
+         }
+ 
+         $request->validate([
+             'query' => 'required|string|max:500',
+         ]);
+ 
+         try {
+             $query = $request->input('query');
+ 
+             // Search knowledge base
+             $results = $this->searchEngine->search($query, $knowledgeBase->id, 5);
+ 
+             return response()->json([
+                 'status' => 'success',
+                 'query' => $query,
+                 'results' => $results['combined'],
+                 'total' => count($results['combined']),
+             ]);
+         } catch (\Exception $e) {
+             return response()->json(['error' => $e->getMessage()], 500);
+         }
+     }
+ 
+     /**
+      * Test AI response with knowledge base.
+      */
+     public function testResponse(Request $request): JsonResponse
+     {
+         $user = $request->user();
 
-    /**
-     * Search knowledge base.
-     */
-    public function search(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        $knowledgeBase = $user->knowledgeBases()->first();
+         $activeSub = $user->activeSubscription();
+         $packageSlug = $activeSub?->package?->slug ?? 'default';
+         if ($packageSlug === 'basic') {
+             return response()->json(['error' => 'Fitur ini tidak tersedia untuk paket Basic.'], 403);
+         }
 
-        if (!$knowledgeBase) {
-            return response()->json(['error' => 'Knowledge base not found'], 404);
-        }
-
-        $request->validate([
-            'query' => 'required|string|max:500',
-        ]);
-
-        try {
-            $query = $request->input('query');
-
-            // Search knowledge base
-            $results = $this->searchEngine->search($query, $knowledgeBase->id, 5);
-
-            return response()->json([
-                'status' => 'success',
-                'query' => $query,
-                'results' => $results['combined'],
-                'total' => count($results['combined']),
-            ]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
-    }
-
-    /**
-     * Test AI response with knowledge base.
-     */
-    public function testResponse(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        $knowledgeBase = $user->knowledgeBases()->first();
-
-        if (!$knowledgeBase) {
-            return response()->json(['error' => 'Knowledge base not found'], 404);
-        }
-
-        $request->validate([
-            'message' => 'required|string|max:2000',
-        ]);
-
-        try {
+         $knowledgeBase = $user->knowledgeBases()->first();
+ 
+         if (!$knowledgeBase) {
+             return response()->json(['error' => 'Knowledge base not found'], 404);
+         }
+ 
+         $request->validate([
+             'message' => 'required|string|max:2000',
+         ]);
+ 
+         try {
             $message = $request->input('message');
             $aiSetting = $user->aiSetting;
             $priorityMode = $aiSetting?->priority_mode ?? 'balanced';

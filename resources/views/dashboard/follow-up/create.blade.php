@@ -95,14 +95,147 @@
                     @endif
                 </div>
 
+                <style>
+                    [x-cloak] { display: none !important; }
+                    @keyframes scaleUp {
+                        from { transform: scale(0.95); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    .animate-scaleUp {
+                        animation: scaleUp 0.2s ease-out forwards;
+                    }
+                </style>
+
+                {{-- Template Follow Up Grid --}}
+                <div class="space-y-4" x-data="{ showAll: false, activeId: null, previewTemplate: null }">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Template Follow Up</label>
+                    </div>
+
+                    {{-- Cards Grid --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        @foreach($templates as $index => $template)
+                            @if($template->name !== 'Custom')
+                                <div class="bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 relative"
+                                     x-show="showAll || {{ $index < 6 ? 'true' : 'false' }}"
+                                     :class="activeId === {{ $template->id }} ? 'border-emerald-500 ring-2 ring-emerald-500/10' : 'border-slate-200 hover:border-slate-300 shadow-sm'">
+                                    
+                                    {{-- Active Pill --}}
+                                    <div class="absolute top-4 right-4" x-show="activeId === {{ $template->id }}" x-cloak>
+                                        <span class="px-2.5 py-0.5 bg-emerald-500 text-white text-[9px] font-extrabold rounded-md tracking-wider">ACTIVE</span>
+                                    </div>
+
+                                    <div class="space-y-3">
+                                        {{-- Icon and Name --}}
+                                        <div class="flex items-start gap-3.5">
+                                            @php
+                                                $colorClass = match ($template->color) {
+                                                    'blue' => 'bg-blue-50 text-blue-600',
+                                                    'green' => 'bg-emerald-50 text-emerald-600',
+                                                    'purple' => 'bg-purple-50 text-purple-600',
+                                                    'orange' => 'bg-orange-50 text-orange-600',
+                                                    'pink' => 'bg-pink-50 text-pink-600',
+                                                    'cyan' => 'bg-cyan-50 text-cyan-600',
+                                                    'yellow' => 'bg-yellow-50 text-yellow-600',
+                                                    'teal' => 'bg-teal-50 text-teal-600',
+                                                    'indigo' => 'bg-indigo-50 text-indigo-600',
+                                                    'red' => 'bg-red-50 text-red-600',
+                                                    'rose' => 'bg-rose-50 text-rose-600',
+                                                    default => 'bg-slate-50 text-slate-600'
+                                                };
+                                            @endphp
+                                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg {{ $colorClass }}">
+                                                @if($template->color === 'blue') 💬
+                                                @elseif($template->color === 'green') 📈
+                                                @elseif($template->color === 'purple') 🎓
+                                                @elseif($template->color === 'orange') 🍔
+                                                @elseif($template->color === 'pink') 🛍️
+                                                @elseif($template->color === 'cyan') 📅
+                                                @elseif($template->color === 'yellow') ✈️
+                                                @elseif($template->color === 'teal') 🏥
+                                                @elseif($template->color === 'indigo') 🏠
+                                                @elseif($template->color === 'red') 💳
+                                                @elseif($template->color === 'rose') 💖
+                                                @else ⚙️
+                                                @endif
+                                            </div>
+                                            <div class="pr-12">
+                                                <h4 class="font-bold text-slate-800 text-sm leading-snug">{{ $template->name }}</h4>
+                                                <p class="text-xs text-slate-500 font-medium leading-relaxed mt-1 line-clamp-2">
+                                                    {{ $template->description }}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {{-- Badges --}}
+                                        <div class="flex flex-wrap gap-1.5 pt-1">
+                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] rounded-md font-semibold">{{ $template->badge }}</span>
+                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] rounded-md font-semibold">{{ $template->category }}</span>
+                                        </div>
+                                    </div>
+
+                                    {{-- Buttons --}}
+                                    <div class="grid grid-cols-2 gap-2 mt-4 pt-2 border-t border-slate-50">
+                                        <button type="button" 
+                                                @click="previewTemplate = { name: {{ json_encode($template->name) }}, prompt: {{ json_encode($template->prompt) }} }"
+                                                class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition duration-150 border border-slate-100">
+                                            Preview
+                                        </button>
+                                        <button type="button"
+                                                @click="activeId = {{ $template->id }}; selectTemplate({{ json_encode($template->prompt) }})"
+                                                class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition duration-150 shadow-sm shadow-emerald-600/5">
+                                            Gunakan
+                                        </button>
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+
+                    {{-- Toggle Show All button --}}
+                    @if(count($templates) > 6)
+                        <button type="button" @click="showAll = !showAll"
+                                class="w-full py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition duration-150 border border-emerald-100 text-center">
+                            <span x-text="showAll ? 'Tampilkan Lebih Sedikit' : 'View All ({{ count($templates) - 1 }} templates)'"></span>
+                        </button>
+                    @endif
+
+                    {{-- Hidden template select to maintain original logic --}}
+                    <input type="hidden" name="template_id" :value="activeId">
+
+                    {{-- Preview Modal --}}
+                    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                         x-show="previewTemplate !== null"
+                         x-cloak
+                         style="display: none;">
+                        <div class="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-100 space-y-4 animate-scaleUp">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                                    <span>👁️</span> Preview Template: <span class="text-emerald-600" x-text="previewTemplate?.name"></span>
+                                </h3>
+                                <button type="button" @click="previewTemplate = null" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200/60 rounded-2xl p-4 max-h-60 overflow-y-auto">
+                                <pre class="text-xs text-slate-600 font-semibold whitespace-pre-wrap leading-relaxed font-sans" x-text="previewTemplate?.prompt"></pre>
+                            </div>
+                            <div class="flex justify-end pt-2">
+                                <button type="button" @click="previewTemplate = null"
+                                        class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                                    Tutup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- AI Instructions --}}
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
-                        <label for="ai_instruction" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Instruksi Khusus AI Follow Up</label>
+                        <label for="ai_instruction" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">SYSTEM PROMPT (edit bebas setelah pilih template)</label>
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider"><span id="char-count">0</span> / {{ $limits['prompt_max'] }}</span>
                     </div>
-                    <textarea name="ai_instruction" id="ai_instruction" rows="5" required maxlength="{{ $limits['prompt_max'] }}"
-                        placeholder="Contoh: Tanyakan apakah ada kendala yang dihadapi dalam mencoba nexabot. Berikan penawaran diskon 10% jika mereka melakukan transaksi hari ini. Pertahankan gaya bicara santai tapi profesional."
+                    <textarea name="ai_instruction" id="ai_instruction" rows="8" required maxlength="{{ $limits['prompt_max'] }}"
+                        placeholder="Pilih template di atas atau tulis system prompt Anda sendiri..."
                         class="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-2xl text-sm font-semibold transition duration-200 outline-none resize-none leading-relaxed"></textarea>
                     <p class="text-[10px] text-slate-400 font-medium">Beri tahu AI bagaimana menyusun pesan follow up, gaya bahasa, penawaran khusus, atau materi promosi.</p>
                 </div>
@@ -170,6 +303,13 @@
 <script>
     const instructionField = document.getElementById('ai_instruction');
     const charCount = document.getElementById('char-count');
+
+    function selectTemplate(prompt) {
+        if (instructionField) {
+            instructionField.value = prompt;
+            charCount.textContent = prompt.length;
+        }
+    }
 
     instructionField.addEventListener('input', function() {
         charCount.textContent = this.value.length;
