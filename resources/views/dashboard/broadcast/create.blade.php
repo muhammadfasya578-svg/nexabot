@@ -98,27 +98,29 @@
                         </label>
                         <div class="relative">
                             <!-- Input Wrapper with border and styling -->
-                            <div class="relative w-full h-48 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/20 rounded-xl shadow-sm transition">
+                            <div class="relative w-full h-48 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/20 rounded-xl shadow-sm transition overflow-hidden">
                                 <!-- Backdrop for highlighting -->
-                                <div id="backdrop" class="absolute inset-0 px-4 py-3 text-sm text-slate-800 whitespace-pre-wrap break-words pointer-events-none overflow-y-auto overflow-x-hidden font-sans" style="line-height: 1.6; font-size: 14px; margin: 0; box-sizing: border-box; border: 1px solid transparent;"></div>
+                                <div id="backdrop" class="absolute inset-0 px-4 py-3 text-sm text-slate-800 whitespace-pre-wrap break-words pointer-events-none overflow-y-auto overflow-x-hidden font-sans" style="line-height: 1.6; font-size: 14px; margin: 0; box-sizing: border-box; border: 0;"></div>
                                 <!-- Raw Textarea on top -->
                                 <textarea id="message_content" name="message_content" required
                                     class="absolute inset-0 w-full h-full px-4 py-3 bg-transparent border-0 text-transparent caret-slate-800 focus:outline-none focus:ring-0 text-sm whitespace-pre-wrap break-words resize-none overflow-y-auto overflow-x-hidden font-sans"
-                                    style="line-height: 1.6; font-size: 14px; margin: 0; box-sizing: border-box; border: 1px solid transparent; outline: none; -webkit-text-fill-color: transparent;"></textarea>
+                                    style="line-height: 1.6; font-size: 14px; margin: 0; box-sizing: border-box; border: 0; outline: none; -webkit-text-fill-color: transparent;"></textarea>
                             </div>
                             
                             <!-- Autocomplete Dropdown (outside the overflow-hidden box, relative to the outer container) -->
-                            <div id="autocomplete-list" class="hidden absolute left-4 bottom-full z-50 bg-white border border-slate-200 rounded-xl shadow-lg w-48 overflow-hidden mb-2 transition-all duration-150">
-                                <div class="p-2 border-b border-slate-100 bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pilih Variabel</div>
-                                <button type="button" data-val="@name" class="autocomplete-item w-full text-left px-4 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 flex items-center gap-2">
-                                    <span>👤</span> @name
-                                </button>
-                                <button type="button" data-val="@phone" class="autocomplete-item w-full text-left px-4 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 flex items-center gap-2">
-                                    <span>📞</span> @phone
-                                </button>
-                                <button type="button" data-val="@tag" class="autocomplete-item w-full text-left px-4 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 flex items-center gap-2">
-                                    <span>🏷️</span> @tag
-                                </button>
+                            <div id="autocomplete-list" class="hidden absolute left-4 bottom-full z-50 bg-white border border-slate-200 rounded-2xl shadow-xl w-48 overflow-hidden mb-2 transition-all duration-150">
+                                <div class="p-2.5 border-b border-slate-100 bg-slate-50 text-[9px] font-bold text-slate-400 uppercase tracking-widest">Pilih Variabel</div>
+                                <div class="p-1.5 space-y-0.5">
+                                    <button type="button" data-val="@name" class="autocomplete-item w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-xl flex items-center gap-2.5 transition">
+                                        <span class="text-xs">👤</span> @name
+                                    </button>
+                                    <button type="button" data-val="@phone" class="autocomplete-item w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-xl flex items-center gap-2.5 transition">
+                                        <span class="text-xs">📞</span> @phone
+                                    </button>
+                                    <button type="button" data-val="@tag" class="autocomplete-item w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-xl flex items-center gap-2.5 transition">
+                                        <span class="text-xs">🏷️</span> @tag
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500">
@@ -351,9 +353,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Highlight variables with matching font-sans & size to prevent cursor alignment issues
         const highlighted = text
-            .replace(/@name\b/g, '<span class="bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@name</span>')
-            .replace(/@phone\b/g, '<span class="bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@phone</span>')
-            .replace(/@tag\b/g, '<span class="bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@tag</span>');
+            .replace(/@name\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@name</span>')
+            .replace(/@phone\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@phone</span>')
+            .replace(/@tag\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@tag</span>');
 
         backdrop.innerHTML = highlighted + (text.endsWith('\n') ? '<br/>' : '');
     }

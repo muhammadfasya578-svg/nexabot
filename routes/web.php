@@ -67,6 +67,7 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::get('/billing', [BillingController::class, 'index'])->name('dashboard.billing');
     Route::get('/profile', [ProfileController::class, 'index'])->name('dashboard.profile');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
+    Route::post('/notifications/read-all', [DashboardController::class, 'readAllNotifications'])->name('dashboard.notifications.read-all');
 
     // Locked/Placeholder Features
     // Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');
@@ -205,6 +206,11 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
         Route::get('/automation/mock-sheets', [\App\Http\Controllers\AutomationController::class, 'sheetsIndex'])->name('dashboard.automation.sheets.index');
         Route::get('/automation/mock-sheets/{sheet}', [\App\Http\Controllers\AutomationController::class, 'sheetsShow'])->name('dashboard.automation.sheets.show');
         Route::delete('/automation/mock-sheets/{sheet}', [\App\Http\Controllers\AutomationController::class, 'sheetsDestroy'])->name('dashboard.automation.sheets.destroy');
+        Route::post('/automation/mock-sheets/{sheet}/add-row', [\App\Http\Controllers\AutomationController::class, 'sheetsAddRow'])->name('dashboard.automation.sheets.add-row');
+        Route::put('/automation/mock-sheets/{sheet}/update-row/{rowId}', [\App\Http\Controllers\AutomationController::class, 'sheetsUpdateRow'])->name('dashboard.automation.sheets.update-row');
+        Route::delete('/automation/mock-sheets/{sheet}/delete-row/{rowId}', [\App\Http\Controllers\AutomationController::class, 'sheetsDeleteRow'])->name('dashboard.automation.sheets.delete-row');
+        Route::post('/automation/mock-sheets/{sheet}/bulk-delete', [\App\Http\Controllers\AutomationController::class, 'sheetsBulkDelete'])->name('dashboard.automation.sheets.bulk-delete');
+        Route::get('/automation/mock-sheets/{sheet}/export', [\App\Http\Controllers\AutomationController::class, 'sheetsExport'])->name('dashboard.automation.sheets.export');
     });
 });
 
@@ -305,3 +311,40 @@ Route::get('/run-migrations', function() {
         ]);
     }
 });
+
+Route::get('/temp-debug-ai', function() {
+    try {
+        $settings = \App\Models\AISetting::with('user', 'activeConnection')->get()->map(function($s) {
+            return [
+                'user_id' => $s->user_id,
+                'user_name' => $s->user?->name,
+                'is_enabled' => $s->is_enabled,
+                'active_connection_id' => $s->active_connection_id,
+                'connection' => $s->activeConnection ? [
+                    'provider' => $s->activeConnection->provider,
+                    'model_name' => $s->activeConnection->model_name,
+                ] : null,
+                'daily_limit' => $s->getDailyLimit(),
+                'today_requests' => $s->getTodayRequestCount(),
+                'is_limit_reached' => $s->isDailyLimitReached(),
+            ];
+        });
+
+        $logs = \App\Models\AIUsageLog::latest('id')->limit(10)->get();
+        $messages = \App\Models\Message::latest('id')->limit(10)->get();
+
+        return response()->json([
+            'status' => 'success',
+            'settings' => $settings,
+            'logs' => $logs,
+            'messages' => $messages
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+    }
+});
+

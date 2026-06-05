@@ -131,7 +131,7 @@
                     $lvlCore = 1; // basic+: Devices, Inbox, Contacts, AI Settings, Test AI
                     $lvlKB = 1; // basic+: Knowledge Base
                     $lvlBroadcast = 2; // pro+: Broadcast
-                    $lvlAuto = 3; // business only: Automation
+                    $lvlAuto = 1; // basic+: Automation
                 @endphp
 
                 <div class="space-y-1">
@@ -233,10 +233,22 @@
 
                     {{-- Automation (Business only) --}}
                     <a href="{{ route('dashboard.automation.index') }}"
-                        class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.index') || (Request::routeIs('dashboard.automation.*') && !Request::routeIs('dashboard.automation.sheets.*')) ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                         <div class="flex items-center gap-3">
                             <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
                             <span>Automation</span>
+                        </div>
+                        @if($sidebarLevel < $lvlAuto)
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        @endif
+                    </a>
+
+                    {{-- Data Tersimpan --}}
+                    <a href="{{ route('dashboard.automation.sheets.index') }}"
+                        class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.sheets.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+                            <span>Data Tersimpan</span>
                         </div>
                         @if($sidebarLevel < $lvlAuto)
                             <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
@@ -294,6 +306,49 @@
                         Active Session
                     </span>
                 </div>
+                
+                {{-- Notifications Dropdown --}}
+                @php
+                    $unreadCount = Auth::user()->notifications()->whereNull('read_at')->count();
+                    $latestNotifications = Auth::user()->notifications()->latest()->take(5)->get();
+                @endphp
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                    <button @click="open = !open" class="relative p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition cursor-pointer">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        @if($unreadCount > 0)
+                            <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
+                        @endif
+                    </button>
+                    <div x-show="open" x-cloak
+                        class="absolute right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-xl p-3 z-50 w-80 space-y-2 animate-fadeIn">
+                        <div class="flex items-center justify-between border-b border-slate-50 pb-2">
+                            <span class="text-xs font-extrabold text-slate-850">Notifikasi</span>
+                            @if($unreadCount > 0)
+                                <form action="{{ route('dashboard.notifications.read-all') }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="text-[10px] font-bold text-emerald-600 hover:text-emerald-700">Tandai Semua Dibaca</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="max-h-60 overflow-y-auto divide-y divide-slate-50/50">
+                            @forelse($latestNotifications as $notif)
+                                <div class="py-2.5 first:pt-0 last:pb-0 flex gap-2.5">
+                                    <div class="w-2 h-2 rounded-full mt-1.5 shrink-0 @if(!$notif->read_at) bg-emerald-500 @else bg-slate-250 @endif"></div>
+                                    <div class="grow min-w-0 text-left">
+                                        <p class="text-[11px] font-bold text-slate-800 leading-snug">{{ $notif->title }}</p>
+                                        <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed break-words">{{ $notif->message }}</p>
+                                        <span class="text-[8px] text-slate-400 font-medium block mt-1">{{ $notif->created_at->diffForHumans() }}</span>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="py-6 text-center">
+                                    <p class="text-xs font-medium text-slate-400">Tidak ada notifikasi baru</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
                 <div class="relative group">
                     <img src="{{ Auth::user()->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim(Auth::user()->email))) . '?d=mp' }}"
                         class="h-10 w-10 rounded-full border border-slate-200 object-cover cursor-pointer"

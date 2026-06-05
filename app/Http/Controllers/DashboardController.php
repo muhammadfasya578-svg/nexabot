@@ -196,4 +196,13 @@ class DashboardController extends Controller
         return redirect()->route('dashboard')
             ->with('success', 'Paket berhasil diaktifkan! Anda sekarang memiliki akses penuh ke Dashboard.');
     }
+
+    /**
+     * Mark all notifications for the user as read.
+     */
+    public function readAllNotifications(Request $request)
+    {
+        $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
+        return back()->with('success', 'Semua notifikasi ditandai sebagai dibaca.');
+    }
 }

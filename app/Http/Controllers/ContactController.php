@@ -99,10 +99,37 @@ class ContactController extends Controller
             $validated['name']
         );
 
+        $wasRecentlyCreated = $contact->wasRecentlyCreated;
+
         // Add tags
         if ($request->has('tags')) {
             foreach ($validated['tags'] as $tagId) {
                 $this->contactService->addTag($contact, $tagId);
+            }
+        }
+
+        // Trigger contact_created workflows if any
+        $subscription = $user->activeSubscription();
+        if ($subscription && in_array($subscription->package->slug, ['pro', 'business', 'smart-admission'])) {
+            if ($wasRecentlyCreated) {
+                $contactTriggers = \App\Models\AutomationTrigger::where('trigger_type', 'contact_created')
+                    ->whereHas('automation', function ($q) use ($user) {
+                        $q->where('user_id', $user->id)->where('status', 'active');
+                    })
+                    ->get();
+
+                foreach ($contactTriggers as $trigger) {
+                    \App\Jobs\ExecuteWorkflowJob::dispatch(
+                        $trigger->automation,
+                        'contact_created',
+                        [
+                            'contact_id' => $contact->id,
+                            'device_id' => $device->id,
+                            'text' => '',
+                        ],
+                        $trigger->node_id
+                    );
+                }
             }
         }
 

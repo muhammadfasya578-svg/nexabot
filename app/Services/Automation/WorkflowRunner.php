@@ -161,16 +161,35 @@ class WorkflowRunner
 
             // Condition nodes
             case 'contains_text':
-                $keyword = $config['keyword'] ?? '';
+                $keywordInput = $config['keyword'] ?? '';
                 $messageText = $context['text'] ?? '';
                 $match = false;
                 
-                if (!empty($keyword) && !empty($messageText)) {
-                    $match = str_contains(strtolower($messageText), strtolower($keyword));
+                if (!empty($keywordInput) && !empty($messageText)) {
+                    // Split keywords by comma and trim whitespace
+                    $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
+                    
+                    // Retrieve package slug for limits enforcement
+                    $subscription = $user?->activeSubscription();
+                    $packageSlug = $subscription?->package?->slug ?? 'basic';
+                    
+                    if ($packageSlug === 'basic') {
+                        $keywords = array_slice($keywords, 0, 1);
+                    } elseif ($packageSlug === 'pro') {
+                        $keywords = array_slice($keywords, 0, 5);
+                    }
+
+                    // Check if any keyword matches
+                    foreach ($keywords as $kw) {
+                        if (!empty($kw) && str_contains(strtolower($messageText), strtolower($kw))) {
+                            $match = true;
+                            break;
+                        }
+                    }
                 }
 
                 return [
-                    'output' => ['match' => $match, 'input_text' => $messageText, 'keyword' => $keyword],
+                    'output' => ['match' => $match, 'input_text' => $messageText, 'keyword' => $keywordInput],
                     'next_port' => $match ? 'yes' : 'no'
                 ];
 
@@ -193,7 +212,7 @@ class WorkflowRunner
                 $hasTag = false;
 
                 if ($contact && !empty($tagName)) {
-                    $hasTag = $contact->tags()->where('name', $tagName)->exists();
+                    $hasTag = $contact->tags()->where('contact_tags.name', $tagName)->exists();
                 }
 
                 return [
@@ -266,16 +285,18 @@ class WorkflowRunner
             case 'add_tag':
                 $tagName = $config['tag'] ?? '';
                 if ($contact && !empty($tagName)) {
-                    // Find or create tag
-                    $tag = $user->contacts()->join('contact_tag', 'contacts.id', '=', 'contact_tag.contact_id')
-                        ->join('contact_tags', 'contact_tag.contact_tag_id', '=', 'contact_tags.id')
-                        ->where('contact_tags.name', $tagName)
-                        ->select('contact_tags.*')
+                    // Find or create tag for this user
+                    $tag = \App\Models\ContactTag::where('user_id', $user->id)
+                        ->where('name', $tagName)
                         ->first();
                         
                     if (!$tag) {
-                        // Create contact tag model manually
-                        $tag = \App\Models\ContactTag::firstOrCreate(['name' => $tagName]);
+                        // Create contact tag model manually for this user
+                        $tag = \App\Models\ContactTag::create([
+                            'user_id' => $user->id,
+                            'name' => $tagName,
+                            'color' => '#10b981' // default emerald color
+                        ]);
                     }
                     
                     if (!$contact->tags()->where('contact_tags.id', $tag->id)->exists()) {
@@ -291,7 +312,7 @@ class WorkflowRunner
             case 'remove_tag':
                 $tagName = $config['tag'] ?? '';
                 if ($contact && !empty($tagName)) {
-                    $tag = \App\Models\ContactTag::where('name', $tagName)->first();
+                    $tag = \App\Models\ContactTag::where('user_id', $user->id)->where('name', $tagName)->first();
                     if ($tag) {
                         $contact->tags()->detach($tag->id);
                     }
@@ -414,9 +435,9 @@ class WorkflowRunner
                 ];
 
             case 'sheets_write':
-                $sheetName = $config['sheet_name'] ?? 'Mock Leads Spreadsheet';
+                $sheetName = $config['sheet_name'] ?? 'Data Pelanggan';
                 
-                // Get or create Mock sheet
+                // Get or create Mock sheet (Data Tersimpan)
                 $sheet = AutomationMockSheet::firstOrCreate(
                     ['user_id' => $user->id, 'name' => $sheetName],
                     ['data' => []]
@@ -424,19 +445,33 @@ class WorkflowRunner
 
                 $rows = $sheet->data ?? [];
                 
-                // Resolve values
-                $customText = $config['custom_value'] ?? 'New lead Qualification';
-                $resolvedValue = $this->replaceVariables($customText, $context, $contact);
-
                 $newRow = [
                     'id' => count($rows) + 1,
                     'timestamp' => now()->toDateTimeString(),
-                    'contact_name' => $contact ? $contact->name : 'Unknown Contact',
-                    'phone' => $contact ? $contact->phone_number : 'N/A',
-                    'incoming_message' => $context['text'] ?? '',
-                    'ai_reply' => $context['ai_reply'] ?? 'N/A',
-                    'additional_info' => $resolvedValue
+                    'status' => 'Baru',
                 ];
+
+                if (!empty($config['columns']) && is_array($config['columns'])) {
+                    foreach ($config['columns'] as $col) {
+                        $key = $col['key'] ?? '';
+                        $valTemplate = $col['value'] ?? '';
+                        if (!empty($key)) {
+                            $newRow[$key] = $this->replaceVariables($valTemplate, $context, $contact);
+                        }
+                    }
+                } else {
+                    // Fallback to legacy format
+                    $customText = $config['custom_value'] ?? '';
+                    $resolvedValue = $this->replaceVariables($customText, $context, $contact);
+
+                    $newRow['Nama'] = $contact ? $contact->name : 'Unknown Contact';
+                    $newRow['Nomor WhatsApp'] = $contact ? $contact->phone_number : 'N/A';
+                    $newRow['Pesan'] = $context['text'] ?? '';
+                    $newRow['AI Reply'] = $context['ai_reply'] ?? 'N/A';
+                    if (!empty($resolvedValue)) {
+                        $newRow['Informasi Tambahan'] = $resolvedValue;
+                    }
+                }
 
                 $rows[] = $newRow;
                 $sheet->update(['data' => $rows]);
@@ -446,21 +481,174 @@ class WorkflowRunner
                     'next_port' => 'output'
                 ];
 
+            case 'wait_reply':
+                if ($contact) {
+                    $waitReplyKey = "automation_wait_reply_{$contact->id}";
+                    \Illuminate\Support\Facades\Cache::put($waitReplyKey, [
+                        'execution_id' => $execution->id,
+                        'node_id' => $node->node_id,
+                        'automation_id' => $node->automation->id
+                    ], now()->addHours(24));
+                }
+
+                return [
+                    'action' => 'pause',
+                    'output' => ['status' => 'waiting_reply']
+                ];
+
+            case 'notify_admin':
+                $channels = $config['channels'] ?? [];
+                $notifyDashboard = ($config['notify_dashboard'] ?? false) || in_array('dashboard', $channels);
+                $notifyWhatsapp = ($config['notify_whatsapp'] ?? false) || in_array('whatsapp', $channels);
+                $notifyEmail = ($config['notify_email'] ?? false) || in_array('email', $channels);
+
+                // Default to dashboard if no channel is explicitly enabled
+                if (!$notifyDashboard && !$notifyWhatsapp && !$notifyEmail && empty($channels)) {
+                    $notifyDashboard = true;
+                }
+
+                $templateText = $config['message'] ?? 'Notifikasi otomatisasi penting.';
+                $body = $this->replaceVariables($templateText, $context, $contact);
+
+                $statusData = [];
+
+                if ($notifyDashboard) {
+                    \App\Models\Notification::create([
+                        'user_id' => $user->id,
+                        'type' => 'admin_notification',
+                        'title' => 'Notifikasi Otomatisasi',
+                        'message' => $body,
+                        'data' => [
+                            'contact_id' => $contact->id ?? null,
+                            'automation_id' => $node->automation->id,
+                        ]
+                    ]);
+                    $statusData['dashboard'] = 'created';
+                }
+
+                if ($notifyWhatsapp) {
+                    $adminPhone = $config['admin_phone'] ?? '';
+                    if (empty($adminPhone)) {
+                        $adminPhone = $user->devices()->where('status', 'connected')->first()?->phone_number ?? '';
+                    }
+
+                    $targetDevice = $device;
+                    if (!empty($config['device_id'])) {
+                        $targetDevice = WhatsappDevice::find($config['device_id']);
+                    }
+
+                    if ($targetDevice && !empty($adminPhone)) {
+                        try {
+                            $res = $this->waService->sendMessage($targetDevice->session_name, $adminPhone, $body);
+                            if (isset($res['success']) && $res['success']) {
+                                $statusData['whatsapp'] = 'sent';
+                            } else {
+                                $statusData['whatsapp'] = 'error: ' . ($res['error'] ?? 'Evolution API Error');
+                            }
+                        } catch (\Exception $e) {
+                            $statusData['whatsapp'] = 'error: ' . $e->getMessage();
+                        }
+                    } else {
+                        $statusData['whatsapp'] = 'skipped (no device or admin phone)';
+                    }
+                }
+
+                if ($notifyEmail) {
+                    $adminEmail = $config['admin_email'] ?? $user->email;
+                    if (!empty($adminEmail)) {
+                        try {
+                            \Illuminate\Support\Facades\Mail::raw($body, function ($message) use ($adminEmail) {
+                                $message->to($adminEmail)->subject('Notifikasi Otomatisasi NexaBot');
+                            });
+                            $statusData['email'] = 'sent';
+                        } catch (\Exception $e) {
+                            Log::error("Failed to send admin notification email: " . $e->getMessage());
+                            $statusData['email'] = 'error: ' . $e->getMessage();
+                        }
+                    } else {
+                        $statusData['email'] = 'skipped (no email)';
+                    }
+                }
+
+                return [
+                    'output' => ['status' => 'notified', 'channels' => $statusData, 'message' => $body],
+                    'next_port' => 'output'
+                ];
+
             default:
                 throw new \Exception("Unsupported node type: " . $node->node_type);
         }
     }
 
-    /**
-     * Helper to replace string template placeholders like {{name}} or {{ai_reply}} with values.
-     */
+    protected function extractField(string $text, string $fieldName): string
+    {
+        $pattern = '/(?:' . preg_quote($fieldName, '/') . ')\s*:\s*([^\n\r]+)/i';
+        if (preg_match($pattern, $text, $matches)) {
+            return trim($matches[1]);
+        }
+        return '';
+    }
+
     protected function replaceVariables(string $template, array $context, ?Contact $contact): string
     {
+        $tagName = $contact ? ($contact->tags->first()?->name ?? '') : '';
+        $messageText = $context['text'] ?? '';
+        
+        // Extract fields using regex
+        $extractedNama = $this->extractField($messageText, 'Nama');
+        $extractedProduk = $this->extractField($messageText, 'Produk');
+        $extractedJumlah = $this->extractField($messageText, 'Jumlah');
+        $extractedAlamat = $this->extractField($messageText, 'Alamat');
+
+        // Generate daily order number
+        $today = date('Ymd');
+        $prefix = "ORD-" . $today . "-";
+        $orderCount = 0;
+        try {
+            $user = $contact ? $contact->user : null;
+            if ($user) {
+                $sheets = \App\Models\AutomationMockSheet::where('user_id', $user->id)
+                    ->where('name', 'Pesanan')
+                    ->get();
+                foreach ($sheets as $s) {
+                    if (is_array($s->data)) {
+                        foreach ($s->data as $row) {
+                            if (isset($row['Nomor Order']) && str_contains($row['Nomor Order'], $prefix)) {
+                                $orderCount++;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error("Failed to count orders: " . $e->getMessage());
+        }
+        $orderNumber = $prefix . str_pad($orderCount + 1, 4, '0', STR_PAD_LEFT);
+
         $variables = [
             '{{name}}' => $contact ? $contact->name : 'Client',
             '{{phone}}' => $contact ? $contact->phone_number : '',
-            '{{incoming_message}}' => $context['text'] ?? '',
+            '{{tag}}' => $tagName,
+            '{{incoming_message}}' => $messageText,
             '{{ai_reply}}' => $context['ai_reply'] ?? '',
+            
+            '@name' => $contact ? $contact->name : 'Client',
+            '@phone' => $contact ? $contact->phone_number : '',
+            '@tag' => $tagName,
+            '@ai_reply' => $context['ai_reply'] ?? '',
+            '@incoming_message' => $messageText,
+
+            '{{order_number}}' => $orderNumber,
+            '{{order_nama}}' => $extractedNama ?: ($contact ? $contact->name : 'Pelanggan'),
+            '{{order_produk}}' => $extractedProduk ?: '-',
+            '{{order_jumlah}}' => $extractedJumlah ?: '-',
+            '{{order_alamat}}' => $extractedAlamat ?: '-',
+
+            '@order_number' => $orderNumber,
+            '@order_nama' => $extractedNama ?: ($contact ? $contact->name : 'Pelanggan'),
+            '@order_produk' => $extractedProduk ?: '-',
+            '@order_jumlah' => $extractedJumlah ?: '-',
+            '@order_alamat' => $extractedAlamat ?: '-',
         ];
 
         return str_replace(array_keys($variables), array_values($variables), $template);

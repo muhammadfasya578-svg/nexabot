@@ -27,18 +27,23 @@ class GeminiAIService
     public function generateReply(Message $message, string $prompt, ?KnowledgeBase $knowledgeBase = null): ?string
     {
         try {
+            $messageText = trim($message->message_text ?? '');
+            if ($messageText === '') {
+                return null;
+            }
+
             $systemPrompt = $this->buildSystemPrompt($prompt, $knowledgeBase);
             
             $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
             ])
             ->timeout(30)
-            ->post("{$this->baseUrl}/{$this->model}:generateContent", [
+            ->post("{$this->baseUrl}/{$this->model}:generateContent?key=" . urlencode($this->apiKey), [
                 'contents' => [
                     [
                         'role' => 'user',
                         'parts' => [
-                            ['text' => $systemPrompt . "\n\nCustomer Message: " . $message->message_text],
+                            ['text' => $systemPrompt . "\n\nCustomer Message: " . $messageText],
                         ],
                     ],
                 ],
@@ -53,8 +58,6 @@ class GeminiAIService
                         'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
                     ],
                 ],
-            ], [
-                'key' => $this->apiKey,
             ]);
 
             if ($response->failed()) {
@@ -109,19 +112,22 @@ class GeminiAIService
     public function generateEmbeddings(string $text): ?array
     {
         try {
+            $text = trim($text);
+            if ($text === '') {
+                return null;
+            }
+
             $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
             ])
             ->timeout(30)
-            ->post("https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent", [
+            ->post("https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=" . urlencode($this->apiKey), [
                 'model' => 'models/text-embedding-004',
                 'content' => [
                     'parts' => [
                         ['text' => $text],
                     ],
                 ],
-            ], [
-                'key' => $this->apiKey,
             ]);
 
             if ($response->failed()) {

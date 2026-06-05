@@ -33,18 +33,33 @@ class GoogleDriver implements BYOKDriverInterface
         $messages = [];
 
         foreach ($messageHistory as $msg) {
-            $messages[] = [
-                'role' => $msg['role'] === 'assistant' ? 'model' : 'user',
-                'parts' => [
-                    ['text' => $msg['content']]
-                ]
+            $content = trim($msg['content'] ?? '');
+            if ($content !== '') {
+                $messages[] = [
+                    'role' => ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user',
+                    'parts' => [
+                        ['text' => $content]
+                    ]
+                ];
+            }
+        }
+
+        $userContent = trim($userMessage);
+        if ($userContent === '') {
+            return [
+                'content' => '',
+                'input_tokens' => 0,
+                'output_tokens' => 0,
+                'total_tokens' => 0,
+                'model' => $this->model,
+                'rate_limit' => [],
             ];
         }
 
         $messages[] = [
             'role' => 'user',
             'parts' => [
-                ['text' => $userMessage]
+                ['text' => $userContent]
             ]
         ];
 
@@ -57,7 +72,8 @@ class GoogleDriver implements BYOKDriverInterface
                 ]
             ];
 
-            if (!empty($systemPrompt)) {
+            $systemPrompt = trim($systemPrompt);
+            if ($systemPrompt !== '') {
                 $payload['systemInstruction'] = [
                     'parts' => [
                         ['text' => $systemPrompt]

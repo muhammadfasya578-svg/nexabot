@@ -28,9 +28,6 @@ services:
               published: "8000"
               protocol: tcp
         restart: unless-stopped
-        dns:
-            - 8.8.8.8
-            - 1.1.1.1
         volumes:
             - type: bind
               source: /home/blehkenzz/Docker/nexabot
@@ -81,9 +78,6 @@ services:
         networks:
             mariadb_default: null
         restart: unless-stopped
-        dns:
-            - 8.8.8.8
-            - 1.1.1.1
         volumes:
             - type: bind
               source: /home/blehkenzz/Docker/nexabot
@@ -103,9 +97,6 @@ services:
         networks:
             mariadb_default: null
         restart: unless-stopped
-        dns:
-            - 8.8.8.8
-            - 1.1.1.1
         volumes:
             - type: bind
               source: /home/blehkenzz/Docker/nexabot

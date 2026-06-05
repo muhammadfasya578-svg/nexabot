@@ -19,7 +19,7 @@
                 $isAutomation = str_contains($lower, 'automation');
             @endphp
             @if($isAutomation)
-                <p class="text-xs text-amber-600 font-semibold mb-4">Catatan: Modul Automation hanya tersedia untuk paket <strong>Business</strong>.</p>
+                <p class="text-xs text-amber-600 font-semibold mb-4">Catatan: Modul Automation tersedia untuk paket <strong>Basic</strong>, <strong>Pro</strong>, dan <strong>Business</strong>.</p>
             @elseif($isBroadcast)
                 <p class="text-xs text-amber-600 font-semibold mb-4">Catatan: Modul Broadcast tersedia pada paket <strong>Pro</strong> dan <strong>Business</strong>.</p>
             @endif

@@ -71,7 +71,8 @@ class AppServiceProvider extends ServiceProvider
             
             if ($migrationsTableExists) {
                 $migrations = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->toArray();
-                if (!in_array('2026_06_03_150000_add_data_ai_type_to_knowledge_sources', $migrations)) {
+                if (!in_array('2026_06_03_150000_add_data_ai_type_to_knowledge_sources', $migrations) ||
+                    !in_array('2026_06_03_010000_make_device_id_nullable_in_ai_usage_logs', $migrations)) {
                     $pendingMigrationMissing = true;
                 }
             }

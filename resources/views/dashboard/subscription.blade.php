@@ -98,11 +98,11 @@
                     dengan memilih paket pilihan Anda.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
                 @foreach($packages as $pkg)
                     <div
-                        class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-[275px] transition duration-300 hover:shadow-lg {{ $subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active' ? 'border-emerald-500 ring-4 ring-emerald-500/10' : 'border-slate-100' }}">
-                        <div>
+                        class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-full min-h-[380px] transition duration-300 hover:shadow-lg {{ $subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active' ? 'border-emerald-500 ring-4 ring-emerald-500/10' : 'border-slate-100' }}">
+                        <div class="flex-1 flex flex-col">
                             {{-- Badge if active --}}
                             @if($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active')
                                 <div class="mb-3">
@@ -112,18 +112,18 @@
                             @endif
 
                             <h4 class="text-lg font-extrabold text-slate-900">{{ $pkg->name }}</h4>
-                            <p class="text-xs text-slate-400 font-medium mt-1 min-h-[50px] leading-relaxed">
+                            <p class="text-xs text-slate-400 font-medium mt-1 leading-relaxed flex-1">
                                 {{ $pkg->description }}</p>
 
-                            <div class="mt-4">
+                            <div class="mt-4 mb-2">
                                 <span class="text-2xl font-extrabold text-slate-900">Rp
                                     {{ number_format($pkg->price, 0, ',', '.') }}</span>
                                 <span class="text-xs text-slate-400 font-medium">/ bulan</span>
                             </div>
                         </div>
 
-                        <div class="space-y-4">
-                            <ul class="space-y-2 text-xs text-slate-500 font-medium border-t border-slate-50 pt-4">
+                        <div class="space-y-4 pt-4 border-t border-slate-50">
+                            <ul class="space-y-2 text-xs text-slate-500 font-medium">
                                 <li class="flex items-center gap-2">
                                     <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                                     <span>Integrasi Evolution API</span>

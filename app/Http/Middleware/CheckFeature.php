@@ -75,6 +75,7 @@ class CheckFeature
                 'ai_reply',
                 'device_limit_1',
                 'daily_reply_100',
+                'automation',
             ],
             'pro' => [
                 'ai_reply',
@@ -82,6 +83,15 @@ class CheckFeature
                 'daily_reply_1000',
                 'knowledge_base',
                 'broadcast',
+                'automation',
+            ],
+            'smart-admission' => [
+                'ai_reply',
+                'device_limit_3',
+                'daily_reply_1000',
+                'knowledge_base',
+                'broadcast',
+                'automation',
             ],
             'business' => [
                 'ai_reply',

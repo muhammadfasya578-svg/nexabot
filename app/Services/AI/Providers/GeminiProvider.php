@@ -14,6 +14,7 @@ class GeminiProvider implements AIProviderInterface
     public function __construct()
     {
         $this->apiKey = config('services.gemini.api_key');
+        $this->model = config('services.gemini.model', 'gemini-1.5-flash');
     }
 
     /**
@@ -32,24 +33,38 @@ class GeminiProvider implements AIProviderInterface
 
             // Add conversation history
             foreach ($messageHistory as $msg) {
-                $messages[] = [
-                    'role' => $msg['role'] === 'assistant' ? 'model' : 'user',
-                    'parts' => [
-                        ['text' => $msg['content']]
-                    ]
-                ];
+                $content = trim($msg['content'] ?? '');
+                if ($content !== '') {
+                    $messages[] = [
+                        'role' => ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user',
+                        'parts' => [
+                            ['text' => $content]
+                        ]
+                    ];
+                }
             }
 
             // Add current user message
+            $userContent = trim($userMessage);
+            if ($userContent === '') {
+                return [
+                    'content' => '',
+                    'input_tokens' => 0,
+                    'output_tokens' => 0,
+                    'total_tokens' => 0,
+                    'model' => $this->model,
+                ];
+            }
+
             $messages[] = [
                 'role' => 'user',
                 'parts' => [
-                    ['text' => $userMessage]
+                    ['text' => $userContent]
                 ]
             ];
 
             // Calculate estimated tokens for input
-            $inputTokens = $this->estimateTokens($systemPrompt . ' ' . $userMessage);
+            $inputTokens = $this->estimateTokens($systemPrompt . ' ' . $userContent);
 
             // Build payload
             $payload = [
@@ -73,7 +88,8 @@ class GeminiProvider implements AIProviderInterface
             ];
 
             // Use the official systemInstruction parameter if system prompt is present
-            if (!empty($systemPrompt)) {
+            $systemPrompt = trim($systemPrompt);
+            if ($systemPrompt !== '') {
                 $payload['systemInstruction'] = [
                     'parts' => [
                         ['text' => $systemPrompt]
