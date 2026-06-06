@@ -79,7 +79,8 @@
             <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-7">
                 {{-- Main Menus --}}
                 <div>
-                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Menu Utama</span>
+                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Menu
+                        Utama</span>
                     <div class="space-y-1">
                         {{-- Dashboard Overview --}}
                         <a href="{{ route('dashboard') }}" data-tour="dashboard"
@@ -113,7 +114,8 @@
 
                 {{-- Staging Features --}}
                 <div>
-                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS (Staging)</span>
+                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS
+                        (Staging)</span>
 
                     @php
                         // Compute package level once for the whole sidebar
@@ -246,7 +248,8 @@
 
                 {{-- Bantuan & Tutorial --}}
                 <div>
-                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Bantuan & Tutorial</span>
+                    <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Bantuan &
+                        Tutorial</span>
                     <div class="space-y-1">
                         {{-- Panduan Memulai --}}
                         <a href="#" onclick="showHelpModal('panduan')"
@@ -263,22 +266,24 @@
                         </a>
 
                         {{-- Hubungi Support --}}
-                        <a href="https://wa.me/6281234567890" target="_blank"
+                        <a href="https://wa.me/628132024295" target="_blank"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm sidebar-inactive transition duration-200">
                             <i data-lucide="phone" class="w-4 h-4 shrink-0"></i>
                             <span>Hubungi Support</span>
                         </a>
 
                         @if(!Auth::user()->checklist_completed)
-                        {{-- Mulai Ulang Tutorial --}}
-                        <form id="reset-onboarding-form" action="{{ route('dashboard.onboarding.reset') }}" method="POST" class="hidden">
-                            @csrf
-                        </form>
-                        <a href="#" onclick="event.preventDefault(); document.getElementById('reset-onboarding-form').submit();"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition duration-200">
-                            <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0 text-rose-500"></i>
-                            <span>Ulangi Tutorial</span>
-                        </a>
+                            {{-- Mulai Ulang Tutorial --}}
+                            <form id="reset-onboarding-form" action="{{ route('dashboard.onboarding.reset') }}" method="POST"
+                                class="hidden">
+                                @csrf
+                            </form>
+                            <a href="#"
+                                onclick="event.preventDefault(); document.getElementById('reset-onboarding-form').submit();"
+                                class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition duration-200">
+                                <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0 text-rose-500"></i>
+                                <span>Ulangi Tutorial</span>
+                            </a>
                         @endif
                     </div>
                 </div>
@@ -309,7 +314,8 @@
     @endif
 
     {{-- Main Panel Layout --}}
-    <div class="flex-1 flex flex-col min-w-0 {{ (Auth::check() && Auth::user()->onboarding_completed) ? 'lg:overflow-hidden lg:h-screen h-auto' : 'min-h-screen' }}">
+    <div
+        class="flex-1 flex flex-col min-w-0 {{ (Auth::check() && Auth::user()->onboarding_completed) ? 'lg:overflow-hidden lg:h-screen h-auto' : 'min-h-screen' }}">
 
         {{-- Header Navbar --}}
         @if(Auth::check() && Auth::user()->onboarding_completed)
@@ -334,43 +340,72 @@
                             Active Session
                         </span>
                     </div>
-                    
+
                     {{-- Notifications Dropdown --}}
                     @php
                         $unreadCount = Auth::user()->notifications()->whereNull('read_at')->count();
                         $latestNotifications = Auth::user()->notifications()->latest()->take(5)->get();
                     @endphp
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                        <button @click="open = !open" class="relative p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition cursor-pointer">
+                        <button @click="open = !open"
+                            class="relative p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition cursor-pointer">
                             <i data-lucide="bell" class="w-5 h-5"></i>
                             @if($unreadCount > 0)
-                                <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
+                                <span
+                                    class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
                             @endif
                         </button>
-                        <div x-show="open" x-cloak
-                            class="absolute right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-xl p-3 z-50 w-80 space-y-2 animate-fadeIn">
-                            <div class="flex items-center justify-between border-b border-slate-50 pb-2">
-                                <span class="text-xs font-extrabold text-slate-850">Notifikasi</span>
+                        <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                            x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                            class="fixed right-4 top-16 sm:absolute sm:right-0 sm:top-auto sm:mt-2 bg-white border border-slate-100 rounded-2xl shadow-2xl shadow-slate-200/60 z-[999] overflow-hidden"
+                            style="width: min(20rem, calc(100vw - 2rem));">
+                            {{-- Header --}}
+                            <div
+                                class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="bell" class="w-3.5 h-3.5 text-slate-500"></i>
+                                    <span class="text-xs font-extrabold text-slate-700 tracking-wide">Notifikasi</span>
+                                    @if($unreadCount > 0)
+                                        <span
+                                            class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold">{{ $unreadCount }}</span>
+                                    @endif
+                                </div>
                                 @if($unreadCount > 0)
                                     <form action="{{ route('dashboard.notifications.read-all') }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="text-[10px] font-bold text-emerald-600 hover:text-emerald-700">Tandai Semua Dibaca</button>
+                                        <button type="submit"
+                                            class="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 transition">Tandai
+                                            Semua</button>
                                     </form>
                                 @endif
                             </div>
-                            <div class="max-h-60 overflow-y-auto divide-y divide-slate-50/50">
+                            {{-- Body --}}
+                            <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
                                 @forelse($latestNotifications as $notif)
-                                    <div class="py-2.5 first:pt-0 last:pb-0 flex gap-2.5">
-                                        <div class="w-2 h-2 rounded-full mt-1.5 shrink-0 @if(!$notif->read_at) bg-emerald-500 @else bg-slate-250 @endif"></div>
+                                    <div
+                                        class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition {{ !$notif->read_at ? 'bg-emerald-50/40' : '' }}">
+                                        <div
+                                            class="w-2 h-2 rounded-full mt-2 shrink-0 {{ !$notif->read_at ? 'bg-emerald-500' : 'bg-slate-200' }}">
+                                        </div>
                                         <div class="grow min-w-0 text-left">
                                             <p class="text-[11px] font-bold text-slate-800 leading-snug">{{ $notif->title }}</p>
-                                            <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed break-words">{{ $notif->message }}</p>
-                                            <span class="text-[8px] text-slate-400 font-medium block mt-1">{{ $notif->created_at->diffForHumans() }}</span>
+                                            <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed break-words">
+                                                {{ $notif->message }}</p>
+                                            <span
+                                                class="text-[9px] text-slate-400 font-medium block mt-1">{{ $notif->created_at->diffForHumans() }}</span>
                                         </div>
                                     </div>
                                 @empty
-                                    <div class="py-6 text-center">
-                                        <p class="text-xs font-medium text-slate-400">Tidak ada notifikasi baru</p>
+                                    <div class="flex flex-col items-center justify-center py-8 px-4 gap-2 text-center">
+                                        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                                            <i data-lucide="bell-off" class="w-5 h-5 text-slate-400"></i>
+                                        </div>
+                                        <p class="text-xs font-semibold text-slate-500">Tidak ada notifikasi</p>
+                                        <p class="text-[10px] text-slate-400">Semua notifikasi akan muncul di sini</p>
                                     </div>
                                 @endforelse
                             </div>
@@ -406,7 +441,8 @@
         @endif
 
         {{-- Content Area --}}
-        <main class="flex-1 {{ (Auth::check() && Auth::user()->onboarding_completed) ? 'overflow-y-auto p-6 md:p-8 pb-12' : 'overflow-y-auto p-0 m-0' }}">
+        <main
+            class="flex-1 {{ (Auth::check() && Auth::user()->onboarding_completed) ? 'overflow-y-auto p-6 md:p-8 pb-12' : 'overflow-y-auto p-0 m-0' }}">
             {{-- Alerts / Success / Warning Messages --}}
             @if(Auth::check() && Auth::user()->onboarding_completed)
                 @if (session('success'))
@@ -440,25 +476,30 @@
     </div>
 
     {{-- Help Center Modal --}}
-    <div id="help-center-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[85vh]">
+    <div id="help-center-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] hidden flex items-center justify-center p-4">
+        <div
+            class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[85vh]">
             {{-- Modal Header --}}
             <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="help-circle" class="w-5 h-5 text-green-650"></i>
                     <h3 class="text-base font-extrabold text-slate-800">Pusat Bantuan NexaBot</h3>
                 </div>
-                <button onclick="closeHelpModal()" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                <button onclick="closeHelpModal()"
+                    class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             {{-- Tabs --}}
             <div class="flex border-b border-slate-100 px-6 bg-slate-50/30">
-                <button id="tab-btn-panduan" onclick="switchHelpTab('panduan')" class="px-4 py-3 text-xs font-bold border-b-2 border-green-600 text-green-600 focus:outline-none transition">
+                <button id="tab-btn-panduan" onclick="switchHelpTab('panduan')"
+                    class="px-4 py-3 text-xs font-bold border-b-2 border-green-600 text-green-600 focus:outline-none transition">
                     Panduan Memulai
                 </button>
-                <button id="tab-btn-faq" onclick="switchHelpTab('faq')" class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 focus:outline-none transition">
+                <button id="tab-btn-faq" onclick="switchHelpTab('faq')"
+                    class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 focus:outline-none transition">
                     FAQ Bantuan
                 </button>
             </div>
@@ -468,58 +509,77 @@
                 {{-- Panduan Content --}}
                 <div id="help-content-panduan" class="space-y-4">
                     <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">1</span>
+                        <span
+                            class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">1</span>
                         Hubungkan WhatsApp Anda
                     </h4>
                     <p class="text-xs text-slate-500 leading-relaxed ml-7">
-                        Pergi ke menu <strong>WhatsApp Devices</strong>, lalu hubungkan nomor WhatsApp Anda. Pindai kode QR yang muncul menggunakan aplikasi WhatsApp di ponsel Anda melalui fitur Linked Devices.
+                        Pergi ke menu <strong>WhatsApp Devices</strong>, lalu hubungkan nomor WhatsApp Anda. Pindai kode
+                        QR yang muncul menggunakan aplikasi WhatsApp di ponsel Anda melalui fitur Linked Devices.
                     </p>
 
                     <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">2</span>
+                        <span
+                            class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">2</span>
                         Konfigurasikan AI Settings & Provider
                     </h4>
                     <p class="text-xs text-slate-500 leading-relaxed ml-7">
-                        Pilih provider AI Anda (seperti Google Gemini, Grok, OpenRouter, atau Ollama) di halaman <strong>AI Settings</strong>. Hubungkan API key Anda atau gunakan key default untuk memulai. Ketik system prompt untuk menentukan kepribadian AI Anda.
+                        Pilih provider AI Anda (seperti Google Gemini, Grok, OpenRouter, atau Ollama) di halaman
+                        <strong>AI Settings</strong>. Hubungkan API key Anda atau gunakan key default untuk memulai.
+                        Ketik system prompt untuk menentukan kepribadian AI Anda.
                     </p>
 
                     <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">3</span>
+                        <span
+                            class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">3</span>
                         Latih AI dengan Data Bisnis Anda
                     </h4>
                     <p class="text-xs text-slate-500 leading-relaxed ml-7">
-                        Di menu <strong>Data AI</strong>, tambahkan informasi dasar bisnis Anda seperti jam operasional, nama bisnis, deskripsi layanan, dan kebijakan pengembalian. AI akan otomatis membaca data ini untuk membalas pertanyaan pelanggan secara akurat.
+                        Di menu <strong>Data AI</strong>, tambahkan informasi dasar bisnis Anda seperti jam operasional,
+                        nama bisnis, deskripsi layanan, dan kebijakan pengembalian. AI akan otomatis membaca data ini
+                        untuk membalas pertanyaan pelanggan secara akurat.
                     </p>
 
                     <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">4</span>
+                        <span
+                            class="w-5 h-5 rounded-full bg-green-550/10 flex items-center justify-center text-green-600 text-xs font-extrabold">4</span>
                         Uji Coba AI
                     </h4>
                     <p class="text-xs text-slate-500 leading-relaxed ml-7">
-                        Gunakan fitur <strong>Test Chat</strong> di halaman <strong>AI Settings</strong> untuk mensimulasikan obrolan dengan asisten AI Anda secara real-time berdasarkan Data Bisnis yang telah dimasukkan.
+                        Gunakan fitur <strong>Test Chat</strong> di halaman <strong>AI Settings</strong> untuk
+                        mensimulasikan obrolan dengan asisten AI Anda secara real-time berdasarkan Data Bisnis yang
+                        telah dimasukkan.
                     </p>
                 </div>
 
                 {{-- FAQ Content --}}
                 <div id="help-content-faq" class="space-y-4 hidden">
                     <div class="border border-slate-100 rounded-2xl p-4 bg-slate-50/30">
-                        <h5 class="text-xs font-extrabold text-slate-800">Bagaimana cara kerja Auto Reply WhatsApp NexaBot?</h5>
+                        <h5 class="text-xs font-extrabold text-slate-800">Bagaimana cara kerja Auto Reply WhatsApp
+                            NexaBot?</h5>
                         <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                            Ketika pelanggan mengirim pesan ke nomor WhatsApp Anda yang terhubung, web-hook dari NexaBot akan menerima pesan tersebut, menanyakannya ke AI yang sudah dilatih dengan Data Bisnis Anda, lalu mengirimkan jawabannya kembali secara otomatis.
+                            Ketika pelanggan mengirim pesan ke nomor WhatsApp Anda yang terhubung, web-hook dari NexaBot
+                            akan menerima pesan tersebut, menanyakannya ke AI yang sudah dilatih dengan Data Bisnis
+                            Anda, lalu mengirimkan jawabannya kembali secara otomatis.
                         </p>
                     </div>
 
                     <div class="border border-slate-100 rounded-2xl p-4 bg-slate-50/30">
-                        <h5 class="text-xs font-extrabold text-slate-800">Apakah saya perlu membiarkan browser tetap terbuka?</h5>
+                        <h5 class="text-xs font-extrabold text-slate-800">Apakah saya perlu membiarkan browser tetap
+                            terbuka?</h5>
                         <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                            Tidak. Setelah WhatsApp Anda terhubung dan statusnya "Connected", semua proses berjalan di server cloud kami secara 24/7 tanpa perlu menyalakan PC atau browser Anda.
+                            Tidak. Setelah WhatsApp Anda terhubung dan statusnya "Connected", semua proses berjalan di
+                            server cloud kami secara 24/7 tanpa perlu menyalakan PC atau browser Anda.
                         </p>
                     </div>
 
                     <div class="border border-slate-100 rounded-2xl p-4 bg-slate-50/30">
-                        <h5 class="text-xs font-extrabold text-slate-800">Bagaimana cara menghentikan AI saat ingin membalas manual?</h5>
+                        <h5 class="text-xs font-extrabold text-slate-800">Bagaimana cara menghentikan AI saat ingin
+                            membalas manual?</h5>
                         <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                            Anda bisa membalas chat secara manual langsung dari menu <strong>Inbox</strong>. Jika Anda mengirim chat manual, AI akan berhenti otomatis selama beberapa menit agar tidak menimpa balasan Anda. Anda juga bisa menonaktifkan AI sementara dari halaman AI Settings.
+                            Anda bisa membalas chat secara manual langsung dari menu <strong>Inbox</strong>. Jika Anda
+                            mengirim chat manual, AI akan berhenti otomatis selama beberapa menit agar tidak menimpa
+                            balasan Anda. Anda juga bisa menonaktifkan AI sementara dari halaman AI Settings.
                         </p>
                     </div>
                 </div>
@@ -527,7 +587,8 @@
 
             {{-- Modal Footer --}}
             <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end">
-                <button onclick="closeHelpModal()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition cursor-pointer">
+                <button onclick="closeHelpModal()"
+                    class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition cursor-pointer">
                     Tutup
                 </button>
             </div>

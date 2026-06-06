@@ -84,16 +84,21 @@ class AIResponseService
                 }
 
                 $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                    'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. If the answer cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
-                    'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
-                    default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
+                    'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban. Jika informasi tidak ditemukan, balas dengan pesan: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\".",
+                    'ai_first'        => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
+                    default           => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
                 };
-                
+
                 if ($langName) {
-                    $priorityInstruction .= " REMEMBER: Your final answer MUST be written strictly in {$langName} language.";
+                    $priorityInstruction .= " Selalu balas dalam bahasa {$langName}."; 
                 }
 
-                $baseSystemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $baseSystemPrompt . $priorityInstruction;
+                // Structure: user persona FIRST, then KB data below — so the model knows its role before reading data
+                $baseSystemPrompt = $baseSystemPrompt
+                    . "\n\n--- Informasi Bisnis (Referensi) ---\n"
+                    . $knowledgeContext
+                    . "--- Akhir Informasi Bisnis ---\n\n"
+                    . $priorityInstruction;
             }
 
             // Build prompt with context
@@ -111,9 +116,14 @@ class AIResponseService
                     default => null
                 };
                 if ($langName) {
-                    $systemPrompt .= "\n\nFINAL CRITICAL DIRECTIVE: You MUST write your response in {$langName}. Do not use any other language under any circumstances.";
+                    $systemPrompt .= "\n\nBahasa balasan: {$langName} saja.";
                 }
             }
+
+            // Anti-reasoning directive: prevent the model from showing analysis/thinking steps in its reply.
+            // Some models (reasoning models, or models confused by complex prompts) output internal
+            // analysis before the actual answer. This stops that behavior.
+            $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan.";
 
             // Validate prompt length
             if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
@@ -147,10 +157,16 @@ class AIResponseService
                     $promptData['message_history'],
                     $userMessage,
                     $aiSetting->temperature,
-                    $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
+                    // Use the LARGER of the stored max_tokens vs the calculated default,
+                    // so old DB values (e.g. 300) never silently limit expressive personas.
+                    max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens())
                 );
 
-                Log::info('AIResponseService: Connection response:', ['content_empty' => empty($response['content'])]);
+                Log::info('AIResponseService: Connection response raw:', [
+                    'raw_content' => $response['content'] ?? null,
+                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                    'max_tokens_used' => $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
+                ]);
 
                 if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
                     \Illuminate\Support\Facades\Cache::put(
@@ -168,8 +184,22 @@ class AIResponseService
                     $aiSetting->temperature,
                     $aiSetting->getMaxResponseTokens()
                 );
-                Log::info('AIResponseService: Default Gemini fallback response:', ['content_empty' => empty($response['content'])]);
+                Log::info('AIResponseService: Default Gemini fallback response raw:', [
+                    'raw_content' => $response['content'] ?? null,
+                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                    'max_tokens_used' => $aiSetting->getMaxResponseTokens()
+                ]);
             }
+
+            // Post-process: strip reasoning/thinking artifacts from the response
+            $rawBeforeClean = $response['content'];
+            $response['content'] = $this->cleanResponseContent($response['content']);
+
+            Log::info('AIResponseService: Cleaned response:', [
+                'clean_content' => $response['content'],
+                'clean_length' => strlen($response['content']),
+                'was_modified' => $rawBeforeClean !== $response['content']
+            ]);
 
             $responseTime = round((microtime(true) - $startTime) * 1000); // milliseconds
 
@@ -294,6 +324,12 @@ class AIResponseService
                     $aiSetting->getMaxResponseTokens()
                 );
 
+                Log::info('AIResponseService: Test connection response raw:', [
+                    'raw_content' => $response['content'] ?? null,
+                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                    'max_tokens_used' => $aiSetting->getMaxResponseTokens()
+                ]);
+
                 if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
                     \Illuminate\Support\Facades\Cache::put(
                         "user_ai_rate_limit:{$user->id}:{$connection->provider}",
@@ -317,6 +353,11 @@ class AIResponseService
                     $aiSetting->temperature,
                     $aiSetting->getMaxResponseTokens()
                 );
+                Log::info('AIResponseService: Test default Gemini response raw:', [
+                    'raw_content' => $response['content'] ?? null,
+                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                    'max_tokens_used' => $aiSetting->getMaxResponseTokens()
+                ]);
             }
 
             $responseTime = round((microtime(true) - $startTime) * 1000);
@@ -336,9 +377,18 @@ class AIResponseService
                 'response_text' => $response['content'],
             ]);
 
+            $rawBeforeClean = $response['content'];
+            $cleanedContent = $this->cleanResponseContent($response['content']);
+
+            Log::info('AIResponseService: Test cleaned response:', [
+                'clean_content' => $cleanedContent,
+                'clean_length' => strlen($cleanedContent),
+                'was_modified' => $rawBeforeClean !== $cleanedContent
+            ]);
+
             return [
-                'status' => 'success',
-                'response' => $response['content'],
+                'status'       => 'success',
+                'response'     => $cleanedContent,
                 'tokens_used' => $response['total_tokens'],
                 'response_time' => $responseTime,
                 'temperature' => $aiSetting->temperature,
@@ -446,15 +496,71 @@ class AIResponseService
         
         $systemPrompt = implode("\n", $cleanedLines);
 
-        // Append an absolute, overriding directive at the very end of the prompt
-        $enforcement = "\n\n" . 
-            "[CRITICAL LANGUAGE DIRECTIVE]\n" .
-            "You MUST reply EXCLUSIVELY in the {$langName} language. " .
-            "This is a strict system requirement. Even if the customer greets or writes to you in a different language, " .
-            "or if the conversation history is in a different language, you MUST ignore their language and respond " .
-            "ONLY in {$langName}. Do not write a single word in any language other than {$langName}.";
+        // Append a short, clean language enforcement at the end
+        $enforcement = "\n\nBalas selalu dalam bahasa {$langName}. Jangan gunakan bahasa lain.";
 
         return trim($systemPrompt) . $enforcement;
+    }
+
+    /**
+     * Clean AI response content by stripping reasoning/thinking artifacts.
+     *
+     * Some AI models (DeepSeek R1, Gemini 2.5 thinking, etc.) output their
+     * internal reasoning before the actual response. This method removes:
+     *  - <think>...</think> blocks
+     *  - Analysis-style preambles ("* User's input:", "* System Constraints:", etc.)
+     *  - Any other meta-analysis that should not reach the end user.
+     */
+    protected function cleanResponseContent(string $content): string
+    {
+        if (empty($content)) {
+            return $content;
+        }
+
+        // 1. Strip <think>...</think> blocks (DeepSeek R1, QwQ, etc.)
+        $content = preg_replace('/<think>.*?<\/think>/si', '', $content);
+
+        // 2. Strip ```think ... ``` blocks (alternative reasoning format)
+        $content = preg_replace('/```think.*?```/si', '', $content);
+
+        // 3. Strip analysis-preamble patterns:
+        //    Some models output "* User's input: ...", "* Knowledge Base:", etc.
+        //    before actually answering. We detect this by checking if the response
+        //    starts with a block of bullet-point lines that describe the context
+        //    rather than talking TO the user. We remove all leading bullet lines
+        //    that describe "input", "context", "constraint", "system" etc.
+        $lines = explode("\n", $content);
+        $analysisKeywords = [
+            "user's input", "user input", "knowledge base", "system constraint",
+            "system instruction", "language directive", "context:", "previous interaction",
+            "the user wrote", "looking at the", "input:", "constraint:",
+        ];
+        $inAnalysisBlock = true;
+        $cleanedLines = [];
+        foreach ($lines as $line) {
+            if ($inAnalysisBlock) {
+                $lower = strtolower(trim($line));
+                $isAnalysis = false;
+                // A bullet/numbered analysis line
+                if (preg_match('/^[\*\-\d\.\s]{0,4}/', $lower)) {
+                    foreach ($analysisKeywords as $kw) {
+                        if (str_contains($lower, $kw)) {
+                            $isAnalysis = true;
+                            break;
+                        }
+                    }
+                }
+                // Empty lines inside the analysis block — skip them too
+                if ($isAnalysis || (empty(trim($line)) && empty($cleanedLines))) {
+                    continue;
+                }
+                $inAnalysisBlock = false;
+            }
+            $cleanedLines[] = $line;
+        }
+        $content = implode("\n", $cleanedLines);
+
+        return trim($content);
     }
 
     /**

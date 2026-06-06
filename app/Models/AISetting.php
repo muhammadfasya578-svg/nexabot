@@ -199,10 +199,10 @@ class AISetting extends Model
     public function getResponseLengthLabel(): string
     {
         return match ($this->response_length) {
-            'short' => 'Short (50-100 chars)',
-            'medium' => 'Medium (100-300 chars)',
-            'long' => 'Long (300+ chars)',
-            default => 'Medium (100-300 chars)',
+            'short'  => 'Singkat (~150 kata)',
+            'medium' => 'Menengah (~600 kata)  ← disarankan',
+            'long'   => 'Panjang (~1875 kata)',
+            default  => 'Menengah (~600 kata)',
         };
     }
 
@@ -212,10 +212,10 @@ class AISetting extends Model
     public function getMaxResponseTokens(): int
     {
         return match ($this->response_length) {
-            'short' => 100,
-            'medium' => 300,
-            'long' => 1000,
-            default => 300,
+            'short'  => 200,   // ~150 Indonesian words
+            'medium' => 800,   // ~600 Indonesian words — default for most bots
+            'long'   => 2500,  // ~1875 Indonesian words — for fully expressive personas
+            default  => 800,
         };
     }
 }

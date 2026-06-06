@@ -55,16 +55,16 @@
         }
     </style>
 </head>
-<body class="bg-gradient-to-br from-emerald-50/50 via-white to-slate-100/80 min-h-screen flex items-center justify-center p-4 overflow-x-hidden font-sans select-none">
+<body class="bg-gradient-to-br from-emerald-50/50 via-white to-slate-100/80 min-h-screen flex items-center justify-center p-4 overflow-x-hidden font-sans select-none" style="max-width:100vw;">
 
-    <div class="max-w-xl w-full text-center relative z-10">
+    <div class="max-w-xl w-full text-center relative z-10 overflow-hidden">
         
         <!-- Glowing Ambient Lights in background -->
-        <div class="absolute -top-24 -left-24 w-72 h-72 bg-emerald-200/40 rounded-full blur-3xl -z-10"></div>
-        <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-blue-200/30 rounded-full blur-3xl -z-10"></div>
+        <div class="absolute -top-16 -left-16 w-56 h-56 sm:w-72 sm:h-72 bg-emerald-200/40 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+        <div class="absolute -bottom-16 -right-16 w-56 h-56 sm:w-72 sm:h-72 bg-blue-200/30 rounded-full blur-3xl -z-10 pointer-events-none"></div>
 
         <!-- Celebration Card -->
-        <div class="bg-white/90 backdrop-blur-xl border border-slate-100 rounded-[32px] p-8 md:p-12 shadow-[0_32px_64px_-12px_rgba(15,23,42,0.08)] relative overflow-hidden">
+        <div class="bg-white/90 backdrop-blur-xl border border-slate-100 rounded-[28px] sm:rounded-[32px] p-6 sm:p-8 md:p-12 shadow-[0_32px_64px_-12px_rgba(15,23,42,0.08)] relative overflow-hidden">
             
             <!-- Success Animated Checkmark Circle -->
             <div class="flex justify-center mb-8">
@@ -79,7 +79,7 @@
             </div>
 
             <!-- Congratulatory Title -->
-            <h1 class="font-outfit text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            <h1 class="font-outfit text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
                 Selamat! Akun NexaBot <br class="hidden sm:inline" />
                 <span class="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">Telah Aktif Sepenuhnya</span> 🎉
             </h1>
