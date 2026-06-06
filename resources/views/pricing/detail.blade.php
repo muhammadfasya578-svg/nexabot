@@ -50,7 +50,7 @@
             'name' => 'Pro',
             'title' => 'WhatsApp Automation & AI Follow Up - NexaBot AI',
             'badge' => 'WhatsApp Automation',
-            'price' => 'Rp149.000',
+            'price' => 'Rp49.000',
             'period' => '/bulan',
             'description' => 'Paket WhatsApp Automation dan AI Chatbot untuk bisnis yang ingin melakukan follow up otomatis, meningkatkan closing penjualan, dan mengelola lead secara lebih efektif melalui WhatsApp.',
             'features' => [
@@ -96,7 +96,7 @@
             'name' => 'Business',
             'title' => 'Business Automation, WhatsApp Broadcast & Google Sheets - NexaBot AI',
             'badge' => 'Business Automation',
-            'price' => 'Rp399.000',
+            'price' => 'Rp149.000',
             'period' => '/bulan',
             'description' => 'Solusi WhatsApp Chatbot AI dan Business Automation lengkap dengan dashboard monitoring, WhatsApp Broadcast, Lead Management, serta integrasi Google Sheets untuk kebutuhan bisnis yang berkembang.',
             'features' => [
@@ -358,14 +358,22 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-                <a href="{{ $data['cta_url'] }}" target="_blank"
-                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#16a34a] px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.25)] transition-all duration-300 hover:bg-[#22c55e] hover:scale-[1.02]">
-                    Pilih Paket Sekarang
-                </a>
-                <a href="https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%20saya%20tertarik%20demo%20paket%20{{ urlencode($data['name']) }}"
-                    class="inline-flex w-full sm:w-auto items-center justify-center rounded-full border border-slate-300 bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-slate-700 transition-all duration-300 hover:border-[#16a34a] hover:text-[#16a34a]">
-                    Konsultasi & Demo
-                </a>
+                @if ($package === 'smart-admission')
+                    <button disabled
+                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-amber-100 border border-amber-300 px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-amber-700 cursor-not-allowed">
+                        🚀 Coming Soon
+                    </button>
+                    <span class="text-sm text-slate-400 italic">Segera tersedia — nantikan peluncurannya</span>
+                @else
+                    <a href="{{ $data['cta_url'] }}" target="_blank"
+                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#16a34a] px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.25)] transition-all duration-300 hover:bg-[#22c55e] hover:scale-[1.02]">
+                        Pilih Paket Sekarang
+                    </a>
+                    <a href="https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%20saya%20tertarik%20demo%20paket%20{{ urlencode($data['name']) }}"
+                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-full border border-slate-300 bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-slate-700 transition-all duration-300 hover:border-[#16a34a] hover:text-[#16a34a]">
+                        Konsultasi & Demo
+                    </a>
+                @endif
             </div>
         </section>
 
@@ -483,7 +491,6 @@
             </div>
         </section>
 
-        <!-- CTA Bottom -->
         <section
             class="mt-24 rounded-[2rem] bg-gradient-to-r from-[#16a34a] to-[#22c55e] px-8 py-12 text-white shadow-[0_30px_90px_rgba(22,163,74,0.2)] text-center max-w-4xl mx-auto space-y-6 reveal-up">
             <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Siap Memulai Transformasi Bisnis Anda?</h2>
@@ -491,10 +498,17 @@
                 Setup instan dan dipandu langsung oleh tim profesional NexaBot AI hingga sistem Anda online sepenuhnya.
             </p>
             <div class="pt-2">
-                <a href="{{ $data['cta_url'] }}" target="_blank"
-                    class="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] shadow-lg transition-all duration-300 hover:bg-slate-100 hover:scale-105">
-                    Order Paket {{ $data['name'] }}
-                </a>
+                @if ($package === 'smart-admission')
+                    <button disabled
+                        class="inline-flex items-center justify-center rounded-full bg-white/40 border border-white/50 px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white cursor-not-allowed">
+                        🚀 Coming Soon
+                    </button>
+                @else
+                    <a href="{{ $data['cta_url'] }}" target="_blank"
+                        class="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] shadow-lg transition-all duration-300 hover:bg-slate-100 hover:scale-105">
+                        Order Paket {{ $data['name'] }}
+                    </a>
+                @endif
             </div>
         </section>
     </main>

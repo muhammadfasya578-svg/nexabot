@@ -101,24 +101,34 @@
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
                 @foreach($packages as $pkg)
                     <div
-                        class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-full min-h-[380px] transition duration-300 hover:shadow-lg {{ $subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active' ? 'border-emerald-500 ring-4 ring-emerald-500/10' : 'border-slate-100' }}">
+                        class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-full min-h-[380px] transition duration-300 {{ $pkg->status === 'coming_soon' ? 'border-amber-200 bg-amber-50/30 hover:shadow-md' : ($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active' ? 'border-emerald-500 ring-4 ring-emerald-500/10 hover:shadow-lg' : 'border-slate-100 hover:shadow-lg') }}">
                         <div class="flex-1 flex flex-col">
-                            {{-- Badge if active --}}
-                            @if($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active')
+                            {{-- Badge: Coming Soon or Active --}}
+                            @if($pkg->status === 'coming_soon')
                                 <div class="mb-3">
-                                    <span
-                                        class="bg-emerald-500 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Aktif</span>
+                                    <span class="bg-amber-500 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">🚀 Coming Soon</span>
+                                </div>
+                            @elseif($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active')
+                                <div class="mb-3">
+                                    <span class="bg-emerald-500 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Aktif</span>
                                 </div>
                             @endif
 
-                            <h4 class="text-lg font-extrabold text-slate-900">{{ $pkg->name }}</h4>
+                            <h4 class="text-lg font-extrabold {{ $pkg->status === 'coming_soon' ? 'text-amber-800' : 'text-slate-900' }}">{{ $pkg->name }}</h4>
                             <p class="text-xs text-slate-400 font-medium mt-1 leading-relaxed flex-1">
                                 {{ $pkg->description }}</p>
 
                             <div class="mt-4 mb-2">
-                                <span class="text-2xl font-extrabold text-slate-900">Rp
-                                    {{ number_format($pkg->price, 0, ',', '.') }}</span>
-                                <span class="text-xs text-slate-400 font-medium">/ bulan</span>
+                                @if($pkg->status === 'coming_soon')
+                                    <span class="text-lg font-extrabold text-amber-700">Segera Hadir</span>
+                                @elseif($pkg->price === 0)
+                                    <span class="text-2xl font-extrabold text-slate-900">Gratis</span>
+                                    <span class="text-xs text-slate-400 font-medium">/ bulan</span>
+                                @else
+                                    <span class="text-2xl font-extrabold text-slate-900">Rp
+                                        {{ number_format($pkg->price, 0, ',', '.') }}</span>
+                                    <span class="text-xs text-slate-400 font-medium">/ bulan</span>
+                                @endif
                             </div>
                         </div>
 
@@ -138,7 +148,12 @@
                                 </li>
                             </ul>
 
-                            @if($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active')
+                            @if($pkg->status === 'coming_soon')
+                                <button type="button" disabled
+                                    class="w-full py-3.5 px-4 bg-amber-50 border border-amber-200 text-amber-600 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
+                                    🚀 Coming Soon
+                                </button>
+                            @elseif($subscription && $subscription->package_id === $pkg->id && $subscription->status === 'active')
                                 <button type="button" disabled
                                     class="w-full py-3.5 px-4 bg-slate-100 text-slate-400 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
                                     Paket Aktif Anda

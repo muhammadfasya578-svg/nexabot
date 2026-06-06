@@ -37,6 +37,14 @@ class PackageSeeder extends Seeder
                 'status' => 'active',
                 'duration_days' => 30,
             ],
+            [
+                'name' => 'Smart Admission',
+                'slug' => 'smart-admission',
+                'price' => 0,
+                'description' => 'Sistem PMB/PPDB otomatis berbasis WhatsApp AI. Landing page pendaftaran, follow up calon siswa, broadcast informasi.',
+                'status' => 'coming_soon',
+                'duration_days' => 30,
+            ],
         ];
 
         foreach ($packages as $pkg) {

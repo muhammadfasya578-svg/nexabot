@@ -141,7 +141,7 @@ class DashboardController extends Controller
             'language' => 'indonesian',
             'system_prompt' => 'You are a professional customer service assistant. Always answer politely and keep responses concise.',
             'temperature' => 0.7,
-            'max_tokens' => 300,
+            'max_tokens' => 800,
             'response_length' => 'medium',
             'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
             'is_enabled' => false,
@@ -178,7 +178,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $subscription = $user->subscription()->with('package')->first();
-        $packages = Package::where('status', 'active')->get();
+        $packages = Package::whereIn('status', ['active', 'coming_soon'])->orderByRaw("FIELD(status, 'active', 'coming_soon')")->get();
 
         return view('dashboard.subscription', compact('user', 'subscription', 'packages'));
     }
@@ -550,7 +550,7 @@ class DashboardController extends Controller
                     'language' => 'indonesian',
                     'system_prompt' => 'You are a professional customer service assistant. Always answer politely and keep responses concise.',
                     'temperature' => 0.7,
-                    'max_tokens' => 300,
+                    'max_tokens' => 800,
                     'response_length' => 'medium',
                     'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
                     'is_enabled' => true,

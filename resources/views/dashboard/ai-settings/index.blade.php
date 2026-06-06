@@ -431,9 +431,9 @@
                                         <label
                                             class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">📏
                                             Output Length</label>
-                                        <input type="number" min="50" max="2000" x-model="maxTokens"
+                                        <input type="number" min="50" max="2500" x-model="maxTokens"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
-                                        <span class="text-[10px] text-slate-500 mt-1.5 block">Max 2000 tokens</span>
+                                        <span class="text-[10px] text-slate-500 mt-1.5 block">Max 2500 tokens</span>
                                     </div>
                                     <div>
                                         <label

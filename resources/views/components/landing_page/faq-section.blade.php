@@ -31,26 +31,31 @@
     <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         @php
             $plans = [
-                ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic'],
-                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Order notification', 'Custom flow'], 'highlight' => true, 'url' => 'pro'],
-                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp399.000/bulan', 'features' => ['Semua fitur Pro', 'Dashboard monitoring', 'Multi admin', 'Database customer', 'Broadcast WhatsApp', 'Google Sheet integration'], 'highlight' => false, 'url' => 'business'],
-                ['slug' => 'smart-admission', 'name' => 'Smart Admission System', 'price' => 'Setup Rp500.000+', 'features' => ['Sistem PMB otomatis', 'Dashboard monitoring', 'Landing page pendaftaran', 'Follow up calon siswa', 'Broadcast informasi'], 'highlight' => false, 'url' => 'smart-admission'],
+                ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic', 'coming_soon' => false],
+                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp49.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Order notification', 'Custom flow'], 'highlight' => true, 'url' => 'pro', 'coming_soon' => false],
+                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Pro', 'Dashboard monitoring', 'Multi admin', 'Database customer', 'Broadcast WhatsApp', 'Google Sheet integration'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
+                ['slug' => 'smart-admission', 'name' => 'Smart Admission', 'price' => '', 'features' => ['Sistem PMB otomatis', 'Dashboard monitoring', 'Landing page pendaftaran', 'Follow up calon siswa', 'Broadcast informasi'], 'highlight' => false, 'url' => 'smart-admission', 'coming_soon' => true],
             ];
         @endphp
         @foreach ($plans as $plan)
             @php
-                $cardClass = $plan['highlight'] ? 'border border-[#16a34a]/20 bg-[#f0fdf4]' : 'bg-white';
+                $cardClass = $plan['highlight']
+                    ? 'border border-[#16a34a]/20 bg-[#f0fdf4]'
+                    : ($plan['coming_soon'] ? 'border border-amber-200 bg-amber-50/40' : 'bg-white');
             @endphp
             <div
                 class="rounded-[2rem] p-8 shadow-[0_30px_100px_rgba(15,23,42,0.1)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 hover:shadow-[0_40px_80px_rgba(15,23,42,0.15)] {{ $cardClass }} flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between gap-3">
                         <div>
-                            <p class="text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a]">
+                            <p class="text-sm font-semibold uppercase tracking-[0.18em] {{ $plan['coming_soon'] ? 'text-amber-600' : 'text-[#16a34a]' }} flex items-center gap-2">
                                 {{ $plan['name'] }}
+                                @if ($plan['coming_soon'])
+                                    <span class="bg-amber-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">Soon</span>
+                                @endif
                             </p>
                             <p class="mt-4 text-2xl font-semibold tracking-tight text-[#0f172a]">
-                                {{ $plan['price'] }}
+                                @if(!empty($plan['price'])) {{ $plan['price'] }} @endif
                             </p>
                         </div>
                         @if ($plan['highlight'])
@@ -62,26 +67,38 @@
                         @foreach ($plan['features'] as $feature)
                             <li class="flex items-start gap-3">
                                 <span
-                                    class="mt-1 inline-flex h-6 w-6 items-center justify-center rounded-2xl bg-[#effaf5] text-[#16a34a]">✓</span>
+                                    class="mt-1 inline-flex h-6 w-6 items-center justify-center rounded-2xl {{ $plan['coming_soon'] ? 'bg-amber-100 text-amber-600' : 'bg-[#effaf5] text-[#16a34a]' }}">✓</span>
                                 <span>{{ $feature }}</span>
                             </li>
                         @endforeach
                     </ul>
                 </div>
                 <div>
-                    <a href="https://wa.me/6289605309300?text=Saya%20ingin%20paket%20{{ urlencode($plan['name']) }}%20NexaBot%20AI"
-                        class="mt-8 inline-flex w-full items-center justify-center rounded-full bg-[#16a34a] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-[#22c55e]">Pilih
-                        Paket</a>
-                    <div class="mt-4 text-center">
-                        <a href="/pricing/{{ $plan['url'] }}"
-                            class="text-sm font-medium inline-flex items-center gap-1.5 text-green-600 hover:text-green-700 transition-all duration-300 hover:translate-x-1 group">
-                            Lihat Detail Paket
-                            <svg class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
-                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </a>
-                    </div>
+                    @if ($plan['coming_soon'])
+                        <button disabled
+                            class="mt-8 inline-flex w-full items-center justify-center rounded-full bg-amber-100 border border-amber-200 px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-amber-600 cursor-not-allowed select-none">
+                            🚀 Coming Soon
+                        </button>
+                        <div class="mt-4 text-center">
+                            <span class="text-sm font-medium text-slate-400 italic">
+                                Segera tersedia — nantikan peluncurannya
+                            </span>
+                        </div>
+                    @else
+                        <a href="https://wa.me/6289605309300?text=Saya%20ingin%20paket%20{{ urlencode($plan['name']) }}%20NexaBot%20AI"
+                            class="mt-8 inline-flex w-full items-center justify-center rounded-full bg-[#16a34a] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-[#22c55e]">Pilih
+                            Paket</a>
+                        <div class="mt-4 text-center">
+                            <a href="/pricing/{{ $plan['url'] }}"
+                                class="text-sm font-medium inline-flex items-center gap-1.5 text-green-600 hover:text-green-700 transition-all duration-300 hover:translate-x-1 group">
+                                Lihat Detail Paket
+                                <svg class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
+                                    fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
         @endforeach
