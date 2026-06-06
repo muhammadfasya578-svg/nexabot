@@ -16,6 +16,7 @@ return Application::configure(basePath: $basePath)
         $middleware->alias([
             'active.subscription' => \App\Http\Middleware\ActiveSubscription::class,
             'check.feature' => \App\Http\Middleware\CheckFeature::class,
+            'check.onboarding' => \App\Http\Middleware\CheckOnboarding::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/tripay/callback',

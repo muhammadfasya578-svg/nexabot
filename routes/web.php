@@ -57,7 +57,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BillingController;
 
-Route::middleware(['auth'])->prefix('dashboard')->group(function () {
+Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(function () {
     // Overview (Accessible even without active subscription in Phase 3)
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -129,12 +129,6 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
     Route::post('/ai-settings/test-chat', [\App\Http\Controllers\AISettingController::class, 'testChat'])->name('dashboard.ai-settings.test-chat');
     Route::post('/ai-settings/apply-template', [\App\Http\Controllers\AISettingController::class, 'applyTemplate'])->name('dashboard.ai-settings.apply-template');
 
-
-    // AI Test Panel
-    Route::get('/ai-test', [\App\Http\Controllers\AITestController::class, 'index'])->name('dashboard.ai-test');
-    Route::post('/ai-test', [\App\Http\Controllers\AITestController::class, 'test'])->name('dashboard.ai-test.test');
-    Route::get('/ai-test/history', [\App\Http\Controllers\AITestController::class, 'getHistory'])->name('dashboard.ai-test.history');
-    Route::delete('/ai-test/history', [\App\Http\Controllers\AITestController::class, 'clearHistory'])->name('dashboard.ai-test.clear-history');
 
     // AI Follow Up
     Route::get('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'index'])->name('dashboard.follow-up.index');
@@ -212,6 +206,17 @@ Route::middleware(['auth'])->prefix('dashboard')->group(function () {
         Route::post('/automation/mock-sheets/{sheet}/bulk-delete', [\App\Http\Controllers\AutomationController::class, 'sheetsBulkDelete'])->name('dashboard.automation.sheets.bulk-delete');
         Route::get('/automation/mock-sheets/{sheet}/export', [\App\Http\Controllers\AutomationController::class, 'sheetsExport'])->name('dashboard.automation.sheets.export');
     });
+
+    // FTUE Onboarding Routes
+    Route::post('/onboarding/init-whatsapp', [DashboardController::class, 'initOnboardingWhatsapp'])->name('dashboard.onboarding.init-whatsapp');
+    Route::post('/onboarding/request-pairing', [DashboardController::class, 'requestOnboardingPairingCode'])->name('dashboard.onboarding.request-pairing');
+    Route::get('/onboarding/whatsapp-status/{id}', [DashboardController::class, 'checkOnboardingWhatsappStatus'])->name('dashboard.onboarding.whatsapp-status');
+    Route::post('/onboarding/save-step', [DashboardController::class, 'saveOnboardingStep'])->name('dashboard.onboarding.save-step');
+    Route::post('/onboarding/complete', [DashboardController::class, 'completeOnboarding'])->name('dashboard.onboarding.complete');
+    Route::post('/onboarding/complete-tour', [DashboardController::class, 'completeTour'])->name('dashboard.onboarding.complete-tour');
+    Route::match(['get', 'post'], '/onboarding/reset', [DashboardController::class, 'resetOnboarding'])->name('dashboard.onboarding.reset');
+    Route::get('/onboarding/celebration', [DashboardController::class, 'celebration'])->name('dashboard.onboarding.celebration');
+    Route::post('/onboarding/complete-checklist', [DashboardController::class, 'completeChecklist'])->name('dashboard.onboarding.complete-checklist');
 });
 
 // Checkout & Payment Status pages
@@ -314,7 +319,7 @@ Route::get('/run-migrations', function() {
 
 Route::get('/temp-debug-ai', function() {
     try {
-        $settings = \App\Models\AISetting::with('user', 'activeConnection')->get()->map(function($s) {
+        $settings = \App\Models\AISetting::with('user', 'activeConnection')->get()->map(function(\App\Models\AISetting $s) {
             return [
                 'user_id' => $s->user_id,
                 'user_name' => $s->user?->name,

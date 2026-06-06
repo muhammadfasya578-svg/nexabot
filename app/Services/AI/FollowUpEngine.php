@@ -32,6 +32,8 @@ class FollowUpEngine
     ): string {
         $aiSetting = $user->aiSetting;
         $botName = $aiSetting->bot_name ?? 'NexaBot AI';
+        $subscription = $user->activeSubscription();
+        $packageSlug = $subscription?->package?->slug ?? 'default';
         
         // Base system prompt from AI settings
         $basePrompt = $aiSetting->system_prompt ?? "Anda adalah asisten virtual WA Customer Service.";
@@ -73,6 +75,17 @@ class FollowUpEngine
         $systemPrompt .= "--- INSTRUKSI DETAIL FOLLOW UP ---\n";
         $systemPrompt .= "Tujuan Campaign Follow Up: {$campaign->ai_instruction}\n";
         $systemPrompt .= "Ini adalah pesan follow-up ke-{$followUpCount} dari maksimal {$campaign->max_follow_up}.\n";
+
+        // Adaptive AI (Smart Follow Up) context
+        $adaptiveEnabled = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
+        if ($campaign->adaptive_ai && $adaptiveEnabled) {
+            $systemPrompt .= "\nCRITICAL DIRECTIVE (AI Follow Up Adaptif):\n";
+            $systemPrompt .= "Anda HARUS membaca dan menganalisis riwayat percakapan terakhir dengan pelanggan ini. Sesuaikan pesan follow up agar sangat relevan dengan konteks obrolan terakhir mereka.\n";
+            $systemPrompt .= "- Jika pelanggan bertanya tentang harga/diskon, fokuskan follow up pada penawaran, harga, atau promo khusus penjualan.\n";
+            $systemPrompt .= "- Jika pelanggan bertanya tentang PPDB/pendaftaran, fokuskan follow up pada informasi pendaftaran, berkas, atau bantuan pengisian formulir.\n";
+            $systemPrompt .= "- Jika pelanggan menanyakan produk spesifik, sebutkan produk tersebut dan berikan info relevan atau tawarkan bantuan tambahan terkait produk tersebut.\n";
+            $systemPrompt .= "Buat pesan yang mengalir natural seolah-olah Anda mengingat obrolan terakhir mereka.\n\n";
+        }
         
         if (!empty($previousMessages)) {
             $systemPrompt .= "Pesan follow-up yang sudah Anda kirim sebelumnya (JANGAN diulangi/buat variasi baru):\n";
@@ -94,8 +107,6 @@ class FollowUpEngine
         $systemPrompt .= "5. Tulis HANYA isi pesan WhatsApp yang siap dikirim langsung.\n";
 
         // Enforce plan limits on prompt instruction
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
         if ($packageSlug === 'basic') {
             $systemPrompt .= "6. Batasan Penting: Tulis pesan yang sangat singkat dan padat (maksimal 300 karakter).\n";
         }

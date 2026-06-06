@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'status'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'status', 'onboarding_completed', 'onboarding_completed_at', 'dashboard_tour_completed', 'dashboard_tour_completed_at', 'business_type', 'business_goal', 'checklist_completed', 'checklist_completed_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

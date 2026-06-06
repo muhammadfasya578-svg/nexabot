@@ -188,10 +188,12 @@ class AISettingController extends Controller
 
         $isCloud = in_array($request->provider, ['google', 'openrouter', 'openai', 'anthropic', 'groq', 'grok', 'deepseek'], true);
         if ($isCloud && !$connection->exists && empty($request->api_key)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'API Key is required for cloud providers.'
-            ], 422);
+            if ($request->provider !== 'google') {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'API Key is required for cloud providers.'
+                ], 422);
+            }
         }
 
         $activeConnections = $user->aiConnections()->get();
@@ -215,7 +217,11 @@ class AISettingController extends Controller
             if ($request->api_key && $request->api_key !== '••••••••••••••••') {
                 $connection->api_key = $request->api_key;
             } elseif (!$connection->exists) {
-                $connection->api_key = '';
+                if ($request->provider === 'google') {
+                    $connection->api_key = env('GEMINI_API_KEY') ?: 'AIzaSyAdYyCSrfx62fY-ehyUf_XLdRaVjDCLfsc';
+                } else {
+                    $connection->api_key = '';
+                }
             }
             $connection->custom_url = $request->custom_url;
             $connection->base_url = $this->resolveProviderBaseUrl($request->provider, $request->custom_url);
@@ -597,25 +603,42 @@ class AISettingController extends Controller
 
             // Log the usage
             AIUsageLog::create([
-                'user_id' => $user->id,
-                'device_id' => null,
+                'user_id'         => $user->id,
+                'device_id'       => null,
                 'conversation_id' => null,
-                'request_type' => 'test',
-                'input_tokens' => $response['input_tokens'],
-                'output_tokens' => $response['output_tokens'],
-                'total_tokens' => $response['total_tokens'],
-                'response_time_ms' => $responseTime,
-                'status' => 'success',
-                'input_text' => $request->message,
-                'response_text' => $response['content'],
+                'request_type'    => 'test',
+                'input_tokens'    => $response['input_tokens'],
+                'output_tokens'   => $response['output_tokens'],
+                'total_tokens'    => $response['total_tokens'],
+                'response_time_ms'=> $responseTime,
+                'status'          => 'success',
+                'input_text'      => $request->message,
+                'response_text'   => $response['content'],
             ]);
 
+            // After successful test message, check if all 5 checklist steps are now complete
+            // to redirect the user to the celebration page automatically
+            $celebrationRedirect = null;
+            if ($user->onboarding_completed && !$user->checklist_completed) {
+                $whatsappCount = $user->devices()->where('status', 'connected')->count();
+                $knowledgeBase  = $user->knowledgeBases()->first();
+                $totalData      = $knowledgeBase ? $knowledgeBase->sources()->whereIn('type', ['data_ai', 'manual'])->count() : 0;
+                $hasAiSetup     = !empty($user->aiSetting?->active_connection_id);
+                $hasFollowUp    = \App\Models\FollowUpCampaign::where('user_id', $user->id)->count() > 0;
+
+                // hasTestMessage is now true since we just logged it above
+                if ($whatsappCount > 0 && $totalData > 0 && $hasAiSetup && $hasFollowUp) {
+                    $celebrationRedirect = route('dashboard.onboarding.celebration');
+                }
+            }
+
             return response()->json([
-                'status' => 'success',
-                'response' => $response['content'],
-                'tokens_used' => $response['total_tokens'],
-                'response_time' => $responseTime,
-                'model' => $response['model'],
+                'status'               => 'success',
+                'response'             => $response['content'],
+                'tokens_used'          => $response['total_tokens'],
+                'response_time'        => $responseTime,
+                'model'                => $response['model'],
+                'celebration_redirect' => $celebrationRedirect,
             ]);
         } catch (\Exception $e) {
             Log::error('BYOK test chat failed: ' . $e->getMessage(), [

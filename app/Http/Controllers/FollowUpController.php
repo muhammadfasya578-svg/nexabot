@@ -130,6 +130,10 @@ class FollowUpController extends Controller
         $promptMax = config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300);
         $delayFixed = config("package_features.{$packageSlug}.follow_up_delay_fixed", true);
 
+        $modesAllowed = config("package_features.{$packageSlug}.follow_up_modes", ['once']);
+        $maxCyclesAllowed = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
+        $adaptiveAllowed = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
+
         // Validation rules
         $rules = [
             'name' => 'required|string|max:255',
@@ -138,6 +142,8 @@ class FollowUpController extends Controller
             'max_follow_up' => 'required|integer|min:1|max:' . $stepsMax,
             'run_condition' => 'required|string|in:no_reply,no_buy,no_respond_offer,all_prospects,custom',
             'ai_instruction' => 'required|string|max:' . $promptMax,
+            'follow_up_mode' => 'required|string|in:' . implode(',', $modesAllowed),
+            'max_cycles' => 'required|integer|min:1|max:' . $maxCyclesAllowed,
         ];
 
         $validated = $request->validate($rules);
@@ -147,8 +153,18 @@ class FollowUpController extends Controller
             $validated['delay_value'] = 24;
             $validated['delay_unit'] = 'hours';
             $validated['max_follow_up'] = 1;
+            $validated['follow_up_mode'] = 'once';
+            $validated['max_cycles'] = 1;
         }
 
+        // Force limits based on mode
+        if (($validated['follow_up_mode'] ?? 'once') === 'once') {
+            $validated['max_follow_up'] = 1;
+            $validated['max_cycles'] = 1;
+        }
+
+        $validated['reset_on_reply'] = $request->has('reset_on_reply');
+        $validated['adaptive_ai'] = $request->has('adaptive_ai') && $adaptiveAllowed;
         $validated['user_id'] = $user->id;
         $validated['is_active'] = true;
 
@@ -214,6 +230,10 @@ class FollowUpController extends Controller
         $promptMax = config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300);
         $delayFixed = config("package_features.{$packageSlug}.follow_up_delay_fixed", true);
 
+        $modesAllowed = config("package_features.{$packageSlug}.follow_up_modes", ['once']);
+        $maxCyclesAllowed = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
+        $adaptiveAllowed = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
+
         $rules = [
             'name' => 'required|string|max:255',
             'delay_value' => 'required|integer|min:1',
@@ -221,6 +241,8 @@ class FollowUpController extends Controller
             'max_follow_up' => 'required|integer|min:1|max:' . $stepsMax,
             'run_condition' => 'required|string|in:no_reply,no_buy,no_respond_offer,all_prospects,custom',
             'ai_instruction' => 'required|string|max:' . $promptMax,
+            'follow_up_mode' => 'required|string|in:' . implode(',', $modesAllowed),
+            'max_cycles' => 'required|integer|min:1|max:' . $maxCyclesAllowed,
         ];
 
         $validated = $request->validate($rules);
@@ -229,7 +251,18 @@ class FollowUpController extends Controller
             $validated['delay_value'] = 24;
             $validated['delay_unit'] = 'hours';
             $validated['max_follow_up'] = 1;
+            $validated['follow_up_mode'] = 'once';
+            $validated['max_cycles'] = 1;
         }
+
+        // Force limits based on mode
+        if (($validated['follow_up_mode'] ?? 'once') === 'once') {
+            $validated['max_follow_up'] = 1;
+            $validated['max_cycles'] = 1;
+        }
+
+        $validated['reset_on_reply'] = $request->has('reset_on_reply');
+        $validated['adaptive_ai'] = $request->has('adaptive_ai') && $adaptiveAllowed;
 
         $campaign->update($validated);
 

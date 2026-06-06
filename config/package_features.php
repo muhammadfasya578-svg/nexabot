@@ -36,6 +36,9 @@ return [
         'follow_up_advanced_analytics' => false,
         'follow_up_segmentation'       => false,
         'follow_up_tag_based'          => false,
+        'follow_up_modes'              => ['once'],
+        'follow_up_max_cycles'         => 1,
+        'follow_up_adaptive_ai'        => false,
     ],
 
     'pro' => [
@@ -64,6 +67,9 @@ return [
         'follow_up_advanced_analytics' => false,
         'follow_up_segmentation'       => false,
         'follow_up_tag_based'          => true,
+        'follow_up_modes'              => ['once', 'periodic'],
+        'follow_up_max_cycles'         => 3,
+        'follow_up_adaptive_ai'        => false,
     ],
 
     // smart-admission maps to pro
@@ -93,6 +99,9 @@ return [
         'follow_up_advanced_analytics' => false,
         'follow_up_segmentation'       => false,
         'follow_up_tag_based'          => true,
+        'follow_up_modes'              => ['once', 'periodic'],
+        'follow_up_max_cycles'         => 3,
+        'follow_up_adaptive_ai'        => false,
     ],
 
     'business' => [
@@ -121,6 +130,9 @@ return [
         'follow_up_advanced_analytics' => true,
         'follow_up_segmentation'       => true,
         'follow_up_tag_based'          => true,
+        'follow_up_modes'              => ['once', 'periodic', 'continuous'],
+        'follow_up_max_cycles'         => 999999,
+        'follow_up_adaptive_ai'        => true,
     ],
 
     // Fallback for users with no subscription
@@ -150,5 +162,8 @@ return [
         'follow_up_advanced_analytics' => false,
         'follow_up_segmentation'       => false,
         'follow_up_tag_based'          => false,
+        'follow_up_modes'              => ['once'],
+        'follow_up_max_cycles'         => 0,
+        'follow_up_adaptive_ai'        => false,
     ],
 ];

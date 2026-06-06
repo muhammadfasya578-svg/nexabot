@@ -13,6 +13,7 @@ class FollowUpCustomer extends Model
         'campaign_id',
         'contact_id',
         'follow_up_count',
+        'cycle_count',
         'last_follow_up_at',
         'next_follow_up_at',
         'status',
@@ -20,6 +21,7 @@ class FollowUpCustomer extends Model
 
     protected $casts = [
         'follow_up_count' => 'integer',
+        'cycle_count' => 'integer',
         'last_follow_up_at' => 'datetime',
         'next_follow_up_at' => 'datetime',
     ];

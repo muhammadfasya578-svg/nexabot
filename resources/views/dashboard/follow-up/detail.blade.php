@@ -27,6 +27,12 @@
                     <span class="flex items-center gap-1.5"><i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Kondisi: {{ ucfirst(str_replace('_', ' ', $campaign->run_condition)) }}</span>
                     <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Delay: {{ $campaign->delay_value }} {{ $campaign->delay_unit }}</span>
                     <span class="flex items-center gap-1.5"><i data-lucide="repeat" class="w-3.5 h-3.5"></i> Maks: {{ $campaign->max_follow_up }}x</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="compass" class="w-3.5 h-3.5"></i> Mode: {{ $campaign->follow_up_mode === 'once' ? 'Sekali Saja' : ($campaign->follow_up_mode === 'periodic' ? 'Berkala' : 'Setiap Kali Diam') }}</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Mulai Ulang Setelah Dibalas: {{ $campaign->reset_on_reply ? 'Ya' : 'Tidak' }}</span>
+                    @if(($campaign->follow_up_mode ?? 'once') === 'continuous')
+                        <span class="flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Maks Pengulangan: {{ $campaign->max_cycles == 999999 ? 'Unlimited' : $campaign->max_cycles . 'x' }}</span>
+                    @endif
+                    <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Adaptif: {{ $campaign->adaptive_ai ? 'Aktif' : 'Nonaktif' }}</span>
                 </div>
             </div>
             <div class="flex gap-3 shrink-0">
@@ -81,8 +87,11 @@
                                     <div class="font-bold text-slate-900 text-sm">{{ $item->contact->name ?? 'Pelanggan' }}</div>
                                     <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ $item->contact->phone_number }}</div>
                                 </td>
-                                <td class="px-6 py-4 text-center text-xs font-extrabold text-slate-800">
-                                    {{ $item->follow_up_count }} / {{ $campaign->max_follow_up }}
+                                <td class="px-6 py-4 text-center">
+                                    <div class="text-xs font-extrabold text-slate-800">{{ $item->follow_up_count }} / {{ $campaign->max_follow_up }}</div>
+                                    @if(($campaign->follow_up_mode ?? 'once') === 'continuous')
+                                        <div class="text-[9px] text-slate-400 font-bold mt-0.5">Pengulangan: {{ $item->cycle_count }} / {{ $campaign->max_cycles == 999999 ? '∞' : $campaign->max_cycles }}</div>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4 text-xs font-semibold text-slate-500">
                                     {{ $item->last_follow_up_at ? $item->last_follow_up_at->format('d/m/Y H:i') : '-' }}

@@ -1563,6 +1563,14 @@
                                         meta: `${data.model} (${data.response_time}ms)`
                                     });
                                     this.refreshStats();
+
+                                    // If all checklist steps are complete, redirect to celebration after a short delay
+                                    // so the user sees the bot reply first
+                                    if (data.celebration_redirect) {
+                                        setTimeout(() => {
+                                            window.location.href = data.celebration_redirect;
+                                        }, 1800);
+                                    }
                                 } else {
                                     this.chatMessages.push({
                                         role: 'assistant',

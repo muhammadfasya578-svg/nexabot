@@ -4,196 +4,563 @@
 @section('page_title', 'Dashboard Overview')
 
 @section('content')
-<div class="space-y-8 animate-fadeIn">
-    
-    {{-- Welcome Section --}}
-    <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-        <div class="flex items-center gap-4 text-center md:text-left flex-col md:flex-row">
-            @php
-                $userInitial = substr($user->name ?? 'U', 0, 1);
-            @endphp
-            <div class="relative h-16 w-16 rounded-full border-2 border-emerald-500/20 shadow-sm overflow-hidden shrink-0">
-                @if ($user->avatar)
-                    <img src="{{ $user->avatar }}" 
-                         class="h-full w-full object-cover" 
-                         alt="{{ $user->name }}"
-                         onerror="document.getElementById('dashboard-avatar-fallback').style.display='flex'">
-                @endif
-                <div id="dashboard-avatar-fallback"
-                     class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg {{ $user->avatar ? 'hidden' : '' }}"
-                     style="{{ $user->avatar ? 'display:none' : '' }}">
-                    {{ $userInitial }}
-                </div>
-            </div>
-            <div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Halo, {{ $user->name }}!</h1>
-                <p class="text-sm text-slate-500 font-medium mt-1">Kelola automasi WhatsApp dan setelan AI Anda dalam satu platform terpadu.</p>
-            </div>
-        </div>
-        <div>
-            @if ($activeSubscription)
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase tracking-wide">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span>
-                    Premium Active
-                </span>
-            @else
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-100 uppercase tracking-wide">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    Menunggu Aktivasi
-                </span>
-            @endif
-        </div>
-    </div>
 
-    {{-- Package Status Banner Card --}}
-    @if ($activeSubscription)
-        {{-- Green active card --}}
-        <div class="bg-emerald-50 border border-emerald-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="space-y-1">
-                <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold uppercase inline-block">Paket Aktif</span>
-                <h2 class="text-xl font-extrabold text-slate-900">Paket Aktif: {{ $activeSubscription->package->name }}</h2>
-                <p class="text-xs text-slate-500 font-medium">Berlaku sampai: <strong class="text-slate-800">{{ $activeSubscription->expired_at ? $activeSubscription->expired_at->format('d F Y') : 'Seterusnya' }}</strong></p>
-            </div>
-            <a href="{{ route('dashboard.subscription') }}" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-600/10">
-                Kelola Langganan
-            </a>
-        </div>
-    @else
-        {{-- Red unsubscribed card --}}
-        <div class="bg-rose-50 border border-rose-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="space-y-1">
-                <span class="text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-bold uppercase inline-block">SaaS Info</span>
-                <h2 class="text-xl font-extrabold text-slate-900">Belum memiliki paket aktif</h2>
-                <p class="text-xs text-slate-500 font-medium">Upgrade paket Anda sekarang untuk membuka fitur WhatsApp Gateway dan Automasi AI.</p>
-            </div>
-            <a href="{{ route('dashboard.subscription') }}" class="px-5 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-rose-600/10">
-                Lihat Paket
-            </a>
-        </div>
-    @endif
+@if(!$user->onboarding_completed)
+    @include('dashboard.onboarding.splash')
+    @include('dashboard.onboarding.wizard')
+    @include('dashboard.onboarding.scripts')
 
-    {{-- Stats Cards Grid --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+@else
+
+    {{-- NORMAL DASHBOARD OVERVIEW (ONBOARDING COMPLETED) --}}
+    <div class="space-y-8 animate-fadeIn">
         
-        {{-- Card: Active Package --}}
-        <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Paket Saat Ini</span>
-                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
-                    <i data-lucide="package" class="w-5 h-5"></i>
+        {{-- ONBOARDING ACTIVATION CHECKLIST WIDGET --}}
+        @if($checklistProgress < 100)
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="space-y-1">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="list-todo" class="w-5 h-5 text-green-600"></i>
+                            Langkah Aktivasi Akun NexaBot
+                        </h2>
+                        <p class="text-xs text-slate-500 font-medium">Selesaikan checklist ini untuk mengaktifkan seluruh fitur asisten AI Anda sepenuhnya.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-500">{{ round($checklistProgress) }}% Selesai</span>
+                        <div class="h-2.5 w-32 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 transition-all duration-500" style="width: {{ $checklistProgress }}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    @foreach($checklistTasks as $task)
+                        <div class="border {{ $task['completed'] ? 'border-green-100 bg-green-50/20' : 'border-slate-100 hover:border-slate-200' }} rounded-2xl p-4 flex flex-col justify-between min-h-[140px] transition duration-200">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between">
+                                    <div class="w-7 h-7 rounded-lg {{ $task['completed'] ? 'bg-green-100 text-green-650' : 'bg-slate-50 text-slate-400' }} flex items-center justify-center shrink-0">
+                                        <i data-lucide="{{ $task['completed'] ? 'check' : $task['icon'] }}" class="w-4 h-4"></i>
+                                    </div>
+                                    <span class="text-[9px] font-extrabold uppercase tracking-wider {{ $task['completed'] ? 'text-green-600' : 'text-slate-400' }}">
+                                        {{ $task['completed'] ? 'Selesai' : 'Pending' }}
+                                    </span>
+                                </div>
+                                <h3 class="text-xs font-extrabold text-slate-800 leading-snug">{{ $task['title'] }}</h3>
+                                <p class="text-[10px] text-slate-400 leading-relaxed font-semibold">{{ $task['desc'] }}</p>
+                            </div>
+                            @if(!$task['completed'])
+                                <a href="{{ $task['link'] }}" class="text-[10px] font-bold text-green-600 hover:text-green-700 flex items-center gap-1 mt-3 transition group">
+                                    <span>Siapkan Sekarang</span>
+                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition group-hover:translate-x-0.5"></i>
+                                </a>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        {{-- Welcome Section --}}
+        <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-4 text-center md:text-left flex-col md:flex-row">
+                @php
+                    $userInitial = substr($user->name ?? 'U', 0, 1);
+                @endphp
+                <div class="relative h-16 w-16 rounded-full border-2 border-emerald-500/20 shadow-sm overflow-hidden shrink-0">
+                    @if ($user->avatar)
+                        <img src="{{ $user->avatar }}" 
+                             class="h-full w-full object-cover" 
+                             alt="{{ $user->name }}"
+                             onerror="document.getElementById('dashboard-avatar-fallback').style.display='flex'">
+                    @endif
+                    <div id="dashboard-avatar-fallback"
+                         class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg {{ $user->avatar ? 'hidden' : '' }}"
+                         style="{{ $user->avatar ? 'display:none' : '' }}">
+                        {{ $userInitial }}
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Halo, {{ $user->name }}!</h1>
+                    <p class="text-sm text-slate-500 font-medium mt-1">Kelola automasi WhatsApp dan setelan AI Anda dalam satu platform terpadu.</p>
                 </div>
             </div>
             <div>
-                <h3 class="text-2xl font-extrabold text-slate-900 leading-tight">
-                    {{ $activeSubscription ? $activeSubscription->package->name : 'Tidak Ada Paket' }}
-                </h3>
-                <p class="text-xs text-slate-400 mt-1 font-medium">Status: {{ $activeSubscription ? 'Aktif' : 'Non-aktif' }}</p>
+                @if ($activeSubscription)
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase tracking-wide">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span>
+                        Premium Active
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-100 uppercase tracking-wide">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                        Menunggu Aktivasi
+                    </span>
+                @endif
             </div>
         </div>
 
-        {{-- Card: Connected Devices --}}
-        <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">WhatsApp Terhubung</span>
-                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
-                    <i data-lucide="message-square" class="w-5 h-5"></i>
+        {{-- Package Status Banner Card --}}
+        @if ($activeSubscription)
+            <div class="bg-emerald-50 border border-emerald-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div class="space-y-1">
+                    <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold uppercase inline-block">Paket Aktif</span>
+                    <h2 class="text-xl font-extrabold text-slate-900">Paket Aktif: {{ $activeSubscription->package->name }}</h2>
+                    <p class="text-xs text-slate-500 font-medium">Berlaku sampai: <strong class="text-slate-800">{{ $activeSubscription->expired_at ? $activeSubscription->expired_at->format('d F Y') : 'Seterusnya' }}</strong></p>
                 </div>
+                <a href="{{ route('dashboard.subscription') }}" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-600/10">
+                    Kelola Langganan
+                </a>
             </div>
-            <div>
-                <h3 class="text-2xl font-extrabold text-slate-900 leading-tight">
-                    {{ $whatsappCount }} Device Aktif
-                </h3>
-                <p class="text-xs text-slate-400 mt-1 font-semibold">Status: <span class="{{ $whatsappCount > 0 ? 'text-emerald-500 font-bold' : 'text-slate-400' }}">{{ $whatsappCount > 0 ? 'Online' : 'Offline' }}</span></p>
-            </div>
-        </div>
-
-        {{-- Card: Data AI --}}
-        <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Data AI</span>
-                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
-                    <i data-lucide="brain" class="w-5 h-5"></i>
+        @else
+            <div class="bg-rose-50 border border-rose-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div class="space-y-1">
+                    <span class="text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-bold uppercase inline-block">SaaS Info</span>
+                    <h2 class="text-xl font-extrabold text-slate-900">Belum memiliki paket aktif</h2>
+                    <p class="text-xs text-slate-500 font-medium">Upgrade paket Anda sekarang untuk membuka fitur WhatsApp Gateway dan Automasi AI.</p>
                 </div>
+                <a href="{{ route('dashboard.subscription') }}" class="px-5 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-rose-600/10">
+                    Lihat Paket
+                </a>
             </div>
-            <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
-                    {{ $totalData }} / {{ $limitData >= 999999 ? '∞' : $limitData }} Data
-                </h3>
-                <p class="text-xs text-slate-500 font-medium">
-                    {{ $storageUsedText }} / {{ $limitStorageText }} | <span class="text-[10px] text-slate-400">{{ $lastUpdatedText }}</span>
-                </p>
-            </div>
-        </div>
+        @endif
 
-        {{-- Card: Expiration --}}
-        <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Tanggal Berakhir</span>
-                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
-                    <i data-lucide="calendar" class="w-5 h-5"></i>
-                </div>
-            </div>
-            <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
-                    {{ $activeSubscription && $activeSubscription->expired_at ? $activeSubscription->expired_at->format('Y-m-d') : '-' }}
-                </h3>
-                <p class="text-xs text-slate-400 mt-1.5 font-medium">Batas pemakaian aktif</p>
-            </div>
-        </div>
-
-    </div>
-
-    {{-- Main Modules Navigation Cards --}}
-    <div>
-        <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-widest block mb-4">Akses Cepat Modul</h3>
+        {{-- Stats Cards Grid --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             
-            {{-- Module: Subscription --}}
-            <a href="{{ route('dashboard.subscription') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                    <i data-lucide="credit-card" class="w-6 h-6"></i>
+            {{-- Card: Active Package --}}
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Paket Saat Ini</span>
+                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
+                        <i data-lucide="package" class="w-5 h-5"></i>
+                    </div>
                 </div>
                 <div>
-                    <h4 class="font-bold text-slate-950 text-sm">Subscription</h4>
-                    <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Upgrade paket, aktifkan lisensi, dan lihat info langganan aktif.</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900 leading-tight">
+                        {{ $activeSubscription ? $activeSubscription->package->name : 'Tidak Ada Paket' }}
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1 font-medium">Status: {{ $activeSubscription ? 'Aktif' : 'Non-aktif' }}</p>
                 </div>
-            </a>
+            </div>
 
-            {{-- Module: WhatsApp Connection --}}
-            <a href="{{ route('dashboard.devices.index') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                    <i data-lucide="qr-code" class="w-6 h-6"></i>
+            {{-- Card: Connected Devices --}}
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">WhatsApp Terhubung</span>
+                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
+                        <i data-lucide="message-square" class="w-5 h-5"></i>
+                    </div>
                 </div>
                 <div>
-                    <h4 class="font-bold text-slate-950 text-sm">WhatsApp Devices</h4>
-                    <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Kelola perangkat WhatsApp terhubung, lakukan scan QR code, dan cek status.</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900 leading-tight">
+                        {{ $whatsappCount }} Device Aktif
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1 font-semibold">Status: <span class="{{ $whatsappCount > 0 ? 'text-emerald-500 font-bold' : 'text-slate-400' }}">{{ $whatsappCount > 0 ? 'Online' : 'Offline' }}</span></p>
                 </div>
-            </a>
+            </div>
 
-            {{-- Module: AI Configuration --}}
-            <a href="{{ route('dashboard.ai-settings') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                    <i data-lucide="settings" class="w-6 h-6"></i>
+            {{-- Card: Data AI --}}
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Data AI</span>
+                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
+                        <i data-lucide="brain" class="w-5 h-5"></i>
+                    </div>
                 </div>
                 <div>
-                    <h4 class="font-bold text-slate-950 text-sm">AI Configuration</h4>
-                    <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Atur prompt AI Agent dan sesuaikan kepribadian respon chatbot.</p>
+                    <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
+                        {{ $totalData }} / {{ $limitData >= 999999 ? '∞' : $limitData }} Data
+                    </h3>
+                    <p class="text-xs text-slate-500 font-medium">
+                        {{ $storageUsedText }} / {{ $limitStorageText }} | <span class="text-[10px] text-slate-400">{{ $lastUpdatedText }}</span>
+                    </p>
                 </div>
-            </a>
+            </div>
 
-            {{-- Module: Billing & Invoice --}}
-            <a href="{{ route('dashboard.billing') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                    <i data-lucide="receipt" class="w-6 h-6"></i>
+            {{-- Card: Expiration --}}
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Tanggal Berakhir</span>
+                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
+                        <i data-lucide="calendar" class="w-5 h-5"></i>
+                    </div>
                 </div>
                 <div>
-                    <h4 class="font-bold text-slate-950 text-sm">Billing & Invoice</h4>
-                    <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Cari daftar riwayat transaksi, kelola tagihan, dan unduh kwitansi.</p>
+                    <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
+                        {{ $activeSubscription && $activeSubscription->expired_at ? $activeSubscription->expired_at->format('Y-m-d') : '-' }}
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1.5 font-medium">Batas pemakaian aktif</p>
                 </div>
-            </a>
+            </div>
 
         </div>
+
+        {{-- Main Modules Navigation Cards --}}
+        <div>
+            <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-widest block mb-4">Akses Cepat Modul</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                
+                {{-- Module: Subscription --}}
+                <a href="{{ route('dashboard.subscription') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
+                        <i data-lucide="credit-card" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-950 text-sm">Subscription</h4>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Upgrade paket, aktifkan lisensi, dan lihat info langganan aktif.</p>
+                    </div>
+                </a>
+
+                {{-- Module: WhatsApp Connection --}}
+                <a href="{{ route('dashboard.devices.index') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
+                        <i data-lucide="qr-code" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-950 text-sm">WhatsApp Devices</h4>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Kelola perangkat WhatsApp terhubung, lakukan scan QR code, dan cek status.</p>
+                    </div>
+                </a>
+
+                {{-- Module: AI Configuration --}}
+                <a href="{{ route('dashboard.ai-settings') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
+                        <i data-lucide="settings" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-950 text-sm">AI Configuration</h4>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Atur prompt AI Agent dan sesuaikan kepribadian respon chatbot.</p>
+                    </div>
+                </a>
+
+                {{-- Module: Billing & Invoice --}}
+                <a href="{{ route('dashboard.billing') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
+                        <i data-lucide="receipt" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-950 text-sm">Billing & Invoice</h4>
+                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Cari daftar riwayat transaksi, kelola tagihan, dan unduh kwitansi.</p>
+                    </div>
+                </a>
+
+            </div>
+        </div>
+
     </div>
 
-</div>
+    {{-- INTERACTIVE GUIDED TOUR SPOTLIGHT backdrop & popup --}}
+    @if(!$user->dashboard_tour_completed)
+        <style>
+            .tour-highlight {
+                position: relative !important;
+                z-index: 10002 !important;
+                pointer-events: none !important;
+                box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.75) !important;
+                border-radius: 12px;
+                background-color: white !important;
+                transition: all 0.3s ease-in-out;
+            }
+            #tour-card {
+                position: fixed !important;
+                z-index: 99999999 !important;
+                background-color: #ffffff !important;
+                border-radius: 16px !important;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+                padding: 20px !important;
+                border: 1px solid #e2e8f0 !important;
+                max-width: 340px !important;
+                width: calc(100% - 32px) !important;
+                display: none;
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+            }
+            .tour-header {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                margin-bottom: 12px !important;
+                width: 100% !important;
+            }
+            .tour-step-badge {
+                font-size: 10px !important;
+                font-weight: 850 !important;
+                background-color: rgba(16, 185, 129, 0.1) !important;
+                color: #059669 !important;
+                padding: 4px 10px !important;
+                border-radius: 9999px !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.05em !important;
+            }
+            .tour-skip-link {
+                font-size: 10px !important;
+                font-weight: 850 !important;
+                color: #94a3b8 !important;
+                background: none !important;
+                border: none !important;
+                cursor: pointer !important;
+                text-decoration: none !important;
+                padding: 0 !important;
+            }
+            .tour-skip-link:hover {
+                color: #475569 !important;
+            }
+            .tour-main-title {
+                font-size: 14px !important;
+                font-weight: 800 !important;
+                color: #0f172a !important;
+                margin: 0 0 6px 0 !important;
+                line-height: 1.4 !important;
+                text-align: left !important;
+            }
+            .tour-main-desc {
+                font-size: 11px !important;
+                font-weight: 600 !important;
+                color: #475569 !important;
+                margin: 0 0 16px 0 !important;
+                line-height: 1.6 !important;
+                text-align: left !important;
+            }
+            .tour-actions-wrapper {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                border-top: 1px solid #f1f5f9 !important;
+                padding-top: 12px !important;
+                margin-top: 12px !important;
+                width: 100% !important;
+            }
+            .tour-action-btn {
+                font-size: 10px !important;
+                font-weight: 850 !important;
+                padding: 8px 16px !important;
+                border-radius: 8px !important;
+                border: none !important;
+                cursor: pointer !important;
+                transition: all 0.2s !important;
+                display: inline-block !important;
+            }
+            .tour-btn-back {
+                background-color: #f1f5f9 !important;
+                color: #475569 !important;
+            }
+            .tour-btn-back:hover {
+                background-color: #e2e8f0 !important;
+                color: #0f172a !important;
+            }
+            .tour-btn-next {
+                background-color: #10b981 !important;
+                color: #ffffff !important;
+            }
+            .tour-btn-next:hover {
+                background-color: #059669 !important;
+            }
+            .tour-btn-back.invisible {
+                visibility: hidden !important;
+                pointer-events: none !important;
+            }
+        </style>
+
+        <div id="tour-card">
+            <div class="tour-header">
+                <span id="tour-step-indicator" class="tour-step-badge">Langkah 1/6</span>
+                <button onclick="skipTour()" class="tour-skip-link">Lewati Tur</button>
+            </div>
+            <h4 id="tour-title" class="tour-main-title">Judul Tour</h4>
+            <p id="tour-desc" class="tour-main-desc">Deskripsi langkah tur.</p>
+            <div class="tour-actions-wrapper">
+                <button id="tour-prev-btn" onclick="prevTourStep()" class="tour-action-btn tour-btn-back">Kembali</button>
+                <button id="tour-next-btn" onclick="nextTourStep()" class="tour-action-btn tour-btn-next">Lanjut</button>
+            </div>
+        </div>
+
+
+        <script>
+            let currentTourStepIndex = 0;
+            const tourSteps = [
+                {
+                    selector: 'data-tour="dashboard"',
+                    title: "👋 Selamat Datang di Dashboard!",
+                    desc: "Ini adalah halaman utama NexaBot AI Anda. Di sini Anda bisa memantau statistik pesan, sisa kuota, status koneksi, dan riwayat aktivitas asisten Anda."
+                },
+                {
+                    selector: 'data-tour="whatsapp-devices"',
+                    title: "📱 Kelola Koneksi WhatsApp",
+                    desc: "WhatsApp Devices adalah tempat utama untuk mendaftarkan dan memantau status HP Anda. Pastikan statusnya selalu 'Connected' agar auto-reply berjalan."
+                },
+                {
+                    selector: 'data-tour="ai-settings"',
+                    title: "⚙️ Konfigurasi Setelan AI",
+                    desc: "Di menu ini Anda dapat mengubah model AI (seperti Google Gemini atau Groq), system prompt / kepribadian AI, hingga API Key Anda."
+                },
+                {
+                    selector: 'data-tour="data-ai"',
+                    title: "🧠 Latih AI Anda (Data AI)",
+                    desc: "Unggah berkas PDF, tambahkan teks tanya-jawab, atau data profil produk agar asisten AI Anda mengerti bisnis Anda sedalam mungkin."
+                },
+                {
+                    selector: 'data-tour="ai-follow-up"',
+                    title: "🔁 Setup Follow-Up Otomatis",
+                    desc: "Atur kampanye pengulangan pesan otomatis agar pelanggan yang tidak merespon chat Anda dipacu kembali hingga mencapai closing."
+                },
+                {
+                    selector: 'data-tour="ai-settings"',
+                    title: "🧪 Simulator Chat (Test Chat)",
+                    desc: "Di dalam halaman Setelan AI ini, Anda juga dapat menggunakan panel 'Test Chat' untuk mensimulasikan obrolan dengan asisten AI Anda secara real-time sebelum meluncurkannya ke publik."
+                }
+            ];
+
+            function startTour() {
+                // Auto open mobile sidebar when tour starts on mobile/tablets
+                const sidebar = document.getElementById('sidebar');
+                const backdrop = document.getElementById('mobile-backdrop');
+                if (sidebar && backdrop && window.innerWidth < 1024) {
+                    if (sidebar.classList.contains('-translate-x-full')) {
+                        sidebar.classList.remove('-translate-x-full');
+                        backdrop.classList.remove('hidden');
+                    }
+                }
+                showTourStep();
+            }
+
+            function showTourStep() {
+                // Clean up previous highlights
+                document.querySelectorAll('.tour-highlight').forEach(el => {
+                    el.classList.remove('tour-highlight');
+                });
+
+                const step = tourSteps[currentTourStepIndex];
+                const element = document.querySelector(`[${step.selector}]`);
+                const card = document.getElementById('tour-card');
+
+                if (!element) {
+                    // If element is not found, skip to next
+                    console.warn(`Element for selector [${step.selector}] not found, skipping step.`);
+                    nextTourStep();
+                    return;
+                }
+
+                // Move tour-card to document.body to escape parent container transforms/clipping
+                if (card && card.parentElement !== document.body) {
+                    document.body.appendChild(card);
+                }
+
+                // Add spotlight highlight
+                element.classList.add('tour-highlight');
+
+                // Update text
+                document.getElementById('tour-step-indicator').innerText = `Langkah ${currentTourStepIndex + 1}/${tourSteps.length}`;
+                document.getElementById('tour-title').innerText = step.title;
+                document.getElementById('tour-desc').innerText = step.desc;
+
+                // Update buttons
+                const prevBtn = document.getElementById('tour-prev-btn');
+                const nextBtn = document.getElementById('tour-next-btn');
+
+                if (currentTourStepIndex === 0) {
+                    prevBtn.classList.add('invisible');
+                } else {
+                    prevBtn.classList.remove('invisible');
+                }
+
+                if (currentTourStepIndex === tourSteps.length - 1) {
+                    nextBtn.innerText = "Selesai";
+                } else {
+                    nextBtn.innerText = "Lanjut";
+                }
+
+                // Simple reliable positioning: top-right on desktop, bottom on mobile
+                card.style.display = 'block';
+                card.style.visibility = 'hidden';
+
+                if (window.innerWidth < 768) {
+                    // Mobile: fixed bottom bar
+                    card.style.position = 'fixed';
+                    card.style.top    = 'auto';
+                    card.style.right  = 'auto';
+                    card.style.bottom = '16px';
+                    card.style.left   = '16px';
+                    card.style.right  = '16px';
+                    card.style.width  = 'auto';
+                    card.style.maxWidth = 'calc(100% - 32px)';
+                } else {
+                    // Desktop: always top-right of viewport, safely in view
+                    card.style.position = 'fixed';
+                    card.style.bottom   = 'auto';
+                    card.style.left     = 'auto';
+                    card.style.top      = '100px';
+                    card.style.right    = '24px';
+                    card.style.width    = '340px';
+                    card.style.maxWidth = '340px';
+                }
+
+                card.style.visibility = 'visible';
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            function nextTourStep() {
+                if (currentTourStepIndex === tourSteps.length - 1) {
+                    completeTourBackend();
+                } else {
+                    currentTourStepIndex++;
+                    showTourStep();
+                }
+            }
+
+            function prevTourStep() {
+                if (currentTourStepIndex > 0) {
+                    currentTourStepIndex--;
+                    showTourStep();
+                }
+            }
+
+            function skipTour() {
+                completeTourBackend();
+            }
+
+            function completeTourBackend() {
+                // Remove highlight classes
+                document.querySelectorAll('.tour-highlight').forEach(el => {
+                    el.classList.remove('tour-highlight');
+                });
+                // Hide card
+                const card = document.getElementById('tour-card');
+                if (card) {
+                    card.style.display = 'none';
+                }
+
+                // Auto close mobile sidebar when tour completes on mobile
+                const sidebar = document.getElementById('sidebar');
+                const backdrop = document.getElementById('mobile-backdrop');
+                if (sidebar && backdrop && window.innerWidth < 1024) {
+                    sidebar.classList.add('-translate-x-full');
+                    backdrop.classList.add('hidden');
+                }
+
+                // Send POST to mark completed
+                fetch("{{ route('dashboard.onboarding.complete-tour') }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Tour completed status persisted', data);
+                })
+                .catch(err => console.error('Error saving tour completion:', err));
+            }
+
+            // Start tour on page load
+            window.addEventListener('DOMContentLoaded', () => {
+                setTimeout(startTour, 1000);
+            });
+        </script>
+    @endif
+
+@endif
+
 @endsection

@@ -76,6 +76,82 @@ class DashboardController extends Controller
             $limitStorageText = round($limitStorageBytes / (1024 * 1024), 0) . ' MB';
         }
 
+        // Onboarding checklist calculations
+        $hasWhatsapp = $whatsappCount > 0;
+        $hasAiSetup = !empty($user->aiSetting?->active_connection_id);
+        $hasBusinessData = $totalData > 0;
+        $hasFollowUp = \App\Models\FollowUpCampaign::where('user_id', $user->id)->count() > 0;
+        
+        $hasTestMessage = \App\Models\AIUsageLog::where('user_id', $user->id)->count() > 0 ||
+            \App\Models\Message::whereHas('contact', function($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })->count() > 0;
+
+        $checklistTasks = [
+            [
+                'id'        => 'connect_whatsapp',
+                'icon'      => 'smartphone',
+                'title'     => 'Hubungkan WhatsApp',
+                'desc'      => 'Hubungkan minimal 1 nomor WhatsApp Anda.',
+                'completed' => $hasWhatsapp,
+                'link'      => route('dashboard.devices.index'),
+            ],
+            [
+                'id'        => 'setup_ai',
+                'icon'      => 'cpu',
+                'title'     => 'Setup AI Gateway',
+                'desc'      => 'Konfigurasikan provider AI pilihan Anda.',
+                'completed' => $hasAiSetup,
+                'link'      => route('dashboard.ai-settings'),
+            ],
+            [
+                'id'        => 'fill_business_data',
+                'icon'      => 'database',
+                'title'     => 'Isi Data Bisnis',
+                'desc'      => 'Masukkan data bisnis agar AI memahami profil Anda.',
+                'completed' => $hasBusinessData,
+                'link'      => route('dashboard.knowledge-base'),
+            ],
+            [
+                'id'        => 'create_follow_up',
+                'icon'      => 'repeat',
+                'title'     => 'Buat Campaign Follow Up',
+                'desc'      => 'Buat campaign follow up otomatis pertama Anda.',
+                'completed' => $hasFollowUp,
+                'link'      => route('dashboard.follow-up.index'),
+            ],
+            [
+                'id'        => 'send_test_message',
+                'icon'      => 'send',
+                'title'     => 'Kirim Pesan Percobaan',
+                'desc'      => 'Kirim pesan uji coba menggunakan simulator chat.',
+                'completed' => $hasTestMessage,
+                'link'      => route('dashboard.ai-settings'),
+            ],
+        ];
+
+        $completedCount = collect($checklistTasks)->where('completed', true)->count();
+        $checklistProgress = round(($completedCount / count($checklistTasks)) * 100);
+
+        $showChecklist = $user->onboarding_completed && ($completedCount < count($checklistTasks));
+
+        $aiSetting = $user->aiSetting ?? \App\Models\AISetting::create([
+            'user_id' => $user->id,
+            'bot_name' => 'NexaBot Assistant',
+            'language' => 'indonesian',
+            'system_prompt' => 'You are a professional customer service assistant. Always answer politely and keep responses concise.',
+            'temperature' => 0.7,
+            'max_tokens' => 300,
+            'response_length' => 'medium',
+            'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
+            'is_enabled' => false,
+            'auto_reply_delay' => 0,
+            'knowledge_source' => 'use_knowledge',
+            'priority_mode' => 'balanced',
+        ]);
+        $connections = $user->aiConnections()->get()->keyBy('provider');
+        $modelCatalog = \App\Services\AI\Providers\BYOKProviderManager::getModelCatalog();
+
         return view('dashboard.index', compact(
             'user', 
             'subscription', 
@@ -85,7 +161,13 @@ class DashboardController extends Controller
             'limitData',
             'storageUsedText',
             'limitStorageText',
-            'lastUpdatedText'
+            'lastUpdatedText',
+            'checklistTasks',
+            'checklistProgress',
+            'showChecklist',
+            'aiSetting',
+            'connections',
+            'modelCatalog'
         ));
     }
 
@@ -204,5 +286,490 @@ class DashboardController extends Controller
     {
         $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
         return back()->with('success', 'Semua notifikasi ditandai sebagai dibaca.');
+    }
+
+    /**
+     * Initialize WhatsApp connection for onboarding.
+     */
+    public function initOnboardingWhatsapp(Request $request)
+    {
+        $user = $request->user();
+
+        // Auto-activate Basic subscription if none is active to keep flow running
+        if (!$user->hasActiveSubscription()) {
+            $basicPackage = Package::where('slug', 'basic')->first();
+            if ($basicPackage) {
+                Subscription::create([
+                    'user_id'    => $user->id,
+                    'package_id' => $basicPackage->id,
+                    'started_at' => now(),
+                    'expired_at' => now()->addDays(30),
+                    'status'     => 'active',
+                ]);
+            }
+        }
+
+        $device = $user->devices()->first();
+        $evolutionService = app(\App\Services\EvolutionApiService::class);
+
+        if (!$device) {
+            $sessionSuffix = sprintf('%03d', $user->devices()->count() + 1);
+            $sessionName   = "session_user_{$user->id}_{$sessionSuffix}_" . time();
+
+            try {
+                $evolutionService->createInstance($sessionName);
+
+                $activeSub = $user->activeSubscription();
+                $device = \App\Models\WhatsappDevice::create([
+                    'user_id'         => $user->id,
+                    'subscription_id' => $activeSub ? $activeSub->id : null,
+                    'session_name'    => $sessionName,
+                    'status'          => 'connecting',
+                ]);
+
+                // Give wa-engine a moment to spin up the session
+                sleep(2);
+            } catch (\Exception $e) {
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
+        }
+
+        // Retry loop: poll wa-engine up to 6 times (every 1.5 s) until QR is ready
+        $qrPayload = ['type' => 'pending', 'value' => ''];
+        $maxAttempts = 6;
+
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                $qrPayload = $evolutionService->getQrPayload($device->session_name);
+
+                // Connected already
+                if ($qrPayload['type'] === 'connected') {
+                    $device->update(['status' => 'connected', 'connected_at' => now(), 'last_seen' => now()]);
+                    break;
+                }
+
+                // Real QR received
+                if (!empty($qrPayload['value'])) {
+                    break;
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning("QR attempt {$attempt} failed: " . $e->getMessage());
+            }
+
+            // Still pending — wait before next attempt (skip sleep on last attempt)
+            if ($attempt < $maxAttempts) {
+                usleep(1500000); // 1.5 seconds
+            }
+        }
+
+        // If QR is still pending after all retries, tell the frontend to re-poll
+        if (empty($qrPayload['value']) && $qrPayload['type'] !== 'connected') {
+            return response()->json([
+                'id'           => $device->id,
+                'session_name' => $device->session_name,
+                'status'       => 'connecting',
+                'qrType'       => 'pending',
+                'qrValue'      => null,
+            ]);
+        }
+
+        return response()->json([
+            'id'           => $device->id,
+            'session_name' => $device->session_name,
+            'status'       => $device->fresh()->status,
+            'qrType'       => $qrPayload['type'],
+            'qrValue'      => $qrPayload['value'],
+        ]);
+    }
+
+
+    /**
+     * Request a WhatsApp pairing code using a phone number (alternative to QR scan).
+     */
+    public function requestOnboardingPairingCode(Request $request)
+    {
+        $user   = $request->user();
+        $phone  = preg_replace('/[^0-9]/', '', $request->input('phone', ''));
+
+        if (strlen($phone) < 8) {
+            return response()->json(['error' => 'Nomor WhatsApp tidak valid. Gunakan format internasional, contoh: 628123456789'], 422);
+        }
+
+        // Auto-activate Basic subscription if none exists
+        if (!$user->hasActiveSubscription()) {
+            $basicPackage = \App\Models\Package::where('slug', 'basic')->first();
+            if ($basicPackage) {
+                \App\Models\Subscription::create([
+                    'user_id'    => $user->id,
+                    'package_id' => $basicPackage->id,
+                    'started_at' => now(),
+                    'expired_at' => now()->addDays(30),
+                    'status'     => 'active',
+                ]);
+            }
+        }
+
+        $evolutionService = app(\App\Services\EvolutionApiService::class);
+
+        // Ensure a device/session exists
+        $device = $user->devices()->first();
+        if (!$device) {
+            $sessionSuffix = sprintf('%03d', $user->devices()->count() + 1);
+            $sessionName   = "session_user_{$user->id}_{$sessionSuffix}_" . time();
+            try {
+                $evolutionService->createInstance($sessionName);
+                $activeSub = $user->activeSubscription();
+                $device = \App\Models\WhatsappDevice::create([
+                    'user_id'         => $user->id,
+                    'subscription_id' => $activeSub ? $activeSub->id : null,
+                    'session_name'    => $sessionName,
+                    'status'          => 'connecting',
+                ]);
+                sleep(2);
+            } catch (\Exception $e) {
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
+        }
+
+        try {
+            $code = $evolutionService->requestPairingCode($device->session_name, $phone);
+            return response()->json([
+                'id'   => $device->id,
+                'code' => $code,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+
+    /**
+     * Check WhatsApp connection status for onboarding.
+     */
+    public function checkOnboardingWhatsappStatus(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = \App\Models\WhatsappDevice::where('user_id', $user->id)->findOrFail($id);
+
+        $evolutionService = app(\App\Services\EvolutionApiService::class);
+        $result = $evolutionService->checkConnection($device->session_name);
+
+        if ($result['connected']) {
+            $device->update([
+                'phone_number' => $result['phone'] ?? null,
+                'status' => 'connected',
+                'profile_name' => $result['profile_name'] ?? 'WhatsApp User',
+                'profile_picture' => $result['profile_picture'] ?? null,
+                'connected_at' => now(),
+                'last_seen' => now(),
+            ]);
+            return response()->json(['connected' => true, 'status' => 'connected']);
+        }
+
+        return response()->json(['connected' => false, 'status' => $device->status]);
+    }
+
+    /**
+     * Save onboarding step data.
+     */
+    public function saveOnboardingStep(Request $request)
+    {
+        $user = $request->user();
+        $step = $request->input('step');
+
+        if ($step == 2) {
+            $user->update([
+                'business_type' => $request->input('business_type')
+            ]);
+        } elseif ($step == 3) {
+            $goals = $request->input('business_goals', []);
+            $user->update([
+                'business_goal' => json_encode($goals)
+            ]);
+        } elseif ($step == 5) {
+            $provider = $request->input('ai_provider');
+            $apiKey = $request->input('ai_api_key');
+            $customUrl = $request->input('custom_url');
+            $model = $request->input('selected_model');
+
+            $isCloud = in_array($provider, ['google', 'openrouter', 'openai', 'anthropic', 'groq', 'grok', 'deepseek'], true);
+            $connection = $user->aiConnections()->where('provider', $provider)->first();
+
+            // If no connection exists yet and user didn't fill required inputs, do not create one
+            if (!$connection) {
+                if ($isCloud && empty($apiKey)) {
+                    return response()->json(['status' => 'success']);
+                }
+                if (in_array($provider, ['ollama', 'openai_compatible'], true) && empty($customUrl)) {
+                    return response()->json(['status' => 'success']);
+                }
+                $connection = new \App\Models\UserAIConnection(['provider' => $provider]);
+                $connection->user_id = $user->id;
+            }
+
+            if ($apiKey && $apiKey !== '••••••••••••••••') {
+                $connection->api_key = $apiKey;
+            }
+
+            if ($customUrl) {
+                $connection->custom_url = $customUrl;
+            }
+
+            $connection->base_url = match ($provider) {
+                'google' => 'https://generativelanguage.googleapis.com',
+                'openrouter' => 'https://openrouter.ai/api/v1',
+                'openai' => 'https://api.openai.com/v1',
+                'anthropic' => 'https://api.anthropic.com',
+                'grok' => 'https://api.x.ai/v1',
+                'groq' => 'https://api.groq.com/openai/v1',
+                'deepseek' => 'https://api.deepseek.com',
+                'ollama', 'openai_compatible' => $connection->custom_url ? rtrim($connection->custom_url, '/') : null,
+                default => null,
+            };
+
+            if ($model) {
+                $connection->selected_model = $model;
+            } elseif (!$connection->exists) {
+                $connection->selected_model = match ($provider) {
+                    'google' => env('GEMINI_MODEL') ?: 'gemini-1.5-flash',
+                    'openrouter' => 'google/gemini-2.5-flash',
+                    'grok' => 'grok-beta',
+                    'ollama' => 'llama3',
+                    default => '',
+                };
+            }
+
+            $connection->status = 'connected';
+            $connection->save();
+
+            $aiSetting = $user->aiSetting;
+            if (!$aiSetting) {
+                $aiSetting = \App\Models\AISetting::create([
+                    'user_id' => $user->id,
+                    'bot_name' => 'NexaBot Assistant',
+                    'language' => 'indonesian',
+                    'system_prompt' => 'You are a professional customer service assistant. Always answer politely and keep responses concise.',
+                    'temperature' => 0.7,
+                    'max_tokens' => 300,
+                    'response_length' => 'medium',
+                    'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
+                    'is_enabled' => true,
+                    'auto_reply_delay' => 0,
+                    'knowledge_source' => 'use_knowledge',
+                    'priority_mode' => 'balanced',
+                ]);
+            }
+            $aiSetting->update([
+                'active_connection_id' => $connection->id,
+                'is_enabled' => true,
+            ]);
+        } elseif ($step == 6) {
+            $nama     = trim($request->input('business_name', ''));
+            $deskripsi = trim($request->input('business_description', ''));
+            $jam      = $request->input('business_hours');
+            $admin    = $request->input('business_admin_phone');
+            $website  = $request->input('business_website');
+
+            // Guard: only save if the required fields are actually filled.
+            // This prevents "Isi Data Bisnis" from being auto-marked SELESAI
+            // when the user clicks Next without typing anything.
+            if (empty($nama) || empty($deskripsi)) {
+                return response()->json(['status' => 'success']);
+            }
+
+            $kb = $user->knowledgeBases()->first() ?? $user->knowledgeBases()->create([
+                'name'        => $user->name . "'s Data AI",
+                'description' => 'Data AI - Informasi bisnis untuk AI',
+                'status'      => 'active',
+            ]);
+
+            $content = "Nama Bisnis: {$nama}\nDeskripsi: {$deskripsi}\nJam Operasional: {$jam}\nNomor Admin: {$admin}\nWebsite: {$website}";
+
+            $entry = $kb->sources()->where('category', 'Profil Bisnis')->first();
+
+            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+            $type = 'data_ai';
+            if ($driver !== 'sqlite') {
+                try {
+                    $col = collect(\Illuminate\Support\Facades\DB::select("SHOW COLUMNS FROM `knowledge_sources` LIKE 'type'"));
+                    $enumDef = $col->first()?->Type ?? '';
+                    $type = str_contains($enumDef, 'data_ai') ? 'data_ai' : 'manual';
+                } catch (\Exception) {
+                    $type = 'manual';
+                }
+            } else {
+                $type = 'manual';
+            }
+
+            if ($entry) {
+                $entry->update([
+                    'title'    => 'Informasi Profil Bisnis',
+                    'question' => 'Informasi Profil Bisnis',
+                    'answer'   => $content,
+                ]);
+            } else {
+                $kb->sources()->create([
+                    'type'     => $type,
+                    'title'    => 'Informasi Profil Bisnis',
+                    'question' => 'Informasi Profil Bisnis',
+                    'answer'   => $content,
+                    'category' => 'Profil Bisnis',
+                    'status'   => 'active',
+                ]);
+            }
+        }
+
+        return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * Complete the onboarding wizard.
+     */
+    public function completeOnboarding(Request $request)
+    {
+        $user = $request->user();
+        $user->update([
+            'onboarding_completed'    => true,
+            'onboarding_completed_at' => now(),
+        ]);
+
+        // AJAX / fetch call → return JSON
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json(['status' => 'success', 'redirect' => route('dashboard')]);
+        }
+
+        // Regular form POST (Lewati Wizard button or Step 7 form) → redirect
+        return redirect()->route('dashboard')
+            ->with('success', '🎉 Selamat! Akun NexaBot Anda sudah siap. Mulai jelajahi fitur-fitur AI-nya!');
+    }
+
+    /**
+     * Complete the dashboard tour.
+     */
+    public function completeTour(Request $request)
+    {
+        $user = $request->user();
+        $user->update([
+            'dashboard_tour_completed'    => true,
+            'dashboard_tour_completed_at' => now(),
+        ]);
+
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json(['status' => 'success']);
+        }
+
+        return redirect()->route('dashboard');
+    }
+
+    /**
+     * Reset onboarding and tour (used for testing / admin re-trigger).
+     */
+    public function resetOnboarding(Request $request)
+    {
+        $user = $request->user();
+        
+        // 1. Reset user onboarding states
+        $user->update([
+            'onboarding_completed'        => false,
+            'onboarding_completed_at'     => null,
+            'dashboard_tour_completed'    => false,
+            'dashboard_tour_completed_at' => null,
+            'checklist_completed'         => false,
+            'checklist_completed_at'      => null,
+            'business_type'               => null,
+            'business_goal'               => null,
+        ]);
+
+        // 2. Clear all onboarding/checklist related resources to ensure a clean 0/5 state
+        try {
+            // Delete WhatsApp devices (locally)
+            $user->devices()->delete();
+            
+            // Delete AI settings and connections
+            $user->aiConnections()->delete();
+            if ($user->aiSetting) {
+                $user->aiSetting->delete();
+            }
+
+            // Delete knowledge base and sources
+            $user->knowledgeBases()->each(function ($kb) {
+                $kb->sources()->delete();
+                $kb->delete();
+            });
+
+            // Delete follow up campaigns and logs
+            $user->followUpCampaigns()->delete();
+            
+            // Delete AI usage logs and chat history
+            $user->aiUsageLogs()->delete();
+            $user->messages()->delete();
+            $user->contacts()->delete();
+        } catch (\Exception $e) {
+            \Log::error('Error clearing user resources during onboarding reset: ' . $e->getMessage());
+        }
+
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json(['status' => 'success', 'redirect' => route('dashboard')]);
+        }
+
+        return redirect()->route('dashboard')
+            ->with('info', 'Onboarding telah di-reset. Semua data simulasi telah dibersihkan.');
+    }
+
+    /**
+     * Show the activation checklist completion celebration page.
+     */
+    public function celebration(Request $request)
+    {
+        $user = $request->user();
+
+        // Check completion tasks dynamically to avoid illegal entry
+        $whatsappCount = $user->devices()->where('status', 'connected')->count();
+        $knowledgeBase = $user->knowledgeBases()->first();
+        $totalData = $knowledgeBase ? $knowledgeBase->sources()->whereIn('type', ['data_ai', 'manual'])->count() : 0;
+        
+        $hasWhatsapp = $whatsappCount > 0;
+        $hasAiSetup = !empty($user->aiSetting?->active_connection_id);
+        $hasBusinessData = $totalData > 0;
+        $hasFollowUp = \App\Models\FollowUpCampaign::where('user_id', $user->id)->count() > 0;
+        $hasTestMessage = \App\Models\AIUsageLog::where('user_id', $user->id)->count() > 0 ||
+            \App\Models\Message::whereHas('contact', function($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })->count() > 0;
+
+        $completedCount = ($hasWhatsapp ? 1 : 0) + ($hasAiSetup ? 1 : 0) + ($hasBusinessData ? 1 : 0) + ($hasFollowUp ? 1 : 0) + ($hasTestMessage ? 1 : 0);
+
+        if ($completedCount < 5) {
+            return redirect()->route('dashboard')->with('warning', 'Selesaikan seluruh langkah aktivasi terlebih dahulu.');
+        }
+
+        return view('dashboard.onboarding.celebration', compact('user'));
+    }
+
+    /**
+     * Mark the checklist as fully acknowledged/completed.
+     */
+    public function completeChecklist(Request $request)
+    {
+        $user = $request->user();
+        
+        // Auto-run schema fallback if columns are missing
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'checklist_completed')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('users', function ($table) {
+                    $table->boolean('checklist_completed')->default(false)->after('dashboard_tour_completed_at');
+                    $table->timestamp('checklist_completed_at')->nullable()->after('checklist_completed');
+                });
+            } catch (\Exception $e) {
+                \Log::error('Checklist columns migration fallback failed: ' . $e->getMessage());
+            }
+        }
+
+        $user->update([
+            'checklist_completed'    => true,
+            'checklist_completed_at' => now(),
+        ]);
+
+        return redirect()->route('dashboard')->with('success', 'Selamat! Akun NexaBot Anda telah aktif sepenuhnya.');
     }
 }

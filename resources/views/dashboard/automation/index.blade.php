@@ -60,7 +60,7 @@
             description: 'Mengumpulkan pesanan dari WhatsApp otomatis, generate nomor order, simpan data, kirim pesan terima kasih & notifikasi admin.',
             icon: 'shopping-cart',
             preview: [
-                { title: 'JIKA TERJADI', desc: 'Pelanggan mengirim: pesan sekarang, order, beli' },
+                { title: 'JIKA TERJADI', desc: 'Pelanggan mengirim: pesan sekarang, order, beli, halo, hi, permisi' },
                 { title: 'MAKA LAKUKAN', desc: 'Kirim formulir data pesanan' },
                 { title: 'MAKA LAKUKAN', desc: 'Tunggu balasan formulir dari pelanggan' },
                 { title: 'MAKA LAKUKAN', desc: 'Simpan data pesanan (dengan no. order & status)' },

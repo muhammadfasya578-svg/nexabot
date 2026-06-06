@@ -17,12 +17,19 @@ class FollowUpCampaign extends Model
         'run_condition',
         'ai_instruction',
         'is_active',
+        'follow_up_mode',
+        'reset_on_reply',
+        'max_cycles',
+        'adaptive_ai',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'delay_value' => 'integer',
         'max_follow_up' => 'integer',
+        'reset_on_reply' => 'boolean',
+        'max_cycles' => 'integer',
+        'adaptive_ai' => 'boolean',
     ];
 
     public function user(): BelongsTo

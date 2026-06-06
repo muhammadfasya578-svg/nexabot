@@ -38,14 +38,46 @@ class ProcessFollowUps extends Command
     {
         $this->info('Starting AI Follow Up processing...');
 
-        // 1. Enroll eligible contacts into campaigns
+        // 1. Check if any active customers have replied
+        $this->checkCustomerReplies();
+
+        // 2. Enroll eligible contacts into campaigns
         $this->enrollContacts();
 
-        // 2. Process scheduled/waiting follow ups
+        // 3. Process scheduled/waiting follow ups
         $this->sendScheduledFollowUps();
 
         $this->info('AI Follow Up processing complete.');
         return 0;
+    }
+
+    /**
+     * Check if any active follow-up customers have replied to update their status immediately
+     */
+    protected function checkCustomerReplies()
+    {
+        $this->info("Checking for new customer replies...");
+        
+        $activeCustomers = FollowUpCustomer::whereIn('status', ['waiting', 'scheduled'])->get();
+        
+        foreach ($activeCustomers as $item) {
+            $contact = $item->contact;
+            if (!$contact) continue;
+            
+            $sinceTime = $item->last_follow_up_at ?: $item->updated_at;
+            $lastInbound = Message::where('contact_id', $contact->id)
+                ->where('direction', 'inbound')
+                ->where('created_at', '>', $sinceTime)
+                ->exists();
+
+            if ($lastInbound) {
+                $item->update([
+                    'status' => 'replied',
+                    'next_follow_up_at' => null,
+                ]);
+                $this->info("  => Contact '{$contact->name}' (#{$contact->id}) replied. Status updated to 'replied'.");
+            }
+        }
     }
 
     /**
@@ -159,12 +191,39 @@ class ProcessFollowUps extends Command
                     }
                 }
 
-                // Prevent duplicate enrollment
+                // Prevent duplicate enrollment or restart cycle if conditions match
                 $alreadyEnrolled = FollowUpCustomer::where('campaign_id', $campaign->id)
                     ->where('contact_id', $contact->id)
                     ->first();
 
                 if ($alreadyEnrolled) {
+                    $canRestart = false;
+                    if (($campaign->follow_up_mode ?? 'once') === 'continuous' && $alreadyEnrolled->status === 'replied') {
+                        $maxCycles = $campaign->max_cycles ?? 1;
+                        $packageMaxCycles = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
+                        if ($maxCycles > $packageMaxCycles) {
+                            $maxCycles = $packageMaxCycles;
+                        }
+
+                        if ($alreadyEnrolled->cycle_count < $maxCycles) {
+                            $canRestart = true;
+                        }
+                    }
+
+                    if ($canRestart) {
+                        $newCycle = $alreadyEnrolled->cycle_count + 1;
+                        $this->info("    => Restarting follow-up cycle for Contact #{$contact->id} (Cycle: {$newCycle}/{$maxCycles})");
+
+                        $alreadyEnrolled->update([
+                            'cycle_count' => $newCycle,
+                            'follow_up_count' => $campaign->reset_on_reply ? 0 : $alreadyEnrolled->follow_up_count,
+                            'last_follow_up_at' => null,
+                            'next_follow_up_at' => now(),
+                            'status' => 'scheduled',
+                        ]);
+                        continue;
+                    }
+
                     $this->line("    -> Already Enrolled: Current status is '{$alreadyEnrolled->status}'.");
                     continue;
                 }
@@ -175,6 +234,7 @@ class ProcessFollowUps extends Command
                     'campaign_id' => $campaign->id,
                     'contact_id' => $contact->id,
                     'follow_up_count' => 0,
+                    'cycle_count' => 0,
                     'last_follow_up_at' => null,
                     'next_follow_up_at' => now(), // schedule immediately for processing
                     'status' => 'scheduled',
@@ -234,8 +294,8 @@ class ProcessFollowUps extends Command
             }
 
             // Stop Conditions Check
-            // 1. Customer replied? Let's check if there is an inbound message since the last follow up
-            $sinceTime = $item->last_follow_up_at ?: $item->created_at;
+            // 1. Customer replied? Let's check if there is an inbound message since the last follow up (or since the cycle started/restarted)
+            $sinceTime = $item->last_follow_up_at ?: $item->updated_at;
             $lastInbound = Message::where('contact_id', $contact->id)
                 ->where('direction', 'inbound')
                 ->where('created_at', '>', $sinceTime)
@@ -284,8 +344,27 @@ class ProcessFollowUps extends Command
             }
 
             if ($item->follow_up_count >= $maxFollowUpLimit) {
-                $this->line("    -> Already reached maximum follow-up count ({$item->follow_up_count}/{$maxFollowUpLimit}). Completing.");
-                $item->update(['status' => 'completed']);
+                // If in continuous mode and they still have cycles left, they are waiting for a reply to restart.
+                // Do not mark as 'completed' yet. Keep status as 'waiting' so we can still detect replies.
+                $maxCycles = $campaign->max_cycles ?? 1;
+                $packageMaxCycles = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
+                if ($maxCycles > $packageMaxCycles) {
+                    $maxCycles = $packageMaxCycles;
+                }
+
+                if (($campaign->follow_up_mode ?? 'once') === 'continuous' && $item->cycle_count < $maxCycles) {
+                    $this->line("    -> Reached max follow-ups for this cycle ({$item->follow_up_count}/{$maxFollowUpLimit}). Waiting for reply to restart next cycle ({$item->cycle_count}/{$maxCycles}).");
+                    $item->update([
+                        'status' => 'waiting',
+                        'next_follow_up_at' => now()->addMinutes(30), // check periodically for replies
+                    ]);
+                } else {
+                    $this->line("    -> Already reached maximum follow-up count ({$item->follow_up_count}/{$maxFollowUpLimit}) and no cycles remaining. Completing.");
+                    $item->update([
+                        'status' => 'completed',
+                        'next_follow_up_at' => null,
+                    ]);
+                }
                 continue;
             }
 
@@ -367,12 +446,35 @@ class ProcessFollowUps extends Command
                 $nextTime = $nextTime->addDays($delayValue);
             }
 
-            $newStatus = ($nextCount >= $maxFollowUpLimit) ? 'completed' : 'waiting';
+            // Calculate if it should be completed or wait for reply
+            $hasMoreCycles = false;
+            if (($campaign->follow_up_mode ?? 'once') === 'continuous') {
+                $maxCycles = $campaign->max_cycles ?? 1;
+                $packageMaxCycles = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
+                if ($maxCycles > $packageMaxCycles) {
+                    $maxCycles = $packageMaxCycles;
+                }
+                if ($item->cycle_count < $maxCycles) {
+                    $hasMoreCycles = true;
+                }
+            }
+
+            if ($nextCount >= $maxFollowUpLimit) {
+                if ($hasMoreCycles) {
+                    $newStatus = 'waiting';
+                    $nextTime = now()->addMinutes(30); // check periodically for replies
+                } else {
+                    $newStatus = 'completed';
+                    $nextTime = null;
+                }
+            } else {
+                $newStatus = 'waiting';
+            }
 
             $item->update([
                 'follow_up_count' => $nextCount,
                 'last_follow_up_at' => now(),
-                'next_follow_up_at' => ($newStatus === 'completed') ? null : $nextTime,
+                'next_follow_up_at' => $nextTime,
                 'status' => $newStatus,
             ]);
 

@@ -69,5 +69,6 @@ class Kernel extends HttpKernel
         'check.feature' => \App\Http\Middleware\CheckFeature::class,
         'tenant.isolation' => \App\Http\Middleware\TenantIsolation::class,
         'audit.log' => \App\Http\Middleware\AuditLog::class,
+        'check.onboarding' => \App\Http\Middleware\CheckOnboarding::class,
     ];
 }

@@ -1529,8 +1529,8 @@
                             icon: 'shopping-cart',
                             trigger: { type: 'message_received', name: 'Pelanggan Mengirim Pesan', config: {} },
                             steps: [
-                                { type: 'contains_text', name: 'Pesan Mengandung Kata Tertentu', config: { keyword: 'pesan sekarang, order, beli, saya mau pesan' } },
-                                { type: 'send_message', name: 'Kirim Pesan WhatsApp', config: { message: 'Silakan isi data berikut:\n\nNama:\nProduk:\nJumlah:\nAlamat:\n\nSetelah lengkap, kirim dalam satu pesan.', device_id: '' } },
+                                { type: 'contains_text', name: 'Pesan Mengandung Kata Tertentu', config: { keyword: 'pesan sekarang, order, beli, saya mau pesan, halo, hi, permisi, p' } },
+                                { type: 'send_message', name: 'Kirim Pesan WhatsApp', config: { message: 'Halo Kak! Selamat datang di layanan pemesanan otomatis kami. 😊\n\nSilakan isi data berikut:\n\nNama:\nProduk:\nJumlah:\nAlamat:\n\nSetelah lengkap, kirim dalam satu pesan.', device_id: '' } },
                                 { type: 'wait_reply', name: 'Tunggu Balasan Pelanggan', config: {} },
                                 { type: 'sheets_write', name: 'Simpan ke Data Tersimpan', config: { sheet_name: 'Pesanan', columns: [{ key: 'Nomor Order', value: '@{{order_number}}' }, { key: 'Nama Pelanggan', value: '@{{order_nama}}' }, { key: 'Nomor WhatsApp', value: '@{{phone}}' }, { key: 'Produk', value: '@{{order_produk}}' }, { key: 'Jumlah', value: '@{{order_jumlah}}' }, { key: 'Alamat', value: '@{{order_alamat}}' }, { key: 'Status', value: 'Menunggu Konfirmasi' }] } },
                                 { type: 'send_message', name: 'Kirim Pesan WhatsApp', config: { message: 'Terima kasih @@order_nama.\n\nPesanan Anda telah kami terima dengan nomor order: @@order_number.\n\nStatus: Menunggu Konfirmasi.\n\nAdmin kami akan menghubungi Kakak sebentar lagi.', device_id: '' } },
