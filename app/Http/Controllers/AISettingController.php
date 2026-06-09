@@ -100,7 +100,10 @@ class AISettingController extends Controller
             'modelLimitLabel',
             'modelCatalog',
             'allTemplates'
-        ));
+        ) + [
+            'platformFallbackLabel' => AIResponseService::platformFallbackLabel(),
+            'platformFallbackModel' => config('ai.fallback.model', config('services.gemini.model', 'gemini-2.0-flash')),
+        ]);
     }
 
     /**

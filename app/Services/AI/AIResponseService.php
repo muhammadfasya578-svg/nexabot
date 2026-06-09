@@ -9,17 +9,25 @@ use App\Models\Conversation;
 use App\Models\User;
 use App\Services\AI\Providers\GeminiProvider;
 use App\Services\AI\Providers\BYOKProviderManager;
+use App\Services\IncomingMessagePreprocessor;
 use Illuminate\Support\Facades\Log;
 
 class AIResponseService
 {
-    protected GeminiProvider $provider;
+    protected GeminiProvider $fallbackProvider;
     protected PromptBuilder $promptBuilder;
 
     public function __construct()
     {
-        $this->provider = new GeminiProvider();
+        $this->fallbackProvider = GeminiProvider::forPlatformFallback();
         $this->promptBuilder = new PromptBuilder();
+    }
+
+    public static function platformFallbackLabel(): string
+    {
+        $model = config('ai.fallback.model', config('services.gemini.model', 'gemini-2.0-flash'));
+
+        return 'Google Gemini (' . $model . ')';
     }
 
     /**
@@ -53,10 +61,20 @@ class AIResponseService
             // Sanitize the base system prompt to remove any conflicting language directives (like "always respond in user's language")
             $baseSystemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($baseSystemPrompt, $aiSetting->language);
 
+            $isVisualPlaceholder = str_contains($userMessage, IncomingMessagePreprocessor::VISUAL_PLACEHOLDER);
+            if ($isVisualPlaceholder) {
+                $imageUrl = null;
+            }
+
             // Search Knowledge Base if enabled, supported by subscription package, and not in 'ai_first' mode
             $hasKnowledge = false;
             $knowledgeContext = "";
-            if ($user->canAccessKnowledgeBase() && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge' && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first') {
+            if (
+                !$isVisualPlaceholder
+                && $user->canAccessKnowledgeBase()
+                && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge'
+                && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first'
+            ) {
                 $knowledgeBase = $user->knowledgeBases()->first();
                 if ($knowledgeBase) {
                     $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
@@ -102,18 +120,16 @@ class AIResponseService
                     . $priorityInstruction;
             }
 
-            $shouldTreatAsVisualPlaceholder = str_contains($userMessage, '[Customer mengirim gambar]');
-
-            if ($shouldTreatAsVisualPlaceholder) {
-                $imageUrl = null;
-            }
+            $shouldTreatAsVisualPlaceholder = $isVisualPlaceholder;
 
             // Build prompt with context
             $systemPrompt = PromptBuilder::addContactContext(
                 $baseSystemPrompt,
                 $conversation
             );
-            if ($imageUrl) {
+            if ($shouldTreatAsVisualPlaceholder) {
+                $systemPrompt .= "\n\n[NOTIF] Customer baru saja mengirim foto/gambar. Ikuti instruksi respons foto/gambar di system prompt di atas. Jangan analisis, deskripsikan, atau ekstrak teks dari gambar.";
+            } elseif ($imageUrl) {
                 $systemPrompt .= "\n\n[IMAGE] Customer mengirim gambar. Analisis gambar tersebut dan berikan respons yang relevan.";
             }
 
@@ -201,12 +217,14 @@ class AIResponseService
             }
 
             if (!isset($response) || $connectionFailure) {
-                Log::info('AIResponseService: Using default Gemini fallback');
-                if (!$this->provider->isAvailable()) {
+                Log::info('AIResponseService: Using platform Gemini fallback', [
+                    'model' => $this->fallbackProvider->getModel(),
+                ]);
+                if (!$this->fallbackProvider->isAvailable()) {
                     throw new \Exception('AI provider is currently unavailable');
                 }
 
-                $response = $this->provider->generateResponse(
+                $response = $this->fallbackProvider->generateResponse(
                     $promptData['system_prompt'],
                     $promptData['message_history'],
                     $userMessage,
@@ -216,10 +234,11 @@ class AIResponseService
                 );
                 $usedFallbackProvider = true;
 
-                Log::info('AIResponseService: Default Gemini fallback response raw:', [
+                Log::info('AIResponseService: Platform Gemini fallback response raw:', [
                     'raw_content' => $response['content'] ?? null,
                     'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                    'max_tokens_used' => $aiSetting->getMaxResponseTokens()
+                    'model' => $response['model'] ?? $this->fallbackProvider->getModel(),
+                    'max_tokens_used' => $aiSetting->getMaxResponseTokens(),
                 ]);
             }
 
@@ -339,6 +358,7 @@ class AIResponseService
         }
 
         $connection = $aiSetting->activeConnection;
+        $connectionFailure = null;
 
         try {
             $startTime = microtime(true);
@@ -347,48 +367,59 @@ class AIResponseService
             $systemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($systemPrompt, $aiSetting->language);
 
             if ($connection) {
-                $driver = BYOKProviderManager::makeDriver($connection);
-                $response = $driver->generateResponse(
-                    $systemPrompt,
-                    [], // no history for test
-                    $testMessage,
-                    $aiSetting->temperature,
-                    $aiSetting->getMaxResponseTokens()
-                );
-
-                Log::info('AIResponseService: Test connection response raw:', [
-                    'raw_content' => $response['content'] ?? null,
-                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                    'max_tokens_used' => $aiSetting->getMaxResponseTokens()
-                ]);
-
-                if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
-                    \Illuminate\Support\Facades\Cache::put(
-                        "user_ai_rate_limit:{$user->id}:{$connection->provider}",
-                        $response['rate_limit'],
-                        now()->addHours(24)
+                try {
+                    $driver = BYOKProviderManager::makeDriver($connection);
+                    $response = $driver->generateResponse(
+                        $systemPrompt,
+                        [],
+                        $testMessage,
+                        $aiSetting->temperature,
+                        $aiSetting->getMaxResponseTokens()
                     );
+
+                    Log::info('AIResponseService: Test connection response raw:', [
+                        'raw_content' => $response['content'] ?? null,
+                        'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                        'max_tokens_used' => $aiSetting->getMaxResponseTokens(),
+                    ]);
+
+                    if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                        \Illuminate\Support\Facades\Cache::put(
+                            "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                            $response['rate_limit'],
+                            now()->addHours(24)
+                        );
+                    }
+                } catch (\Exception $e) {
+                    $connectionFailure = $e;
+                    Log::warning('AIResponseService: test via active connection failed, trying platform fallback', [
+                        'user_id' => $user->id,
+                        'provider' => $connection->provider,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
-            } else {
-                // Check if default provider is available
-                if (!$this->provider->isAvailable()) {
+            }
+
+            if (!isset($response) || $connectionFailure) {
+                if (!$this->fallbackProvider->isAvailable()) {
                     return [
                         'status' => 'error',
                         'message' => 'AI provider is currently unavailable',
                     ];
                 }
 
-                $response = $this->provider->generateResponse(
+                $response = $this->fallbackProvider->generateResponse(
                     $systemPrompt,
-                    [], // no history for test
+                    [],
                     $testMessage,
                     $aiSetting->temperature,
                     $aiSetting->getMaxResponseTokens()
                 );
-                Log::info('AIResponseService: Test default Gemini response raw:', [
+                Log::info('AIResponseService: Test platform Gemini fallback response raw:', [
                     'raw_content' => $response['content'] ?? null,
                     'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                    'max_tokens_used' => $aiSetting->getMaxResponseTokens()
+                    'model' => $response['model'] ?? $this->fallbackProvider->getModel(),
+                    'max_tokens_used' => $aiSetting->getMaxResponseTokens(),
                 ]);
             }
 

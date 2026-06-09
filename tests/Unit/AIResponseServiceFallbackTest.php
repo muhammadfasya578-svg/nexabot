@@ -110,7 +110,7 @@ class AIResponseServiceFallbackTest extends TestCase
 
         $service = new AIResponseService();
         $reflection = new \ReflectionClass($service);
-        $providerProperty = $reflection->getProperty('provider');
+        $providerProperty = $reflection->getProperty('fallbackProvider');
         $providerProperty->setAccessible(true);
         $providerProperty->setValue($service, $provider);
 
@@ -230,7 +230,7 @@ class AIResponseServiceFallbackTest extends TestCase
 
         $service = new AIResponseService();
         $reflection = new \ReflectionClass($service);
-        $providerProperty = $reflection->getProperty('provider');
+        $providerProperty = $reflection->getProperty('fallbackProvider');
         $providerProperty->setAccessible(true);
         $providerProperty->setValue($service, $fallbackProvider);
 

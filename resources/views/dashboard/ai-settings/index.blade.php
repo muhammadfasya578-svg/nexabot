@@ -888,6 +888,28 @@
                                     </div>
                                 </div>
 
+                                <!-- Platform Fallback (fixed) -->
+                                <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
+                                    <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🛡️ Fallback Model (Platform)</span>
+                                    <div class="text-sm font-bold text-indigo-700 mt-2">
+                                        {{ $platformFallbackLabel }}
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
+                                        Otomatis dipakai jika provider utama (mis. Groq) rate limit atau gagal. Model utama tetap fleksibel lewat pengaturan BYOK Anda.
+                                    </p>
+                                </div>
+
+                                <!-- Platform Fallback (fixed) -->
+                                <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
+                                    <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🛡️ Fallback Model (Platform)</span>
+                                    <div class="text-sm font-bold text-indigo-700 mt-2">
+                                        {{ $platformFallbackLabel }}
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
+                                        Otomatis dipakai jika provider utama (mis. Groq) rate limit atau gagal. Model utama tetap fleksibel lewat pengaturan BYOK Anda.
+                                    </p>
+                                </div>
+
                                 <!-- Stats Grid -->
                                 <div class="grid grid-cols-2 gap-3">
                                     <div

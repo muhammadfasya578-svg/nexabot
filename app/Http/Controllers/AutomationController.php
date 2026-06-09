@@ -558,6 +558,24 @@ class AutomationController extends Controller
 
         // 1. Find or auto-create device
         $device = WhatsappDevice::where('session_name', $sessionId)->first();
+
+        if (!$device) {
+            $existingContact = Contact::where('phone_number', $senderPhone)
+                ->whereNotNull('device_id')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($existingContact && $existingContact->device) {
+                $device = $existingContact->device;
+                Log::warning('WhatsApp Device recovered from existing contact mapping', [
+                    'session' => $sessionId,
+                    'sender_phone' => $senderPhone,
+                    'contact_id' => $existingContact->id,
+                    'device_id' => $device->id,
+                ]);
+            }
+        }
+
         if (!$device) {
             if (preg_match('/^session_user_(\d+)_\d+_/', $sessionId, $matches)) {
                 $possibleUser = \App\Models\User::find($matches[1]);
