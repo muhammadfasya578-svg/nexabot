@@ -3,17 +3,18 @@
 namespace App\Services\AI;
 
 use App\Models\Conversation;
-use App\Models\AIConversation;
 
 class PromptBuilder
 {
+    public const DEFAULT_CONTEXT_MESSAGE_LIMIT = 500;
+
     /**
      * Build complete prompt with context
      */
     public static function buildPrompt(
         string $systemPrompt,
         Conversation $conversation,
-        int $contextMessages = 10
+        int $contextMessages = self::DEFAULT_CONTEXT_MESSAGE_LIMIT
     ): array {
         // Get last N messages from conversation for context
         $messageHistory = self::getConversationContext($conversation, $contextMessages);
@@ -32,9 +33,11 @@ class PromptBuilder
         int $limit = 10
     ): array {
         // Get message history from the conversation
+        // Use reorder() to override the Conversation relation's default ascending order
+        // and ensure we fetch the latest messages by ID.
         $dbMessages = $conversation->messages()
             ->with('contact')
-            ->latest('id')
+            ->reorder('id', 'desc')
             ->limit($limit)
             ->get()
             ->reverse();

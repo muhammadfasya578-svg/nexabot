@@ -25,7 +25,8 @@ class GeminiProvider implements AIProviderInterface
         array $messageHistory,
         string $userMessage,
         float $temperature = 0.7,
-        int $maxTokens = 300
+        int $maxTokens = 300,
+        ?string $imageUrl = null
     ): array {
         try {
             // Build the message array
@@ -46,22 +47,43 @@ class GeminiProvider implements AIProviderInterface
 
             // Add current user message
             $userContent = trim($userMessage);
-            if ($userContent === '') {
-                return [
-                    'content' => '',
-                    'input_tokens' => 0,
-                    'output_tokens' => 0,
-                    'total_tokens' => 0,
-                    'model' => $this->model,
-                ];
-            }
 
-            $messages[] = [
-                'role' => 'user',
-                'parts' => [
-                    ['text' => $userContent]
-                ]
-            ];
+            if ($imageUrl) {
+                $parts = [];
+                if (!empty($userContent)) {
+                    $parts[] = ['text' => $userContent];
+                } else {
+                    $parts[] = ['text' => 'Baca dan ekstrak semua teks yang ada di gambar ini.'];
+                }
+
+                if (str_starts_with($imageUrl, 'data:')) {
+                    preg_match('/data:([^;]+);base64,(.+)/', $imageUrl, $matches);
+                    $parts[] = [
+                        'inline_data' => [
+                            'mime_type' => $matches[1] ?? 'image/jpeg',
+                            'data' => $matches[2]
+                        ]
+                    ];
+                } else {
+                    // Download image lalu kirim sebagai base64
+                    $imageData = file_get_contents($imageUrl);
+                    $base64 = base64_encode($imageData);
+                    $parts[] = [
+                        'inline_data' => [
+                            'mime_type' => 'image/jpeg',
+                            'data' => $base64
+                        ]
+                    ];
+                }
+
+                $messages[] = ['role' => 'user', 'parts' => $parts];
+
+            } else {
+                if ($userContent === '') {
+                    return ['content' => '', 'input_tokens' => 0, 'output_tokens' => 0, 'total_tokens' => 0, 'model' => $this->model];
+                }
+                $messages[] = ['role' => 'user', 'parts' => [['text' => $userContent]]];
+            }
 
             // Calculate estimated tokens for input
             $inputTokens = $this->estimateTokens($systemPrompt . ' ' . $userContent);
@@ -159,10 +181,8 @@ class GeminiProvider implements AIProviderInterface
         }
 
         try {
-            $response = Http::timeout(5)
-                ->get("{$this->baseUrl}/{$this->model}:generateContent", [
-                    'key' => $this->apiKey,
-                ]);
+            $response = Http::timeout(10)
+                ->get("{$this->baseUrl}?key={$this->apiKey}");
 
             return $response->successful();
         } catch (\Exception $e) {

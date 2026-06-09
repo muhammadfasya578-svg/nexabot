@@ -13,10 +13,10 @@ class GoogleDriver implements BYOKDriverInterface
     protected string $model;
     protected string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-    public function __construct(string $apiKey, string $model = 'gemini-1.5-flash')
+    public function __construct(string $apiKey, string $model = 'gemini-1.5-flash-001')
     {
         $this->apiKey = $apiKey;
-        $model = $model ?: 'gemini-1.5-flash';
+        $model = $model ?: 'gemini-1.5-flash-001';
         if (str_starts_with($model, 'models/')) {
             $model = substr($model, 7);
         }
@@ -28,7 +28,8 @@ class GoogleDriver implements BYOKDriverInterface
         array $messageHistory,
         string $userMessage,
         float $temperature = 0.7,
-        int $maxTokens = 300
+        int $maxTokens = 300,
+        ?string $imageUrl = null
     ): array {
         $messages = [];
 
@@ -101,7 +102,7 @@ class GoogleDriver implements BYOKDriverInterface
 
             $data = $response->json();
             $content = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
-            
+
             // Estimating tokens roughly
             $inputLen = strlen($systemPrompt . $userMessage);
             foreach ($messageHistory as $m) {
@@ -148,34 +149,53 @@ class GoogleDriver implements BYOKDriverInterface
 
     public function listModels(): array
     {
+        // 1. Siapkan daftar model default/wajib yang pasti stabil dan terjangkau
+        $defaultModels = [
+            [
+                'id' => 'gemini-1.5-flash-001',
+                'name' => 'Gemini 1.5 Flash (Recommended)',
+                'context' => '1M tokens',
+                'pricing' => 'Murah & Cepat',
+                'speed' => 5,
+                'recommended' => true,
+                'filters' => ['all']
+            ],
+            [
+                'id' => 'gemini-1.5-pro-001',
+                'name' => 'Gemini 1.5 Pro',
+                'context' => '2M tokens',
+                'pricing' => 'Standar',
+                'speed' => 4,
+                'recommended' => false,
+                'filters' => ['all']
+            ]
+        ];
+
         try {
             $response = Http::timeout(10)
                 ->get("{$this->baseUrl}?key={$this->apiKey}");
 
             if (!$response->successful()) {
-                return [];
+                // Jika API bermasalah/denied, tetap kembalikan model default agar user bisa pilih
+                return $defaultModels;
             }
 
             $models = $response->json()['models'] ?? [];
-            
-            // Filter to include only models supporting generateContent
-            $filtered = array_filter($models, function($item) {
+
+            $filtered = array_filter($models, function ($item) {
                 $methods = $item['supportedGenerationMethods'] ?? [];
                 return in_array('generateContent', $methods);
             });
 
-            return array_map(function($item) {
+            $fetchedModels = array_map(function ($item) {
                 $id = $item['name'] ?? 'unknown';
                 if (str_starts_with($id, 'models/')) {
                     $id = substr($id, 7);
                 }
-                
-                // Format display name nicely
-                $name = $item['displayName'] ?? $id;
-                
+
                 return [
                     'id' => $id,
-                    'name' => $name,
+                    'name' => $item['displayName'] ?? $id,
                     'context' => ($item['inputTokenLimit'] ?? '128K') . ' tokens',
                     'pricing' => 'See Google AI Studio',
                     'speed' => 3,
@@ -183,9 +203,13 @@ class GoogleDriver implements BYOKDriverInterface
                     'filters' => ['all']
                 ];
             }, $filtered);
+
+            // 2. Gabungkan model manual dengan model hasil fetch dari Google
+            return array_merge($defaultModels, $fetchedModels);
+
         } catch (\Exception $e) {
             Log::error('Google list models failed: ' . $e->getMessage());
-            return [];
+            return $defaultModels; // Tetap amankan tampilan dashboard dengan model default jika crash
         }
     }
 }

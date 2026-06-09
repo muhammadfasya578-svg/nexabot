@@ -282,16 +282,22 @@ class EvolutionApiService
                 'apikey'       => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
-                ->timeout(10)
+                ->retry(2, 1000)
+                ->timeout(30)
                 ->post("{$this->baseUrl}/session/send-text/{$instanceName}", [
                     'to'   => $to,
                     'text' => $message
                 ]);
 
             $data = $response->json();
-            if (isset($data['success']) && $data['success']) {
+            if ($response->successful()) {
+                $data['success'] = true;
                 $data['waMessageId'] = $data['messageId'] ?? $data['waMessageId'] ?? null;
+            } else {
+                $data['success'] = false;
+                $data['error'] = $data['error'] ?? $response->body();
             }
+
             return $data;
         } catch (Exception $e) {
             Log::error("WA-Engine SendMessage Exception: " . $e->getMessage());

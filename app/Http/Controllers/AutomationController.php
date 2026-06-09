@@ -13,6 +13,7 @@ use App\Models\WhatsappDevice;
 use App\Models\Contact;
 use App\Models\ContactTag;
 use App\Models\Message;
+use App\Services\IncomingMessagePreprocessor;
 use App\Services\MessageService;
 use App\Jobs\ExecuteWorkflowJob;
 use Illuminate\Http\Request;
@@ -22,14 +23,10 @@ use Illuminate\Support\Facades\Log;
 
 class AutomationController extends Controller
 {
-    /**
-     * Display the automation dashboard overview.
-     */
     public function index(Request $request)
     {
         $user = Auth::user();
-        
-        // If user cannot access Automation, show the upgrade placeholder (like Broadcast)
+
         if (!$this->canAccessAutomation($user)) {
             return view('dashboard.feature_placeholder', [
                 'user' => $user,
@@ -40,44 +37,25 @@ class AutomationController extends Controller
             ]);
         }
 
-        // Load statistics
         $totalWorkflows = $user->automations()->count();
         $activeWorkflows = $user->automations()->where('status', 'active')->count();
         $inactiveWorkflows = $user->automations()->where('status', 'inactive')->count();
-        
-        $executionsQuery = AutomationExecution::whereIn('automation_id', $user->automations()->pluck('id'));
-        
-        $executedToday = (clone $executionsQuery)
-            ->whereDate('created_at', today())
-            ->count();
 
-        $executedThisMonth = (clone $executionsQuery)
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->count();
-            
+        $executionsQuery = AutomationExecution::whereIn('automation_id', $user->automations()->pluck('id'));
+
+        $executedToday = (clone $executionsQuery)->whereDate('created_at', today())->count();
+        $executedThisMonth = (clone $executionsQuery)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count();
         $totalExecutions = (clone $executionsQuery)->count();
         $successfulExecutions = (clone $executionsQuery)->where('status', 'completed')->count();
         $failedExecutions = (clone $executionsQuery)->where('status', 'failed')->count();
-        
-        $successRate = $totalExecutions > 0 
-            ? round(($successfulExecutions / $totalExecutions) * 100, 1) 
+
+        $successRate = $totalExecutions > 0
+            ? round(($successfulExecutions / $totalExecutions) * 100, 1)
             : 100;
 
-        // Recent activity: recent executions
-        $recentActivity = (clone $executionsQuery)
-            ->with('automation')
-            ->latest()
-            ->limit(10)
-            ->get();
+        $recentActivity = (clone $executionsQuery)->with('automation')->latest()->limit(10)->get();
 
-        // Paginated workflow list
-        $workflows = $user->automations()
-            ->withCount('executions')
-            ->latest()
-            ->paginate(10);
-
-        // Get count of mock sheets
+        $workflows = $user->automations()->withCount('executions')->latest()->paginate(10);
         $mockSheetsCount = $user->mockSheets()->count();
 
         return view('dashboard.automation.index', compact(
@@ -95,25 +73,15 @@ class AutomationController extends Controller
         ));
     }
 
-    /**
-     * Check if user can access automation features (PRO, smart-admission, or Business plans).
-     */
     protected function canAccessAutomation($user): bool
     {
         $subscription = $user->activeSubscription();
-
-        if (!$subscription) {
+        if (!$subscription)
             return false;
-        }
-
         $package = $subscription->package;
-
         return $package && in_array($package->slug, ['basic', 'pro', 'smart-admission', 'business']);
     }
 
-    /**
-     * Show creation form.
-     */
     public function create()
     {
         $user = Auth::user();
@@ -123,9 +91,6 @@ class AutomationController extends Controller
         return view('dashboard.automation.create');
     }
 
-    /**
-     * Store new workflow.
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -134,14 +99,14 @@ class AutomationController extends Controller
         ]);
 
         $user = Auth::user();
-        
+
         if (!$this->canAccessAutomation($user)) {
             return redirect()->route('dashboard.automation.index')->with('error', 'Anda memerlukan paket aktif untuk menggunakan fitur ini.');
         }
 
         $subscription = $user->activeSubscription();
         $package = $subscription?->package;
-        
+
         if ($package && $package->slug !== 'business') {
             $existingCount = $user->automations()->count();
             if ($package->slug === 'basic' && $existingCount >= 1) {
@@ -151,7 +116,7 @@ class AutomationController extends Controller
                 return redirect()->back()->with('error', 'Paket Pro dibatasi maksimal 10 Automation. Silakan upgrade ke paket Business untuk jumlah tak terbatas.');
             }
         }
-        
+
         $automation = $user->automations()->create([
             'name' => $validated['name'],
             'description' => $validated['description'] ?? '',
@@ -162,13 +127,9 @@ class AutomationController extends Controller
         if ($request->filled('template')) {
             $redirectUrl .= '?template=' . urlencode($request->input('template'));
         }
-        return redirect($redirectUrl)
-            ->with('success', 'Aturan otomatisasi berhasil dibuat! Silakan sesuaikan konfigurasinya.');
+        return redirect($redirectUrl)->with('success', 'Aturan otomatisasi berhasil dibuat! Silakan sesuaikan konfigurasinya.');
     }
 
-    /**
-     * Display visual workflow builder canvas.
-     */
     public function builder(Automation $automation)
     {
         $this->authorize('update', $automation);
@@ -176,35 +137,30 @@ class AutomationController extends Controller
         $user = Auth::user();
         $devices = $user->devices()->where('status', 'connected')->get();
         $tags = ContactTag::where('user_id', $user->id)->get();
-        
         $mockSheets = $user->mockSheets()->get();
 
-        // Load existing nodes and connections for the visual canvas
-        $nodes = $automation->nodes()->get()->map(function($node) {
+        $nodes = $automation->nodes()->get()->map(function ($node) {
             return [
                 'id' => $node->node_id,
                 'type' => $node->node_type,
                 'configuration' => $node->configuration,
                 'x' => $node->position_x,
-                'y' => $node->position_y
+                'y' => $node->position_y,
             ];
         });
 
-        $connections = $automation->connections()->get()->map(function($conn) {
+        $connections = $automation->connections()->get()->map(function ($conn) {
             return [
                 'sourceId' => $conn->source_node_id,
                 'targetId' => $conn->target_node_id,
                 'sourcePort' => $conn->source_port,
-                'targetPort' => $conn->target_port
+                'targetPort' => $conn->target_port,
             ];
         });
 
         return view('dashboard.automation.builder', compact('automation', 'devices', 'tags', 'mockSheets', 'nodes', 'connections'));
     }
 
-    /**
-     * Save visual builder workflow nodes & connections.
-     */
     public function saveWorkflow(Request $request, Automation $automation)
     {
         $this->authorize('update', $automation);
@@ -228,50 +184,33 @@ class AutomationController extends Controller
         }
 
         if ($slug === 'basic' && $actionNodesCount > 3) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Paket Basic dibatasi maksimal 3 Aksi (THEN) per Automation. Silakan upgrade ke paket Pro atau Business.'
-            ], 422);
+            return response()->json(['success' => false, 'error' => 'Paket Basic dibatasi maksimal 3 Aksi (THEN) per Automation. Silakan upgrade ke paket Pro atau Business.'], 422);
         }
-
         if ($slug === 'pro' && $actionNodesCount > 5) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Paket Pro dibatasi maksimal 5 Aksi (THEN) per Automation. Silakan upgrade ke paket Business.'
-            ], 422);
+            return response()->json(['success' => false, 'error' => 'Paket Pro dibatasi maksimal 5 Aksi (THEN) per Automation. Silakan upgrade ke paket Business.'], 422);
         }
 
-        // Enforce keyword limit for contains_text
         foreach ($validated['nodes'] as $n) {
             if (isset($n['type']) && $n['type'] === 'contains_text') {
                 $keywordInput = $n['configuration']['keyword'] ?? '';
                 $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
-                
                 if ($slug === 'basic' && count($keywords) > 1) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => 'Paket Basic dibatasi maksimal 1 kata kunci. Silakan hapus tanda koma.'
-                    ], 422);
+                    return response()->json(['success' => false, 'error' => 'Paket Basic dibatasi maksimal 1 kata kunci. Silakan hapus tanda koma.'], 422);
                 }
                 if ($slug === 'pro' && count($keywords) > 5) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => 'Paket Pro dibatasi maksimal 5 kata kunci (pisahkan dengan koma).'
-                    ], 422);
+                    return response()->json(['success' => false, 'error' => 'Paket Pro dibatasi maksimal 5 kata kunci (pisahkan dengan koma).'], 422);
                 }
             }
         }
 
         try {
             DB::transaction(function () use ($automation, $validated) {
-                // Delete old nodes, connections, and triggers
                 $automation->nodes()->delete();
                 $automation->connections()->delete();
                 $automation->triggers()->delete();
 
-                // Save nodes
                 foreach ($validated['nodes'] as $n) {
-                    $node = $automation->nodes()->create([
+                    $automation->nodes()->create([
                         'node_id' => $n['id'],
                         'node_type' => $n['type'],
                         'configuration' => $n['configuration'] ?? [],
@@ -279,7 +218,6 @@ class AutomationController extends Controller
                         'position_y' => doubleval($n['y'] ?? 0),
                     ]);
 
-                    // If node is a trigger, index it in automation_triggers
                     $triggerTypes = ['message_received', 'contact_created', 'broadcast_completed', 'subscription_expiring', 'manual_trigger', 'webhook_trigger'];
                     if (in_array($n['type'], $triggerTypes)) {
                         $automation->triggers()->create([
@@ -290,7 +228,6 @@ class AutomationController extends Controller
                     }
                 }
 
-                // Save connections
                 foreach ($validated['connections'] as $c) {
                     $automation->connections()->create([
                         'source_node_id' => $c['sourceId'],
@@ -308,34 +245,26 @@ class AutomationController extends Controller
         }
     }
 
-    /**
-     * Toggle active/inactive status.
-     */
     public function toggleStatus(Automation $automation)
     {
         $this->authorize('update', $automation);
 
         $newStatus = $automation->status === 'active' ? 'inactive' : 'active';
-        
-        // Ensure workflow has at least one trigger node before activating
+
         if ($newStatus === 'active' && $automation->triggers()->count() === 0) {
             return redirect()->back()->with('error', 'Workflow must contain at least one Trigger node before activation.');
         }
 
         $automation->update(['status' => $newStatus]);
-
         return redirect()->back()->with('success', 'Workflow ' . ($newStatus === 'active' ? 'activated!' : 'deactivated.'));
     }
 
-    /**
-     * Duplicate workflow.
-     */
     public function duplicate(Automation $automation)
     {
         $this->authorize('update', $automation);
 
         $user = Auth::user();
-        
+
         if (!$this->canAccessAutomation($user)) {
             return redirect()->back()->with('error', 'Anda memerlukan paket aktif untuk menduplikasi alur kerja.');
         }
@@ -347,10 +276,10 @@ class AutomationController extends Controller
         if ($slug !== 'business') {
             $existingCount = $user->automations()->count();
             if ($slug === 'basic' && $existingCount >= 1) {
-                return redirect()->back()->with('error', 'Paket Basic dibatasi maksimal 1 Automation. Silakan upgrade ke paket Pro atau Business untuk menduplikasi/membuat baru.');
+                return redirect()->back()->with('error', 'Paket Basic dibatasi maksimal 1 Automation.');
             }
             if ($existingCount >= 10) {
-                return redirect()->back()->with('error', 'Paket Pro dibatasi maksimal 10 Automation. Silakan upgrade ke paket Business untuk jumlah tak terbatas.');
+                return redirect()->back()->with('error', 'Paket Pro dibatasi maksimal 10 Automation.');
             }
         }
 
@@ -361,21 +290,16 @@ class AutomationController extends Controller
                 $newAutomation->status = 'inactive';
                 $newAutomation->save();
 
-                // Duplicate nodes
                 foreach ($automation->nodes as $node) {
                     $newNode = $node->replicate();
                     $newNode->automation_id = $newAutomation->id;
                     $newNode->save();
                 }
-
-                // Duplicate connections
                 foreach ($automation->connections as $conn) {
                     $newConn = $conn->replicate();
                     $newConn->automation_id = $newAutomation->id;
                     $newConn->save();
                 }
-
-                // Duplicate triggers
                 foreach ($automation->triggers as $trig) {
                     $newTrig = $trig->replicate();
                     $newTrig->automation_id = $newAutomation->id;
@@ -390,48 +314,28 @@ class AutomationController extends Controller
         }
     }
 
-    /**
-     * Delete workflow.
-     */
     public function destroy(Automation $automation)
     {
         $this->authorize('delete', $automation);
-
         $automation->delete();
-
         return redirect()->route('dashboard.automation.index')->with('success', 'Workflow deleted.');
     }
 
-    /**
-     * Display execution logs list.
-     */
     public function logs(Automation $automation)
     {
         $this->authorize('view', $automation);
-
-        $executions = $automation->executions()
-            ->latest()
-            ->paginate(15);
-
+        $executions = $automation->executions()->latest()->paginate(15);
         return view('dashboard.automation.logs', compact('automation', 'executions'));
     }
 
-    /**
-     * Display details of a single execution flow run.
-     */
     public function executionDetails(AutomationExecution $execution)
     {
         $automation = $execution->automation;
         $this->authorize('view', $automation);
-
         $logs = $execution->logs()->orderBy('id', 'asc')->get();
-
         return view('dashboard.automation.execution_details', compact('automation', 'execution', 'logs'));
     }
 
-    /**
-     * Mock spreadsheet list.
-     */
     public function sheetsIndex()
     {
         $user = Auth::user();
@@ -439,66 +343,44 @@ class AutomationController extends Controller
         return view('dashboard.automation.sheets.index', compact('sheets'));
     }
 
-    /**
-     * Show mock spreadsheet rows.
-     */
     public function sheetsShow(AutomationMockSheet $sheet)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
-
         return view('dashboard.automation.sheets.show', compact('sheet'));
     }
 
-    /**
-     * Delete mock spreadsheet.
-     */
     public function sheetsDestroy(AutomationMockSheet $sheet)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
-
         $sheet->delete();
         return redirect()->route('dashboard.automation.sheets.index')->with('success', 'Data berhasil dihapus.');
     }
 
-    /**
-     * Add manual data row.
-     */
     public function sheetsAddRow(Request $request, AutomationMockSheet $sheet)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
 
         $rows = $sheet->data ?? [];
-        
         $newRow = [
             'id' => count($rows) + 1,
             'timestamp' => now()->toDateTimeString(),
             'status' => $request->input('status', 'Baru'),
         ];
-
         foreach ($request->except(['_token', '_method', 'status']) as $key => $value) {
             $newRow[$key] = $value ?? '';
         }
-
         $rows[] = $newRow;
         $sheet->update(['data' => $rows]);
-
         return redirect()->back()->with('success', 'Data berhasil ditambahkan secara manual.');
     }
 
-    /**
-     * Update data row.
-     */
     public function sheetsUpdateRow(Request $request, AutomationMockSheet $sheet, $rowId)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
 
         $rows = $sheet->data ?? [];
         $updated = false;
@@ -510,11 +392,9 @@ class AutomationController extends Controller
                     'timestamp' => $row['timestamp'] ?? now()->toDateTimeString(),
                     'status' => $request->input('status', $row['status'] ?? 'Baru'),
                 ];
-
                 foreach ($request->except(['_token', '_method', 'status']) as $key => $value) {
                     $updatedRow[$key] = $value ?? '';
                 }
-
                 $rows[$index] = $updatedRow;
                 $updated = true;
                 break;
@@ -525,18 +405,13 @@ class AutomationController extends Controller
             $sheet->update(['data' => $rows]);
             return redirect()->back()->with('success', 'Data berhasil diperbarui.');
         }
-
         return redirect()->back()->with('error', 'Data tidak ditemukan.');
     }
 
-    /**
-     * Delete data row.
-     */
     public function sheetsDeleteRow(AutomationMockSheet $sheet, $rowId)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
 
         $rows = $sheet->data ?? [];
         $filteredRows = [];
@@ -551,25 +426,18 @@ class AutomationController extends Controller
         }
 
         if ($deleted) {
-            foreach ($filteredRows as $index => $row) {
+            foreach ($filteredRows as $index => $row)
                 $filteredRows[$index]['id'] = $index + 1;
-            }
-            
             $sheet->update(['data' => $filteredRows]);
             return redirect()->back()->with('success', 'Data berhasil dihapus.');
         }
-
         return redirect()->back()->with('error', 'Data tidak ditemukan.');
     }
 
-    /**
-     * Bulk delete data rows.
-     */
     public function sheetsBulkDelete(Request $request, AutomationMockSheet $sheet)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
 
         $selectedIds = $request->input('ids', []);
         if (empty($selectedIds)) {
@@ -578,31 +446,22 @@ class AutomationController extends Controller
 
         $rows = $sheet->data ?? [];
         $filteredRows = [];
-
         foreach ($rows as $row) {
-            if (isset($row['id']) && in_array($row['id'], $selectedIds)) {
+            if (isset($row['id']) && in_array($row['id'], $selectedIds))
                 continue;
-            }
             $filteredRows[] = $row;
         }
-
-        foreach ($filteredRows as $index => $row) {
+        foreach ($filteredRows as $index => $row)
             $filteredRows[$index]['id'] = $index + 1;
-        }
 
         $sheet->update(['data' => $filteredRows]);
-
         return redirect()->back()->with('success', count($selectedIds) . ' data berhasil dihapus.');
     }
 
-    /**
-     * Export data.
-     */
     public function sheetsExport(Request $request, AutomationMockSheet $sheet)
     {
-        if ($sheet->user_id !== Auth::id()) {
+        if ($sheet->user_id !== Auth::id())
             abort(403);
-        }
 
         $format = $request->query('format', 'csv');
         $rows = $sheet->data ?? [];
@@ -612,36 +471,22 @@ class AutomationController extends Controller
 
         $headers = [];
         foreach ($rows as $row) {
-            if (is_array($row)) {
+            if (is_array($row))
                 $headers = array_unique(array_merge($headers, array_keys($row)));
-            }
         }
+        $headers = array_values(array_filter($headers, fn($h) => strtolower($h) !== 'id'));
 
-        // Exclude ID (case-insensitive)
-        $headers = array_values(array_filter($headers, function($h) {
-            return strtolower($h) !== 'id';
-        }));
-
-        $hasStatus = false;
-        $hasTimestamp = false;
         $otherHeaders = [];
-
         foreach ($headers as $h) {
             $lower = strtolower($h);
-            if ($lower === 'status') {
-                $hasStatus = true;
-            } elseif ($lower === 'timestamp') {
-                $hasTimestamp = true;
-            } else {
+            if ($lower !== 'status' && $lower !== 'timestamp')
                 $otherHeaders[] = $h;
-            }
         }
-
         $headers = array_merge(['status'], $otherHeaders, ['timestamp']);
 
         if ($format === 'csv') {
             $filename = str_replace(' ', '_', $sheet->name) . '_' . date('Ymd_His') . '.csv';
-            $callback = function() use ($rows, $headers) {
+            $callback = function () use ($rows, $headers) {
                 $file = fopen('php://output', 'w');
                 fputcsv($file, $headers);
                 foreach ($rows as $row) {
@@ -653,14 +498,10 @@ class AutomationController extends Controller
                 }
                 fclose($file);
             };
-            return response()->streamDownload($callback, $filename, [
-                'Content-Type' => 'text/csv',
-                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            ]);
-        } else if ($format === 'excel') {
+            return response()->streamDownload($callback, $filename, ['Content-Type' => 'text/csv']);
+        } elseif ($format === 'excel') {
             $filename = str_replace(' ', '_', $sheet->name) . '_' . date('Ymd_His') . '.xls';
-            $html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
-            $html .= '<head><meta http-equiv="Content-type" content="text/html;charset=utf-8" /></head><body><table border="1">';
+            $html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta http-equiv="Content-type" content="text/html;charset=utf-8" /></head><body><table border="1">';
             $html .= '<tr>';
             foreach ($headers as $header) {
                 $html .= '<th style="background-color: #16a34a; color: white; font-weight: bold;">' . htmlspecialchars(ucfirst($header)) . '</th>';
@@ -679,7 +520,7 @@ class AutomationController extends Controller
                 'Content-Type' => 'application/vnd.ms-excel',
                 'Content-Disposition' => "attachment; filename=\"{$filename}\"",
             ]);
-        } else if ($format === 'pdf') {
+        } elseif ($format === 'pdf') {
             return view('dashboard.automation.sheets.print', compact('sheet', 'rows', 'headers'));
         }
 
@@ -691,27 +532,59 @@ class AutomationController extends Controller
      */
     public function handleWebhook(Request $request)
     {
-        // Log incoming webhook data for auditing
         Log::info('WhatsApp Webhook Received:', $request->all());
 
         $sessionId = $request->input('sessionId');
         $senderPhone = $request->input('senderPhone');
         $senderName = $request->input('senderName');
-        $text = $request->input('text');
+        $text = $request->input('text') ?? '';   // FIX #1: default ke string kosong, bukan null
         $messageType = $request->input('messageType', 'text');
 
         if (empty($sessionId) || empty($senderPhone)) {
             return response()->json(['error' => 'Invalid parameters'], 400);
         }
 
-        // 1. Find device by session name
+        // FIX #2: fromMe check lebih ketat — hanya skip jika benar-benar outgoing
+        $fromMe = $request->boolean('fromMe')
+            || $request->boolean('isFromMe')
+            || $request->boolean('from_me')
+            || $request->boolean('is_from_me');
+
+        // Jangan skip berdasarkan senderName saja — terlalu agresif
+        if ($fromMe) {
+            Log::info('Webhook: skipping outgoing message', compact('sessionId', 'senderPhone', 'fromMe'));
+            return response()->json(['success' => true, 'skipped' => 'self_message']);
+        }
+
+        // 1. Find or auto-create device
         $device = WhatsappDevice::where('session_name', $sessionId)->first();
+        if (!$device) {
+            if (preg_match('/^session_user_(\d+)_\d+_/', $sessionId, $matches)) {
+                $possibleUser = \App\Models\User::find($matches[1]);
+                if ($possibleUser) {
+                    $subscription = $possibleUser->activeSubscription();
+                    $device = WhatsappDevice::create([
+                        'user_id' => $possibleUser->id,
+                        'subscription_id' => $subscription?->id,
+                        'session_name' => $sessionId,
+                        'status' => 'connected',
+                        'connected_at' => now(),
+                        'last_seen' => now(),
+                    ]);
+                    Log::warning('WhatsApp Device auto-created from webhook session', [
+                        'session' => $sessionId,
+                        'user_id' => $possibleUser->id
+                    ]);
+                }
+            }
+        }
+
         if (!$device) {
             Log::warning("WhatsApp Device not found for session: {$sessionId}");
             return response()->json(['error' => 'Device not found'], 404);
         }
 
-        // 2. Fetch owner and verify subscription lock
+        // 2. Verify owner & subscription
         $user = $device->user;
         if (!$user) {
             return response()->json(['error' => 'Owner user not found'], 404);
@@ -723,26 +596,86 @@ class AutomationController extends Controller
             return response()->json(['error' => 'Feature locked. Active subscription required.'], 403);
         }
 
-        // 3. Find or Create Contact
+        // 3. Find or create contact
         $contact = Contact::firstOrCreate(
-            [
-                'user_id' => $user->id,
-                'phone_number' => $senderPhone,
-            ],
-            [
-                'device_id' => $device->id,
-                'name' => $senderName,
-                'status' => 'active',
-                'total_messages' => 0,
-            ]
+            ['user_id' => $user->id, 'phone_number' => $senderPhone],
+            ['device_id' => $device->id, 'name' => $senderName, 'status' => 'active', 'total_messages' => 0]
         );
 
-        // 4. Save Message in local database
+        // 4. Idempotency check & save message
         $messageService = new MessageService();
-        $messageId = $request->input('messageId');
-        $message = $messageService->receiveMessage($device, $contact, $text ?? '', $messageType, $messageId);
+        $messageId = $request->input('messageId') ?? $request->input('message_id');
 
-        // 4.5 Check if contact has a pending wait_reply step in any active automation execution
+        if ($messageId) {
+            $existing = Message::where('wa_message_id', $messageId)->first();
+            if ($existing) {
+                Log::info('Webhook: duplicate messageId skipped', ['messageId' => $messageId]);
+                return response()->json(['success' => true, 'skipped' => 'duplicate']);
+            }
+        }
+
+        $message = $messageService->receiveMessage($device, $contact, $text, $messageType, $messageId);
+
+        // 4a. Extract attachments
+        $attachmentPayloads = $this->extractWebhookAttachments($request);
+
+        if (!empty($attachmentPayloads)) {
+            Log::info('Webhook: incoming attachments detected', [
+                'message_id' => $message->id,
+                'attachment_count' => count($attachmentPayloads),
+            ]);
+
+            $firstAttachment = $attachmentPayloads[0];
+            $fileUrlForMessage = $firstAttachment['file_url'] ?? null;
+            if (!empty($fileUrlForMessage) && !str_starts_with($fileUrlForMessage, 'data:')) {
+                $messageUpdates = array_filter([
+                    'message_type' => $messageType,
+                    'file_url' => $fileUrlForMessage,
+                    'file_name' => $firstAttachment['file_name'] ?? null,
+                    'file_mime' => $firstAttachment['mime_type'] ?? null,
+                    'file_size' => isset($firstAttachment['file_size']) ? intval($firstAttachment['file_size']) : null,
+                    'thumbnail_url' => $firstAttachment['thumbnail_url'] ?? null,
+                ]);
+                if (!empty($messageUpdates)) {
+                    $message->update($messageUpdates);
+                    $message->refresh(); // FIX #3: refresh agar file_url tersedia untuk OCR
+                }
+            }
+
+            foreach ($attachmentPayloads as $attachmentPayload) {
+                $fileUrl = $attachmentPayload['file_url'] ?? null;
+                if (empty($fileUrl) || str_starts_with($fileUrl, 'data:')) {
+                    continue;
+                }
+                $messageService->attachFile(
+                    $message,
+                    $this->normalizeAttachmentType($attachmentPayload['attachment_type'] ?? $attachmentPayload['type'] ?? $messageType),
+                    $attachmentPayload['file_name'] ?? basename(parse_url($fileUrl, PHP_URL_PATH) ?: 'attachment'),
+                    $attachmentPayload['mime_type'] ?? 'application/octet-stream',
+                    intval($attachmentPayload['file_size'] ?? 0),
+                    $fileUrl,
+                    $attachmentPayload['thumbnail_url'] ?? null,
+                    $attachmentPayload['metadata'] ?? null
+                );
+            }
+        }
+
+        // 4b. Semua media visual diperlakukan sebagai placeholder teks saja.
+        $preprocessor = app(IncomingMessagePreprocessor::class);
+        $hasVisualMedia = $preprocessor->isVisualMedia($messageType, $attachmentPayloads, $message);
+        if ($hasVisualMedia) {
+            $text = IncomingMessagePreprocessor::VISUAL_PLACEHOLDER;
+            Log::info('Webhook: visual media treated as placeholder text only', [
+                'message_id' => $message->id,
+                'message_type' => $messageType,
+                'attachment_count' => count($attachmentPayloads),
+            ]);
+
+            $safeText = mb_substr(strip_tags($text), 0, 10000);
+            $message->update(['message_text' => $safeText]);
+        }
+
+        // 4.5 Resume wait_reply
         $waitReplyKey = "automation_wait_reply_{$contact->id}";
         if (\Illuminate\Support\Facades\Cache::has($waitReplyKey)) {
             $cached = \Illuminate\Support\Facades\Cache::pull($waitReplyKey);
@@ -754,55 +687,46 @@ class AutomationController extends Controller
                     ->first();
 
                 if ($nextConn) {
-                    \App\Jobs\ExecuteWorkflowJob::dispatch(
+                    ExecuteWorkflowJob::dispatch(
                         $automation,
                         'message_received',
-                        [
-                            'contact_id' => $contact->id,
-                            'device_id' => $device->id,
-                            'message_id' => $message->id,
-                            'text' => $text ?? '',
-                        ],
+                        ['contact_id' => $contact->id, 'device_id' => $device->id, 'message_id' => $message->id, 'text' => $text],
                         $nextConn->target_node_id,
                         $cached['execution_id']
                     );
-                    return response()->json([
-                        'success' => true,
-                        'triggered_workflows' => 1,
-                        'resumed_wait_reply' => true
-                    ]);
+                    return response()->json(['success' => true, 'triggered_workflows' => 1, 'resumed_wait_reply' => true]);
                 }
             }
         }
 
-        // 5. Check for any active trigger nodes matching 'message_received' or 'contact_created' for this user
+        // 5. Cek matching triggers
         $triggeredWorkflows = 0;
         $packageSlug = $subscription->package->slug;
-
         $matchedMessageTriggers = collect();
         $contactTriggers = collect();
 
         if (in_array($packageSlug, ['basic', 'pro', 'business', 'smart-admission'])) {
-            // Find message_received triggers
             $messageTriggers = AutomationTrigger::where('trigger_type', 'message_received')
-                ->whereHas('automation', function ($q) use ($user) {
-                    $q->where('user_id', $user->id)->where('status', 'active');
-                })
+                ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                 ->get();
+
+            Log::info('Webhook: checking triggers', [
+                'user_id' => $user->id,
+                'trigger_count' => $messageTriggers->count(),
+                'text' => substr($text, 0, 100),
+                'message_type' => $messageType,
+            ]);
 
             foreach ($messageTriggers as $trigger) {
                 $automation = $trigger->automation;
-                if (!$automation) {
+                if (!$automation)
                     continue;
-                }
 
-                // Check if the trigger node connects to any condition node
-                $connections = $automation->connections()
-                    ->where('source_node_id', $trigger->node_id)
-                    ->get();
+                $connections = $automation->connections()->where('source_node_id', $trigger->node_id)->get();
 
+                // FIX #6: trigger tanpa koneksi lanjutan tetap di-push (bukan skip)
                 if ($connections->isEmpty()) {
-                    // Trigger with no outgoing connections doesn't match
+                    $matchedMessageTriggers->push($trigger);
                     continue;
                 }
 
@@ -810,104 +734,105 @@ class AutomationController extends Controller
                 $conditionMatches = false;
 
                 foreach ($connections as $conn) {
-                    $targetNode = $automation->nodes()
-                        ->where('node_id', $conn->target_node_id)
-                        ->first();
+                    $targetNode = $automation->nodes()->where('node_id', $conn->target_node_id)->first();
+                    if (!$targetNode)
+                        continue;
 
-                    if ($targetNode) {
-                        if ($targetNode->node_type === 'contains_text') {
-                            $isConditional = true;
-                            $keywordInput = $targetNode->configuration['keyword'] ?? '';
-                            if (!empty($keywordInput)) {
-                                $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
-                                
-                                // Limit keywords based on package
-                                if ($packageSlug === 'basic') {
-                                    $keywords = array_slice($keywords, 0, 1);
-                                } elseif ($packageSlug === 'pro') {
-                                    $keywords = array_slice($keywords, 0, 5);
-                                }
+                    if ($targetNode->node_type === 'contains_text') {
+                        $isConditional = true;
+                        $keywordInput = $targetNode->configuration['keyword'] ?? '';
+                        if (!empty($keywordInput)) {
+                            $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
+                            if ($packageSlug === 'basic')
+                                $keywords = array_slice($keywords, 0, 1);
+                            elseif ($packageSlug === 'pro')
+                                $keywords = array_slice($keywords, 0, 5);
 
-                                foreach ($keywords as $kw) {
-                                    if (!empty($kw) && str_contains(strtolower($text ?? ''), strtolower($kw))) {
-                                        $conditionMatches = true;
-                                        break;
-                                    }
-                                }
-                            }
-                        } elseif ($targetNode->node_type === 'equals') {
-                            $isConditional = true;
-                            $targetValue = $targetNode->configuration['value'] ?? '';
-                            if (!empty($targetValue)) {
-                                if (trim(strtolower($text ?? '')) === trim(strtolower($targetValue))) {
+                            foreach ($keywords as $kw) {
+                                if (!empty($kw) && str_contains(strtolower($text), strtolower($kw))) {
                                     $conditionMatches = true;
+                                    break;
                                 }
                             }
+                        }
+                    } elseif ($targetNode->node_type === 'equals') {
+                        $isConditional = true;
+                        $targetValue = $targetNode->configuration['value'] ?? '';
+                        if (!empty($targetValue) && trim(strtolower($text)) === trim(strtolower($targetValue))) {
+                            $conditionMatches = true;
                         }
                     }
                 }
 
-                // If no condition nodes were connected, or if any condition matched
                 if (!$isConditional || $conditionMatches) {
                     $matchedMessageTriggers->push($trigger);
                 }
             }
 
-            // Find contact_created triggers if the contact was recently created
             if ($contact->wasRecentlyCreated) {
                 $contactTriggers = AutomationTrigger::where('trigger_type', 'contact_created')
-                    ->whereHas('automation', function ($q) use ($user) {
-                        $q->where('user_id', $user->id)->where('status', 'active');
-                    })
+                    ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                     ->get();
             }
         }
 
         $hasActiveWorkflow = ($matchedMessageTriggers->count() > 0 || $contactTriggers->count() > 0);
-
-        // Dispatch AI Auto Reply if enabled AND no active automation workflow is triggered for this message
         $aiSetting = $user->aiSetting;
-        Log::info('Webhook AI Auto Reply dispatch checks:', [
+
+        $isImageMessage = in_array($messageType, ['image', 'image_message', 'imageMessage', 'photo', 'picture', 'picture_message'])
+            || str_starts_with(strtolower((string) ($message->file_mime ?? '')), 'image/')
+            || (!empty($message->file_url) && preg_match('/\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i', (string) $message->file_url))
+            || collect($attachmentPayloads)->contains(function ($attachment) {
+                $mime = strtolower((string) ($attachment['mime_type'] ?? ''));
+                $fileUrl = (string) ($attachment['file_url'] ?? '');
+
+                return str_starts_with($mime, 'image/')
+                    || preg_match('/\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i', $fileUrl);
+            });
+
+        Log::info('Webhook dispatch checks:', [
             'user_id' => $user->id,
-            'ai_setting_exists' => !empty($aiSetting),
-            'is_enabled' => $aiSetting?->is_enabled,
-            'active_connection_id' => $aiSetting?->active_connection_id,
+            'message_type' => $messageType,
+            'text' => substr($text, 0, 100),
             'has_active_workflow' => $hasActiveWorkflow,
+            'matched_triggers' => $matchedMessageTriggers->count(),
+            'ai_enabled' => $aiSetting?->is_enabled,
+            'ai_setting_exists' => !is_null($aiSetting),
         ]);
+
+        // 6. Dispatch AI reply jika tidak ada workflow yang match
+        // FIX #7: AI jalan untuk semua tipe pesan (gambar, teks, dll) asalkan enabled & tidak ada workflow
         if ($aiSetting && $aiSetting->is_enabled && !$hasActiveWorkflow) {
-            Log::info('Dispatching ProcessAIAutoReplyJob for message: ' . $message->id);
+            Log::info('Webhook: dispatching AI auto reply', [
+                'message_id' => $message->id,
+                'message_type' => $messageType,
+                'image_message' => $isImageMessage,
+            ]);
             \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
+        } elseif (!$aiSetting || !$aiSetting->is_enabled) {
+            Log::warning('Webhook: AI auto reply SKIPPED — ai_setting not configured or disabled', [
+                'user_id' => $user->id,
+                'ai_setting_exists' => !is_null($aiSetting),
+            ]);
         }
 
-        // Execute automation workflows if any
+        // 7. Execute matched workflows
         if ($hasActiveWorkflow) {
             foreach ($matchedMessageTriggers as $trigger) {
-                // Dispatch async job to execute the workflow
                 ExecuteWorkflowJob::dispatch(
                     $trigger->automation,
                     'message_received',
-                    [
-                        'contact_id' => $contact->id,
-                        'device_id' => $device->id,
-                        'message_id' => $message->id,
-                        'text' => $text ?? '',
-                    ],
+                    ['contact_id' => $contact->id, 'device_id' => $device->id, 'message_id' => $message->id, 'text' => $text],
                     $trigger->node_id
                 );
                 $triggeredWorkflows++;
             }
 
             foreach ($contactTriggers as $trigger) {
-                // Dispatch async job to execute the workflow
                 ExecuteWorkflowJob::dispatch(
                     $trigger->automation,
                     'contact_created',
-                    [
-                        'contact_id' => $contact->id,
-                        'device_id' => $device->id,
-                        'message_id' => $message->id,
-                        'text' => $text ?? '',
-                    ],
+                    ['contact_id' => $contact->id, 'device_id' => $device->id, 'message_id' => $message->id, 'text' => $text],
                     $trigger->node_id
                 );
                 $triggeredWorkflows++;
@@ -917,7 +842,102 @@ class AutomationController extends Controller
         return response()->json([
             'success' => true,
             'triggered_workflows' => $triggeredWorkflows,
-            'ai_triggered' => ($aiSetting && $aiSetting->is_enabled)
+            'ai_triggered' => ($aiSetting && $aiSetting->is_enabled && !$hasActiveWorkflow),
+            // FIX #8: tambah debug info di response untuk memudahkan troubleshoot
+            'debug' => [
+                'text_received' => substr($text, 0, 80),
+                'message_type' => $messageType,
+                'has_active_workflow' => $hasActiveWorkflow,
+                'ai_enabled' => (bool) $aiSetting?->is_enabled,
+            ],
         ]);
+    }
+
+    private function extractWebhookAttachments(Request $request): array
+    {
+        $attachments = [];
+
+        $payloads = $request->input('attachments')
+            ?? $request->input('media')
+            ?? $request->input('files')
+            ?? $request->input('attachments_payload')
+            ?? $request->input('media_payload');
+
+        if (!empty($payloads) && is_array($payloads)) {
+            foreach ($payloads as $payload) {
+                if (is_array($payload) || is_object($payload)) {
+                    $attachments[] = $this->normalizeAttachmentPayload((array) $payload);
+                }
+            }
+        } else {
+            $singleFileUrl = $request->input('mediaUrl')
+                ?? $request->input('fileUrl')
+                ?? $request->input('media_url')
+                ?? $request->input('file_url')
+                ?? $request->input('image_url')
+                ?? $request->input('url')
+                ?? $request->input('downloadUrl')
+                ?? $request->input('download_url');
+
+            if (!empty($singleFileUrl)) {
+                $attachments[] = $this->normalizeAttachmentPayload([
+                    'file_url' => $singleFileUrl,
+                    'file_name' => $request->input('fileName') ?? $request->input('file_name') ?? $request->input('filename'),
+                    'mime_type' => $request->input('mimeType') ?? $request->input('mime_type') ?? $request->input('mimetype'),
+                    'file_size' => $request->input('fileSize') ?? $request->input('file_size') ?? $request->input('size'),
+                    'thumbnail_url' => $request->input('thumbnailUrl') ?? $request->input('thumbnail_url'),
+                    'attachment_type' => $request->input('type') ?? $request->input('messageType') ?? $request->input('message_type') ?? $request->input('media_type') ?? $request->input('attachment_type'),
+                    'metadata' => $request->input('metadata'),
+                ]);
+            }
+        }
+
+        // FIX UTAMA: filter lolos jika ada file_url (URL publik) ATAU _base64_data (gambar base64)
+        return array_values(array_filter($attachments, function ($attachment) {
+            return !empty($attachment['file_url']) || !empty($attachment['_base64_data']);
+        }));
+    }
+
+    private function normalizeAttachmentPayload(array $payload): array
+    {
+        $clean = [];
+        $rawUrl = $payload['file_url'] ?? $payload['fileUrl'] ?? $payload['media_url'] ?? $payload['mediaUrl']
+            ?? $payload['image_url'] ?? $payload['imageUrl'] ?? $payload['url']
+            ?? $payload['downloadUrl'] ?? $payload['download_url'] ?? null;
+
+        // Pisahkan base64 data URI dari URL publik agar tidak masuk ke DB
+        if (!empty($rawUrl) && str_starts_with($rawUrl, 'data:')) {
+            $clean['file_url'] = null;         // tidak disimpan ke DB
+            $clean['_base64_data'] = $rawUrl;      // dipakai OCR sementara di memory
+        } else {
+            $clean['file_url'] = $rawUrl;
+            $clean['_base64_data'] = null;
+        }
+
+        $clean['file_name'] = $payload['file_name'] ?? $payload['fileName'] ?? $payload['name'] ?? $payload['filename'] ?? null;
+        $clean['mime_type'] = $payload['mime_type'] ?? $payload['mimeType'] ?? $payload['mimetype'] ?? $payload['mime'] ?? $payload['file_mime'] ?? null;
+        $clean['file_size'] = $payload['file_size'] ?? $payload['fileSize'] ?? $payload['size'] ?? null;
+        $clean['thumbnail_url'] = $payload['thumbnail_url'] ?? $payload['thumbnailUrl'] ?? $payload['thumbnail'] ?? null;
+        $clean['attachment_type'] = $payload['attachment_type'] ?? $payload['attachmentType'] ?? $payload['type']
+            ?? $payload['messageType'] ?? $payload['message_type'] ?? $payload['media_type'] ?? null;
+        $clean['metadata'] = $payload['metadata'] ?? null;
+
+        return $clean;
+    }
+
+    private function normalizeAttachmentType(?string $type): string
+    {
+        $type = strtolower(trim((string) $type));
+
+        if (in_array($type, ['image', 'image_message', 'photo', 'picture', 'picture_message']))
+            return 'image';
+        if (in_array($type, ['document', 'file', 'pdf', 'doc', 'docx', 'xlsx', 'ppt']))
+            return 'document';
+        if (in_array($type, ['audio', 'voice', 'mp3', 'wav', 'ogg']))
+            return 'audio';
+        if (in_array($type, ['video', 'mp4', 'mov', 'avi']))
+            return 'video';
+
+        return 'file';
     }
 }

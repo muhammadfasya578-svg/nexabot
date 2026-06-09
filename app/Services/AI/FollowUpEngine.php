@@ -124,10 +124,10 @@ class FollowUpEngine
             }
         }
 
-        // Get conversation history (last 10 messages)
+        // Get conversation history (last 500 messages)
         $messages = Message::where('contact_id', $contact->id)
             ->orderBy('created_at', 'asc')
-            ->limit(10)
+            ->limit(500)
             ->get();
 
         $messageHistory = [];

@@ -23,7 +23,8 @@ class AnthropicDriver implements BYOKDriverInterface
         array $messageHistory,
         string $userMessage,
         float $temperature = 0.7,
-        int $maxTokens = 300
+        int $maxTokens = 300,
+        ?string $imageUrl = null
     ): array {
         $messages = [];
         foreach ($messageHistory as $msg) {

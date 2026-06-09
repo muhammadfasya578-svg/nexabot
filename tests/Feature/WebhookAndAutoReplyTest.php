@@ -9,9 +9,12 @@ use App\Models\WhatsappDevice;
 use App\Models\Conversation;
 use App\Models\Contact;
 use App\Models\Message;
+use App\Models\MessageAttachment;
 use App\Models\AISetting;
 use App\Models\UserAIConnection;
 use App\Jobs\ProcessAIAutoReplyJob;
+use App\Services\EvolutionApiService;
+use App\Services\MessageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -191,6 +194,192 @@ class WebhookAndAutoReplyTest extends TestCase
         $this->assertDatabaseHas('messages', [
             'direction' => 'outbound',
             'message_text' => 'Halo! Saya NexaBot AI. Ada yang bisa saya bantu?',
+            'status' => 'sent',
+        ]);
+    }
+
+    public function test_image_attachment_with_text_type_is_sent_to_ai_as_placeholder(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Customer Image Attachment',
+            'phone_number' => '628777777777',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+        ]);
+
+        $this->mock(\App\Services\AI\AIResponseService::class, function ($mock) {
+            $mock->shouldReceive('generateResponse')
+                ->once()
+                ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
+                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === null;
+                })
+                ->andReturn([
+                    'status' => 'success',
+                    'response' => 'Balasan AI dari placeholder gambar',
+                ]);
+        });
+
+        $this->mock(EvolutionApiService::class, function ($mock) {
+            $mock->shouldReceive('sendReadReceipt')->once();
+            $mock->shouldReceive('sendPresenceUpdate')->atLeast(2);
+            $mock->shouldReceive('sendMessage')->once()->andReturn([
+                'success' => true,
+                'waMessageId' => 'mock_wa_msg_image_attachment',
+            ]);
+        });
+
+        $outboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'Balasan AI dari placeholder gambar',
+            'message_type' => 'text',
+            'status' => 'sent',
+        ]);
+
+        $this->mock(MessageService::class, function ($mock) use ($outboundMessage) {
+            $mock->shouldReceive('sendMessage')->once()->andReturn($outboundMessage);
+            $mock->shouldReceive('markAsSent')->once();
+        });
+
+        $inboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'inbound',
+            'message_type' => 'text',
+            'message_text' => 'Halo',
+            'file_url' => 'https://example.com/image-attachment.jpg',
+            'file_mime' => 'image/jpeg',
+            'wa_message_id' => 'msg_image_attachment_123',
+            'status' => 'delivered',
+        ]);
+
+        MessageAttachment::create([
+            'message_id' => $inboundMessage->id,
+            'attachment_type' => 'image',
+            'file_name' => 'image-attachment.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 1234,
+            'file_url' => 'https://example.com/image-attachment.jpg',
+            'thumbnail_url' => null,
+            'metadata' => [],
+        ]);
+
+        $job = new ProcessAIAutoReplyJob($inboundMessage);
+        $job->handle();
+
+        $this->assertDatabaseHas('messages', [
+            'direction' => 'outbound',
+            'message_text' => 'Balasan AI dari placeholder gambar',
+            'status' => 'sent',
+        ]);
+    }
+
+    public function test_webhook_dispatches_ai_job_for_image_messages(): void
+    {
+        Queue::fake();
+
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '628999999998',
+            'senderName' => 'Customer Image Only',
+            'text' => 'upload image',
+            'messageType' => 'image',
+            'attachments' => [[
+                'attachment_type' => 'image',
+                'file_url' => 'https://example.com/image.jpg',
+                'mime_type' => 'image/jpeg',
+                'file_name' => 'image.jpg',
+            ]],
+        ]);
+
+        $response->assertStatus(200);
+        Queue::assertPushed(ProcessAIAutoReplyJob::class);
+    }
+
+    public function test_image_message_is_sent_to_ai_as_placeholder_text(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Customer Image',
+            'phone_number' => '628888888888',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+        ]);
+
+        $this->mock(\App\Services\AI\AIResponseService::class, function ($mock) {
+            $mock->shouldReceive('generateResponse')
+                ->once()
+                ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
+                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === null;
+                })
+                ->andReturn([
+                    'status' => 'success',
+                    'response' => 'AI placeholder reply',
+                ]);
+        });
+
+        $this->mock(EvolutionApiService::class, function ($mock) {
+            $mock->shouldReceive('sendReadReceipt')->once();
+            $mock->shouldReceive('sendPresenceUpdate')->atLeast(2);
+            $mock->shouldReceive('sendMessage')->once()->andReturn([
+                'success' => true,
+                'waMessageId' => 'mock_wa_msg_image',
+            ]);
+        });
+
+        $outboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'AI placeholder reply',
+            'message_type' => 'text',
+            'status' => 'sent',
+        ]);
+
+        $this->mock(MessageService::class, function ($mock) use ($outboundMessage) {
+            $mock->shouldReceive('sendMessage')->once()->andReturn($outboundMessage);
+            $mock->shouldReceive('markAsSent')->once();
+        });
+
+        $inboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'inbound',
+            'message_type' => 'image',
+            'message_text' => 'gambar',
+            'image_url' => 'https://example.com/image.jpg',
+            'wa_message_id' => 'msg_image_123',
+            'status' => 'delivered',
+        ]);
+
+        $job = new ProcessAIAutoReplyJob($inboundMessage);
+        $job->handle();
+
+        $this->assertDatabaseHas('messages', [
+            'direction' => 'outbound',
+            'message_text' => 'AI placeholder reply',
             'status' => 'sent',
         ]);
     }

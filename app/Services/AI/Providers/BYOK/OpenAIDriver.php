@@ -23,7 +23,8 @@ class OpenAIDriver implements BYOKDriverInterface
         array $messageHistory,
         string $userMessage,
         float $temperature = 0.7,
-        int $maxTokens = 300
+        int $maxTokens = 300,
+        ?string $imageUrl = null
     ): array {
         $messages = [];
         if (!empty($systemPrompt)) {
@@ -42,13 +43,13 @@ class OpenAIDriver implements BYOKDriverInterface
                 'Authorization' => "Bearer {$this->apiKey}",
                 'Content-Type' => 'application/json'
             ])
-            ->timeout(30)
-            ->post('https://api.openai.com/v1/chat/completions', [
-                'model' => $this->model,
-                'messages' => $messages,
-                'temperature' => $temperature,
-                'max_tokens' => $maxTokens
-            ]);
+                ->timeout(30)
+                ->post('https://api.openai.com/v1/chat/completions', [
+                    'model' => $this->model,
+                    'messages' => $messages,
+                    'temperature' => $temperature,
+                    'max_tokens' => $maxTokens
+                ]);
 
             if ($response->status() === 401) {
                 throw new \Exception('API Key is invalid');
@@ -88,8 +89,8 @@ class OpenAIDriver implements BYOKDriverInterface
             $response = Http::withHeaders([
                 'Authorization' => "Bearer {$this->apiKey}"
             ])
-            ->timeout(10)
-            ->get('https://api.openai.com/v1/models');
+                ->timeout(10)
+                ->get('https://api.openai.com/v1/models');
 
             if ($response->status() === 401) {
                 return 'invalid_key';
@@ -112,8 +113,8 @@ class OpenAIDriver implements BYOKDriverInterface
             $response = Http::withHeaders([
                 'Authorization' => "Bearer {$this->apiKey}"
             ])
-            ->timeout(10)
-            ->get('https://api.openai.com/v1/models');
+                ->timeout(10)
+                ->get('https://api.openai.com/v1/models');
 
             if (!$response->successful()) {
                 return [];

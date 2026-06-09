@@ -31,6 +31,7 @@ class AIResponseService
         User $user,
         Conversation $conversation,
         string $userMessage,
+        ?string $imageUrl = null,
         string $requestType = 'auto_reply'
     ): array {
         $startTime = microtime(true);
@@ -85,12 +86,12 @@ class AIResponseService
 
                 $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
                     'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban. Jika informasi tidak ditemukan, balas dengan pesan: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\".",
-                    'ai_first'        => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
-                    default           => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
+                    'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
+                    default => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
                 };
 
                 if ($langName) {
-                    $priorityInstruction .= " Selalu balas dalam bahasa {$langName}."; 
+                    $priorityInstruction .= " Selalu balas dalam bahasa {$langName}.";
                 }
 
                 // Structure: user persona FIRST, then KB data below — so the model knows its role before reading data
@@ -101,11 +102,20 @@ class AIResponseService
                     . $priorityInstruction;
             }
 
+            $shouldTreatAsVisualPlaceholder = str_contains($userMessage, '[Customer mengirim gambar]');
+
+            if ($shouldTreatAsVisualPlaceholder) {
+                $imageUrl = null;
+            }
+
             // Build prompt with context
             $systemPrompt = PromptBuilder::addContactContext(
                 $baseSystemPrompt,
                 $conversation
             );
+            if ($imageUrl) {
+                $systemPrompt .= "\n\n[IMAGE] Customer mengirim gambar. Analisis gambar tersebut dan berikan respons yang relevan.";
+            }
 
             // Re-enforce language directive at the very end of the system prompt to override everything
             if ($aiSetting->language && $aiSetting->language !== 'custom') {
@@ -139,7 +149,7 @@ class AIResponseService
             $promptData = PromptBuilder::buildPrompt(
                 $systemPrompt,
                 $conversation,
-                10 // last 10 messages for context
+                PromptBuilder::DEFAULT_CONTEXT_MESSAGE_LIMIT
             );
 
             // Generate response via active BYOK connection if available, otherwise default fallback
@@ -150,40 +160,62 @@ class AIResponseService
                 'connection_model' => $connection?->model_name,
             ]);
 
+            $usedFallbackProvider = false;
+            $connectionFailure = null;
+
             if ($connection) {
-                $driver = BYOKProviderManager::makeDriver($connection);
-                $response = $driver->generateResponse(
-                    $promptData['system_prompt'],
-                    $promptData['message_history'],
-                    $userMessage,
-                    $aiSetting->temperature,
-                    // Use the LARGER of the stored max_tokens vs the calculated default,
-                    // so old DB values (e.g. 300) never silently limit expressive personas.
-                    max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens())
-                );
-
-                Log::info('AIResponseService: Connection response raw:', [
-                    'raw_content' => $response['content'] ?? null,
-                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                    'max_tokens_used' => $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
-                ]);
-
-                if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
-                    \Illuminate\Support\Facades\Cache::put(
-                        "user_ai_rate_limit:{$user->id}:{$connection->provider}",
-                        $response['rate_limit'],
-                        now()->addHours(24)
+                try {
+                    $driver = BYOKProviderManager::makeDriver($connection);
+                    $response = $driver->generateResponse(
+                        $promptData['system_prompt'],
+                        $promptData['message_history'],
+                        $userMessage,
+                        $aiSetting->temperature,
+                        // Use the LARGER of the stored max_tokens vs the calculated default,
+                        // so old DB values (e.g. 300) never silently limit expressive personas.
+                        max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens()),
+                        $imageUrl
                     );
+
+                    Log::info('AIResponseService: Connection response raw:', [
+                        'raw_content' => $response['content'] ?? null,
+                        'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                        'max_tokens_used' => $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
+                    ]);
+
+                    if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                        \Illuminate\Support\Facades\Cache::put(
+                            "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                            $response['rate_limit'],
+                            now()->addHours(24)
+                        );
+                    }
+                } catch (\Exception $e) {
+                    $connectionFailure = $e;
+                    Log::warning('AIResponseService: active connection failed, trying Gemini fallback', [
+                        'user_id' => $user->id,
+                        'provider' => $connection->provider,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
-            } else {
+            }
+
+            if (!isset($response) || $connectionFailure) {
                 Log::info('AIResponseService: Using default Gemini fallback');
+                if (!$this->provider->isAvailable()) {
+                    throw new \Exception('AI provider is currently unavailable');
+                }
+
                 $response = $this->provider->generateResponse(
                     $promptData['system_prompt'],
                     $promptData['message_history'],
                     $userMessage,
                     $aiSetting->temperature,
-                    $aiSetting->getMaxResponseTokens()
+                    $aiSetting->getMaxResponseTokens(),
+                    $imageUrl
                 );
+                $usedFallbackProvider = true;
+
                 Log::info('AIResponseService: Default Gemini fallback response raw:', [
                     'raw_content' => $response['content'] ?? null,
                     'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
@@ -239,11 +271,11 @@ class AIResponseService
 
             // Check if rate limited
             $errorMessage = $e->getMessage();
-            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') || 
-                           str_contains(strtolower($errorMessage), 'ratelimit') || 
-                           str_contains(strtolower($errorMessage), 'quota') || 
-                           str_contains(strtolower($errorMessage), '429') || 
-                           str_contains(strtolower($errorMessage), 'too many requests');
+            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                str_contains(strtolower($errorMessage), 'ratelimit') ||
+                str_contains(strtolower($errorMessage), 'quota') ||
+                str_contains(strtolower($errorMessage), '429') ||
+                str_contains(strtolower($errorMessage), 'too many requests');
 
             if ($isRateLimit && isset($aiSetting)) {
                 $providerKey = $aiSetting->activeConnection ? $aiSetting->activeConnection->provider : 'google';
@@ -387,8 +419,8 @@ class AIResponseService
             ]);
 
             return [
-                'status'       => 'success',
-                'response'     => $cleanedContent,
+                'status' => 'success',
+                'response' => $cleanedContent,
                 'tokens_used' => $response['total_tokens'],
                 'response_time' => $responseTime,
                 'temperature' => $aiSetting->temperature,
@@ -403,11 +435,11 @@ class AIResponseService
 
             // Check if rate limited
             $errorMessage = $e->getMessage();
-            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') || 
-                           str_contains(strtolower($errorMessage), 'ratelimit') || 
-                           str_contains(strtolower($errorMessage), 'quota') || 
-                           str_contains(strtolower($errorMessage), '429') || 
-                           str_contains(strtolower($errorMessage), 'too many requests');
+            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                str_contains(strtolower($errorMessage), 'ratelimit') ||
+                str_contains(strtolower($errorMessage), 'quota') ||
+                str_contains(strtolower($errorMessage), '429') ||
+                str_contains(strtolower($errorMessage), 'too many requests');
 
             if ($isRateLimit && isset($aiSetting)) {
                 $providerKey = $aiSetting->activeConnection ? $aiSetting->activeConnection->provider : 'google';
@@ -476,7 +508,7 @@ class AIResponseService
         $cleanedLines = [];
         foreach ($lines as $line) {
             $lowerLine = strtolower($line);
-            
+
             // Check for patterns related to using/answering in the customer's preferred/used language
             if (
                 str_contains($lowerLine, 'language the customer uses') ||
@@ -493,7 +525,7 @@ class AIResponseService
             }
             $cleanedLines[] = $line;
         }
-        
+
         $systemPrompt = implode("\n", $cleanedLines);
 
         // Append a short, clean language enforcement at the end
@@ -531,9 +563,18 @@ class AIResponseService
         //    that describe "input", "context", "constraint", "system" etc.
         $lines = explode("\n", $content);
         $analysisKeywords = [
-            "user's input", "user input", "knowledge base", "system constraint",
-            "system instruction", "language directive", "context:", "previous interaction",
-            "the user wrote", "looking at the", "input:", "constraint:",
+            "user's input",
+            "user input",
+            "knowledge base",
+            "system constraint",
+            "system instruction",
+            "language directive",
+            "context:",
+            "previous interaction",
+            "the user wrote",
+            "looking at the",
+            "input:",
+            "constraint:",
         ];
         $inAnalysisBlock = true;
         $cleanedLines = [];
@@ -647,7 +688,7 @@ class AIResponseService
         $connection = $aiSetting->activeConnection;
         $providerKey = $connection ? $connection->provider : 'google';
         $rateLimit = \Illuminate\Support\Facades\Cache::get("user_ai_rate_limit:{$user->id}:{$providerKey}");
-        
+
         if (!$rateLimit) {
             if ($connection) {
                 $rateLimit = match ($connection->provider) {
