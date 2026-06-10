@@ -147,21 +147,28 @@ class FollowUpEngine
 
         try {
             $connection = $aiSetting ? $aiSetting->activeConnection : null;
-            $connectionFailure = null;
+            $connectionFailure = false;
             $response = null;
 
             if ($connection) {
                 try {
                     $driver = BYOKProviderManager::makeDriver($connection);
-                    $response = $driver->generateResponse(
+                    $res = $driver->generateResponse(
                         $systemPrompt,
                         $messageHistory,
                         $userMessage,
                         $aiSetting->temperature ?? 0.7,
                         300
                     );
+
+                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                        $response = $res;
+                    } else {
+                        $connectionFailure = true;
+                        Log::warning('FollowUpEngine: active connection response invalid (empty or default fallback).');
+                    }
                 } catch (\Exception $e) {
-                    $connectionFailure = $e;
+                    $connectionFailure = true;
                     Log::warning('FollowUpEngine: active connection failed, trying custom fallback...', [
                         'user_id' => $user->id,
                         'provider' => $connection->provider,
@@ -191,14 +198,20 @@ class FollowUpEngine
                         $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
 
                         $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
-                        $response = $fallbackDriver->generateResponse(
+                        $res = $fallbackDriver->generateResponse(
                             $systemPrompt,
                             $messageHistory,
                             $userMessage,
                             $aiSetting->temperature ?? 0.7,
                             300
                         );
-                        $connectionFailure = null;
+
+                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                            $response = $res;
+                            $connectionFailure = false;
+                        } else {
+                            Log::warning('FollowUpEngine: Custom AI Fallback response invalid (empty or default fallback).');
+                        }
                     } catch (\Exception $fallbackEx) {
                         Log::error('FollowUpEngine: Custom AI Fallback failed', [
                             'user_id' => $user->id,
@@ -214,13 +227,20 @@ class FollowUpEngine
                     'model' => $this->defaultProvider->getModel(),
                 ]);
                 try {
-                    $response = $this->defaultProvider->generateResponse(
+                    $res = $this->defaultProvider->generateResponse(
                         $systemPrompt,
                         $messageHistory,
                         $userMessage,
                         $aiSetting->temperature ?? 0.7,
                         300
                     );
+
+                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                        $response = $res;
+                        $connectionFailure = false;
+                    } else {
+                        Log::warning('FollowUpEngine: Platform Gemini fallback response invalid (empty or default fallback).');
+                    }
                 } catch (\Exception $geminiEx) {
                     Log::error('FollowUpEngine: Platform Gemini fallback threw exception', [
                         'user_id' => $user->id,

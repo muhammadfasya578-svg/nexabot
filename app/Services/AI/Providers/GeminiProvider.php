@@ -32,6 +32,8 @@ class GeminiProvider implements AIProviderInterface
     {
         // Known invalid / deprecated patterns → safe replacement
         $replacements = [
+            'gemma-2-27b-it' => 'gemma-4-26b-a4b-it',
+            'gemma-2-9b-it' => 'gemma-4-26b-a4b-it',
             'gemma-3-27b-it' => 'gemma-4-26b-a4b-it',
             'gemma-3-12b-it' => 'gemma-4-12b-it',
             'gemma-3-4b-it' => 'gemma-4-4b-it',
@@ -205,7 +207,8 @@ class GeminiProvider implements AIProviderInterface
 
             while ($attempt < $this->maxRetries) {
                 try {
-                    $response = Http::timeout(30)
+                    $timeout = $this->isPlatformFallback ? 10 : 15;
+                    $response = Http::timeout($timeout)
                         ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$activeKey}", $payload);
 
                     if ($response->status() === 429) {

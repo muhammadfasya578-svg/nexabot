@@ -82,7 +82,7 @@ class GoogleDriver implements BYOKDriverInterface
                 ];
             }
 
-            $response = Http::timeout(30)
+            $response = Http::timeout(12)
                 ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", $payload);
 
             if ($response->status() === 400 || $response->status() === 403) {

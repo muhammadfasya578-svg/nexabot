@@ -561,7 +561,7 @@ class BroadcastController extends Controller
 
         try {
             $response = null;
-            $connectionFailure = null;
+            $connectionFailure = false;
             $userPrompt = empty($userMessage)
                 ? "Create a new WhatsApp broadcast message from scratch based on this instruction: " . $customPrompt
                 : "Rewrite this message: " . $userMessage;
@@ -569,13 +569,20 @@ class BroadcastController extends Controller
             // 1. Try active connection
             try {
                 $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
-                $response = $driver->generateResponse(
+                $res = $driver->generateResponse(
                     $systemPrompt,
                     [],
                     $userPrompt
                 );
+
+                if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                    $response = $res;
+                } else {
+                    $connectionFailure = true;
+                    Log::warning('Broadcast AI Generate: active connection response invalid (empty or default fallback).');
+                }
             } catch (\Exception $e) {
-                $connectionFailure = $e;
+                $connectionFailure = true;
                 Log::warning('Broadcast AI Generate: active connection failed, checking custom fallback...', [
                     'user_id' => $user->id,
                     'provider' => $connection->provider,
@@ -604,12 +611,18 @@ class BroadcastController extends Controller
                         $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
 
                         $fallbackDriver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($fallbackConnection);
-                        $response = $fallbackDriver->generateResponse(
+                        $res = $fallbackDriver->generateResponse(
                             $systemPrompt,
                             [],
                             $userPrompt
                         );
-                        $connectionFailure = null;
+
+                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                            $response = $res;
+                            $connectionFailure = false;
+                        } else {
+                            Log::warning('Broadcast AI Generate: Custom AI Fallback response invalid (empty or default fallback).');
+                        }
                     } catch (\Exception $fallbackEx) {
                         Log::error('Broadcast AI Generate: Custom AI Fallback failed', [
                             'user_id' => $user->id,
@@ -627,12 +640,18 @@ class BroadcastController extends Controller
                         'model' => $fallbackProvider->getModel(),
                     ]);
                     try {
-                        $response = $fallbackProvider->generateResponse(
+                        $res = $fallbackProvider->generateResponse(
                             $systemPrompt,
                             [],
                             $userPrompt
                         );
-                        $connectionFailure = null;
+
+                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                            $response = $res;
+                            $connectionFailure = false;
+                        } else {
+                            Log::warning('Broadcast AI Generate: Platform Gemini fallback response invalid (empty or default fallback).');
+                        }
                     } catch (\Exception $geminiEx) {
                         Log::error('Broadcast AI Generate: Platform Gemini fallback failed', [
                             'user_id' => $user->id,
@@ -643,8 +662,7 @@ class BroadcastController extends Controller
             }
 
             if (!$response) {
-                $exMsg = $connectionFailure ? $connectionFailure->getMessage() : 'All AI generators failed';
-                throw new \Exception($exMsg);
+                throw new \Exception('All AI generators failed or returned invalid responses.');
             }
 
             return response()->json([

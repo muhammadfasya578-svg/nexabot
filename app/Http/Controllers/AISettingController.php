@@ -518,6 +518,18 @@ class AISettingController extends Controller
     /**
      * Test assistant in chat simulator (No WhatsApp needed)
      */
+    /**
+     * Helper to determine if an AI response is valid (has non‑empty content).
+     */
+    private function isValidAIResponse(?array $response): bool
+    {
+        return !empty($response)
+            && isset($response['content'])
+            && is_string($response['content'])
+            && trim($response['content']) !== ''
+            && ($response['model'] ?? '') !== 'default_fallback';
+    }
+
     public function testChat(Request $request)
     {
         $user = Auth::user();
@@ -555,29 +567,33 @@ class AISettingController extends Controller
         try {
             $systemPrompt = $aiSetting->system_prompt;
 
-            // Search Knowledge Base if enabled and not in 'ai_first' mode
-            if (($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge' && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first') {
+            // Search Knowledge Base if enabled
+            if (($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge') {
                 $knowledgeBase = $user->knowledgeBases()->first();
+                $relevantChunks = [];
                 if ($knowledgeBase) {
                     $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
                     $searchResults = $searchEngine->search($request->message, $knowledgeBase->id, 5);
                     $relevantChunks = $searchResults['combined'] ?? [];
-
-                    if (!empty($relevantChunks)) {
-                        $knowledgeContext = "Available Knowledge Base Information:\n";
-                        foreach ($relevantChunks as $idx => $chunk) {
-                            $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
-                        }
-
-                        $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                            'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
-                            'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
-                            default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
-                        };
-
-                        $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
-                    }
                 }
+
+                $knowledgeContext = "";
+                if (!empty($relevantChunks)) {
+                    $knowledgeContext = "Available Knowledge Base Information:\n";
+                    foreach ($relevantChunks as $idx => $chunk) {
+                        $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
+                    }
+                } else {
+                    $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
+                }
+
+                $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
+                    'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
+                    'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
+                    default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
+                };
+
+                $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
             }
 
             // Append language instruction if configured and not 'custom'
@@ -645,7 +661,7 @@ class AISettingController extends Controller
             }
 
             // 2. Custom Premium AI Fallback (anti-down)
-            if (!$response || $connectionFailure) {
+            if (!$this->isValidAIResponse($response)) {
                 $subscription = $user->activeSubscription();
                 $packageSlug = $subscription ? $subscription->package->slug : 'basic';
                 $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
@@ -684,7 +700,7 @@ class AISettingController extends Controller
             }
 
             // 3. Platform Fallback
-            if (!$response || $connectionFailure) {
+            if (!$this->isValidAIResponse($response)) {
                 $fallbackProvider = \App\Services\AI\Providers\GeminiProvider::forPlatformFallback();
                 if ($fallbackProvider->isAvailable()) {
                     Log::info('testChat: Using platform Gemini fallback', [
@@ -713,8 +729,8 @@ class AISettingController extends Controller
                 }
             }
 
-            // 4. Default Fallback Message
-            if (!$response) {
+            // 4. Default Fallback Message – only when all providers truly failed
+            if (!$this->isValidAIResponse($response)) {
                 $response = [
                     'content' => $aiSetting->fallback_message ?? 'Maaf, sistem sedang sibuk, silakan coba beberapa saat lagi.',
                     'input_tokens' => 0,
@@ -723,6 +739,10 @@ class AISettingController extends Controller
                     'model' => 'default_fallback',
                 ];
                 $modelUsed = 'default_fallback';
+            }
+
+            if (isset($response['content'])) {
+                $response['content'] = \App\Services\AI\AIResponseService::cleanResponseContent($response['content']);
             }
 
             Log::info('testChat AI Response Resolved:', ['model' => $modelUsed, 'content' => $response['content']]);

@@ -52,7 +52,7 @@ class AnthropicDriver implements BYOKDriverInterface
                 'anthropic-version' => '2023-06-01',
                 'content-type' => 'application/json'
             ])
-            ->timeout(30)
+            ->timeout(12)
             ->post('https://api.anthropic.com/v1/messages', $payload);
 
             if ($response->status() === 401) {

@@ -43,10 +43,23 @@ class PromptBuilder
             ->get()
             ->reverse();
 
+        $user = $contact?->user;
+        $aiSetting = $user?->aiSetting;
+        $fallbackMessage = $aiSetting?->fallback_message;
+
         $allMessages = [];
         foreach ($dbMessages as $msg) {
             $content = $msg->message_text;
             if ($content !== null && trim($content) !== '') {
+                // Skip fallback/error responses so the AI doesn't learn/repeat them in chat history
+                if ($msg->isOutbound()) {
+                    if ($fallbackMessage && trim($content) === trim($fallbackMessage)) {
+                        continue;
+                    }
+                    if (str_contains($content, 'hubungi admin') || str_contains($content, 'teruskan ke admin')) {
+                        continue;
+                    }
+                }
                 $allMessages[] = [
                     'role' => $msg->isOutbound() ? 'assistant' : 'user',
                     'content' => $content,

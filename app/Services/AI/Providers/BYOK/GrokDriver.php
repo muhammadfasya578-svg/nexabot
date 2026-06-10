@@ -44,7 +44,7 @@ class GrokDriver implements BYOKDriverInterface
                 'Authorization' => "Bearer {$this->apiKey}",
                 'Content-Type' => 'application/json'
             ])
-            ->timeout(30)
+            ->timeout(12)
             ->post("{$this->baseUrl}/chat/completions", [
                 'model' => $this->model,
                 'messages' => $messages,

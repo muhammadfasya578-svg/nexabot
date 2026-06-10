@@ -552,7 +552,7 @@ class DashboardController extends Controller
                     'temperature' => 0.7,
                     'max_tokens' => 800,
                     'response_length' => 'medium',
-                    'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
+                    'fallback_message' => 'Maaf, saya tidak dapat menjawab pertanyaan tersebut saat ini. Silakan coba lagi nanti atau hubungi admin.',
                     'is_enabled' => true,
                     'auto_reply_delay' => 0,
                     'knowledge_source' => 'use_knowledge',

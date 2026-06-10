@@ -43,7 +43,7 @@ class OpenAIDriver implements BYOKDriverInterface
                 'Authorization' => "Bearer {$this->apiKey}",
                 'Content-Type' => 'application/json'
             ])
-                ->timeout(30)
+                ->timeout(12)
                 ->post('https://api.openai.com/v1/chat/completions', [
                     'model' => $this->model,
                     'messages' => $messages,

@@ -43,7 +43,7 @@ class DeepSeekDriver implements BYOKDriverInterface
                 'Authorization' => "Bearer {$this->apiKey}",
                 'Content-Type' => 'application/json'
             ])
-            ->timeout(30)
+            ->timeout(12)
             ->post('https://api.deepseek.com/chat/completions', [
                 'model' => $this->model,
                 'messages' => $messages,

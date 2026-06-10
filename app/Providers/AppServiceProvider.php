@@ -93,8 +93,16 @@ class AppServiceProvider extends ServiceProvider
                 \Illuminate\Support\Facades\Log::info('Auto-running migrations: columns or enum missing');
                 \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
             }
+
+            // Check if queue restart file exists
+            $restartFile = base_path('trigger_restart.txt');
+            if (file_exists($restartFile)) {
+                @unlink($restartFile);
+                \Illuminate\Support\Facades\Artisan::call('queue:restart');
+                \Illuminate\Support\Facades\Log::info('Queue worker restart triggered via AppServiceProvider file check.');
+            }
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Auto-migration error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Auto-migration/Restart error: ' . $e->getMessage());
         }
     }
 }

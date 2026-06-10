@@ -8,7 +8,23 @@
 @endphp
 
 @section('content')
-    <div class="min-h-screen bg-slate-50">
+    <div class="min-h-screen bg-slate-50 relative">
+
+        {{-- Full Page Drag & Drop Overlay --}}
+        <div id="dragOverlay" class="fixed inset-0 z-50 bg-green-950/80 backdrop-blur-sm flex flex-col items-center justify-center text-white opacity-0 pointer-events-none transition-all duration-300">
+            <div id="dragOverlayBox" class="bg-white/10 p-10 rounded-3xl border border-white/20 text-center scale-90 transition-all duration-300 transform max-w-md mx-4">
+                <div class="w-20 h-20 bg-green-500 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-bounce shadow-lg shadow-green-500/20">
+                    <i data-lucide="upload-cloud" class="w-10 h-10 text-white"></i>
+                </div>
+                <h3 class="text-2xl font-black mb-1">Lepaskan File di Sini</h3>
+                <p class="text-sm text-green-200/90 leading-relaxed">Letakkan file dokumen Anda di mana saja untuk langsung memulai proses upload otomatis.</p>
+                <div class="mt-6 flex flex-wrap gap-2 justify-center">
+                    @foreach(['PDF', 'DOCX', 'TXT', 'CSV', 'XLSX', 'JSON', 'MD'] as $ext)
+                        <span class="px-2.5 py-1 bg-white/10 text-white text-[10px] font-bold rounded-lg">{{ $ext }}</span>
+                    @endforeach
+                </div>
+            </div>
+        </div>
 
         {{-- HEADER --}}
         <div class="bg-white border-b border-slate-100">
@@ -57,7 +73,7 @@
                 <div class="lg:col-span-2 space-y-6">
 
                     {{-- Drop Zone --}}
-                    <div class="bg-white border-2 border-dashed border-green-300 hover:border-green-500 rounded-2xl p-10 text-center shadow-sm transition-colors group cursor-pointer"
+                    <div id="dropZone" class="bg-white border-2 border-dashed border-green-300 hover:border-green-500 rounded-2xl p-10 text-center shadow-sm transition-colors group cursor-pointer"
                         onclick="document.getElementById('fileInput').click()">
                         <div
                             class="w-16 h-16 bg-green-50 group-hover:bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-colors shadow-sm">
@@ -262,44 +278,124 @@
 
                 </div>
                 </div>
-             </div>
-        </div>
+                  <script>
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const dragOverlay = document.getElementById('dragOverlay');
+        const dragOverlayBox = document.getElementById('dragOverlayBox');
+        let dragCounter = 0;
 
-        <script>
-        document.getElementById('fileInput').addEventListener('change', async function(e) {
-        const file = e.target.files[0];
-            if (!file) return;
+        // Prevent default drag behaviors everywhere
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            window.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
 
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Handle drag overlay visibility
+        window.addEventListener('dragenter', function(e) {
+            dragCounter++;
+            if (dragCounter === 1) {
+                dragOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                dragOverlayBox.classList.remove('scale-90');
+                dragOverlayBox.classList.add('scale-100');
+            }
+        });
+
+        window.addEventListener('dragleave', function(e) {
+            dragCounter--;
+            if (dragCounter === 0) {
+                dragOverlay.classList.add('opacity-0', 'pointer-events-none');
+                dragOverlayBox.classList.remove('scale-100');
+                dragOverlayBox.classList.add('scale-90');
+            }
+        });
+
+        window.addEventListener('drop', function(e) {
+            dragCounter = 0;
+            dragOverlay.classList.add('opacity-0', 'pointer-events-none');
+            dragOverlayBox.classList.remove('scale-100');
+            dragOverlayBox.classList.add('scale-90');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // Also allow direct drop zone actions
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropZone.classList.add('border-green-600', 'bg-green-50/30');
+            dropZone.classList.remove('border-green-300');
+        }
+
+        function unhighlight(e) {
+            dropZone.classList.remove('border-green-600', 'bg-green-50/30');
+            dropZone.classList.add('border-green-300');
+        }
+
+        // Handle dropped files on dropZone directly
+        dropZone.addEventListener('drop', function(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        });
+
+        function handleFile(file) {
             const formData = new FormData();
-        formData.append('file', file);
+            formData.append('file', file);
 
-          const progressDiv = document.getElementById('uploadProgress');
+            const progressDiv = document.getElementById('uploadProgress');
             const progressBar = document.getElementById('progressBar');
-        cons    t progressText = document.getElementById('progressText');
+            const progressText = document.getElementById('progressText');
 
-          prog  ressDiv.classList.remove('hidden');
+            progressDiv.classList.remove('hidden');
 
-        try {
-                  const xh  r = new XMLHttpRequest();
+            try {
+                const xhr = new XMLHttpRequest();
 
-            xhr.    upload.addEventListener('progress', (e) => {
+                xhr.upload.addEventListener('progress', (e) => {
                     if (e.lengthComputable) {
-                    const pct = (e.loaded / e.total) * 100;
+                        const pct = (e.loaded / e.total) * 100;
                         progressBar.style.width = pct + '%';
                         progressText.textContent = Math.round(pct) + '% mengupload...';
-                 }
-                  });
+                    }
+                });
 
-               xhr.addEvent   Listener('load', () => {
-                   if ( xhr.status === 200) {
-                      cons  t response = JSON.parse(xhr.responseText);
-                     if (   response.status === 'success') {
+                xhr.addEventListener('load', () => {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.status === 'success') {
                             progressText.textContent = '✓ Upload berhasil! Menyegarkan halaman...';
                             setTimeout(() => location.reload(), 1500);
                         } else {
-                        alert('Error: ' + response.error);
+                            alert('Error: ' + response.error);
                             progressDiv.classList.add('hidden');
                         }
+                    } else {
+                        alert('Upload gagal. Status: ' + xhr.status);
+                        progressDiv.classList.add('hidden');
                     }
                 });
 
@@ -308,56 +404,56 @@
                     progressDiv.classList.add('hidden');
                 });
 
-                    xhr.open('POST', '{{ route("dashboard.knowledge-base.documents.upload") }}');
+                xhr.open('POST', '{{ route("dashboard.knowledge-base.documents.upload") }}');
                 xhr.setRequestHeader('X-CSRF-TOKEN', '{{ csrf_token() }}');
                 xhr.send(formData);
-        } catch (error) {
+            } catch (error) {
                 alert('Error: ' + error.message);
                 progressDiv.classList.add('hidden');
+            }
         }
-        });
 
         function deleteDocument(id) {
             if (!confirm('Hapus dokumen ini dari Data AI? Informasi yang terkait tidak akan lagi digunakan AI.')) return;
 
             fetch(`/dashboard/knowledge-base/documents/${id}`, {
                 method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json',
-                 }
-              })
-                    .then(r  => r.json())
-             .the   n(data => {
-                    if (data.status === 'success') {
-                        location.reload();
-                } else {
-                alert('Error: ' + data.error);
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json',
                 }
             })
-        .catch(e => alert('Error: ' + e.message));
-       }
-
-       function    reindexDocument(id) {
-           if (!con firm('Perbarui dokumen ini? AI akan membaca ulang isinya. Proses membutuhkan beberapa saat.')) return;
-
-        fetc    h(`/dashboard/knowledge-base/documents/${id}/reindex`, {
-                method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json',
-                }
-                   })
-              .the   n(r => r.json())
-           .then(da     ta => {
-                    if (data.status === 'success') {
-                        alert('✓ Pembaruan dimulai! Halaman akan disegarkan.');
-                        location.reload();
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    location.reload();
                 } else {
-                alert('Error: ' + data.error);
-            }
-        })
-        .catch(e => alert('Error: ' + e.message));
-    }
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(e => alert('Error: ' + e.message));
+        }
+
+        function reindexDocument(id) {
+            if (!confirm('Perbarui dokumen ini? AI akan membaca ulang isinya. Proses membutuhkan beberapa saat.')) return;
+
+            fetch(`/dashboard/knowledge-base/documents/${id}/reindex`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json',
+                }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('✓ Pembaruan dimulai! Halaman akan disegarkan.');
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(e => alert('Error: ' + e.message));
+        }
     </script>
 @endsection

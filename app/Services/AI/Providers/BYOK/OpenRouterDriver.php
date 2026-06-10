@@ -46,7 +46,7 @@ class OpenRouterDriver implements BYOKDriverInterface
                 'Content-Type' => 'application/json',
                 'X-Title' => 'NexaBot Platform'
             ])
-            ->timeout(20)
+            ->timeout(12)
             ->post('https://openrouter.ai/api/v1/chat/completions', [
                 'model' => $this->model,
                 'messages' => $messages,

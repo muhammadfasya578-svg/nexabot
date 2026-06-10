@@ -53,7 +53,7 @@ class OpenAICompatibleDriver implements BYOKDriverInterface
             }
 
             $response = Http::withHeaders($headers)
-                ->timeout(30)
+                ->timeout(12)
                 ->post($url, [
                     'model' => $this->model,
                     'messages' => $messages,

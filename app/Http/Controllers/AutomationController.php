@@ -554,28 +554,93 @@ class AutomationController extends Controller
             return response()->json(['error' => 'Invalid parameters'], 400);
         }
 
-        // Skip status/stories (SW) and group messages
+        // Skip status/stories (SW), group, and newsletter messages
+        $remoteJid = $request->input('remoteJid') 
+            ?? $request->input('data.key.remoteJid') 
+            ?? $request->input('key.remoteJid') 
+            ?? $request->input('data.remoteJid');
+
+        $participant = $request->input('participant')
+            ?? $request->input('data.key.participant')
+            ?? $request->input('key.participant')
+            ?? $request->input('data.participant');
+
         if (
-            str_contains($senderPhone, 'broadcast') || 
-            str_contains($senderPhone, 'status') || 
-            str_contains($senderPhone, '@g.us') || 
-            str_contains($senderPhone, 'g.us') ||
+            $this->isGroupOrBroadcastJid($senderPhone) ||
+            $this->isGroupOrBroadcastJid($remoteJid) ||
+            $this->isGroupOrBroadcastJid($participant) ||
             $request->input('isGroup') === true ||
             $request->input('isGroup') === 'true' ||
-            $request->boolean('isGroup')
+            $request->boolean('isGroup') ||
+            $request->input('data.isGroup') === true ||
+            $request->input('data.isGroup') === 'true' ||
+            $request->boolean('data.isGroup') ||
+            $this->containsGroupOrBroadcastJid($request->all())
         ) {
-            Log::info('Webhook: skipping status broadcast or group message', compact('senderPhone'));
+            Log::info('Webhook: skipping status broadcast, group, or newsletter message', [
+                'senderPhone' => $senderPhone,
+                'remoteJid' => $remoteJid,
+                'participant' => $participant,
+                'isGroup' => $request->input('isGroup') ?? $request->input('data.isGroup')
+            ]);
             return response()->json(['success' => true, 'skipped' => 'group_or_broadcast']);
         }
 
         // 1. Find or auto-create device
         $device = WhatsappDevice::where('session_name', $sessionId)->first();
+        
+        // Self-healing device metadata retrieval
+        if ($device) {
+            $incomingDevicePhone = $request->input('devicePhone')
+                ?? $request->input('data.devicePhone')
+                ?? $request->input('device_phone')
+                ?? $request->input('data.device_phone')
+                ?? $request->input('instancePhone')
+                ?? $request->input('data.instancePhone');
+
+            if (!empty($incomingDevicePhone)) {
+                $incomingDevicePhoneClean = preg_replace('/\D+/', '', $incomingDevicePhone);
+                $storedPhoneClean = preg_replace('/\D+/', '', $device->phone_number ?? '');
+
+                if ($incomingDevicePhoneClean !== '' && $storedPhoneClean !== $incomingDevicePhoneClean) {
+                    $device->phone_number = $incomingDevicePhoneClean;
+                    $device->save();
+                    Log::info('Self-healed device phone number from webhook request payload', [
+                        'device_id' => $device->id,
+                        'phone_number' => $incomingDevicePhoneClean,
+                    ]);
+                }
+            }
+
+            if (empty($device->phone_number)) {
+                try {
+                    $evolutionService = app(\App\Services\EvolutionApiService::class);
+                    $result = $evolutionService->checkConnection($device->session_name);
+                    if (!empty($result['connected']) && !empty($result['phone'])) {
+                        $device->phone_number = preg_replace('/\D+/', '', $result['phone']);
+                        $device->save();
+                        Log::info('Self-healed device phone number from Evolution API checkConnection', [
+                            'device_id' => $device->id,
+                            'phone_number' => $device->phone_number,
+                        ]);
+                    }
+                } catch (\Exception $e) {
+                    Log::warning('Self-healing failed to retrieve device phone number from Evolution API: ' . $e->getMessage());
+                }
+            }
+        }
 
         // FIX #2: fromMe check lebih ketat — hanya skip jika benar-benar outgoing
         $fromMe = $request->boolean('fromMe')
             || $request->boolean('isFromMe')
             || $request->boolean('from_me')
-            || $request->boolean('is_from_me');
+            || $request->boolean('is_from_me')
+            || ($request->has('key') && (
+                $request->input('key.fromMe') === true || 
+                $request->input('key.fromMe') === 'true' || 
+                $request->input('data.key.fromMe') === true || 
+                $request->input('data.key.fromMe') === 'true'
+            ));
 
         // Pengaman tambahan: Jika nomor pengirim adalah nomor bot/perangkat itu sendiri
         if ($device && !empty($device->phone_number)) {
@@ -598,6 +663,21 @@ class AutomationController extends Controller
                 $possibleUser = \App\Models\User::find($matches[1]);
                 if ($possibleUser) {
                     $subscription = $possibleUser->activeSubscription();
+                    
+                    // Fetch device phone number from Evolution API if not in request
+                    $phone = $request->input('devicePhone');
+                    if (empty($phone)) {
+                        try {
+                            $evolutionService = app(\App\Services\EvolutionApiService::class);
+                            $result = $evolutionService->checkConnection($sessionId);
+                            if (!empty($result['connected']) && !empty($result['phone'])) {
+                                $phone = $result['phone'];
+                            }
+                        } catch (\Exception $e) {
+                            Log::warning('Failed to fetch device phone number from Evolution API during auto-creation: ' . $e->getMessage());
+                        }
+                    }
+
                     $device = WhatsappDevice::create([
                         'user_id' => $possibleUser->id,
                         'subscription_id' => $subscription?->id,
@@ -605,7 +685,9 @@ class AutomationController extends Controller
                         'status' => 'connected',
                         'connected_at' => now(),
                         'last_seen' => now(),
+                        'phone_number' => $phone ?? null,
                     ]);
+
                     Log::warning('WhatsApp Device auto-created from webhook session', [
                         'session' => $sessionId,
                         'user_id' => $possibleUser->id
@@ -974,5 +1056,46 @@ class AutomationController extends Controller
             return 'video';
 
         return 'file';
+    }
+
+    private function isGroupOrBroadcastJid(?string $jid): bool
+    {
+        if (empty($jid)) {
+            return false;
+        }
+        $jid = strtolower(trim($jid));
+        return str_contains($jid, '@g.us') || 
+            str_contains($jid, 'g.us') || 
+            str_contains($jid, '@newsletter') || 
+            str_contains($jid, 'newsletter') || 
+            str_contains($jid, '@broadcast') || 
+            str_contains($jid, 'broadcast') || 
+            str_contains($jid, 'status') || 
+            str_contains($jid, '-') ||
+            (str_starts_with($jid, '1203') && strlen($jid) >= 15);
+    }
+
+    private function containsGroupOrBroadcastJid(array $data): bool
+    {
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                if ($this->containsGroupOrBroadcastJid($value)) {
+                    return true;
+                }
+            } elseif (is_string($value)) {
+                $valLower = strtolower(trim($value));
+                if (
+                    str_contains($valLower, '@g.us') ||
+                    str_contains($valLower, '@newsletter') ||
+                    str_contains($valLower, '@broadcast') ||
+                    $valLower === 'status@broadcast' ||
+                    (str_contains($valLower, '-') && str_contains($valLower, '@')) ||
+                    (str_starts_with($valLower, '1203') && strlen($valLower) >= 15)
+                ) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

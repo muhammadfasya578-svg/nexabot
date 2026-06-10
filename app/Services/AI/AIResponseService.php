@@ -66,27 +66,30 @@ class AIResponseService
                 $imageUrl = null;
             }
 
-            // Search Knowledge Base if enabled, supported by subscription package, and not in 'ai_first' mode
+            // Search Knowledge Base if enabled and supported by subscription package
             $hasKnowledge = false;
             $knowledgeContext = "";
             if (
                 !$isVisualPlaceholder
                 && $user->canAccessKnowledgeBase()
                 && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge'
-                && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first'
             ) {
+                $hasKnowledge = true;
                 $knowledgeBase = $user->knowledgeBases()->first();
+                $relevantChunks = [];
                 if ($knowledgeBase) {
                     $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
                     $searchResults = $searchEngine->search($userMessage, $knowledgeBase->id, 5);
                     $relevantChunks = $searchResults['combined'] ?? [];
-                    if (!empty($relevantChunks)) {
-                        $hasKnowledge = true;
-                        $knowledgeContext = "Available Knowledge Base Information:\n";
-                        foreach ($relevantChunks as $idx => $chunk) {
-                            $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
-                        }
+                }
+
+                if (!empty($relevantChunks)) {
+                    $knowledgeContext = "Available Knowledge Base Information:\n";
+                    foreach ($relevantChunks as $idx => $chunk) {
+                        $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
                     }
+                } else {
+                    $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
                 }
             }
 
@@ -102,8 +105,10 @@ class AIResponseService
                     };
                 }
 
+                $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saya tidak menemukan informasi tersebut.';
+
                 $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                    'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\".",
+                    'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\".",
                     'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
                     default => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
                 };
@@ -177,12 +182,13 @@ class AIResponseService
             ]);
 
             $usedFallbackProvider = false;
-            $connectionFailure = null;
+            $connectionFailure = false;
+            $response = null;
 
             if ($connection) {
                 try {
                     $driver = BYOKProviderManager::makeDriver($connection);
-                    $response = $driver->generateResponse(
+                    $res = $driver->generateResponse(
                         $promptData['system_prompt'],
                         $promptData['message_history'],
                         $userMessage,
@@ -194,20 +200,27 @@ class AIResponseService
                     );
 
                     Log::info('AIResponseService: Connection response raw:', [
-                        'raw_content' => $response['content'] ?? null,
-                        'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
+                        'raw_content' => $res['content'] ?? null,
+                        'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
                         'max_tokens_used' => $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
                     ]);
 
-                    if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                    if (self::isValidAIResponse($res)) {
+                        $response = $res;
+                    } else {
+                        $connectionFailure = true;
+                        Log::warning('AIResponseService: active connection response invalid (empty or default fallback).');
+                    }
+
+                    if ($res && isset($res['rate_limit']) && !empty($res['rate_limit'])) {
                         \Illuminate\Support\Facades\Cache::put(
                             "user_ai_rate_limit:{$user->id}:{$connection->provider}",
-                            $response['rate_limit'],
+                            $res['rate_limit'],
                             now()->addHours(24)
                         );
                     }
                 } catch (\Exception $e) {
-                    $connectionFailure = $e;
+                    $connectionFailure = true;
                     Log::warning('AIResponseService: active connection failed, checking custom fallback...', [
                         'user_id' => $user->id,
                         'provider' => $connection->provider,
@@ -217,7 +230,7 @@ class AIResponseService
             }
 
             // Custom Premium AI Fallback
-            if (!isset($response) || $connectionFailure) {
+            if (!$response || $connectionFailure) {
                 $subscription = $user->activeSubscription();
                 $packageSlug = $subscription ? $subscription->package->slug : 'basic';
                 $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
@@ -238,7 +251,7 @@ class AIResponseService
                         $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
 
                         $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
-                        $response = $fallbackDriver->generateResponse(
+                        $res = $fallbackDriver->generateResponse(
                             $promptData['system_prompt'],
                             $promptData['message_history'],
                             $userMessage,
@@ -248,14 +261,18 @@ class AIResponseService
                         );
 
                         Log::info('AIResponseService: Custom AI Fallback response raw:', [
-                            'raw_content' => $response['content'] ?? null,
-                            'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                            'model' => $response['model'] ?? $aiSetting->fallback_model,
+                            'raw_content' => $res['content'] ?? null,
+                            'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
+                            'model' => $res['model'] ?? $aiSetting->fallback_model,
                         ]);
 
-                        // If custom fallback succeeds, clear previous connection failure flags
-                        $connectionFailure = null;
-                        $usedFallbackProvider = true;
+                        if (self::isValidAIResponse($res)) {
+                            $response = $res;
+                            $connectionFailure = false;
+                            $usedFallbackProvider = true;
+                        } else {
+                            Log::warning('AIResponseService: Custom AI Fallback response invalid (empty or default fallback).');
+                        }
                     } catch (\Exception $fallbackEx) {
                         Log::error('AIResponseService: Custom AI Fallback failed', [
                             'user_id' => $user->id,
@@ -266,7 +283,7 @@ class AIResponseService
             }
 
             // Platform Fallback
-            if (!isset($response) || $connectionFailure) {
+            if (!$response || $connectionFailure) {
                 // Circuit-breaker pre-check: if all Gemini keys are quota-busted, skip the HTTP call entirely.
                 if (!$this->fallbackProvider->isAvailable()) {
                     Log::warning('AIResponseService: Platform Gemini fallback skipped — all keys circuit-broken or unavailable', [
@@ -287,7 +304,7 @@ class AIResponseService
                 ]);
 
                 try {
-                    $response = $this->fallbackProvider->generateResponse(
+                    $res = $this->fallbackProvider->generateResponse(
                         $promptData['system_prompt'],
                         $promptData['message_history'],
                         $userMessage,
@@ -295,14 +312,20 @@ class AIResponseService
                         $aiSetting->getMaxResponseTokens(),
                         $imageUrl
                     );
-                    $usedFallbackProvider = true;
 
                     Log::info('AIResponseService: Platform Gemini fallback response raw:', [
-                        'raw_content'     => $response['content'] ?? null,
-                        'raw_length'      => isset($response['content']) ? strlen($response['content']) : 0,
-                        'model'           => $response['model'] ?? $this->fallbackProvider->getModel(),
+                        'raw_content'     => $res['content'] ?? null,
+                        'raw_length'      => isset($res['content']) ? strlen($res['content']) : 0,
+                        'model'           => $res['model'] ?? $this->fallbackProvider->getModel(),
                         'max_tokens_used' => $aiSetting->getMaxResponseTokens(),
                     ]);
+
+                    if (self::isValidAIResponse($res)) {
+                        $response = $res;
+                        $usedFallbackProvider = true;
+                    } else {
+                        Log::warning('AIResponseService: Platform Gemini fallback response invalid (empty or default fallback).');
+                    }
                 } catch (\Exception $geminiEx) {
                     Log::error('AIResponseService: Platform Gemini fallback threw exception, returning fallback message', [
                         'user_id' => $user->id,
@@ -491,12 +514,18 @@ class AIResponseService
                         'max_tokens_used' => $aiSetting->getMaxResponseTokens(),
                     ]);
 
-                    if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
-                        \Illuminate\Support\Facades\Cache::put(
-                            "user_ai_rate_limit:{$user->id}:{$connection->provider}",
-                            $response['rate_limit'],
-                            now()->addHours(24)
-                        );
+                    if (self::isValidAIResponse($response)) {
+                        if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
+                            \Illuminate\Support\Facades\Cache::put(
+                                "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                                $response['rate_limit'],
+                                now()->addHours(24)
+                            );
+                        }
+                    } else {
+                        $connectionFailure = new \Exception('Active connection returned invalid AI response');
+                        unset($response);
+                        Log::warning('AIResponseService: test via active connection response invalid (empty or default fallback).');
                     }
                 } catch (\Exception $e) {
                     $connectionFailure = $e;
@@ -530,7 +559,7 @@ class AIResponseService
                         $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
 
                         $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
-                        $response = $fallbackDriver->generateResponse(
+                        $res = $fallbackDriver->generateResponse(
                             $systemPrompt,
                             [],
                             $testMessage,
@@ -539,13 +568,18 @@ class AIResponseService
                         );
 
                         Log::info('AIResponseService: Test Custom AI Fallback response raw:', [
-                            'raw_content' => $response['content'] ?? null,
-                            'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                            'model' => $response['model'] ?? $aiSetting->fallback_model,
+                            'raw_content' => $res['content'] ?? null,
+                            'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
+                            'model' => $res['model'] ?? $aiSetting->fallback_model,
                         ]);
 
-                        // If custom fallback succeeds, clear previous connection failure flags
-                        $connectionFailure = null;
+                        if (self::isValidAIResponse($res)) {
+                            $response = $res;
+                            // If custom fallback succeeds, clear previous connection failure flags
+                            $connectionFailure = null;
+                        } else {
+                            Log::warning('AIResponseService: Test Custom AI Fallback response invalid (empty or default fallback).');
+                        }
                     } catch (\Exception $fallbackEx) {
                         Log::error('AIResponseService: Test Custom AI Fallback failed', [
                             'user_id' => $user->id,
@@ -564,7 +598,7 @@ class AIResponseService
                     ];
                 }
 
-                $response = $this->fallbackProvider->generateResponse(
+                $res = $this->fallbackProvider->generateResponse(
                     $systemPrompt,
                     [],
                     $testMessage,
@@ -572,11 +606,17 @@ class AIResponseService
                     $aiSetting->getMaxResponseTokens()
                 );
                 Log::info('AIResponseService: Test platform Gemini fallback response raw:', [
-                    'raw_content' => $response['content'] ?? null,
-                    'raw_length' => isset($response['content']) ? strlen($response['content']) : 0,
-                    'model' => $response['model'] ?? $this->fallbackProvider->getModel(),
+                    'raw_content' => $res['content'] ?? null,
+                    'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
+                    'model' => $res['model'] ?? $this->fallbackProvider->getModel(),
                     'max_tokens_used' => $aiSetting->getMaxResponseTokens(),
                 ]);
+
+                if (self::isValidAIResponse($res)) {
+                    $response = $res;
+                } else {
+                    throw new \Exception('Platform fallback returned invalid AI response');
+                }
             }
 
             $responseTime = round((microtime(true) - $startTime) * 1000);
@@ -762,9 +802,13 @@ class AIResponseService
 
         // 1. Strip <think>...</think> blocks (DeepSeek R1, QwQ, etc.)
         $content = preg_replace('/<think>.*?<\/think>/si', '', $content);
+        $content = preg_replace('/^.*?<\/think>/si', '', $content);
+        $content = preg_replace('/<think>.*$/si', '', $content);
 
         // 2. Strip ```think ... ``` blocks (alternative reasoning format)
         $content = preg_replace('/```think.*?```/si', '', $content);
+        $content = preg_replace('/^.*?```think/si', '', $content);
+        $content = preg_replace('/```think.*$/si', '', $content);
 
         // 3. Strip Gemma 4 <|channel>thought ... <channel|> reasoning blocks
         $content = preg_replace('/<\|channel>thought.*?<channel\|>/si', '', $content);
@@ -777,7 +821,7 @@ class AIResponseService
         // 3. Strip analysis-preamble patterns:
         $lines = explode("\n", $content);
         $analysisKeywords = [
-            "system instructions", "according to \"aturan respons\"", "does it follow the persona",
+            "system instructions", "system instruction", "according to \"aturan respons\"", "does it follow the persona",
             "is it in indonesian", "is it a direct reply", "response:", "user:", "customer:",
             "user's input", "user input", "the user sent", "customer input", "user sent", "user wrote",
             "intent:", "current stage:", "persona:", "goal:", "step 1:", "step 2:", "step 3:", "step 4:", "step 5:", "step 6:",
@@ -785,7 +829,7 @@ class AIResponseService
             "personality:", "response rule:", "fallback rule:", "context:", "previous interaction", "looking at the",
             "input:", "constraint:", "wait, if I look", "let's check", "let's try", "since the customer", "instruction says",
             "name: kak rara", "cs ai from", "draft 1", "draft 2", "draft 3", "refinement", "critique 1", "critique 2",
-            "user's command", "target:", "recipient name:", "constraints:", "language:"
+            "user's command", "target:", "recipient name:", "constraints:", "language:", "follow-up", "no bullet", "no internal", "greeting:"
         ];
 
         $englishReasoningWords = [
@@ -802,9 +846,33 @@ class AIResponseService
                 continue;
             }
 
+            // Clean bullets and quotes from start of line for analysis check
+            $checkLine = ltrim($trimmedLine, "*-+• \t\"'“‟”’‘");
+
+            // Extract inline response from "Direct reply.Halo Kak..." or similar
+            if (preg_match('/^(?:\*\s*)?Direct\s+reply\.?\s*(.+)$/i', $trimmedLine, $matches)) {
+                $remainder = trim($matches[1], " \t\"'“‟”’‘");
+                if (strlen($remainder) > 0) {
+                    $cleanedLines[] = $remainder;
+                    continue;
+                }
+            }
+
             // Extract inline response from checklist line, e.g. "Is it a direct reply? Yes.Halo Kak..."
-            if (preg_match('/^(?:Does it|Is it|Has it|Is there|Apakah|Sesuai|Friendly|Use|Avoid).*?\?\s*(?:Yes|No|Tentu|Benar|Sesuai|Tentu|Kak)\.?\s*(.+)$/i', $trimmedLine, $matches)) {
-                $cleanedLines[] = trim($matches[1]);
+            // or "Follows Step 1? Yes.Halo juga Kak!"
+            if (preg_match('/^(.*?)\?\s*\b(?:Yes|No|Tentu|Benar|Sesuai)\b\.?\s*(.+)$/i', $checkLine, $matches)) {
+                $remainder = trim($matches[2], " \t\"'“‟”’‘");
+                if (strlen($remainder) > 5 && !str_starts_with($remainder, '(')) {
+                    $cleanedLines[] = $remainder;
+                    continue;
+                }
+                // If the remainder is empty or just metadata (like "(😊, 🙏)"), skip the entire line.
+                continue;
+            }
+
+            // Skip checklist questions/assertions (e.g. "Friendly/Warm/Casual? Yes.", "Emojis used? Yes.")
+            // Only skip "Kak Rara:" or "Kak:" when used as a label/header.
+            if (preg_match('/^(?:Does it|Is it|Has it|Is there|Apakah|Sesuai|Friendly|Use|Avoid|Goal|Emojis?|Kak Rara:|Kak:|User says|Incorrect|Correct|Follows|Constraint|Menurut|Aturan|Rule|Draft|Tone|Persona|Context|Step|Langkah|Tahap|Proses)/i', $checkLine)) {
                 continue;
             }
 
@@ -861,10 +929,10 @@ class AIResponseService
 
             // Clean bullets from final response if the model prefixed the actual response with * or -
             if (str_starts_with($trimmedLine, '*') || str_starts_with($trimmedLine, '-')) {
-                $line = ltrim($trimmedLine, '*- ');
+                $trimmedLine = ltrim($trimmedLine, '*- ');
             }
 
-            $cleanedLines[] = $line;
+            $cleanedLines[] = $trimmedLine;
         }
 
         $content = implode("\n", $cleanedLines);
@@ -1065,5 +1133,17 @@ class AIResponseService
             'tokens_used_today' => $aiSetting->getTodayTokenUsage(),
             'rate_limit' => $rateLimit,
         ];
+    }
+
+    /**
+     * Helper to determine if an AI response is valid (has non‑empty content).
+     */
+    public static function isValidAIResponse(?array $response): bool
+    {
+        return !empty($response)
+            && isset($response['content'])
+            && is_string($response['content'])
+            && trim($response['content']) !== ''
+            && ($response['model'] ?? '') !== 'default_fallback';
     }
 }
