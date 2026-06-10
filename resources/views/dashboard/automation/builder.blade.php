@@ -478,7 +478,7 @@
                                                     <label
                                                         class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest">Isi
                                                         Pesan WhatsApp</label>
-                                                    <span class="text-[8.5px] text-slate-400">💡 Gunakan: @name, @phone,
+                                                    <span class="text-[8.5px] text-slate-400">💡 Gunakan: @name, @phone, @my-phone,
                                                         @ai_reply</span>
                                                 </div>
                                                 <textarea x-model="step.config.message" rows="3"
@@ -902,6 +902,15 @@
                                     class="flex items-center justify-between text-[10px] bg-slate-50 p-2 rounded-xl border border-slate-100">
                                     <div class="flex flex-col items-start gap-0.5">
                                         <code
+                                            class="font-mono text-emerald-600 font-bold select-all bg-emerald-50 px-1 py-0.5 rounded">@{{my-phone}}</code>
+                                        <span class="text-[8px] text-slate-400 font-mono">atau @my-phone</span>
+                                    </div>
+                                    <span class="text-slate-500 font-semibold text-right">No. WhatsApp Bot</span>
+                                </div>
+                                <div
+                                    class="flex items-center justify-between text-[10px] bg-slate-50 p-2 rounded-xl border border-slate-100">
+                                    <div class="flex flex-col items-start gap-0.5">
+                                        <code
                                             class="font-mono text-purple-600 font-bold select-all bg-purple-50 px-1 py-0.5 rounded">@{{ai_reply}}</code>
                                         <span class="text-[8px] text-slate-400 font-mono">atau @ai_reply</span>
                                     </div>
@@ -1112,7 +1121,7 @@
                                                         <label
                                                             class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest font-bold">Isi
                                                             Pesan WhatsApp</label>
-                                                        <span class="text-[9px] text-slate-400">💡 Gunakan @name, @phone,
+                                                        <span class="text-[9px] text-slate-400">💡 Gunakan @name, @phone, @my-phone,
                                                             atau @ai_reply untuk personalisasi.</span>
                                                     </div>
                                                     <div class="relative w-full h-32 bg-white border border-slate-100 hover:border-slate-200 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/20 rounded-xl shadow-sm transition"
@@ -1182,6 +1191,24 @@
                                                                     "
                                                                     class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-lg flex items-center gap-2">
                                                                     <span>📞</span> @phone
+                                                                </button>
+                                                                <button type="button" @click="
+                                                                        const val = '@my-phone';
+                                                                        const text = step.config.message || '';
+                                                                        const textarea = $el.closest('.relative').querySelector('textarea');
+                                                                        const cursor = textarea.selectionStart;
+                                                                        const before = text.substring(0, cursor);
+                                                                        const lastAt = before.lastIndexOf('@');
+                                                                        if (lastAt !== -1) {
+                                                                            const after = text.substring(cursor);
+                                                                            step.config.message = before.substring(0, lastAt) + val + ' ' + after;
+                                                                            const newPos = lastAt + val.length + 1;
+                                                                            $nextTick(() => { textarea.focus(); textarea.setSelectionRange(newPos, newPos); });
+                                                                        }
+                                                                        showDropdown = false;
+                                                                    "
+                                                                    class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-lg flex items-center gap-2">
+                                                                    <span>🤖</span> @my-phone
                                                                 </button>
                                                                 <button type="button" @click="
                                                                         const val = '@ai_reply';
@@ -1605,6 +1632,8 @@
                             .replace(/@name\b/g, `<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@name</span>`)
                             .replace(/@phone\b/g, `<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@phone</span>`)
                             .replace(/@tag\b/g, `<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@tag</span>`)
+                            .replace(/@my-phone\b/g, `<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@my-phone</span>`)
+                            .replace(/@my_phone\b/g, `<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@my_phone</span>`)
                             .replace(/@ai_reply\b/g, `<span class="bg-purple-50 border border-purple-200 text-purple-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@ai_reply</span>`)
                             .replace(/@incoming_message\b/g, `<span class="bg-blue-50 border border-blue-200 text-blue-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-xs font-bold">@incoming_message</span>`);
                     },

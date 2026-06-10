@@ -26,6 +26,8 @@ class OpenRouterDriver implements BYOKDriverInterface
         int $maxTokens = 300,
         ?string $imageUrl = null
     ): array {
+        // Cap tokens conservatively — free/low-credit accounts may have very limited balance.
+        $maxTokens = min($maxTokens, 150);
         $messages = [];
         if (!empty($systemPrompt)) {
             $messages[] = ['role' => 'system', 'content' => $systemPrompt];
@@ -44,7 +46,7 @@ class OpenRouterDriver implements BYOKDriverInterface
                 'Content-Type' => 'application/json',
                 'X-Title' => 'NexaBot Platform'
             ])
-            ->timeout(30)
+            ->timeout(20)
             ->post('https://openrouter.ai/api/v1/chat/completions', [
                 'model' => $this->model,
                 'messages' => $messages,
@@ -61,7 +63,16 @@ class OpenRouterDriver implements BYOKDriverInterface
             }
 
             if (!$response->successful()) {
-                throw new \Exception('OpenRouter API Error: ' . ($response->json()['error']['message'] ?? $response->body()));
+                $errorBody = $response->json()['error']['message'] ?? $response->body();
+                // Treat "requires more credits" / "cannot afford" as a quota/rate-limit error
+                // so the upstream fallback chain handles it the same way as a 429.
+                $isCreditsError = str_contains(strtolower($errorBody), 'credits') ||
+                    str_contains(strtolower($errorBody), 'cannot afford') ||
+                    str_contains(strtolower($errorBody), 'insufficient');
+                if ($isCreditsError) {
+                    throw new \Exception('Quota Exceeded or rate limited');
+                }
+                throw new \Exception('OpenRouter API Error: ' . $errorBody);
             }
 
             $data = $response->json();
@@ -86,11 +97,22 @@ class OpenRouterDriver implements BYOKDriverInterface
     public function validateConnection(): string
     {
         try {
+            $maskedKey = substr($this->apiKey, 0, 15) . '...' . substr($this->apiKey, -4);
+            Log::info('OpenRouter key validation request details', [
+                'api_key_masked' => $maskedKey,
+                'key_length' => strlen($this->apiKey)
+            ]);
+
             $response = Http::withHeaders([
                 'Authorization' => "Bearer {$this->apiKey}"
             ])
             ->timeout(10)
             ->get('https://openrouter.ai/api/v1/auth/key');
+
+            Log::info('OpenRouter key validation response received', [
+                'status' => $response->status(),
+                'body' => $response->body()
+            ]);
 
             if ($response->status() === 401) {
                 return 'invalid_key';

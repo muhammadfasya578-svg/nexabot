@@ -6,7 +6,7 @@ use App\Models\Conversation;
 
 class PromptBuilder
 {
-    public const DEFAULT_CONTEXT_MESSAGE_LIMIT = 500;
+    public const DEFAULT_CONTEXT_MESSAGE_LIMIT = 10;
 
     /**
      * Build complete prompt with context
@@ -32,11 +32,12 @@ class PromptBuilder
         Conversation $conversation,
         int $limit = 10
     ): array {
-        // Get message history from the conversation
-        // Use reorder() to override the Conversation relation's default ascending order
-        // and ensure we fetch the latest messages by ID.
+        $contact = $conversation->contact;
         $dbMessages = $conversation->messages()
             ->with('contact')
+            ->when($contact && $contact->reset_ai_at, function ($query) use ($contact) {
+                return $query->where('created_at', '>', $contact->reset_ai_at);
+            })
             ->reorder('id', 'desc')
             ->limit($limit)
             ->get()

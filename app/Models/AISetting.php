@@ -26,6 +26,10 @@ class AISetting extends Model
         'auto_reply_delay',
         'knowledge_source',
         'priority_mode',
+        'fallback_provider',
+        'fallback_model',
+        'fallback_api_key',
+        'fallback_base_url',
     ];
 
     protected $casts = [
@@ -190,6 +194,33 @@ class AISetting extends Model
             return 'Balanced';
         } else {
             return 'Very Creative';
+        }
+    }
+
+    /**
+     * Get decrypted fallback API Key.
+     */
+    public function getFallbackApiKeyAttribute(?string $value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        try {
+            return \Illuminate\Support\Facades\Crypt::decryptString($value);
+        } catch (\Exception $e) {
+            return $value;
+        }
+    }
+
+    /**
+     * Set encrypted fallback API Key.
+     */
+    public function setFallbackApiKeyAttribute(?string $value): void
+    {
+        if (empty($value)) {
+            $this->attributes['fallback_api_key'] = null;
+        } else {
+            $this->attributes['fallback_api_key'] = \Illuminate\Support\Facades\Crypt::encryptString($value);
         }
     }
 

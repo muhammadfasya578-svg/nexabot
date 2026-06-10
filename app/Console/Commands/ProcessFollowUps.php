@@ -479,6 +479,9 @@ class ProcessFollowUps extends Command
             ]);
 
             $this->info("    => Saved log and updated status to '{$newStatus}'.");
+
+            // Add delay to prevent API rate limits (especially for free tier keys)
+            sleep(3);
         }
     }
 }

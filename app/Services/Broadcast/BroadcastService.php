@@ -223,12 +223,20 @@ class BroadcastService
     public function personalizeContent(Broadcast $broadcast, array $contactData): string
     {
         $content = $broadcast->message_content;
+        $myPhone = $broadcast->device?->phone_number ?? '';
 
-        // Replace default placeholder styles: @name, @phone, @tag
+        // Replace default placeholder styles: @name, @phone, @tag, @my-phone
         $defaultReplacements = [
             '@name' => $contactData['name'] ?? '',
             '@phone' => $contactData['phone'] ?? '',
             '@tag' => $contactData['tag'] ?? '',
+            '@my-phone' => $myPhone,
+            '@my_phone' => $myPhone,
+            '{{my-phone}}' => $myPhone,
+            '{{my_phone}}' => $myPhone,
+            '{{name}}' => $contactData['name'] ?? '',
+            '{{phone}}' => $contactData['phone'] ?? '',
+            '{{tag}}' => $contactData['tag'] ?? '',
         ];
 
         foreach ($defaultReplacements as $placeholder => $value) {

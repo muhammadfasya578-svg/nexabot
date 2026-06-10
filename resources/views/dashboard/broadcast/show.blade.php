@@ -221,9 +221,12 @@
                             </form>
                         @endif
                         
-                        <a href="{{ route('dashboard.broadcast.duplicate', $broadcast->id) }}" class="block w-full px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition duration-200 text-center text-xs font-bold shadow-sm">
-                            Duplikat Kampanye
-                        </a>
+                        <form action="{{ route('dashboard.broadcast.duplicate', $broadcast->id) }}" method="POST" class="w-full">
+                            @csrf
+                            <button type="submit" class="w-full px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition duration-200 text-center text-xs font-bold shadow-sm">
+                                Duplikat Kampanye
+                            </button>
+                        </form>
                         
                         <form action="{{ route('dashboard.broadcast.destroy', $broadcast->id) }}" method="POST" class="w-full" onsubmit="return confirm('Hapus kampanye broadcast ini?')">
                             @csrf

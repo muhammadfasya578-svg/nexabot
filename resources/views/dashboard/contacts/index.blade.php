@@ -125,6 +125,12 @@
                                     <a href="{{ route('dashboard.contacts.edit', $contact) }}" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
                                         <i data-lucide="edit" class="w-4 h-4"></i>
                                     </a>
+                                    <form action="{{ route('dashboard.contacts.reset-ai', $contact) }}" method="POST" class="inline" onsubmit="return confirm('Reset memori AI untuk kontak ini?')">
+                                        @csrf
+                                        <button type="submit" class="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Reset AI">
+                                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                        </button>
+                                    </form>
                                     <form action="{{ route('dashboard.contacts.delete', $contact) }}" method="POST" class="inline" onsubmit="return confirm('Hapus kontak ini?')">
                                         @csrf
                                         @method('DELETE')

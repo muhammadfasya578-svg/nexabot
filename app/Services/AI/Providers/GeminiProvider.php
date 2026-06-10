@@ -2,6 +2,7 @@
 
 namespace App\Services\AI\Providers;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -13,21 +14,64 @@ class GeminiProvider implements AIProviderInterface
     protected int $historyLimit = 10;
     protected int $maxRetries = 3;
     protected bool $isPlatformFallback = false;
+    protected int $circuitBreakerTtl = 3600;
+    /** @var string[] */
+    protected array $apiKeyPool = [];
 
     public function __construct()
     {
         $this->apiKey = config('services.gemini.api_key');
-        $this->model = config('services.gemini.model', 'gemini-2.0-flash');
+        $this->model = self::sanitizeModelName(config('services.gemini.model', 'gemini-2.0-flash'));
+    }
+
+    /**
+     * Validate and normalise a model name before it reaches the API.
+     * Replaces known non-existent Gemma 3 variants with the closest valid Gemma 4 model.
+     */
+    protected static function sanitizeModelName(string $model): string
+    {
+        // Known invalid / deprecated patterns → safe replacement
+        $replacements = [
+            'gemma-3-27b-it' => 'gemma-4-26b-a4b-it',
+            'gemma-3-12b-it' => 'gemma-4-12b-it',
+            'gemma-3-4b-it' => 'gemma-4-4b-it',
+            'gemma-3-1b-it' => 'gemma-4-1b-it',
+            'gemma-4-27b-it' => 'gemma-4-26b-a4b-it',
+        ];
+
+        if (isset($replacements[$model])) {
+            Log::warning('GeminiProvider: invalid model name detected, auto-correcting', [
+                'invalid_model' => $model,
+                'corrected_to' => $replacements[$model],
+            ]);
+            return $replacements[$model];
+        }
+
+        return $model;
     }
 
     public static function forPlatformFallback(): self
     {
         $provider = new self();
         $provider->isPlatformFallback = true;
-        $provider->apiKey = config('ai.fallback.api_key') ?: config('services.gemini.api_key');
-        $provider->model = config('ai.fallback.model', config('services.gemini.model', 'gemini-2.0-flash'));
+
+        $rawModel = config('ai.fallback.model', config('services.gemini.model', 'gemini-2.0-flash'));
+        $provider->model = self::sanitizeModelName($rawModel);
         $provider->historyLimit = (int) config('ai.fallback.history_limit', 6);
-        $provider->maxRetries = (int) config('ai.fallback.max_retries', 3);
+        $provider->maxRetries = (int) config('ai.fallback.max_retries', 1);
+        $provider->circuitBreakerTtl = (int) config('ai.fallback.circuit_breaker_ttl', 3600);
+
+        // Build key pool: AI_FALLBACK_API_KEYS first (dedicated keys),
+        // then GEMINI_API_KEY as last resort — deduplicated.
+        $poolRaw = config('ai.fallback.api_keys', '');
+        $poolKeys = array_values(array_filter(array_map('trim', explode(',', $poolRaw))));
+        $lastResort = config('ai.fallback.api_key') ?: config('services.gemini.api_key');
+
+        $allKeys = array_values(array_unique(array_filter(array_merge($poolKeys, [$lastResort]))));
+        $provider->apiKeyPool = $allKeys;
+
+        // Primary key = first available in pool
+        $provider->apiKey = $allKeys[0] ?? null;
 
         return $provider;
     }
@@ -36,15 +80,40 @@ class GeminiProvider implements AIProviderInterface
     {
         return $this->model;
     }
-
     public function isPlatformFallbackProvider(): bool
     {
         return $this->isPlatformFallback;
     }
 
     /**
-     * Generate a response using Google Gemini API
+     * Pick the first API key that hasn't tripped the circuit breaker.
+     * Returns null if all keys are exhausted.
      */
+    protected function pickAvailableKey(): ?string
+    {
+        $pool = !empty($this->apiKeyPool) ? $this->apiKeyPool : array_filter([$this->apiKey]);
+
+        foreach ($pool as $key) {
+            $cacheKey = 'gemini_cb:' . substr($key, -8);
+            if (!Cache::has($cacheKey)) {
+                return $key;
+            }
+        }
+
+        return null; // all keys are circuit-broken
+    }
+
+    /** Mark a key as quota-exceeded so it's skipped for $ttl seconds. */
+    protected function tripCircuitBreaker(string $key): void
+    {
+        $cacheKey = 'gemini_cb:' . substr($key, -8);
+        Cache::put($cacheKey, true, now()->addSeconds($this->circuitBreakerTtl));
+        Log::warning('GeminiProvider: circuit breaker tripped for key', [
+            'key_suffix' => substr($key, -8),
+            'ttl_seconds' => $this->circuitBreakerTtl,
+        ]);
+    }
+
     public function generateResponse(
         string $systemPrompt,
         array $messageHistory,
@@ -53,6 +122,17 @@ class GeminiProvider implements AIProviderInterface
         int $maxTokens = 300,
         ?string $imageUrl = null
     ): array {
+        // Pick an available (non-circuit-broken) key
+        $activeKey = $this->pickAvailableKey();
+
+        if ($activeKey === null) {
+            Log::error('GeminiProvider: all API keys are circuit-broken (quota exceeded)', [
+                'model' => $this->model,
+                'platform_fallback' => $this->isPlatformFallback,
+            ]);
+            throw new \Exception('Quota Exceeded or rate limited');
+        }
+
         try {
             $messages = [];
             $trimmedHistory = array_slice($messageHistory, -$this->historyLimit);
@@ -62,9 +142,7 @@ class GeminiProvider implements AIProviderInterface
                 if ($content !== '') {
                     $messages[] = [
                         'role' => ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user',
-                        'parts' => [
-                            ['text' => $content],
-                        ],
+                        'parts' => [['text' => $content]],
                     ];
                 }
             }
@@ -73,29 +151,15 @@ class GeminiProvider implements AIProviderInterface
 
             if ($imageUrl) {
                 $parts = [];
-                if (!empty($userContent)) {
-                    $parts[] = ['text' => $userContent];
-                } else {
-                    $parts[] = ['text' => 'Baca dan ekstrak semua teks yang ada di gambar ini.'];
-                }
+                $parts[] = !empty($userContent)
+                    ? ['text' => $userContent]
+                    : ['text' => 'Baca dan ekstrak semua teks yang ada di gambar ini.'];
 
                 if (str_starts_with($imageUrl, 'data:')) {
-                    preg_match('/data:([^;]+);base64,(.+)/', $imageUrl, $matches);
-                    $parts[] = [
-                        'inline_data' => [
-                            'mime_type' => $matches[1] ?? 'image/jpeg',
-                            'data' => $matches[2],
-                        ],
-                    ];
+                    preg_match('/data:([^;]+);base64,(.+)/', $imageUrl, $m);
+                    $parts[] = ['inline_data' => ['mime_type' => $m[1] ?? 'image/jpeg', 'data' => $m[2]]];
                 } else {
-                    $imageData = file_get_contents($imageUrl);
-                    $base64 = base64_encode($imageData);
-                    $parts[] = [
-                        'inline_data' => [
-                            'mime_type' => 'image/jpeg',
-                            'data' => $base64,
-                        ],
-                    ];
+                    $parts[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => base64_encode(file_get_contents($imageUrl))]];
                 }
 
                 $messages[] = ['role' => 'user', 'parts' => $parts];
@@ -106,6 +170,7 @@ class GeminiProvider implements AIProviderInterface
                 $messages[] = ['role' => 'user', 'parts' => [['text' => $userContent]]];
             }
 
+            $systemPrompt = trim($systemPrompt);
             $inputTokens = $this->estimateTokens($systemPrompt . ' ' . $userContent);
 
             $payload = [
@@ -117,66 +182,102 @@ class GeminiProvider implements AIProviderInterface
                     'topK' => 40,
                 ],
                 'safetySettings' => [
-                    [
-                        'category' => 'HARM_CATEGORY_HARASSMENT',
-                        'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
-                    ],
-                    [
-                        'category' => 'HARM_CATEGORY_HATE_SPEECH',
-                        'threshold' => 'BLOCK_MEDIUM_AND_ABOVE',
-                    ],
+                    ['category' => 'HARM_CATEGORY_HARASSMENT', 'threshold' => 'BLOCK_MEDIUM_AND_ABOVE'],
+                    ['category' => 'HARM_CATEGORY_HATE_SPEECH', 'threshold' => 'BLOCK_MEDIUM_AND_ABOVE'],
                 ],
             ];
 
-            $systemPrompt = trim($systemPrompt);
+            $modelLower = strtolower($this->model);
+            $isThinking = str_contains($modelLower, 'gemini-2.5') ||
+                str_contains($modelLower, 'gemini-3') ||
+                str_contains($modelLower, 'thinking');
+
+            if ($isThinking) {
+                $payload['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
+            }
+
             if ($systemPrompt !== '') {
-                $payload['systemInstruction'] = [
-                    'parts' => [
-                        ['text' => $systemPrompt],
-                    ],
-                ];
+                $payload['systemInstruction'] = ['parts' => [['text' => $systemPrompt]]];
             }
 
             $attempt = 0;
-            while ($attempt < $this->maxRetries) {
-                $response = Http::timeout(30)
-                    ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", $payload);
+            $response = null;
 
-                if ($response->status() === 429) {
-                    $attempt++;
-                    if ($attempt >= $this->maxRetries) {
-                        throw new \Exception('Quota Exceeded or rate limited');
+            while ($attempt < $this->maxRetries) {
+                try {
+                    $response = Http::timeout(30)
+                        ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$activeKey}", $payload);
+
+                    if ($response->status() === 429) {
+                        $attempt++;
+                        $this->tripCircuitBreaker($activeKey);
+
+                        // Try next available key immediately
+                        $nextKey = $this->pickAvailableKey();
+                        if ($nextKey === null) {
+                            throw new \Exception('Quota Exceeded or rate limited');
+                        }
+                        $activeKey = $nextKey;
+                        continue;
                     }
 
-                    $waitSeconds = pow(2, $attempt);
-                    Log::warning("Gemini rate limited. Retrying in {$waitSeconds}s (attempt {$attempt}/{$this->maxRetries})", [
-                        'model' => $this->model,
-                        'platform_fallback' => $this->isPlatformFallback,
+                    if (!$response->successful()) {
+                        Log::error('Gemini API Error', [
+                            'status' => $response->status(),
+                            'model' => $this->model,
+                            'response' => $response->json(),
+                        ]);
+                        throw new \Exception('Gemini API Error: ' . $response->status());
+                    }
+
+                    break;
+                } catch (\Exception $reqEx) {
+                    $attempt++;
+                    Log::warning('Gemini request failed, trying next key if available', [
+                        'attempt' => $attempt,
+                        'error' => $reqEx->getMessage(),
                     ]);
-                    sleep($waitSeconds);
-                    continue;
+
+                    $errLower = strtolower($reqEx->getMessage());
+                    $isNetworkError = str_contains($errLower, 'curl error') ||
+                                      str_contains($errLower, 'timeout') ||
+                                      str_contains($errLower, 'timed out') ||
+                                      str_contains($errLower, 'connection refused') ||
+                                      str_contains($errLower, 'resolve host');
+
+                    if (!$isNetworkError) {
+                        $this->tripCircuitBreaker($activeKey);
+                    }
+
+                    $nextKey = $this->pickAvailableKey();
+                    if ($nextKey === null || $attempt >= $this->maxRetries) {
+                        throw $reqEx;
+                    }
+                    $activeKey = $nextKey;
                 }
-
-                if (!$response->successful()) {
-                    Log::error('Gemini API Error', [
-                        'status' => $response->status(),
-                        'model' => $this->model,
-                        'response' => $response->json(),
-                    ]);
-
-                    throw new \Exception('Gemini API Error: ' . $response->status());
-                }
-
-                break;
             }
 
             $data = $response->json();
 
-            if (empty($data['candidates'][0]['content']['parts'][0]['text'])) {
-                throw new \Exception('No content in Gemini response');
+            if (empty($data['candidates'])) {
+                Log::warning('Gemini response has no candidates', ['model' => $this->model, 'response_body' => $data]);
+                return ['content' => '', 'input_tokens' => $inputTokens, 'output_tokens' => 0, 'total_tokens' => $inputTokens, 'model' => $this->model];
             }
 
-            $content = $data['candidates'][0]['content']['parts'][0]['text'];
+            $contentParts = $data['candidates'][0]['content']['parts'] ?? [];
+            $content = '';
+            foreach ($contentParts as $part) {
+                if (isset($part['text'])) {
+                    $content .= $part['text'];
+                }
+            }
+            $content = trim($content);
+
+            if ($content === '') {
+                Log::warning('Gemini response candidate content is empty', ['model' => $this->model, 'response_body' => $data]);
+                return ['content' => '', 'input_tokens' => $inputTokens, 'output_tokens' => 0, 'total_tokens' => $inputTokens, 'model' => $this->model];
+            }
+
             $outputTokens = $this->estimateTokens($content);
 
             return [
@@ -192,46 +293,33 @@ class GeminiProvider implements AIProviderInterface
                 'model' => $this->model,
                 'platform_fallback' => $this->isPlatformFallback,
             ]);
-
             throw $e;
         }
     }
 
     public function estimateTokens(string $text): int
     {
-        $wordCount = str_word_count($text);
-
-        return intval(ceil($wordCount / 1.3));
+        return intval(ceil(str_word_count($text) / 1.3));
     }
 
     public function isAvailable(): bool
     {
-        if (empty($this->apiKey)) {
+        $key = $this->pickAvailableKey() ?? $this->apiKey;
+        if (empty($key))
             return false;
-        }
 
         try {
-            $response = Http::timeout(10)
-                ->get("{$this->baseUrl}?key={$this->apiKey}");
-
+            $response = Http::timeout(10)->get("{$this->baseUrl}?key={$key}");
             return $response->successful();
         } catch (\Exception $e) {
-            Log::warning('Gemini availability check failed', [
-                'message' => $e->getMessage(),
-            ]);
-
+            Log::warning('Gemini availability check failed', ['message' => $e->getMessage()]);
             return false;
         }
     }
 
     public function getName(): string
     {
-        $label = str_contains(strtolower($this->model), 'gemma')
-            ? 'Gemma'
-            : 'Google Gemini';
-
-        return $this->isPlatformFallback
-            ? 'Platform Fallback (' . $label . ')'
-            : $label;
+        $label = str_contains(strtolower($this->model), 'gemma') ? 'Gemma' : 'Google Gemini';
+        return $this->isPlatformFallback ? 'Platform Fallback (' . $label . ')' : $label;
     }
 }

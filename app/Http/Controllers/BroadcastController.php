@@ -133,7 +133,7 @@ class BroadcastController extends Controller
 
         // Check package limits
         $totalRecipients = $this->getTotalRecipientsFromRequest($request, $user);
-        
+
         if (!$this->broadcastService->canSendBroadcast($user->id, $totalRecipients)) {
             return redirect()->back()
                 ->with('error', 'You have exceeded your monthly broadcast limit');
@@ -149,7 +149,7 @@ class BroadcastController extends Controller
 
             // Queue, schedule, or save as draft
             $isDraft = !$request->has('send_now');
-            
+
             if ($isDraft) {
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                     ->with('success', 'Broadcast saved as draft successfully');
@@ -345,7 +345,7 @@ class BroadcastController extends Controller
 
         $recipients = $broadcast->recipients()->with('contact')->get();
 
-        $callback = function() use ($recipients) {
+        $callback = function () use ($recipients) {
             $file = fopen('php://output', 'w');
             fputcsv($file, ['Phone Number', 'Contact Name', 'Status', 'Sent At', 'Delivered At', 'Failed Reason']);
 
@@ -372,13 +372,13 @@ class BroadcastController extends Controller
     protected function canAccessBroadcasts($user): bool
     {
         $subscription = $user->activeSubscription();
-        
+
         if (!$subscription) {
             return false;
         }
 
         $package = $subscription->package;
-        
+
         // Basic package doesn't have broadcast access
         return $package && $package->slug !== 'basic';
     }
@@ -389,13 +389,13 @@ class BroadcastController extends Controller
     protected function getMonthlyLimit($user): ?int
     {
         $subscription = $user->activeSubscription();
-        
+
         if (!$subscription) {
             return null;
         }
 
         $package = $subscription->package;
-        
+
         return match ($package->slug) {
             'pro' => 1000,
             'business' => null, // Unlimited
@@ -426,7 +426,7 @@ class BroadcastController extends Controller
     protected function getIndividualRecipients(Request $request): array
     {
         $contactIds = $request->input('contact_ids', []);
-        
+
         return Contact::whereIn('id', $contactIds)
             ->get()
             ->map(fn($contact) => [
@@ -442,9 +442,9 @@ class BroadcastController extends Controller
     protected function getTagRecipients(Request $request, $user): array
     {
         $tagIds = $request->input('tag_ids', []);
-        
+
         return Contact::where('user_id', $user->id)
-            ->whereHas('tags', function($q) use ($tagIds) {
+            ->whereHas('tags', function ($q) use ($tagIds) {
                 $q->whereIn('id', $tagIds);
             })
             ->get()
@@ -491,8 +491,8 @@ class BroadcastController extends Controller
     protected function getImportedRecipients(Request $request): array
     {
         $phoneNumbers = $request->input('phone_numbers', []);
-        
-        return array_map(function($phone) {
+
+        return array_map(function ($phone) {
             return [
                 'phone_number' => $phone,
             ];
@@ -549,7 +549,7 @@ class BroadcastController extends Controller
         $systemPrompt = "You are a professional marketing and communications assistant. " .
             "Your task is to create, improve, rewrite, or expand the user's draft WhatsApp message.\n\n" .
             "CRITICAL RULES:\n" .
-            "1. You MUST preserve or include custom variables in the text where appropriate, specifically: `@name`, `@phone`, and `@tag`. " .
+            "1. You MUST preserve or include custom variables in the text where appropriate, specifically: `@name`, `@phone`, `@tag`, and `@my-phone`. " .
             "Ensure these variables remain in the message exactly as written (e.g. do not translate them, do not replace them with dummy names, do not wrap them in braces, do not remove the `@` symbol).\n" .
             "2. Make the message engaging, neat, and highly effective for WhatsApp broadcasting.\n" .
             "3. Format the response nicely using line breaks, emojis, and professional formatting.\n" .
@@ -561,8 +561,8 @@ class BroadcastController extends Controller
 
         try {
             $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
-            
-            $userPrompt = empty($userMessage) 
+
+            $userPrompt = empty($userMessage)
                 ? "Create a new WhatsApp broadcast message from scratch based on this instruction: " . $customPrompt
                 : "Rewrite this message: " . $userMessage;
 

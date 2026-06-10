@@ -252,4 +252,26 @@ class InboxController extends Controller
 
         return redirect()->route('dashboard.inbox')->with('success', 'Percakapan dihapus');
     }
+
+    /**
+     * Reset AI memory for the contact in this conversation
+     */
+    public function resetAI(Conversation $conversation)
+    {
+        $this->authorize('view', $conversation);
+
+        $contact = $conversation->contact;
+        if ($contact) {
+            $contact->update(['reset_ai_at' => now()]);
+        }
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Percakapan AI berhasil direset.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Percakapan AI berhasil direset');
+    }
 }

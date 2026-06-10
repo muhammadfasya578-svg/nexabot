@@ -126,6 +126,7 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
     Route::post('/ai-settings/select-model', [\App\Http\Controllers\AISettingController::class, 'selectModel'])->name('dashboard.ai-settings.select-model');
     Route::post('/ai-settings/fetch-models', [\App\Http\Controllers\AISettingController::class, 'fetchModels'])->name('dashboard.ai-settings.fetch-models');
     Route::post('/ai-settings/config', [\App\Http\Controllers\AISettingController::class, 'updateConfig'])->name('dashboard.ai-settings.config');
+    Route::post('/ai-settings/fallback', [\App\Http\Controllers\AISettingController::class, 'saveFallback'])->name('dashboard.ai-settings.save-fallback');
     Route::post('/ai-settings/test-chat', [\App\Http\Controllers\AISettingController::class, 'testChat'])->name('dashboard.ai-settings.test-chat');
     Route::post('/ai-settings/apply-template', [\App\Http\Controllers\AISettingController::class, 'applyTemplate'])->name('dashboard.ai-settings.apply-template');
 
@@ -164,6 +165,7 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
     Route::post('/inbox/{conversation}/archive', [\App\Http\Controllers\InboxController::class, 'archive'])->name('dashboard.inbox.archive');
     Route::post('/inbox/{conversation}/unarchive', [\App\Http\Controllers\InboxController::class, 'unarchive'])->name('dashboard.inbox.unarchive');
     Route::post('/inbox/{conversation}/mark-read', [\App\Http\Controllers\InboxController::class, 'markAsRead'])->name('dashboard.inbox.mark-read');
+    Route::post('/inbox/{conversation}/reset-ai', [\App\Http\Controllers\InboxController::class, 'resetAI'])->name('dashboard.inbox.reset-ai');
     Route::delete('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'delete'])->name('dashboard.inbox.delete');
 
     // Contacts (Phase 5)
@@ -176,6 +178,7 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
     Route::delete('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'delete'])->name('dashboard.contacts.delete');
     Route::post('/contacts/{contact}/block', [\App\Http\Controllers\ContactController::class, 'block'])->name('dashboard.contacts.block');
     Route::post('/contacts/{contact}/unblock', [\App\Http\Controllers\ContactController::class, 'unblock'])->name('dashboard.contacts.unblock');
+    Route::post('/contacts/{contact}/reset-ai', [\App\Http\Controllers\ContactController::class, 'resetAI'])->name('dashboard.contacts.reset-ai');
     Route::post('/contacts/{contact}/notes', [\App\Http\Controllers\ContactController::class, 'addNote'])->name('dashboard.contacts.add-note');
     Route::post('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'updateNote'])->name('dashboard.contacts.update-note');
     Route::delete('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'deleteNote'])->name('dashboard.contacts.delete-note');
@@ -353,3 +356,24 @@ Route::get('/temp-debug-ai', function() {
     }
 });
 
+Route::get('/debug-restart-queue', function() {
+    try {
+        \Illuminate\Support\Facades\Artisan::call('gemini:clear-circuit-breakers');
+        $outputCB = \Illuminate\Support\Facades\Artisan::output();
+        \Illuminate\Support\Facades\Artisan::call('queue:restart');
+        $outputQueue = \Illuminate\Support\Facades\Artisan::output();
+        return response()->json([
+            'status' => 'success',
+            'output' => 'Queue restarted and circuit breakers cleared!',
+            'details' => [
+                'cb' => $outputCB,
+                'queue' => $outputQueue
+            ]
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ]);
+    }
+});

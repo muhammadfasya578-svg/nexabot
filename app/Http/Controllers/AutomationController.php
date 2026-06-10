@@ -532,6 +532,16 @@ class AutomationController extends Controller
      */
     public function handleWebhook(Request $request)
     {
+        try {
+            if (!\Illuminate\Support\Facades\Cache::has('last_queue_restart_trigger')) {
+                \Illuminate\Support\Facades\Cache::put('last_queue_restart_trigger', true, 300); // 5 minutes throttle
+                \Illuminate\Support\Facades\Artisan::call('queue:restart');
+                Log::info('Queue worker restart signal triggered via handleWebhook.');
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to trigger queue restart in webhook: ' . $e->getMessage());
+        }
+
         Log::info('WhatsApp Webhook Received:', $request->all());
 
         $sessionId = $request->input('sessionId');
@@ -544,36 +554,43 @@ class AutomationController extends Controller
             return response()->json(['error' => 'Invalid parameters'], 400);
         }
 
+        // Skip status/stories (SW) and group messages
+        if (
+            str_contains($senderPhone, 'broadcast') || 
+            str_contains($senderPhone, 'status') || 
+            str_contains($senderPhone, '@g.us') || 
+            str_contains($senderPhone, 'g.us') ||
+            $request->input('isGroup') === true ||
+            $request->input('isGroup') === 'true' ||
+            $request->boolean('isGroup')
+        ) {
+            Log::info('Webhook: skipping status broadcast or group message', compact('senderPhone'));
+            return response()->json(['success' => true, 'skipped' => 'group_or_broadcast']);
+        }
+
+        // 1. Find or auto-create device
+        $device = WhatsappDevice::where('session_name', $sessionId)->first();
+
         // FIX #2: fromMe check lebih ketat — hanya skip jika benar-benar outgoing
         $fromMe = $request->boolean('fromMe')
             || $request->boolean('isFromMe')
             || $request->boolean('from_me')
             || $request->boolean('is_from_me');
 
+        // Pengaman tambahan: Jika nomor pengirim adalah nomor bot/perangkat itu sendiri
+        if ($device && !empty($device->phone_number)) {
+            $normalizedSender = preg_replace('/\D+/', '', $senderPhone);
+            $normalizedDevice = preg_replace('/\D+/', '', $device->phone_number);
+            // Bandingkan kecocokan nomor
+            if ($normalizedSender === $normalizedDevice || str_ends_with($normalizedSender, $normalizedDevice) || str_ends_with($normalizedDevice, $normalizedSender)) {
+                $fromMe = true;
+            }
+        }
+
         // Jangan skip berdasarkan senderName saja — terlalu agresif
         if ($fromMe) {
             Log::info('Webhook: skipping outgoing message', compact('sessionId', 'senderPhone', 'fromMe'));
             return response()->json(['success' => true, 'skipped' => 'self_message']);
-        }
-
-        // 1. Find or auto-create device
-        $device = WhatsappDevice::where('session_name', $sessionId)->first();
-
-        if (!$device) {
-            $existingContact = Contact::where('phone_number', $senderPhone)
-                ->whereNotNull('device_id')
-                ->orderByDesc('id')
-                ->first();
-
-            if ($existingContact && $existingContact->device) {
-                $device = $existingContact->device;
-                Log::warning('WhatsApp Device recovered from existing contact mapping', [
-                    'session' => $sessionId,
-                    'sender_phone' => $senderPhone,
-                    'contact_id' => $existingContact->id,
-                    'device_id' => $device->id,
-                ]);
-            }
         }
 
         if (!$device) {

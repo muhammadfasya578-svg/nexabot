@@ -120,11 +120,14 @@
                                     <button type="button" data-val="@tag" class="autocomplete-item w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-xl flex items-center gap-2.5 transition">
                                         <span class="text-xs">🏷️</span> @tag
                                     </button>
+                                    <button type="button" data-val="@my-phone" class="autocomplete-item w-full text-left px-3 py-2 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-xl flex items-center gap-2.5 transition">
+                                        <span class="text-xs">🤖</span> @my-phone
+                                    </button>
                                 </div>
                             </div>
                         </div>
                         <div class="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500">
-                            💡 <span class="font-bold text-slate-700">Tip:</span> Ketik <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@name</code>, <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@phone</code>, atau <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@tag</code> untuk mempersonalisasi pesan Anda secara otomatis.
+                            💡 <span class="font-bold text-slate-700">Tip:</span> Ketik <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@name</code>, <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@phone</code>, <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@tag</code>, atau <code class="bg-white border border-slate-200 px-1 py-0.5 rounded font-mono text-emerald-600">@my-phone</code> untuk mempersonalisasi pesan Anda secara otomatis.
                         </div>
 
                         <!-- AI Message Optimizer -->
@@ -355,7 +358,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const highlighted = text
             .replace(/@name\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@name</span>')
             .replace(/@phone\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@phone</span>')
-            .replace(/@tag\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@tag</span>');
+            .replace(/@tag\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@tag</span>')
+            .replace(/@my-phone\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@my-phone</span>')
+            .replace(/@my_phone\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] -mx-[3px] rounded font-normal text-sm">@my_phone</span>');
 
         backdrop.innerHTML = highlighted + (text.endsWith('\n') ? '<br/>' : '');
     }

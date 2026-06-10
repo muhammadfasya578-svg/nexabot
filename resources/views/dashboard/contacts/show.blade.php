@@ -36,6 +36,13 @@
                             <i data-lucide="edit" class="w-3 h-3"></i>
                             Edit
                         </a>
+                        <form action="{{ route('dashboard.contacts.reset-ai', $contact) }}" method="POST" onsubmit="return confirm('Reset memori AI untuk kontak ini?')">
+                            @csrf
+                            <button type="submit" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg font-bold text-xs transition inline-flex items-center gap-1">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                Reset AI
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>

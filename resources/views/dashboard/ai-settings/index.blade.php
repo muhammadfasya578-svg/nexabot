@@ -357,6 +357,159 @@
                         </div>
                     </div>
 
+                    <!-- SECTION 3.5: AI Fallback Configuration -->
+                    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 rounded-t-2xl"></div>
+                        
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="shield-check" class="w-5 h-5 text-amber-500"></i>
+                                    AI Fallback Settings (Anti-Down)
+                                </h2>
+                                <p class="text-slate-500 text-xs mt-1">
+                                    Cadangan AI jika API utama mengalami limit, kuota habis, atau error.
+                                </p>
+                            </div>
+                            @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
+                                <span class="text-[10px] bg-emerald-105 bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
+                                    Active Plan
+                                </span>
+                            @else
+                                <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide flex items-center gap-1">
+                                    <i data-lucide="lock" class="w-3 h-3"></i> Pro & Business Only
+                                </span>
+                            @endif
+                        </div>
+
+                        <!-- Basic Package: Locked State / Upselling -->
+                        @if(!in_array($packageSlug, ['pro', 'business', 'smart-admission']))
+                            <div class="p-6 bg-slate-50 border border-slate-200/60 rounded-xl text-center py-8 relative z-10">
+                                <div class="inline-block p-3.5 bg-amber-50 border border-amber-100 rounded-full mb-3">
+                                    <i data-lucide="lock" class="w-6 h-6 text-amber-500"></i>
+                                </div>
+                                <h3 class="font-extrabold text-slate-900 mb-1.5 text-sm">Fitur AI Fallback Terkunci</h3>
+                                <p class="text-xs text-slate-500 max-w-md mx-auto mb-5 leading-relaxed">
+                                    Ingin bot Anda tetap aktif membalas customer meskipun API utama down atau rate limit? Aktifkan AI Cadangan (Fallback) dengan meng-upgrade paket Anda ke <strong>Pro</strong> atau <strong>Business</strong>.
+                                </p>
+                                <a href="{{ route('dashboard.subscription') }}"
+                                    class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold rounded-xl text-xs transition shadow-sm">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Upgrade ke Pro / Business
+                                </a>
+                            </div>
+                        @else
+                            <!-- Active Fallback Form -->
+                            <form @submit.prevent="saveFallback()" class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback Provider</label>
+                                        <select x-model="fallbackProvider" @change="onFallbackProviderChange()"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
+                                            <option value="">-- Nonaktifkan Fallback --</option>
+                                            <option value="google">Google AI Studio (Gemini)</option>
+                                            <option value="openrouter">OpenRouter</option>
+                                            <option value="openai">OpenAI</option>
+                                            <option value="anthropic">Anthropic Claude</option>
+                                            <option value="groq">GroqCloud</option>
+                                            <option value="grok">Grok (xAI)</option>
+                                            <option value="deepseek">DeepSeek</option>
+                                            <option value="openai_compatible">Custom OpenAI Compatible</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="fallbackProvider" x-transition>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback API Key</label>
+                                        <div class="relative">
+                                            <input :type="showKey ? 'text' : 'password'" x-model="fallbackApiKey"
+                                                placeholder="Paste fallback API key here"
+                                                class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm font-mono transition shadow-sm">
+                                            <button type="button" @click="showKey = !showKey"
+                                                class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
+                                                <i :data-lucide="showKey ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="['openai_compatible', 'ollama'].includes(fallbackProvider)" x-transition>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Base Endpoint URL</label>
+                                        <input type="text" x-model="fallbackBaseUrl" placeholder="e.g. http://localhost:11434/v1"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
+                                    </div>
+                                </div>
+
+                                <!-- Validation Section -->
+                                <div class="pt-4 border-t border-slate-100" x-show="fallbackProvider" x-transition>
+                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                        <div class="flex items-center gap-2">
+                                            <template x-if="fallbackValidationStatus === 'validating'">
+                                                <span class="inline-flex items-center text-xs text-yellow-600 font-semibold gap-1.5">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse"></span>
+                                                    Validating API key...
+                                                </span>
+                                            </template>
+                                            <template x-if="fallbackValidationStatus === 'connected'">
+                                                <span class="inline-flex items-center text-xs text-emerald-600 font-semibold gap-1.5">
+                                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                                    ✓ Connected & models loaded
+                                                </span>
+                                            </template>
+                                            <template x-if="fallbackValidationStatus === 'invalid_key'">
+                                                <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                                    Invalid API key
+                                                </span>
+                                            </template>
+                                            <template x-if="fallbackValidationStatus === 'quota_exceeded'">
+                                                <span class="inline-flex items-center text-xs text-orange-600 font-semibold gap-1.5">
+                                                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                                    Quota exceeded
+                                                </span>
+                                            </template>
+                                            <template x-if="fallbackValidationStatus === 'network_error'">
+                                                <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                                    <i data-lucide="wifi-off" class="w-4 h-4"></i>
+                                                    Network error
+                                                </span>
+                                            </template>
+                                        </div>
+                                        <div class="flex items-center gap-2 ml-auto">
+                                            <button type="button" @click="validateFallbackKey()"
+                                                :disabled="(!fallbackApiKey && fallbackProvider !== 'ollama') || fallbackValidationStatus === 'validating'"
+                                                class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm">
+                                                <i data-lucide="check" class="w-3.5 h-3.5 inline mr-1"></i>
+                                                Validate & Fetch Models
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Model Selection (Only visible when connected) -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100" x-show="fallbackProvider && fallbackValidationStatus === 'connected'" x-transition>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback Model Name</label>
+                                        <select x-model="fallbackModel" x-html="getFallbackModelsOptionsHtml()"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
+                                        </select>
+                                        <p class="text-[11px] text-slate-500 mt-1">
+                                            Pilih model AI cadangan yang akan dijalankan ketika koneksi utama gagal.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-100 flex justify-end">
+                                    <button type="submit" :disabled="isSavingFallback || (fallbackProvider && fallbackValidationStatus !== 'connected')"
+                                        class="px-5 py-2 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-50 transition border border-transparent shadow-sm flex items-center gap-1.5">
+                                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin" x-show="isSavingFallback" style="display:none"></i>
+                                        <i data-lucide="save" class="w-3.5 h-3.5" x-show="!isSavingFallback"></i>
+                                        <span>Save Fallback Settings</span>
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
+                    </div>
+
                     <!-- SECTION 4: Assistant Configuration -->
                     <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
                         <h2 class="text-xl font-bold text-slate-900 mb-5 flex items-center gap-2">
@@ -888,25 +1041,27 @@
                                     </div>
                                 </div>
 
-                                <!-- Platform Fallback (fixed) -->
-                                <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
-                                    <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🛡️ Fallback Model (Platform)</span>
-                                    <div class="text-sm font-bold text-indigo-700 mt-2">
-                                        {{ $platformFallbackLabel }}
+                                <!-- Custom Fallback (User) -->
+                                <div class="bg-amber-50 border border-amber-100 rounded-lg p-3.5" x-show="fallbackProvider" x-transition>
+                                    <span class="text-[10px] text-amber-800 uppercase font-semibold tracking-wider block">🛡️ Custom Fallback (Anti-Down)</span>
+                                    <div class="text-sm font-bold text-amber-900 mt-2 flex items-center gap-1.5">
+                                        <span x-text="providers.find(p => p.id === fallbackProvider)?.name || fallbackProvider"></span>
+                                        <span class="text-slate-400 font-normal">|</span>
+                                        <span x-text="fallbackModel || 'No model selected'"></span>
                                     </div>
                                     <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
-                                        Otomatis dipakai jika provider utama (mis. Groq) rate limit atau gagal. Model utama tetap fleksibel lewat pengaturan BYOK Anda.
+                                        Cadangan kustom Anda yang akan dicoba jika provider utama mengalami kegagalan.
                                     </p>
                                 </div>
 
                                 <!-- Platform Fallback (fixed) -->
                                 <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
-                                    <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🛡️ Fallback Model (Platform)</span>
+                                    <span class="text-[10px] text-indigo-800 uppercase font-semibold tracking-wider block">🛡️ Platform Fallback (Default)</span>
                                     <div class="text-sm font-bold text-indigo-700 mt-2">
                                         {{ $platformFallbackLabel }}
                                     </div>
                                     <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
-                                        Otomatis dipakai jika provider utama (mis. Groq) rate limit atau gagal. Model utama tetap fleksibel lewat pengaturan BYOK Anda.
+                                        Otomatis dipakai jika provider utama kustom (dan cadangan kustom) rate limit atau gagal.
                                     </p>
                                 </div>
 
@@ -1084,6 +1239,13 @@
                     knowledgeSource: @json($aiSetting->knowledge_source ?? 'use_knowledge'),
                     priorityMode: @json($aiSetting->priority_mode ?? 'balanced'),
                     configTab: 'general',
+                    fallbackProvider: @json($aiSetting->fallback_provider ?? ''),
+                    fallbackModel: @json($aiSetting->fallback_model ?? ''),
+                    fallbackApiKey: @json($aiSetting->fallback_api_key ? '••••••••••••••••' : ''),
+                    fallbackBaseUrl: @json($aiSetting->fallback_base_url ?? ''),
+                    isSavingFallback: false,
+                    fallbackValidationStatus: '',
+                    fallbackModelsList: [],
 
                     // Package & Template State
                     packageSlug: @json($packageSlug),
@@ -1187,6 +1349,10 @@
 
                         if (this.selectedProvider) {
                             this.loadProviderModels(this.selectedProvider);
+                        }
+
+                        if (this.fallbackProvider && this.fallbackApiKey) {
+                            this.validateFallbackKey();
                         }
                     },
 
@@ -1492,6 +1658,115 @@
                             }
                         } catch (err) {
                             console.error(err);
+                        }
+                    },
+
+                    onFallbackProviderChange() {
+                        this.fallbackValidationStatus = '';
+                        this.fallbackModelsList = [];
+                        if (this.fallbackProvider) {
+                            const savedProvider = @json($aiSetting->fallback_provider ?? '');
+                            if (this.fallbackProvider === savedProvider) {
+                                this.fallbackModel = @json($aiSetting->fallback_model ?? '');
+                                this.fallbackApiKey = @json($aiSetting->fallback_api_key ? '••••••••••••••••' : '');
+                                this.fallbackBaseUrl = @json($aiSetting->fallback_base_url ?? '');
+                                if (this.fallbackApiKey) {
+                                    this.validateFallbackKey();
+                                }
+                            } else {
+                                this.fallbackModel = '';
+                                this.fallbackApiKey = '';
+                                this.fallbackBaseUrl = '';
+                            }
+                        } else {
+                            this.fallbackModel = '';
+                            this.fallbackApiKey = '';
+                            this.fallbackBaseUrl = '';
+                        }
+                    },
+
+                    async validateFallbackKey() {
+                        if (!this.fallbackProvider) return;
+                        if (!this.fallbackApiKey && this.fallbackProvider !== 'ollama') return;
+
+                        this.fallbackValidationStatus = 'validating';
+
+                        try {
+                            const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                },
+                                body: JSON.stringify({
+                                    provider: this.fallbackProvider,
+                                    api_key: this.fallbackApiKey,
+                                    custom_url: this.fallbackBaseUrl,
+                                    is_fallback: true
+                                })
+                            });
+
+                            const data = await response.json();
+                            this.fallbackValidationStatus = data.status;
+                            if (data.status === 'connected' && data.models && data.models.length) {
+                                this.fallbackModelsList = data.models;
+                            } else {
+                                // Fallback to static catalog models
+                                this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                            }
+                        } catch (err) {
+                            console.error(err);
+                            this.fallbackValidationStatus = 'network_error';
+                            // Fallback to static catalog models
+                            this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        }
+                        setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+                    },
+
+                    getFallbackModelsOptionsHtml() {
+                        let html = '<option value="">-- Pilih Model Cadangan --</option>';
+                        this.fallbackModelsList.forEach(m => {
+                            const isSelected = m.id === this.fallbackModel ? ' selected' : '';
+                            html += `<option value="${m.id}"${isSelected}>${m.name}</option>`;
+                        });
+                        return html;
+                    },
+
+                    async saveFallback() {
+                        if (this.isSavingFallback) return;
+                        this.isSavingFallback = true;
+                        try {
+                            const response = await fetch('{{ route("dashboard.ai-settings.save-fallback") }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                },
+                                body: JSON.stringify({
+                                    fallback_provider: this.fallbackProvider,
+                                    fallback_model: this.fallbackModel,
+                                    fallback_api_key: this.fallbackApiKey,
+                                    fallback_base_url: this.fallbackBaseUrl
+                                })
+                            });
+
+                            const data = await response.json();
+
+                            if (data.status === 'success') {
+                                alert('✓ Pengaturan AI Fallback berhasil disimpan');
+                                if (data.data.fallback_api_key) {
+                                    this.fallbackApiKey = '••••••••••••••••';
+                                }
+                            } else {
+                                alert('Error: ' + (data.message || 'Gagal menyimpan AI Fallback'));
+                            }
+                        } catch (err) {
+                            console.error(err);
+                            alert('Gagal menyimpan AI Fallback. Silakan coba lagi.');
+                        } finally {
+                            this.isSavingFallback = false;
                         }
                     },
 

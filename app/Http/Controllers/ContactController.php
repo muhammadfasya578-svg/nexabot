@@ -309,4 +309,23 @@ class ContactController extends Controller
 
         return redirect()->back()->with('success', 'Kontak dilepas blokir');
     }
+
+    /**
+     * Reset AI memory for this contact
+     */
+    public function resetAI(Contact $contact)
+    {
+        $this->authorize('update', $contact);
+
+        $contact->update(['reset_ai_at' => now()]);
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Percakapan AI berhasil direset.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Percakapan AI berhasil direset');
+    }
 }

@@ -17,7 +17,7 @@ class FollowUpEngine
 
     public function __construct()
     {
-        $this->defaultProvider = new GeminiProvider();
+        $this->defaultProvider = GeminiProvider::forPlatformFallback();
     }
 
     /**
@@ -124,11 +124,15 @@ class FollowUpEngine
             }
         }
 
-        // Get conversation history (last 500 messages)
+        // Get conversation history (last 10 messages, respecting reset_ai_at)
         $messages = Message::where('contact_id', $contact->id)
-            ->orderBy('created_at', 'asc')
-            ->limit(500)
-            ->get();
+            ->when($contact->reset_ai_at, function ($query) use ($contact) {
+                return $query->where('created_at', '>', $contact->reset_ai_at);
+            })
+            ->orderBy('created_at', 'desc')
+            ->limit(10)
+            ->get()
+            ->reverse();
 
         $messageHistory = [];
         foreach ($messages as $msg) {
@@ -143,28 +147,95 @@ class FollowUpEngine
 
         try {
             $connection = $aiSetting ? $aiSetting->activeConnection : null;
+            $connectionFailure = null;
+            $response = null;
+
             if ($connection) {
-                $driver = BYOKProviderManager::makeDriver($connection);
-                $response = $driver->generateResponse(
-                    $systemPrompt,
-                    $messageHistory,
-                    $userMessage,
-                    $aiSetting->temperature ?? 0.7,
-                    300
-                );
-                $resultText = $response['content'] ?? '';
-            } else {
-                $response = $this->defaultProvider->generateResponse(
-                    $systemPrompt,
-                    $messageHistory,
-                    $userMessage,
-                    $aiSetting->temperature ?? 0.7,
-                    300
-                );
-                $resultText = $response['content'] ?? '';
+                try {
+                    $driver = BYOKProviderManager::makeDriver($connection);
+                    $response = $driver->generateResponse(
+                        $systemPrompt,
+                        $messageHistory,
+                        $userMessage,
+                        $aiSetting->temperature ?? 0.7,
+                        300
+                    );
+                } catch (\Exception $e) {
+                    $connectionFailure = $e;
+                    Log::warning('FollowUpEngine: active connection failed, trying custom fallback...', [
+                        'user_id' => $user->id,
+                        'provider' => $connection->provider,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
 
-            return trim($resultText);
+            // Custom Premium AI Fallback
+            if (!$response || $connectionFailure) {
+                $subscription = $user->activeSubscription();
+                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
+                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
+
+                if ($isPremium && $aiSetting && $aiSetting->fallback_provider) {
+                    try {
+                        Log::info('FollowUpEngine: Using custom AI Fallback', [
+                            'user_id' => $user->id,
+                            'fallback_provider' => $aiSetting->fallback_provider,
+                            'fallback_model' => $aiSetting->fallback_model,
+                        ]);
+
+                        $fallbackConnection = new \App\Models\UserAIConnection();
+                        $fallbackConnection->provider = $aiSetting->fallback_provider;
+                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+
+                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                        $response = $fallbackDriver->generateResponse(
+                            $systemPrompt,
+                            $messageHistory,
+                            $userMessage,
+                            $aiSetting->temperature ?? 0.7,
+                            300
+                        );
+                        $connectionFailure = null;
+                    } catch (\Exception $fallbackEx) {
+                        Log::error('FollowUpEngine: Custom AI Fallback failed', [
+                            'user_id' => $user->id,
+                            'error' => $fallbackEx->getMessage(),
+                        ]);
+                    }
+                }
+            }
+
+            // Platform Fallback
+            if (!$response || $connectionFailure) {
+                Log::info('FollowUpEngine: Using platform Gemini fallback', [
+                    'model' => $this->defaultProvider->getModel(),
+                ]);
+                try {
+                    $response = $this->defaultProvider->generateResponse(
+                        $systemPrompt,
+                        $messageHistory,
+                        $userMessage,
+                        $aiSetting->temperature ?? 0.7,
+                        300
+                    );
+                } catch (\Exception $geminiEx) {
+                    Log::error('FollowUpEngine: Platform Gemini fallback threw exception', [
+                        'user_id' => $user->id,
+                        'error'   => $geminiEx->getMessage(),
+                    ]);
+                    return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
+                }
+            }
+
+            $cleaned = trim(\App\Services\AI\AIResponseService::cleanResponseContent($response['content'] ?? ''));
+            if ($cleaned === '') {
+                Log::warning('FollowUpEngine: empty content after cleaning, using static fallback', ['user_id' => $user->id]);
+                return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
+            }
+            return $cleaned;
         } catch (\Exception $e) {
             Log::error('FollowUpEngine generation failed: ' . $e->getMessage());
             return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
@@ -218,14 +289,56 @@ class FollowUpEngine
 
         try {
             $connection = $aiSetting ? $aiSetting->activeConnection : null;
+            $connectionFailure = null;
+            $response = null;
+
             if ($connection) {
-                $driver = BYOKProviderManager::makeDriver($connection);
-                $response = $driver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
-                return trim($response['content'] ?? '');
-            } else {
-                $response = $this->defaultProvider->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
-                return trim($response['content'] ?? '');
+                try {
+                    $driver = BYOKProviderManager::makeDriver($connection);
+                    $response = $driver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                } catch (\Exception $e) {
+                    $connectionFailure = $e;
+                }
             }
+
+            // Custom Premium AI Fallback
+            if (!$response || $connectionFailure) {
+                $subscription = $user->activeSubscription();
+                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
+                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
+
+                if ($isPremium && $aiSetting && $aiSetting->fallback_provider) {
+                    try {
+                        $fallbackConnection = new \App\Models\UserAIConnection();
+                        $fallbackConnection->provider = $aiSetting->fallback_provider;
+                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+
+                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                        $response = $fallbackDriver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                        $connectionFailure = null;
+                    } catch (\Exception $fallbackEx) {
+                        Log::error('FollowUpEngine Preview: Custom AI Fallback failed', ['error' => $fallbackEx->getMessage()]);
+                    }
+                }
+            }
+
+            // Platform Fallback
+            if (!$response || $connectionFailure) {
+                try {
+                    $response = $this->defaultProvider->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                } catch (\Exception $geminiEx) {
+                    Log::error('FollowUpEngine Preview: Platform Gemini fallback threw exception', ['error' => $geminiEx->getMessage()]);
+                    return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
+                }
+            }
+
+            $cleaned = trim(\App\Services\AI\AIResponseService::cleanResponseContent($response['content'] ?? ''));
+            if ($cleaned === '') {
+                return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
+            }
+            return $cleaned;
         } catch (\Exception $e) {
             return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
         }

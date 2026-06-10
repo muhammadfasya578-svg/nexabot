@@ -251,6 +251,13 @@
                 <a href="{{ route('dashboard.contacts.edit', $contact) }}" class="w-full px-3 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-200 transition text-center block">
                     Edit Kontak
                 </a>
+                <form action="{{ route('dashboard.inbox.reset-ai', $activeConversation) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mereset memori AI untuk kontak ini? Percakapan berikutnya akan dimulai dari awal.')">
+                    @csrf
+                    <button type="submit" class="w-full px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5 w-full">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        Reset Percakapan AI
+                    </button>
+                </form>
             </div>
         </div>
     @endisset

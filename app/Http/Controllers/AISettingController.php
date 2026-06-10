@@ -77,13 +77,13 @@ class AISettingController extends Controller
         // Package features from config
         $packageFeatures = config('package_features.' . $packageSlug, config('package_features.default'));
         $promptMaxLength = $packageFeatures['prompt_max_length'];
-        $templateAccess  = $packageFeatures['template_access']; // 'basic', 'pro', 'business'
+        $templateAccess = $packageFeatures['template_access']; // 'basic', 'pro', 'business'
 
         // Load all active templates; front-end gates "Use" by package level
         $allTemplates = AITemplate::allActive()->get()->map(function ($t) use ($templateAccess) {
             $levels = ['all' => 0, 'basic' => 1, 'pro' => 2, 'business' => 3];
             $userLevel = $levels[$templateAccess] ?? 1;
-            $tplLevel  = $levels[$t->package_type] ?? 1;
+            $tplLevel = $levels[$t->package_type] ?? 1;
             $t->is_accessible = $userLevel >= $tplLevel;
             return $t;
         });
@@ -125,16 +125,29 @@ class AISettingController extends Controller
             'provider' => 'required|string',
             'api_key' => 'nullable|string|required_if:provider,google,openrouter,openai,anthropic,groq,grok,deepseek',
             'custom_url' => 'nullable|string|required_if:provider,ollama,openai_compatible',
+            'is_fallback' => 'nullable|boolean',
         ]);
 
         try {
+            $isFallback = $request->input('is_fallback', false);
+            $apiKey = $request->api_key;
+            if ($apiKey === '••••••••••••••••') {
+                if ($isFallback) {
+                    $aiSetting = \Illuminate\Support\Facades\Auth::user()->aiSetting;
+                    $apiKey = $aiSetting ? $aiSetting->fallback_api_key : null;
+                } else {
+                    $connection = \Illuminate\Support\Facades\Auth::user()->aiConnections()->where('provider', $request->provider)->first();
+                    $apiKey = $connection ? $connection->api_key : null;
+                }
+            }
+
             // Instantiate model instance in memory
             $conn = new UserAIConnection([
                 'provider' => $request->provider,
                 'custom_url' => $request->custom_url,
             ]);
-            if ($request->api_key) {
-                $conn->api_key = $request->api_key;
+            if ($apiKey) {
+                $conn->api_key = $apiKey;
             }
 
             $driver = BYOKProviderManager::makeDriver($conn);
@@ -395,26 +408,26 @@ class AISettingController extends Controller
     {
         $user = Auth::user();
         $subscription = $user->activeSubscription();
-        $packageSlug  = $subscription?->package?->slug ?? 'default';
-        $features     = config('package_features.' . $packageSlug, config('package_features.default'));
-        $promptMax    = $features['prompt_max_length'];
+        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $features = config('package_features.' . $packageSlug, config('package_features.default'));
+        $promptMax = $features['prompt_max_length'];
 
         $validated = $request->validate([
-            'bot_name'         => 'required|string|max:255',
-            'language'         => 'required|in:indonesian,english,malay,custom',
-            'system_prompt'    => 'required|string|max:' . $promptMax,
-            'temperature'      => 'required|numeric|min:0|max:1',
-            'max_tokens'       => 'required|integer|min:50|max:2500',
+            'bot_name' => 'required|string|max:255',
+            'language' => 'required|in:indonesian,english,malay,custom',
+            'system_prompt' => 'required|string|max:' . $promptMax,
+            'temperature' => 'required|numeric|min:0|max:1',
+            'max_tokens' => 'required|integer|min:50|max:2500',
             'auto_reply_delay' => 'required|integer|min:0|max:60',
             'fallback_message' => 'required|string|max:1000',
-            'is_enabled'       => 'boolean',
+            'is_enabled' => 'boolean',
             'knowledge_source' => 'required|string|in:use_knowledge,ignore_knowledge',
-            'priority_mode'    => 'required|string|in:knowledge_first,balanced,ai_first',
+            'priority_mode' => 'required|string|in:knowledge_first,balanced,ai_first',
         ]);
 
         try {
             $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
-            
+
             // Force disable knowledge base settings if user cannot access knowledge base
             if (!$user->canAccessKnowledgeBase()) {
                 $validated['knowledge_source'] = 'ignore_knowledge';
@@ -422,7 +435,7 @@ class AISettingController extends Controller
             }
 
             $aiSetting->fill($validated);
-            
+
             // Handle is_enabled since checkbox doesn't send false if unchecked
             $aiSetting->is_enabled = $request->boolean('is_enabled');
             $aiSetting->save();
@@ -458,45 +471,45 @@ class AISettingController extends Controller
 
         // Check package access
         $subscription = $user->activeSubscription();
-        $packageSlug  = $subscription?->package?->slug ?? 'default';
-        $features     = config('package_features.' . $packageSlug, config('package_features.default'));
+        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $features = config('package_features.' . $packageSlug, config('package_features.default'));
         $templateAccess = $features['template_access'];
 
         $levels = ['all' => 0, 'basic' => 1, 'pro' => 2, 'business' => 3];
         $userLevel = $levels[$templateAccess] ?? 1;
-        $tplLevel  = $levels[$template->package_type] ?? 1;
+        $tplLevel = $levels[$template->package_type] ?? 1;
 
         if ($userLevel < $tplLevel) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Template ini tidak tersedia untuk paket Anda. Silakan upgrade paket.',
             ], 403);
         }
 
         try {
             $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
-            $aiSetting->system_prompt     = $template->system_prompt;
+            $aiSetting->system_prompt = $template->system_prompt;
             $aiSetting->active_template_id = $template->id;
             $aiSetting->save();
 
             // Log usage for analytics
             UserTemplateUsage::create([
-                'user_id'    => $user->id,
+                'user_id' => $user->id,
                 'template_id' => $template->id,
                 'applied_at' => now(),
             ]);
 
             return response()->json([
-                'status'        => 'success',
-                'message'       => 'Template "' . $template->name . '" berhasil diterapkan.',
+                'status' => 'success',
+                'message' => 'Template "' . $template->name . '" berhasil diterapkan.',
                 'system_prompt' => $template->system_prompt,
-                'template_id'   => $template->id,
+                'template_id' => $template->id,
                 'template_name' => $template->name,
             ]);
         } catch (\Exception $e) {
             Log::error('Apply template error: ' . $e->getMessage());
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Gagal menerapkan template: ' . $e->getMessage()
             ], 500);
         }
@@ -541,7 +554,7 @@ class AISettingController extends Controller
 
         try {
             $systemPrompt = $aiSetting->system_prompt;
-            
+
             // Search Knowledge Base if enabled and not in 'ai_first' mode
             if (($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge' && ($aiSetting->priority_mode ?? 'balanced') !== 'ai_first') {
                 $knowledgeBase = $user->knowledgeBases()->first();
@@ -549,19 +562,19 @@ class AISettingController extends Controller
                     $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
                     $searchResults = $searchEngine->search($request->message, $knowledgeBase->id, 5);
                     $relevantChunks = $searchResults['combined'] ?? [];
-                    
+
                     if (!empty($relevantChunks)) {
                         $knowledgeContext = "Available Knowledge Base Information:\n";
                         foreach ($relevantChunks as $idx => $chunk) {
                             $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
                         }
-                        
+
                         $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                            'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. If the answer cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
+                            'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
                             'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
                             default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
                         };
-                        
+
                         $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
                     }
                 }
@@ -606,17 +619,17 @@ class AISettingController extends Controller
 
             // Log the usage
             AIUsageLog::create([
-                'user_id'         => $user->id,
-                'device_id'       => null,
+                'user_id' => $user->id,
+                'device_id' => null,
                 'conversation_id' => null,
-                'request_type'    => 'test',
-                'input_tokens'    => $response['input_tokens'],
-                'output_tokens'   => $response['output_tokens'],
-                'total_tokens'    => $response['total_tokens'],
-                'response_time_ms'=> $responseTime,
-                'status'          => 'success',
-                'input_text'      => $request->message,
-                'response_text'   => $response['content'],
+                'request_type' => 'test',
+                'input_tokens' => $response['input_tokens'],
+                'output_tokens' => $response['output_tokens'],
+                'total_tokens' => $response['total_tokens'],
+                'response_time_ms' => $responseTime,
+                'status' => 'success',
+                'input_text' => $request->message,
+                'response_text' => $response['content'],
             ]);
 
             // After successful test message, check if all 5 checklist steps are now complete
@@ -624,10 +637,10 @@ class AISettingController extends Controller
             $celebrationRedirect = null;
             if ($user->onboarding_completed && !$user->checklist_completed) {
                 $whatsappCount = $user->devices()->where('status', 'connected')->count();
-                $knowledgeBase  = $user->knowledgeBases()->first();
-                $totalData      = $knowledgeBase ? $knowledgeBase->sources()->whereIn('type', ['data_ai', 'manual'])->count() : 0;
-                $hasAiSetup     = !empty($user->aiSetting?->active_connection_id);
-                $hasFollowUp    = \App\Models\FollowUpCampaign::where('user_id', $user->id)->count() > 0;
+                $knowledgeBase = $user->knowledgeBases()->first();
+                $totalData = $knowledgeBase ? $knowledgeBase->sources()->whereIn('type', ['data_ai', 'manual'])->count() : 0;
+                $hasAiSetup = !empty($user->aiSetting?->active_connection_id);
+                $hasFollowUp = \App\Models\FollowUpCampaign::where('user_id', $user->id)->count() > 0;
 
                 // hasTestMessage is now true since we just logged it above
                 if ($whatsappCount > 0 && $totalData > 0 && $hasAiSetup && $hasFollowUp) {
@@ -636,11 +649,11 @@ class AISettingController extends Controller
             }
 
             return response()->json([
-                'status'               => 'success',
-                'response'             => $response['content'],
-                'tokens_used'          => $response['total_tokens'],
-                'response_time'        => $responseTime,
-                'model'                => $response['model'],
+                'status' => 'success',
+                'response' => $response['content'],
+                'tokens_used' => $response['total_tokens'],
+                'response_time' => $responseTime,
+                'model' => $response['model'],
                 'celebration_redirect' => $celebrationRedirect,
             ]);
         } catch (\Exception $e) {
@@ -650,11 +663,11 @@ class AISettingController extends Controller
 
             // Check if rate limited
             $errorMessage = $e->getMessage();
-            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') || 
-                           str_contains(strtolower($errorMessage), 'ratelimit') || 
-                           str_contains(strtolower($errorMessage), 'quota') || 
-                           str_contains(strtolower($errorMessage), '429') || 
-                           str_contains(strtolower($errorMessage), 'too many requests');
+            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                str_contains(strtolower($errorMessage), 'ratelimit') ||
+                str_contains(strtolower($errorMessage), 'quota') ||
+                str_contains(strtolower($errorMessage), '429') ||
+                str_contains(strtolower($errorMessage), 'too many requests');
 
             if ($isRateLimit && isset($aiSetting)) {
                 $providerKey = $aiSetting->activeConnection ? $aiSetting->activeConnection->provider : 'google';
@@ -710,6 +723,63 @@ class AISettingController extends Controller
             'message' => 'Status AI ' . ($aiSetting->is_enabled ? 'diaktifkan' : 'dinonaktifkan'),
             'is_enabled' => $aiSetting->is_enabled,
         ]);
+    }
+
+    /**
+     * Save AI Fallback connection settings
+     */
+    public function saveFallback(Request $request)
+    {
+        $user = Auth::user();
+        $subscription = $user->activeSubscription();
+        $packageSlug = $subscription ? $subscription->package->slug : 'basic';
+
+        // Check if user has Pro or Business plan
+        if (!in_array($packageSlug, ['pro', 'business', 'smart-admission'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Upgrade paket Anda! Fitur AI Fallback hanya tersedia untuk paket Pro dan Business.'
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'fallback_provider' => 'nullable|string|in:google,openrouter,openai,anthropic,groq,grok,deepseek,ollama,openai_compatible',
+            'fallback_model' => 'nullable|string|max:255',
+            'fallback_api_key' => 'nullable|string|max:255',
+            'fallback_base_url' => 'nullable|string|max:255',
+        ]);
+
+        try {
+            $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
+
+            // If it's a masked key and already exists, don't overwrite it
+            if ($request->fallback_api_key === '••••••••••••••••') {
+                unset($validated['fallback_api_key']);
+            }
+
+            // Resolve base URL for cloud providers if not manual
+            if (isset($validated['fallback_provider']) && !in_array($validated['fallback_provider'], ['ollama', 'openai_compatible'], true)) {
+                $validated['fallback_base_url'] = $this->resolveProviderBaseUrl($validated['fallback_provider']);
+            }
+
+            $aiSetting->update($validated);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'AI Fallback configuration saved successfully',
+                'data' => [
+                    'fallback_provider' => $aiSetting->fallback_provider,
+                    'fallback_model' => $aiSetting->fallback_model,
+                    'fallback_base_url' => $aiSetting->fallback_base_url,
+                ]
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Save fallback config error: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to save fallback configuration: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**

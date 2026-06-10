@@ -254,13 +254,13 @@ class WorkflowRunner
             // Action nodes
             case 'send_message':
                 $templateText = $config['message'] ?? '';
-                $body = $this->replaceVariables($templateText, $context, $contact);
-                
                 // Custom target device override
                 $targetDevice = $device;
                 if (!empty($config['device_id'])) {
                     $targetDevice = WhatsappDevice::find($config['device_id']);
                 }
+                
+                $body = $this->replaceVariables($templateText, $context, $contact, $targetDevice);
 
                 if (!$targetDevice || !$contact) {
                     throw new \Exception('Device or contact missing for message sending.');
@@ -589,10 +589,20 @@ class WorkflowRunner
         return '';
     }
 
-    protected function replaceVariables(string $template, array $context, ?Contact $contact): string
+    protected function replaceVariables(string $template, array $context, ?Contact $contact, ?WhatsappDevice $device = null): string
     {
         $tagName = $contact ? ($contact->tags->first()?->name ?? '') : '';
         $messageText = $context['text'] ?? '';
+        
+        // Resolve device if not explicitly provided
+        if (!$device) {
+            if (isset($context['device_id'])) {
+                $device = WhatsappDevice::find($context['device_id']);
+            } elseif ($contact && $contact->device_id) {
+                $device = WhatsappDevice::find($contact->device_id);
+            }
+        }
+        $myPhone = $device ? $device->phone_number : '';
         
         // Extract fields using regex
         $extractedNama = $this->extractField($messageText, 'Nama');
@@ -631,12 +641,16 @@ class WorkflowRunner
             '{{tag}}' => $tagName,
             '{{incoming_message}}' => $messageText,
             '{{ai_reply}}' => $context['ai_reply'] ?? '',
+            '{{my-phone}}' => $myPhone,
+            '{{my_phone}}' => $myPhone,
             
             '@name' => $contact ? $contact->name : 'Client',
             '@phone' => $contact ? $contact->phone_number : '',
             '@tag' => $tagName,
             '@ai_reply' => $context['ai_reply'] ?? '',
             '@incoming_message' => $messageText,
+            '@my-phone' => $myPhone,
+            '@my_phone' => $myPhone,
 
             '{{order_number}}' => $orderNumber,
             '{{order_nama}}' => $extractedNama ?: ($contact ? $contact->name : 'Pelanggan'),

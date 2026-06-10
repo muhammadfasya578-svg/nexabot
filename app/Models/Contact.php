@@ -19,12 +19,14 @@ class Contact extends Model
         'is_blocked',
         'total_messages',
         'status',
+        'reset_ai_at',
     ];
 
     protected $casts = [
         'last_interaction' => 'datetime',
         'is_blocked' => 'boolean',
         'total_messages' => 'integer',
+        'reset_ai_at' => 'datetime',
     ];
 
     /**
