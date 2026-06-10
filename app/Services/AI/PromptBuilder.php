@@ -6,7 +6,7 @@ use App\Models\Conversation;
 
 class PromptBuilder
 {
-    public const DEFAULT_CONTEXT_MESSAGE_LIMIT = 10;
+    public const DEFAULT_CONTEXT_MESSAGE_LIMIT = 50;
 
     /**
      * Build complete prompt with context

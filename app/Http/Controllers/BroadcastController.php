@@ -560,17 +560,92 @@ class BroadcastController extends Controller
         }
 
         try {
-            $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
-
+            $response = null;
+            $connectionFailure = null;
             $userPrompt = empty($userMessage)
                 ? "Create a new WhatsApp broadcast message from scratch based on this instruction: " . $customPrompt
                 : "Rewrite this message: " . $userMessage;
 
-            $response = $driver->generateResponse(
-                $systemPrompt,
-                [],
-                $userPrompt
-            );
+            // 1. Try active connection
+            try {
+                $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
+                $response = $driver->generateResponse(
+                    $systemPrompt,
+                    [],
+                    $userPrompt
+                );
+            } catch (\Exception $e) {
+                $connectionFailure = $e;
+                Log::warning('Broadcast AI Generate: active connection failed, checking custom fallback...', [
+                    'user_id' => $user->id,
+                    'provider' => $connection->provider,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            // 2. Custom Premium AI Fallback (anti-down)
+            if (!$response || $connectionFailure) {
+                $subscription = $user->activeSubscription();
+                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
+                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
+
+                if ($isPremium && $aiSetting->fallback_provider) {
+                    try {
+                        Log::info('Broadcast AI Generate: Using custom AI Fallback (anti-down)', [
+                            'user_id' => $user->id,
+                            'fallback_provider' => $aiSetting->fallback_provider,
+                            'fallback_model' => $aiSetting->fallback_model,
+                        ]);
+
+                        $fallbackConnection = new \App\Models\UserAIConnection();
+                        $fallbackConnection->provider = $aiSetting->fallback_provider;
+                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+
+                        $fallbackDriver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($fallbackConnection);
+                        $response = $fallbackDriver->generateResponse(
+                            $systemPrompt,
+                            [],
+                            $userPrompt
+                        );
+                        $connectionFailure = null;
+                    } catch (\Exception $fallbackEx) {
+                        Log::error('Broadcast AI Generate: Custom AI Fallback failed', [
+                            'user_id' => $user->id,
+                            'error' => $fallbackEx->getMessage(),
+                        ]);
+                    }
+                }
+            }
+
+            // 3. Platform Fallback
+            if (!$response || $connectionFailure) {
+                $fallbackProvider = \App\Services\AI\Providers\GeminiProvider::forPlatformFallback();
+                if ($fallbackProvider->isAvailable()) {
+                    Log::info('Broadcast AI Generate: Using platform Gemini fallback', [
+                        'model' => $fallbackProvider->getModel(),
+                    ]);
+                    try {
+                        $response = $fallbackProvider->generateResponse(
+                            $systemPrompt,
+                            [],
+                            $userPrompt
+                        );
+                        $connectionFailure = null;
+                    } catch (\Exception $geminiEx) {
+                        Log::error('Broadcast AI Generate: Platform Gemini fallback failed', [
+                            'user_id' => $user->id,
+                            'error' => $geminiEx->getMessage(),
+                        ]);
+                    }
+                }
+            }
+
+            if (!$response) {
+                $exMsg = $connectionFailure ? $connectionFailure->getMessage() : 'All AI generators failed';
+                throw new \Exception($exMsg);
+            }
 
             return response()->json([
                 'status' => 'success',

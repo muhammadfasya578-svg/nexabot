@@ -595,27 +595,139 @@ class AISettingController extends Controller
 
             Log::info('testChat System Prompt constructed:', ['systemPrompt' => $systemPrompt]);
 
-            $driver = BYOKProviderManager::makeDriver($connection);
-            $response = $driver->generateResponse(
-                $systemPrompt,
-                [], // empty history for chat test simulator
-                $request->message,
-                $aiSetting->temperature,
-                $aiSetting->max_tokens
-            );
+            $response = null;
+            $connectionFailure = null;
+            $modelUsed = $connection?->model_name ?? 'unknown';
 
-            Log::info('testChat AI Driver Response:', ['response' => $response]);
+            // 1. Try active connection
+            if ($connection) {
+                try {
+                    $driver = BYOKProviderManager::makeDriver($connection);
+                    $response = $driver->generateResponse(
+                        $systemPrompt,
+                        [], // empty history for chat test simulator
+                        $request->message,
+                        $aiSetting->temperature,
+                        $aiSetting->max_tokens
+                    );
+                    $modelUsed = $response['model'] ?? $connection->model_name;
+                } catch (\Exception $e) {
+                    $connectionFailure = $e;
+                    Log::warning('testChat: active connection failed, checking custom fallback...', [
+                        'user_id' => $user->id,
+                        'provider' => $connection->provider,
+                        'error' => $e->getMessage(),
+                    ]);
+
+                    // Cache rate limit if detected
+                    $errorMessage = $e->getMessage();
+                    $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                        str_contains(strtolower($errorMessage), 'ratelimit') ||
+                        str_contains(strtolower($errorMessage), 'quota') ||
+                        str_contains(strtolower($errorMessage), '429') ||
+                        str_contains(strtolower($errorMessage), 'too many requests');
+
+                    if ($isRateLimit) {
+                        \Illuminate\Support\Facades\Cache::put(
+                            "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                            [
+                                'limit_requests' => 'Limit Reached',
+                                'remaining_requests' => 'Rate Limited',
+                                'reset_requests' => 'Try again later',
+                                'limit_tokens' => 'Limit Reached',
+                                'remaining_tokens' => 'Rate Limited',
+                                'reset_tokens' => 'Try again later',
+                            ],
+                            now()->addHours(24)
+                        );
+                    }
+                }
+            }
+
+            // 2. Custom Premium AI Fallback (anti-down)
+            if (!$response || $connectionFailure) {
+                $subscription = $user->activeSubscription();
+                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
+                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
+
+                if ($isPremium && $aiSetting->fallback_provider) {
+                    try {
+                        Log::info('testChat: Using custom AI Fallback (anti-down)', [
+                            'user_id' => $user->id,
+                            'fallback_provider' => $aiSetting->fallback_provider,
+                            'fallback_model' => $aiSetting->fallback_model,
+                        ]);
+
+                        $fallbackConnection = new \App\Models\UserAIConnection();
+                        $fallbackConnection->provider = $aiSetting->fallback_provider;
+                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+
+                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                        $response = $fallbackDriver->generateResponse(
+                            $systemPrompt,
+                            [],
+                            $request->message,
+                            $aiSetting->temperature,
+                            $aiSetting->max_tokens
+                        );
+                        $connectionFailure = null;
+                        $modelUsed = $response['model'] ?? $aiSetting->fallback_model;
+                    } catch (\Exception $fallbackEx) {
+                        Log::error('testChat: Custom AI Fallback failed', [
+                            'user_id' => $user->id,
+                            'error' => $fallbackEx->getMessage(),
+                        ]);
+                    }
+                }
+            }
+
+            // 3. Platform Fallback
+            if (!$response || $connectionFailure) {
+                $fallbackProvider = \App\Services\AI\Providers\GeminiProvider::forPlatformFallback();
+                if ($fallbackProvider->isAvailable()) {
+                    Log::info('testChat: Using platform Gemini fallback', [
+                        'model' => $fallbackProvider->getModel(),
+                    ]);
+                    try {
+                        $response = $fallbackProvider->generateResponse(
+                            $systemPrompt,
+                            [],
+                            $request->message,
+                            $aiSetting->temperature,
+                            $aiSetting->max_tokens
+                        );
+                        $connectionFailure = null;
+                        $modelUsed = $response['model'] ?? $fallbackProvider->getModel();
+                    } catch (\Exception $geminiEx) {
+                        Log::error('testChat: Platform Gemini fallback failed', [
+                            'user_id' => $user->id,
+                            'error' => $geminiEx->getMessage(),
+                        ]);
+                    }
+                } else {
+                    Log::warning('testChat: Platform Gemini fallback skipped — all keys circuit-broken or unavailable', [
+                        'user_id' => $user->id,
+                    ]);
+                }
+            }
+
+            // 4. Default Fallback Message
+            if (!$response) {
+                $response = [
+                    'content' => $aiSetting->fallback_message ?? 'Maaf, sistem sedang sibuk, silakan coba beberapa saat lagi.',
+                    'input_tokens' => 0,
+                    'output_tokens' => 0,
+                    'total_tokens' => 0,
+                    'model' => 'default_fallback',
+                ];
+                $modelUsed = 'default_fallback';
+            }
+
+            Log::info('testChat AI Response Resolved:', ['model' => $modelUsed, 'content' => $response['content']]);
 
             $responseTime = round((microtime(true) - $startTime) * 1000);
-
-            // Cache rate limit data if returned
-            if (isset($response['rate_limit']) && !empty($response['rate_limit'])) {
-                \Illuminate\Support\Facades\Cache::put(
-                    "user_ai_rate_limit:{$user->id}:{$connection->provider}",
-                    $response['rate_limit'],
-                    now()->addHours(24)
-                );
-            }
 
             // Log the usage
             AIUsageLog::create([
@@ -623,9 +735,9 @@ class AISettingController extends Controller
                 'device_id' => null,
                 'conversation_id' => null,
                 'request_type' => 'test',
-                'input_tokens' => $response['input_tokens'],
-                'output_tokens' => $response['output_tokens'],
-                'total_tokens' => $response['total_tokens'],
+                'input_tokens' => $response['input_tokens'] ?? 0,
+                'output_tokens' => $response['output_tokens'] ?? 0,
+                'total_tokens' => $response['total_tokens'] ?? 0,
                 'response_time_ms' => $responseTime,
                 'status' => 'success',
                 'input_text' => $request->message,
