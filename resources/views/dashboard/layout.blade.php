@@ -119,132 +119,216 @@
 
                     @php
                         // Compute package level once for the whole sidebar
-                        $sidebarSub = auth()->user()->activeSubscription();
-                        $sidebarPkg = $sidebarSub?->package?->slug ?? null;
-                        // Levels: null = no plan, basic = 1, pro/smart-admission = 2, business = 3
-                        $sidebarLevel = match ($sidebarPkg) {
-                            'business' => 3,
-                            'pro', 'smart-admission' => 2,
-                            'basic' => 1,
-                            default => 0,
+                        $sidebarSub    = auth()->user()->activeSubscription();
+                        $sidebarAllSub = auth()->user()->subscription()->first(); // latest sub regardless of status
+                        $sidebarExpired = $sidebarAllSub && !$sidebarSub; // has a sub history but none active
+                        $sidebarPkg    = $sidebarSub?->package?->slug ?? null;
+                        // Levels: 0 = expired/no plan, basic = 1, pro/smart-admission = 2, business = 3
+                        $sidebarLevel  = match ($sidebarPkg) {
+                            'business'                  => 3,
+                            'pro', 'smart-admission'    => 2,
+                            'basic'                     => 1,
+                            default                     => 0,
                         };
                         // Feature minimum levels
-                        $lvlCore = 1; // basic+: Devices, Inbox, Contacts, AI Settings, Test AI
-                        $lvlKB = 1; // basic+: Knowledge Base
-                        $lvlBroadcast = 2; // pro+: Broadcast
-                        $lvlAuto = 1; // basic+: Automation
+                        $lvlCore      = 1; // basic+
+                        $lvlKB        = 1; // basic+
+                        $lvlBroadcast = 1; // basic+
+                        $lvlAuto      = 1; // basic+
+                    @endphp
+
+                    @php
+                        // Helper: when expired all SaaS links are non-clickable
+                        $saasCls = $sidebarExpired
+                            ? 'flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm text-slate-300 cursor-not-allowed opacity-60 mt-1 select-none'
+                            : null;
                     @endphp
 
                     <div class="space-y-1">
-                        {{-- WhatsApp Devices (Basic+) --}}
-                        <a href="{{ route('dashboard.devices.index') }}" data-tour="whatsapp-devices"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.devices.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
-                                <span>WhatsApp Devices</span>
-                            </div>
-                            @if($sidebarLevel < $lvlCore)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- WhatsApp Devices --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="message-square" class="w-4 h-4 shrink-0"></i><span>WhatsApp Devices</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.devices.index') }}" data-tour="whatsapp-devices"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.devices.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
+                                    <span>WhatsApp Devices</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- Inbox (Basic+) --}}
-                        <a href="{{ route('dashboard.inbox') }}" data-tour="inbox"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.inbox*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="inbox" class="w-4 h-4 shrink-0"></i>
-                                <span>Inbox</span>
-                            </div>
-                            @if($sidebarLevel < $lvlCore)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- Inbox --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="inbox" class="w-4 h-4 shrink-0"></i><span>Inbox</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.inbox') }}" data-tour="inbox"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.inbox*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="inbox" class="w-4 h-4 shrink-0"></i>
+                                    <span>Inbox</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- Contacts (Basic+) --}}
-                        <a href="{{ route('dashboard.contacts') }}" data-tour="contacts"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.contacts*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
-                                <span>Contacts</span>
-                            </div>
-                            @if($sidebarLevel < $lvlCore)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- Contacts --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Contacts</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.contacts') }}" data-tour="contacts"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.contacts*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                                    <span>Contacts</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- AI Settings (Basic+) --}}
-                        <a href="{{ route('dashboard.ai-settings') }}" data-tour="ai-settings"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.ai-settings') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
-                                <span>AI Settings</span>
-                            </div>
-                            @if($sidebarLevel < $lvlCore)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- AI Settings --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="cpu" class="w-4 h-4 shrink-0"></i><span>AI Settings</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.ai-settings') }}" data-tour="ai-settings"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.ai-settings') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
+                                    <span>AI Settings</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- Data AI (Pro+) --}}
-                        <a href="{{ route('dashboard.knowledge-base') }}" data-tour="data-ai"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.knowledge-base') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="brain" class="w-4 h-4 shrink-0"></i>
-                                <span>Data AI</span>
-                            </div>
-                            @if($sidebarLevel < $lvlKB)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- Data AI --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="brain" class="w-4 h-4 shrink-0"></i><span>Data AI</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.knowledge-base') }}" data-tour="data-ai"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.knowledge-base') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="brain" class="w-4 h-4 shrink-0"></i>
+                                    <span>Data AI</span>
+                                </div>
+                                @if($sidebarLevel < $lvlKB)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- AI Follow Up (Basic+) --}}
-                        <a href="{{ route('dashboard.follow-up.index') }}" data-tour="ai-follow-up"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.follow-up.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
-                                <span>AI Follow Up</span>
-                            </div>
-                            @if($sidebarLevel < $lvlCore)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- AI Follow Up --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i><span>AI Follow Up</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.follow-up.index') }}" data-tour="ai-follow-up"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.follow-up.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+                                    <span>AI Follow Up</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- Broadcast (Pro+) --}}
-                        <a href="{{ route('dashboard.broadcast.index') }}" data-tour="broadcast"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.broadcast*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
-                                <span>Broadcast</span>
-                            </div>
-                            @if($sidebarLevel < $lvlBroadcast)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- Broadcast --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="send" class="w-4 h-4 shrink-0"></i><span>Broadcast</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.broadcast.index') }}" data-tour="broadcast"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.broadcast*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
+                                    <span>Broadcast</span>
+                                </div>
+                                @if($sidebarLevel < $lvlBroadcast)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
-                        {{-- Automation (Business only) --}}
-                        <a href="{{ route('dashboard.automation.index') }}" data-tour="automation"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.index') || (Request::routeIs('dashboard.automation.*') && !Request::routeIs('dashboard.automation.sheets.*')) ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
-                                <span>Automation</span>
-                            </div>
-                            @if($sidebarLevel < $lvlAuto)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        {{-- Automation --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i><span>Automation</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.automation.index') }}" data-tour="automation"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.index') || (Request::routeIs('dashboard.automation.*') && !Request::routeIs('dashboard.automation.sheets.*')) ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
+                                    <span>Automation</span>
+                                </div>
+                                @if($sidebarLevel < $lvlAuto)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
 
                         {{-- Data Tersimpan --}}
-                        <a href="{{ route('dashboard.automation.sheets.index') }}" data-tour="data-saved"
-                            class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.sheets.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
-                            <div class="flex items-center gap-3">
-                                <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
-                                <span>Data Tersimpan</span>
-                            </div>
-                            @if($sidebarLevel < $lvlAuto)
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            @endif
-                        </a>
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="database" class="w-4 h-4 shrink-0"></i><span>Data Tersimpan</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.automation.sheets.index') }}" data-tour="data-saved"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.automation.sheets.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+                                    <span>Data Tersimpan</span>
+                                </div>
+                                @if($sidebarLevel < $lvlAuto)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
                     </div>
+
+                    {{-- Expired CTA Banner --}}
+                    @if($sidebarExpired)
+                        <div class="mt-4 mx-1 p-3.5 bg-rose-50 border border-rose-100 rounded-2xl text-center">
+                            <i data-lucide="shield-alert" class="w-5 h-5 text-rose-500 mx-auto mb-1.5"></i>
+                            <p class="text-[10px] font-bold text-rose-700 leading-snug mb-2.5">Langganan Anda sudah habis.<br>Aktifkan untuk lanjutkan.</p>
+                            <a href="{{ route('dashboard.subscription') }}" class="block w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-extrabold transition">
+                                🛒 Beli Paket Sekarang
+                            </a>
+                        </div>
+                    @endif
                 </div>
+
 
                 {{-- Bantuan & Tutorial --}}
                 <div>
@@ -343,8 +427,22 @@
 
                     {{-- Notifications Dropdown --}}
                     @php
-                        $unreadCount = Auth::user()->notifications()->whereNull('read_at')->count();
-                        $latestNotifications = Auth::user()->notifications()->latest()->take(5)->get();
+                        $user = Auth::user();
+                        $activeSub = $user ? $user->subscription()->with('package')->first() : null;
+                        $isExpiringSoon = false;
+                        $expiringDaysLeft = 0;
+                        if ($activeSub && $activeSub->expired_at) {
+                            $expiringDaysLeft = (int) ceil(now()->diffInHours($activeSub->expired_at, false) / 24);
+                            if ($expiringDaysLeft >= 0 && $expiringDaysLeft <= 3) {
+                                $isExpiringSoon = true;
+                            }
+                        }
+
+                        $unreadCount = $user ? $user->notifications()->whereNull('read_at')->count() : 0;
+                        if ($isExpiringSoon) {
+                            $unreadCount++;
+                        }
+                        $latestNotifications = $user ? $user->notifications()->latest()->take(5)->get() : collect();
                     @endphp
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                         <button @click="open = !open"
@@ -385,6 +483,18 @@
                             </div>
                             {{-- Body --}}
                             <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
+                                @if($isExpiringSoon)
+                                    <div class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition bg-rose-50/40">
+                                        <div class="w-2 h-2 rounded-full mt-2 shrink-0 bg-rose-500 animate-pulse"></div>
+                                        <div class="grow min-w-0 text-left">
+                                            <p class="text-[11px] font-bold text-rose-800 leading-snug">⚠️ Peringatan Langganan</p>
+                                            <p class="text-[10px] text-rose-600 mt-0.5 leading-relaxed break-words">
+                                                Paket {{ $activeSub->package->name }} Anda akan berakhir dalam {{ $expiringDaysLeft }} hari. Segera lakukan perpanjangan.
+                                            </p>
+                                            <a href="{{ route('checkout', ['package' => $activeSub->package->slug]) }}" class="text-[9px] font-bold text-rose-700 hover:underline mt-1 block">Perpanjang Sekarang</a>
+                                        </div>
+                                    </div>
+                                @endif
                                 @forelse($latestNotifications as $notif)
                                     <div
                                         class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition {{ !$notif->read_at ? 'bg-emerald-50/40' : '' }}">
@@ -400,13 +510,15 @@
                                         </div>
                                     </div>
                                 @empty
-                                    <div class="flex flex-col items-center justify-center py-8 px-4 gap-2 text-center">
-                                        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
-                                            <i data-lucide="bell-off" class="w-5 h-5 text-slate-400"></i>
+                                    @if(!$isExpiringSoon)
+                                        <div class="flex flex-col items-center justify-center py-8 px-4 gap-2 text-center">
+                                            <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                                                <i data-lucide="bell-off" class="w-5 h-5 text-slate-400"></i>
+                                            </div>
+                                            <p class="text-xs font-semibold text-slate-500">Tidak ada notifikasi</p>
+                                            <p class="text-[10px] text-slate-400">Semua notifikasi akan muncul di sini</p>
                                         </div>
-                                        <p class="text-xs font-semibold text-slate-500">Tidak ada notifikasi</p>
-                                        <p class="text-[10px] text-slate-400">Semua notifikasi akan muncul di sini</p>
-                                    </div>
+                                    @endif
                                 @endforelse
                             </div>
                         </div>

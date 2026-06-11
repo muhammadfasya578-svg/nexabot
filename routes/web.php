@@ -72,6 +72,9 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
     // Locked/Placeholder Features
     // Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');
 
+    // ─── SaaS Features: Blocked when subscription expired ─────────────────────
+    Route::middleware(['active.subscription'])->group(function () {
+
     // WhatsApp Broadcast (Phase 4)
     Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
     Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
@@ -209,6 +212,8 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
         Route::post('/automation/mock-sheets/{sheet}/bulk-delete', [\App\Http\Controllers\AutomationController::class, 'sheetsBulkDelete'])->name('dashboard.automation.sheets.bulk-delete');
         Route::get('/automation/mock-sheets/{sheet}/export', [\App\Http\Controllers\AutomationController::class, 'sheetsExport'])->name('dashboard.automation.sheets.export');
     });
+
+    }); // end active.subscription group
 
     // FTUE Onboarding Routes
     Route::post('/onboarding/init-whatsapp', [DashboardController::class, 'initOnboardingWhatsapp'])->name('dashboard.onboarding.init-whatsapp');

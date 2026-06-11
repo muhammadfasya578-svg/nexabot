@@ -123,6 +123,11 @@ class AIResponseService
                     . $knowledgeContext
                     . "--- Akhir Informasi Bisnis ---\n\n"
                     . $priorityInstruction;
+            } else {
+                // When Knowledge Base is disabled, explicitly instruct the model to ignore any business knowledge from the history.
+                $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
+                $baseSystemPrompt = $baseSystemPrompt
+                    . "\n\n[CRITICAL DIRECTIVE]\nDo not use or refer to any business details, services, products, pricing, or information from the previous conversation history if they are not explicitly provided in the current system prompt. If the user asks about the business, services, products, or pricing, you MUST reply with exactly: \"{$fallbackMessage}\"";
             }
 
             $shouldTreatAsVisualPlaceholder = $isVisualPlaceholder;

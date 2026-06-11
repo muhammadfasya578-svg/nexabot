@@ -731,10 +731,18 @@ class AutomationController extends Controller
             }
         }
 
+        // Extract attachments early to check if message is empty
+        $attachmentPayloads = $this->extractWebhookAttachments($request);
+
+        // Skip empty text messages with no attachments (usually system notifications, reaction updates, revoke messages)
+        if ($messageType === 'text' && empty(trim($text)) && empty($attachmentPayloads)) {
+            Log::info('Webhook: skipping empty text message without attachments (system notification/reaction/revoke)', compact('sessionId', 'senderPhone'));
+            return response()->json(['success' => true, 'skipped' => 'empty_text_or_system']);
+        }
+
         $message = $messageService->receiveMessage($device, $contact, $text, $messageType, $messageId);
 
-        // 4a. Extract attachments
-        $attachmentPayloads = $this->extractWebhookAttachments($request);
+        // 4a. Extract attachments (already done above)
 
         if (!empty($attachmentPayloads)) {
             Log::info('Webhook: incoming attachments detected', [

@@ -34,6 +34,27 @@ class InboxController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+
+        // Handle initiating a chat with a specific contact directly
+        if ($contactId = $request->query('contact')) {
+            $contact = Contact::where('user_id', $user->id)->find($contactId);
+            if ($contact) {
+                $conversation = Conversation::firstOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'contact_id' => $contact->id,
+                    ],
+                    [
+                        'device_id' => $contact->device_id ?? $user->whatsappDevices()->where('status', 'connected')->first()?->id,
+                        'unread_count' => 0,
+                        'last_message_at' => now(), // Set to now to ensure it appears at the top of the list
+                    ]
+                );
+
+                return redirect()->route('dashboard.inbox.show', $conversation);
+            }
+        }
+
         $deviceId = $request->query('device');
         $filter = $request->query('filter', 'all');
         $search = $request->query('search');
@@ -113,42 +134,143 @@ class InboxController extends Controller
     {
         $this->authorize('view', $conversation);
 
+        $user = Auth::user();
+
+        // Ensure the conversation uses an active connected device if the current one is disconnected or null
+        $device = $conversation->device;
+        if (!$device || $device->status !== 'connected') {
+            $connectedDevice = $user->whatsappDevices()->where('status', 'connected')->first();
+            if ($connectedDevice) {
+                $conversation->update(['device_id' => $connectedDevice->id]);
+                $conversation->setRelation('device', $connectedDevice);
+            }
+        }
+        if (!$conversation->device) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'error' => 'Tidak ada perangkat WhatsApp yang terhubung.'], 400);
+            }
+            return redirect()->back()->with('error', 'Tidak ada perangkat WhatsApp yang terhubung.');
+        }
+
         $validated = $request->validate([
-            'message' => 'required|string|max:4096',
+            'message' => 'nullable|string|max:4096',
+            'attachment' => 'nullable|file|max:10240', // Max 10MB
         ]);
+
+        if (empty($validated['message']) && !$request->hasFile('attachment')) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'error' => 'Pesan atau lampiran harus diisi.'], 400);
+            }
+            return redirect()->back()->with('error', 'Pesan atau lampiran harus diisi.');
+        }
+
+        $messageText = $validated['message'] ?? '';
+        $attachmentData = null;
+
+        // Handle attachment file upload
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            
+            // Extract metadata BEFORE moving the file
+            $originalName = $file->getClientOriginalName();
+            $mimeType = $file->getMimeType();
+            $fileSize = $file->getSize();
+
+            $fileName = time() . '_' . $originalName;
+            $file->move(public_path('uploads/attachments'), $fileName);
+            $fileUrl = asset('uploads/attachments/' . $fileName);
+
+            $attachmentData = [
+                'type' => str_starts_with($mimeType, 'image/') ? 'image' : 'document',
+                'name' => $originalName,
+                'mime' => $mimeType,
+                'size' => $fileSize,
+                'url' => $fileUrl,
+            ];
+        }
 
         $message = $this->messageService->sendMessage(
             $conversation->device,
             $conversation->contact,
-            $validated['message']
+            $messageText
         );
+
+        if ($attachmentData) {
+            $this->messageService->attachFile(
+                $message,
+                $attachmentData['type'],
+                $attachmentData['name'],
+                $attachmentData['mime'],
+                $attachmentData['size'],
+                $attachmentData['url']
+            );
+        }
 
         // Send to WhatsApp Engine API
         try {
             $evolutionService = new \App\Services\EvolutionApiService();
-            $result = $evolutionService->sendMessage(
-                $conversation->device->session_name,
-                $conversation->contact->phone_number,
-                $validated['message']
-            );
+            
+            if ($attachmentData) {
+                $waMediaUrl = $attachmentData['url'];
+                $parsedUrl = parse_url($waMediaUrl);
+                $path = $parsedUrl['path'] ?? '';
+                
+                // Read local file and encode to base64 to avoid single-threaded deadlocks
+                $localFilePath = public_path(ltrim($path, '/'));
+                if (file_exists($localFilePath)) {
+                    $fileContent = file_get_contents($localFilePath);
+                    $base64Data = base64_encode($fileContent);
+                    $waMediaUrl = 'data:' . $attachmentData['mime'] . ';base64,' . $base64Data;
+                } else {
+                    $waMediaUrl = 'http://app:8000' . $path;
+                }
+
+                $result = $evolutionService->sendMedia(
+                    $conversation->device->session_name,
+                    $conversation->contact->phone_number,
+                    $waMediaUrl,
+                    $attachmentData['type'],
+                    $attachmentData['mime'],
+                    $attachmentData['name'],
+                    !empty($messageText) ? $messageText : null
+                );
+            } else {
+                $result = $evolutionService->sendMessage(
+                    $conversation->device->session_name,
+                    $conversation->contact->phone_number,
+                    $messageText
+                );
+            }
 
             if (isset($result['success']) && $result['success']) {
                 $this->messageService->markAsSent($message, $result['waMessageId'] ?? null);
             } else {
+                $errorMessage = $result['error'] ?? 'Unknown error';
                 Log::error('Evolution API Send Message Failed', [
-                    'error' => $result['error'] ?? 'Unknown error',
+                    'error' => $errorMessage,
                 ]);
+                $message->update(['status' => 'failed']);
+                throw new \Exception($errorMessage);
             }
         } catch (\Exception $e) {
             Log::error('Evolution API Send Message Exception', [
                 'error' => $e->getMessage(),
             ]);
+            
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => $e->getMessage(),
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Gagal mengirim pesan: ' . $e->getMessage());
         }
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => $message,
+                'message' => $message->load('attachments'),
             ]);
         }
 

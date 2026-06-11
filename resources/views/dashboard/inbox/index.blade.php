@@ -7,15 +7,24 @@
 <style>
     /* Desktop layout constraints */
     html body main.flex-1.overflow-y-auto {
+        display: flex !important;
+        flex-direction: column !important;
         overflow: hidden !important;
         height: calc(100vh - 5rem) !important; /* h-20 header is 5rem */
         min-height: 0 !important;
         padding-bottom: 1.5rem !important; /* balanced space at bottom */
     }
 
+    html body main.flex-1.overflow-y-auto > div.grid {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        height: auto !important;
+    }
+
     /* Mobile responsive chat constraints */
     @media (max-width: 1023px) {
         html body main.flex-1.overflow-y-auto {
+            display: block !important;
             height: auto !important;
             overflow: visible !important;
             padding: 1rem !important;
@@ -31,24 +40,50 @@
     
     {{-- Left Sidebar: Conversations List --}}
     <div class="{{ isset($activeConversation) ? 'hidden lg:flex' : 'flex' }} lg:col-span-1 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm h-full min-h-0">
-        {{-- Header with Search --}}
-        <div class="p-4 border-b border-slate-100 space-y-3">
+        {{-- Header with Search & Filter --}}
+        <form action="{{ request()->url() }}" method="GET" class="p-4 border-b border-slate-100 space-y-3">
+            @if(request('device'))
+                <input type="hidden" name="device" value="{{ request('device') }}">
+            @endif
+
             <div class="flex items-center gap-2">
-                <input type="text" placeholder="Cari percakapan..." 
+                <input type="text" name="search" placeholder="Cari percakapan..." value="{{ request('search') }}"
                        class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500">
-                <button class="p-2 hover:bg-slate-50 rounded-lg transition">
+                <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition">
                     <i data-lucide="search" class="w-4 h-4 text-slate-500"></i>
                 </button>
             </div>
 
             {{-- Filter Dropdown --}}
-            <select class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500">
-                <option value="all">Semua</option>
-                <option value="unread" {{ $filter === 'unread' ? 'selected' : '' }}>Belum Dibaca</option>
-                <option value="today">Hari Ini</option>
-                <option value="archived">Diarsipkan</option>
+            <select name="filter" onchange="this.form.submit()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500">
+                <option value="all" {{ request('filter') === 'all' || !request('filter') ? 'selected' : '' }}>Semua</option>
+                <option value="unread" {{ request('filter') === 'unread' ? 'selected' : '' }}>Belum Dibaca</option>
+                <option value="pinned" {{ request('filter') === 'pinned' ? 'selected' : '' }}>Disematkan</option>
+                <option value="muted" {{ request('filter') === 'muted' ? 'selected' : '' }}>Dibisukan</option>
+                <option value="archived" {{ request('filter') === 'archived' ? 'selected' : '' }}>Diarsipkan</option>
             </select>
-        </div>
+        </form>
+
+        {{-- WhatsApp-style Archived Chats Bar --}}
+        @if(request('filter') !== 'archived')
+            <a href="{{ request()->fullUrlWithQuery(['filter' => 'archived']) }}" class="px-4 py-3 border-b border-slate-100 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-slate-700 transition">
+                <div class="flex items-center gap-3">
+                    <i data-lucide="archive" class="w-4 h-4 text-slate-500"></i>
+                    <span class="text-sm font-semibold">Diarsipkan</span>
+                </div>
+                <span class="text-xs bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full font-bold">
+                    Lihat
+                </span>
+            </a>
+        @else
+            <a href="{{ request()->fullUrlWithQuery(['filter' => 'all']) }}" class="px-4 py-3 border-b border-slate-100 bg-slate-100 hover:bg-slate-200 flex items-center justify-between text-slate-700 transition">
+                <div class="flex items-center gap-3">
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+                    <span class="text-sm font-semibold">Kembali ke Semua Chat</span>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </a>
+        @endif
 
         {{-- Conversations List --}}
         <div class="flex-1 overflow-y-auto">
@@ -73,7 +108,18 @@
                     {{-- Content --}}
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between gap-2">
-                            <h4 class="font-bold text-sm text-slate-900 truncate">{{ $conversation->contact->name }}</h4>
+                            <h4 class="font-bold text-sm text-slate-900 flex items-center gap-1.5 min-w-0 w-full">
+                                <span class="truncate">{{ $conversation->contact->name }}</span>
+                                @if($conversation->is_pinned)
+                                    <i data-lucide="pin" class="w-3.5 h-3.5 text-emerald-600 fill-emerald-600 shrink-0"></i>
+                                @endif
+                                @if($conversation->is_muted)
+                                    <i data-lucide="bell-off" class="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0"></i>
+                                @endif
+                                @if($conversation->is_archived)
+                                    <i data-lucide="archive" class="w-3.5 h-3.5 text-blue-600 fill-blue-600 shrink-0"></i>
+                                @endif
+                            </h4>
                             <span class="text-xs text-slate-400 shrink-0">{{ $conversation->last_message_at?->diffForHumans() ?? '-' }}</span>
                         </div>
                         <p class="text-xs text-slate-500 truncate">{{ $conversation->contact->phone_number }}</p>
@@ -128,28 +174,40 @@
 
                 {{-- Actions --}}
                 <div class="flex items-center gap-1">
-                    <button onclick="alert('Pin conversation')" class="p-2 hover:bg-slate-50 rounded-lg transition">
-                        <i data-lucide="pin" class="w-4 h-4 text-slate-500"></i>
-                    </button>
-                    <button onclick="alert('Mute conversation')" class="p-2 hover:bg-slate-50 rounded-lg transition">
-                        <i data-lucide="bell-off" class="w-4 h-4 text-slate-500"></i>
-                    </button>
+                    <form action="{{ route('dashboard.inbox.toggle-pin', $activeConversation) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition" title="{{ $activeConversation->is_pinned ? 'Batal Pin' : 'Sematkan Chat' }}">
+                            <i data-lucide="pin" class="w-4 h-4 {{ $activeConversation->is_pinned ? 'text-emerald-600 fill-emerald-600' : 'text-slate-500' }}"></i>
+                        </button>
+                    </form>
+                    <form action="{{ route('dashboard.inbox.toggle-mute', $activeConversation) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition" title="{{ $activeConversation->is_muted ? 'Batal Bisukan' : 'Bisukan Chat' }}">
+                            <i data-lucide="bell-off" class="w-4 h-4 {{ $activeConversation->is_muted ? 'text-amber-500 fill-amber-500' : 'text-slate-500' }}"></i>
+                        </button>
+                    </form>
+                    <form action="{{ $activeConversation->is_archived ? route('dashboard.inbox.unarchive', $activeConversation) : route('dashboard.inbox.archive', $activeConversation) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition" title="{{ $activeConversation->is_archived ? 'Batal Arsipkan' : 'Arsipkan Chat' }}">
+                            <i data-lucide="archive" class="w-4 h-4 {{ $activeConversation->is_archived ? 'text-blue-600 fill-blue-600' : 'text-slate-500' }}"></i>
+                        </button>
+                    </form>
                 </div>
             </div>
 
             {{-- Messages --}}
-            <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-4" style="background-color: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; background-size: 360px;">
                 @forelse($messages as $message)
                     <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}">
-                        <div class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-900' }} rounded-2xl px-4 py-2 shadow-sm">
-                            <p class="text-sm leading-relaxed">{{ $message->message_text }}</p>
-                            <div class="flex items-center justify-end gap-1.5 mt-1 text-[10px] {{ $message->isOutbound() ? 'text-emerald-100/80' : 'text-slate-400' }}">
+                        <div class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none' : 'bg-white text-[#111b21] rounded-2xl rounded-tl-none' }} px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
+                            <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
+                            <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                                 <span>{{ $message->created_at->format('H:i') }}</span>
                                 @if($message->isOutbound())
                                     @if($message->status === 'delivered')
-                                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                                        <i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>
                                     @else
-                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        <i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>
                                     @endif
                                 @endif
                             </div>
@@ -159,10 +217,23 @@
                                 <div class="mt-2 space-y-1">
                                     @foreach($message->attachments as $attachment)
                                         @if($attachment->isImage())
-                                            <img src="{{ $attachment->file_url }}" class="max-w-full rounded-lg mt-2 object-cover">
+                                            <img src="{{ $attachment->file_url }}" class="max-w-[240px] max-h-[180px] rounded-xl mt-1.5 object-cover border border-slate-200/50 shadow-sm hover:opacity-95 transition-opacity cursor-pointer">
                                         @else
-                                            <a href="{{ $attachment->file_url }}" class="block text-xs underline {{ $message->isOutbound() ? 'text-emerald-100' : 'text-emerald-600' }}">
-                                                📎 {{ $attachment->file_name }}
+                                            <a href="{{ $attachment->file_url }}" target="_blank" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
+                                                <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <p class="text-xs font-semibold text-slate-800 truncate group-hover:text-emerald-700 transition-colors">
+                                                        {{ $attachment->file_name }}
+                                                    </p>
+                                                    <p class="text-[10px] text-slate-500 mt-0.5 uppercase">
+                                                        {{ pathinfo($attachment->file_name, PATHINFO_EXTENSION) ?: 'Document' }} • {{ $attachment->getFormattedFileSize() }}
+                                                    </p>
+                                                </div>
+                                                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100/80 text-slate-600 flex items-center justify-center group-hover:bg-slate-200/80 transition-colors">
+                                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                                </div>
                                             </a>
                                         @endif
                                     @endforeach
@@ -171,7 +242,7 @@
                         </div>
                     </div>
                 @empty
-                    <div class="text-center py-12">
+                    <div class="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl p-6">
                         <i data-lucide="message-circle" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
                         <p class="text-sm text-slate-500">Mulai percakapan dengan mengirim pesan</p>
                     </div>
@@ -179,18 +250,68 @@
             </div>
 
             {{-- Message Composer --}}
-            <form action="{{ route('dashboard.inbox.send', $activeConversation) }}" method="POST" class="p-4 border-t border-slate-100">
+            <form action="{{ route('dashboard.inbox.send', $activeConversation) }}" method="POST" enctype="multipart/form-data" class="p-4 border-t border-slate-100 space-y-3">
                 @csrf
+                
+                {{-- Attachment Preview Area --}}
+                <div id="attachment-preview" class="hidden flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
+                    <div class="flex items-center gap-2 text-xs text-slate-600">
+                        <i data-lucide="paperclip" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span id="attachment-filename" class="font-semibold truncate max-w-xs"></span>
+                    </div>
+                    <button type="button" id="remove-attachment-btn" class="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
                 <div class="flex items-end gap-3">
-                    <button type="button" class="p-2 hover:bg-slate-50 rounded-lg transition">
+                    {{-- Hidden file input --}}
+                    <input type="file" id="attachment-input" name="attachment" class="hidden" accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                    
+                    <button type="button" id="paperclip-btn" class="p-2 hover:bg-slate-50 rounded-lg transition" title="Tambah Lampiran">
                         <i data-lucide="paperclip" class="w-4 h-4 text-slate-500"></i>
                     </button>
-                    <input type="text" name="message" placeholder="Ketik pesan..." 
-                           class="flex-1 px-4 py-2 rounded-lg border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500"
-                           required>
-                    <button type="button" class="p-2 hover:bg-slate-50 rounded-lg transition">
-                        <i data-lucide="smile" class="w-4 h-4 text-slate-500"></i>
-                    </button>
+                    
+                    <input type="text" name="message" id="message-input" placeholder="Ketik pesan..." 
+                           class="flex-1 px-4 py-2 rounded-lg border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500">
+                    
+                    {{-- Emoji Button with Popover --}}
+                    <div class="relative">
+                        <button type="button" id="emoji-btn" class="p-2 hover:bg-slate-50 rounded-lg transition" title="Emoji">
+                            <i data-lucide="smile" class="w-4 h-4 text-slate-500"></i>
+                        </button>
+                        {{-- Emoji Picker Popover --}}
+                        <div id="emoji-picker" class="hidden absolute bottom-12 right-0 bg-white border border-slate-200 rounded-xl shadow-lg p-3 w-64 z-50">
+                            <div class="text-xs font-semibold text-slate-400 mb-2">Emoji Populer</div>
+                            <div class="grid grid-cols-8 gap-1 text-lg max-h-48 overflow-y-auto">
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😀</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😃</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😄</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😁</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😆</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😅</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😂</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">🤣</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😊</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😇</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">🙂</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😉</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😍</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">🥰</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😘</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😋</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😜</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">😎</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">👍</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">🙏</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">👏</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">❤️</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">🔥</button>
+                                <button type="button" class="emoji-item hover:bg-slate-50 rounded p-0.5">✨</button>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <button type="submit" class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
@@ -270,6 +391,237 @@
     const messageContainer = document.getElementById('message-thread-container');
     if (messageContainer) {
         messageContainer.scrollTop = messageContainer.scrollHeight;
+    }
+
+    // Attachment Input & Preview Handler
+    const paperclipBtn = document.getElementById('paperclip-btn');
+    const attachmentInput = document.getElementById('attachment-input');
+    const attachmentPreview = document.getElementById('attachment-preview');
+    const attachmentFilename = document.getElementById('attachment-filename');
+    const removeAttachmentBtn = document.getElementById('remove-attachment-btn');
+    const messageInput = document.getElementById('message-input');
+
+    if (paperclipBtn && attachmentInput) {
+        paperclipBtn.addEventListener('click', () => {
+            attachmentInput.click();
+        });
+
+        attachmentInput.addEventListener('change', () => {
+            if (attachmentInput.files && attachmentInput.files.length > 0) {
+                const file = attachmentInput.files[0];
+                attachmentFilename.textContent = file.name;
+                attachmentPreview.classList.remove('hidden');
+            }
+        });
+    }
+
+    if (removeAttachmentBtn && attachmentInput && attachmentPreview) {
+        removeAttachmentBtn.addEventListener('click', () => {
+            attachmentInput.value = '';
+            attachmentPreview.classList.add('hidden');
+        });
+    }
+
+    // Helper to append message bubble to UI instantly
+    function appendMessage(text, attachmentName, isImage, attachmentUrl, status) {
+        if (!messageContainer) return null;
+        
+        const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        
+        let attachmentHtml = '';
+        if (attachmentName) {
+            if (isImage) {
+                const src = attachmentUrl || '#';
+                attachmentHtml = `
+                    <div class="mt-2">
+                        <img src="${src}" class="max-w-[240px] max-h-[180px] rounded-xl mt-1.5 object-cover border border-slate-200/50 shadow-sm hover:opacity-95 transition-opacity cursor-pointer ${!attachmentUrl ? 'opacity-50 animate-pulse' : ''}">
+                    </div>
+                `;
+            } else {
+                const href = attachmentUrl ? `href="${attachmentUrl}" target="_blank"` : '';
+                const ext = attachmentName.split('.').pop().toUpperCase() || 'DOCUMENT';
+                attachmentHtml = `
+                    <a ${href} class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
+                        <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i data-lucide="file-text" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-semibold text-slate-800 truncate group-hover:text-emerald-700 transition-colors font-sans">
+                                ${attachmentName}
+                            </p>
+                            <p class="text-[10px] text-slate-500 mt-0.5 uppercase font-sans">
+                                ${ext} ${!attachmentUrl ? '• Mengunggah...' : '• Unduh'}
+                            </p>
+                        </div>
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100/80 text-slate-600 flex items-center justify-center group-hover:bg-slate-200/80 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                        </div>
+                    </a>
+                `;
+            }
+        }
+
+        const checkIcon = status === 'delivered' 
+            ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>'
+            : '<i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>';
+
+        const bubbleHtml = `
+            <div class="flex justify-end">
+                <div class="max-w-[75%] md:max-w-md bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
+                    <p class="text-sm leading-relaxed whitespace-pre-wrap">${text}</p>
+                    <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
+                        <span>${timeStr}</span>
+                        <span class="status-icon">${checkIcon}</span>
+                    </div>
+                    ${attachmentHtml}
+                </div>
+            </div>
+        `;
+
+        const tempContainer = document.createElement('div');
+        tempContainer.innerHTML = bubbleHtml.trim();
+        const bubbleElement = tempContainer.firstChild;
+        
+        const emptyState = messageContainer.querySelector('.text-center.py-12');
+        if (emptyState) {
+            emptyState.remove();
+        }
+
+        messageContainer.appendChild(bubbleElement);
+        lucide.createIcons();
+        messageContainer.scrollTop = messageContainer.scrollHeight;
+
+        return bubbleElement;
+    }
+
+    // AJAX Message Submission
+    const composerForm = document.querySelector('form[action*="send"]');
+    if (composerForm && messageInput && attachmentInput) {
+        composerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const text = messageInput.value.trim();
+            const hasFile = attachmentInput.files && attachmentInput.files.length > 0;
+            
+            if (!text && !hasFile) {
+                alert('Silakan ketik pesan atau pilih lampiran terlebih dahulu.');
+                return;
+            }
+
+            let fileName = '';
+            let isImage = false;
+            let fileObjectURL = null;
+
+            if (hasFile) {
+                const file = attachmentInput.files[0];
+                fileName = file.name;
+                isImage = file.type.startsWith('image/');
+                fileObjectURL = URL.createObjectURL(file);
+            }
+
+            // Instantly show message in UI
+            const bubbleElement = appendMessage(text, fileName, isImage, fileObjectURL, 'pending');
+
+            // Get form data BEFORE resetting inputs
+            const formData = new FormData(composerForm);
+
+            // Reset composer input immediately
+            messageInput.value = '';
+            attachmentInput.value = '';
+            attachmentPreview.classList.add('hidden');
+
+            fetch(composerForm.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                return response.json().then(data => {
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Gagal mengirim pesan');
+                    }
+                    return data;
+                });
+            })
+            .then(data => {
+                if (data.success) {
+                    // Update checkmark to double check (delivered)
+                    const statusIconSpan = bubbleElement.querySelector('.status-icon');
+                    if (statusIconSpan) {
+                        statusIconSpan.innerHTML = '<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>';
+                        lucide.createIcons();
+                    }
+                    // Update temporary preview URLs to permanent server URLs
+                    if (isImage && data.message && data.message.attachments && data.message.attachments.length > 0) {
+                        const img = bubbleElement.querySelector('img');
+                        if (img) {
+                            img.src = data.message.attachments[0].file_url;
+                            img.classList.remove('opacity-50', 'animate-pulse');
+                        }
+                    } else if (!isImage && fileName && data.message && data.message.attachments && data.message.attachments.length > 0) {
+                        const link = bubbleElement.querySelector('a');
+                        if (link) {
+                            link.href = data.message.attachments[0].file_url;
+                            link.setAttribute('target', '_blank');
+                            
+                            const statusTextEl = link.querySelector('.text-slate-500');
+                            if (statusTextEl) {
+                                const ext = fileName.split('.').pop().toUpperCase() || 'DOCUMENT';
+                                statusTextEl.textContent = `${ext} • UNDUH`;
+                            }
+                        }
+                    }
+                } else {
+                    alert('Error: ' + (data.error || 'Gagal mengirim pesan'));
+                }
+                if (fileObjectURL) {
+                    URL.revokeObjectURL(fileObjectURL);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error: ' + err.message);
+                const statusIconSpan = bubbleElement.querySelector('.status-icon');
+                if (statusIconSpan) {
+                    statusIconSpan.innerHTML = '<span class="text-rose-500 text-xs font-bold" title="Gagal terkirim">⚠️ Gagal</span>';
+                }
+                if (fileObjectURL) {
+                    URL.revokeObjectURL(fileObjectURL);
+                }
+            });
+        });
+    }
+
+    // Emoji Picker Handler
+    const emojiBtn = document.getElementById('emoji-btn');
+    const emojiPicker = document.getElementById('emoji-picker');
+
+    if (emojiBtn && emojiPicker && messageInput) {
+        emojiBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            emojiPicker.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!emojiPicker.contains(e.target) && e.target !== emojiBtn && !emojiBtn.contains(e.target)) {
+                emojiPicker.classList.add('hidden');
+            }
+        });
+
+        emojiPicker.querySelectorAll('.emoji-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const startPos = messageInput.selectionStart || 0;
+                const endPos = messageInput.selectionEnd || 0;
+                const text = messageInput.value;
+                const emoji = btn.textContent;
+                messageInput.value = text.substring(0, startPos) + emoji + text.substring(endPos);
+                messageInput.focus();
+                messageInput.selectionStart = messageInput.selectionEnd = startPos + emoji.length;
+            });
+        });
     }
 </script>
 @endsection

@@ -110,7 +110,7 @@ class ContactController extends Controller
 
         // Trigger contact_created workflows if any
         $subscription = $user->activeSubscription();
-        if ($subscription && in_array($subscription->package->slug, ['pro', 'business', 'smart-admission'])) {
+        if ($subscription && in_array($subscription->package->slug, ['basic', 'pro', 'business', 'smart-admission'])) {
             if ($wasRecentlyCreated) {
                 $contactTriggers = \App\Models\AutomationTrigger::where('trigger_type', 'contact_created')
                     ->whereHas('automation', function ($q) use ($user) {

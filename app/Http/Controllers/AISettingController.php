@@ -57,12 +57,7 @@ class AISettingController extends Controller
         $packageSlug = $package->slug;
 
         // Get package rules
-        $providerLimit = match ($packageSlug) {
-            'basic' => 1,
-            'pro' => 3,
-            'business', 'smart-admission' => 999999, // unlimited
-            default => 0,
-        };
+        $providerLimit = 1; // Limit to 1 AI connection for all packages as requested
 
         $modelLimitLabel = match ($packageSlug) {
             'basic' => '1 Model',
@@ -79,12 +74,9 @@ class AISettingController extends Controller
         $promptMaxLength = $packageFeatures['prompt_max_length'];
         $templateAccess = $packageFeatures['template_access']; // 'basic', 'pro', 'business'
 
-        // Load all active templates; front-end gates "Use" by package level
-        $allTemplates = AITemplate::allActive()->get()->map(function ($t) use ($templateAccess) {
-            $levels = ['all' => 0, 'basic' => 1, 'pro' => 2, 'business' => 3];
-            $userLevel = $levels[$templateAccess] ?? 1;
-            $tplLevel = $levels[$t->package_type] ?? 1;
-            $t->is_accessible = $userLevel >= $tplLevel;
+        // Load all active templates
+        $allTemplates = AITemplate::allActive()->get()->map(function ($t) {
+            $t->is_accessible = true;
             return $t;
         });
 
@@ -213,12 +205,7 @@ class AISettingController extends Controller
         }
 
         $activeConnections = $user->aiConnections()->get();
-        $providerLimit = match ($packageSlug) {
-            'basic' => 1,
-            'pro' => 3,
-            'business', 'smart-admission' => 999999,
-            default => 0,
-        };
+        $providerLimit = 1; // Limit to 1 AI connection for all packages as requested
 
         // Check if adding this provider exceeds package limit
         $alreadyConnected = $activeConnections->contains('provider', $request->provider);
@@ -366,9 +353,6 @@ class AISettingController extends Controller
             'model' => 'required|string',
         ]);
 
-        // Basic package rule: 1 model only (meaning they can't change to models other than standard ones if restricted, 
-        // but we'll let them choose and save the connection).
-        // Let's enforce that if package is basic, they can select, but let's log it or just let them select.
         $connection = $user->aiConnections()->where('provider', $request->provider)->first();
 
         if (!$connection) {

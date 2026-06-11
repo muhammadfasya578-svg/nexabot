@@ -33,6 +33,7 @@ class PromptBuilder
         int $limit = 10
     ): array {
         $contact = $conversation->contact;
+        // Fetch in descending order (newest first) to prioritize recent messages
         $dbMessages = $conversation->messages()
             ->with('contact')
             ->when($contact && $contact->reset_ai_at, function ($query) use ($contact) {
@@ -40,14 +41,16 @@ class PromptBuilder
             })
             ->reorder('id', 'desc')
             ->limit($limit)
-            ->get()
-            ->reverse();
+            ->get();
 
         $user = $contact?->user;
         $aiSetting = $user?->aiSetting;
         $fallbackMessage = $aiSetting?->fallback_message;
 
         $allMessages = [];
+        $totalLength = 0;
+        $maxLengthLimit = 5000; // Limit history context to 5000 characters to prevent Groq rate limits
+
         foreach ($dbMessages as $msg) {
             $content = $msg->message_text;
             if ($content !== null && trim($content) !== '') {
@@ -60,6 +63,13 @@ class PromptBuilder
                         continue;
                     }
                 }
+
+                $msgLen = strlen($content);
+                if ($totalLength + $msgLen > $maxLengthLimit && !empty($allMessages)) {
+                    break; // Stop adding older messages to prevent token bloat
+                }
+                $totalLength += $msgLen;
+
                 $allMessages[] = [
                     'role' => $msg->isOutbound() ? 'assistant' : 'user',
                     'content' => $content,
@@ -67,7 +77,8 @@ class PromptBuilder
             }
         }
 
-        return $allMessages;
+        // Reverse to chronological order (oldest to newest)
+        return array_reverse($allMessages);
     }
 
     /**

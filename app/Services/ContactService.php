@@ -18,7 +18,7 @@ class ContactService
         string $name = null,
         string $profilePicture = null
     ): Contact {
-        return Contact::updateOrCreate(
+        $contact = Contact::updateOrCreate(
             [
                 'device_id' => $device->id,
                 'phone_number' => $phoneNumber,
@@ -31,6 +31,21 @@ class ContactService
                 'status' => 'active',
             ]
         );
+
+        // Automatically create a Conversation record so they appear in the inbox immediately
+        \App\Models\Conversation::firstOrCreate(
+            [
+                'user_id' => $device->user_id,
+                'contact_id' => $contact->id,
+            ],
+            [
+                'device_id' => $device->id,
+                'unread_count' => 0,
+                'last_message_at' => now(),
+            ]
+        );
+
+        return $contact;
     }
 
     /**

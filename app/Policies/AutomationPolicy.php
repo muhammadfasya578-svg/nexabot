@@ -21,7 +21,7 @@ class AutomationPolicy
     public function create(User $user): bool
     {
         return $user->hasActiveSubscription() && 
-               $user->activeSubscription()->package->slug === 'business';
+               in_array($user->activeSubscription()->package->slug, ['basic', 'pro', 'business', 'smart-admission']);
     }
 
     /**

@@ -68,7 +68,7 @@ class ConversationService
             default => $query->where('is_archived', false),
         };
 
-        return $query->orderBy('last_message_at', 'desc')->paginate($perPage);
+        return $query->orderBy('is_pinned', 'desc')->orderBy('last_message_at', 'desc')->paginate($perPage);
     }
 
     /**
@@ -83,6 +83,7 @@ class ConversationService
                     ->orWhere('phone_number', 'like', "%{$search}%");
             })
             ->with(['contact', 'device'])
+            ->orderBy('is_pinned', 'desc')
             ->orderBy('last_message_at', 'desc')
             ->paginate($perPage);
     }

@@ -20,8 +20,13 @@ class ActiveSubscription
         $user = $request->user();
 
         if (!$user || !$user->hasActiveSubscription()) {
-            return redirect()->route('dashboard.subscription')
-                ->with('warning', 'Silakan aktifkan paket terlebih dahulu.');
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['error' => 'Subscription expired.'], 403);
+            }
+
+            return response()->view('dashboard.subscription_expired', [
+                'user' => $user,
+            ]);
         }
 
         return $next($request);

@@ -379,8 +379,7 @@ class BroadcastController extends Controller
 
         $package = $subscription->package;
 
-        // Basic package doesn't have broadcast access
-        return $package && $package->slug !== 'basic';
+        return $package && in_array($package->slug, ['basic', 'pro', 'smart-admission', 'business']);
     }
 
     /**
@@ -397,7 +396,8 @@ class BroadcastController extends Controller
         $package = $subscription->package;
 
         return match ($package->slug) {
-            'pro' => 1000,
+            'basic' => 10,
+            'pro', 'smart-admission' => 1000,
             'business' => null, // Unlimited
             default => 0,
         };

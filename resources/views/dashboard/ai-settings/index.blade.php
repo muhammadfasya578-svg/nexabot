@@ -300,7 +300,9 @@
                                 :key="model.id">
                                 <button type="button"
                                     class="w-full border rounded-lg p-4 flex items-start justify-between gap-4 transition-all duration-200"
-                                    :class="isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'"
+                                    :class="[
+                                        isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'
+                                    ]"
                                     @click="selectModel(model.id)">
 
                                     <div class="flex items-start gap-3 flex-1 text-left">
@@ -383,7 +385,7 @@
                                 </p>
                             </div>
                             @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
-                                <span class="text-[10px] bg-emerald-105 bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
+                                <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
                                     Active Plan
                                 </span>
                             @else
@@ -393,23 +395,8 @@
                             @endif
                         </div>
 
-                        <!-- Basic Package: Locked State / Upselling -->
-                        @if(!in_array($packageSlug, ['pro', 'business', 'smart-admission']))
-                            <div class="p-6 bg-slate-50 border border-slate-200/60 rounded-xl text-center py-8 relative z-10">
-                                <div class="inline-block p-3.5 bg-amber-50 border border-amber-100 rounded-full mb-3">
-                                    <i data-lucide="lock" class="w-6 h-6 text-amber-500"></i>
-                                </div>
-                                <h3 class="font-extrabold text-slate-900 mb-1.5 text-sm">Fitur AI Fallback Terkunci</h3>
-                                <p class="text-xs text-slate-500 max-w-md mx-auto mb-5 leading-relaxed">
-                                    Ingin bot Anda tetap aktif membalas customer meskipun API utama down atau rate limit? Aktifkan AI Cadangan (Fallback) dengan meng-upgrade paket Anda ke <strong>Pro</strong> atau <strong>Business</strong>.
-                                </p>
-                                <a href="{{ route('dashboard.subscription') }}"
-                                    class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold rounded-xl text-xs transition shadow-sm">
-                                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Upgrade ke Pro / Business
-                                </a>
-                            </div>
-                        @else
-                            <!-- Active Fallback Form -->
+                        <!-- Active Fallback Form -->
+                        @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
                             <form @submit.prevent="saveFallback()" class="space-y-4">
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -530,6 +517,20 @@
                                     </button>
                                 </div>
                             </form>
+                        @else
+                            <div class="p-8 bg-slate-50 border border-slate-200/60 rounded-xl text-center py-10 relative overflow-hidden">
+                                <div class="inline-block p-4 bg-amber-50 border border-amber-100 rounded-full mb-4">
+                                    <i data-lucide="lock" class="w-8 h-8 text-amber-500"></i>
+                                </div>
+                                <h3 class="font-extrabold text-slate-900 mb-2 text-base">Fitur Terkunci</h3>
+                                <p class="text-xs text-slate-500 max-w-sm mx-auto mb-6 leading-relaxed">
+                                    AI Fallback Settings (Anti-Down) hanya tersedia pada paket <strong>Pro</strong>, <strong>Business</strong>, atau <strong>SmartAdmission</strong>.
+                                </p>
+                                <a href="{{ route('dashboard.subscription') }}"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 text-white font-bold rounded-xl text-xs hover:bg-amber-600 transition shadow-sm">
+                                    <i data-lucide="arrow-up-circle" class="w-4 h-4"></i> Upgrade Paket Sekarang
+                                </a>
+                            </div>
                         @endif
                     </div>
 
@@ -1065,6 +1066,7 @@
                                 </div>
 
                                 <!-- Custom Fallback (User) -->
+                                @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
                                 <div class="bg-amber-50 border border-amber-100 rounded-lg p-3.5" x-show="fallbackProvider" x-transition>
                                     <span class="text-[10px] text-amber-800 uppercase font-semibold tracking-wider block">🛡️ Custom Fallback (Anti-Down)</span>
                                     <div class="text-sm font-bold text-amber-900 mt-2 flex items-center gap-1.5">
@@ -1076,6 +1078,7 @@
                                         Cadangan kustom Anda yang akan dicoba jika provider utama mengalami kegagalan.
                                     </p>
                                 </div>
+                                @endif
 
                                 <!-- Platform Fallback (fixed) -->
                                 <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">

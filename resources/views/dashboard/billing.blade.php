@@ -12,55 +12,75 @@
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Paket Aktif Saat Ini</span>
-                    @if($subscription && $subscription->status === 'active' && $subscription->expired_at->isFuture())
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Aktif
-                        </span>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500">
-                            Tidak Aktif
-                        </span>
-                    @endif
+                    <div id="subscription-status-badge">
+                        @if($subscription && $subscription->status === 'active' && $subscription->expired_at->isFuture())
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Aktif
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500">
+                                Tidak Aktif
+                            </span>
+                        @endif
+                    </div>
                 </div>
 
-                @if($subscription)
-                    <h3 class="text-2xl font-extrabold text-slate-900">Paket {{ $subscription->package->name }}</h3>
-                    <p class="text-xs text-slate-400 font-semibold mt-1">Didaftar pada: {{ $subscription->started_at->format('d M Y') }}</p>
+                <div id="subscription-details-wrapper"
+                     data-started-at="{{ $subscription ? $subscription->started_at->toIso8601String() : '' }}"
+                     data-expired-at="{{ $subscription ? $subscription->expired_at->toIso8601String() : '' }}">
+                    @if($subscription)
+                        <h3 class="text-2xl font-extrabold text-slate-900" id="subscription-package-name" data-package-slug="{{ $subscription->package->slug }}">Paket {{ $subscription->package->name }}</h3>
+                        <p class="text-xs text-slate-400 font-semibold mt-1" id="subscription-started-date">Didaftar pada: {{ $subscription->started_at->format('d M Y') }}</p>
 
-                    @php
-                        $daysLeft = now()->diffInDays($subscription->expired_at, false);
-                        $totalDays = $subscription->started_at->diffInDays($subscription->expired_at) ?: 30;
-                        $percent = max(0, min(100, round(($daysLeft / $totalDays) * 100)));
-                    @endphp
+                        @php
+                            $daysLeft = (int) ceil(now()->diffInHours($subscription->expired_at, false) / 24);
+                            $totalDays = $subscription->started_at->diffInDays($subscription->expired_at) ?: 30;
+                            $percent = max(0, min(100, round(($daysLeft / $totalDays) * 100)));
+                        @endphp
 
-                    {{-- Progress Bar --}}
-                    <div class="mt-6">
-                        <div class="flex justify-between items-center text-xs font-bold mb-2">
-                            <span class="text-slate-500">Masa Berlaku</span>
-                            @if($daysLeft > 0)
-                                <span class="text-green-600">{{ $daysLeft }} Hari Tersisa</span>
-                            @else
-                                <span class="text-red-500">Kedaluwarsa</span>
+                        {{-- Progress Bar --}}
+                        <div class="mt-6">
+                            <div class="flex justify-between items-center text-xs font-bold mb-2">
+                                <span class="text-slate-500">Masa Berlaku</span>
+                                <span id="days-left-label">
+                                    @if($daysLeft > 3)
+                                        <span class="text-green-600">{{ $daysLeft }} Hari Tersisa</span>
+                                    @elseif($daysLeft > 0)
+                                        <span class="text-red-500 animate-pulse font-extrabold">{{ $daysLeft }} Hari Tersisa (Hampir Habis!)</span>
+                                    @else
+                                        <span class="text-red-500 font-extrabold">Kedaluwarsa</span>
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                                <div id="progress-bar-fill" class="h-full rounded-full transition-all duration-500 {{ $daysLeft <= 0 ? 'bg-slate-300' : ($daysLeft <= 3 ? 'bg-red-500 animate-pulse' : 'bg-green-500') }}" style="width: {{ $percent }}%"></div>
+                            </div>
+                            <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold mt-2">
+                                <span id="subscription-start-text">Mulai: {{ $subscription->started_at->format('d M Y') }}</span>
+                                <span id="subscription-expire-text">Berakhir: {{ $subscription->expired_at->format('d M Y') }}</span>
+                            </div>
+                        </div>
+                        <div id="reactivate-button-container">
+                            @if($daysLeft <= 3)
+                                <div class="mt-6">
+                                    <a href="{{ route('checkout', ['package' => $subscription->package->slug]) }}" class="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold transition duration-200 shadow-md shadow-emerald-600/10">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4 mr-1"></i>
+                                        {{ $daysLeft <= 0 ? 'Aktifkan Kembali Paket Ini' : 'Perpanjang Paket Ini Sekarang' }}
+                                    </a>
+                                </div>
                             @endif
                         </div>
-                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                            <div class="bg-green-500 h-full rounded-full transition-all duration-500" style="width: {{ $percent }}%"></div>
+                    @else
+                        <div class="text-center py-6">
+                            <i data-lucide="alert-circle" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                            <p class="text-xs font-bold text-slate-500">Anda belum berlangganan paket apa pun.</p>
+                            <a href="{{ route('dashboard.subscription') }}" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white rounded-xl text-xs font-bold hover:bg-green-700 transition">
+                                Pilih Paket Sekarang
+                            </a>
                         </div>
-                        <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold mt-2">
-                            <span>Mulai: {{ $subscription->started_at->format('d M Y') }}</span>
-                            <span>Berakhir: {{ $subscription->expired_at->format('d M Y') }}</span>
-                        </div>
-                    </div>
-                @else
-                    <div class="text-center py-6">
-                        <i data-lucide="alert-circle" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
-                        <p class="text-xs font-bold text-slate-500">Anda belum berlangganan paket apa pun.</p>
-                        <a href="{{ route('dashboard.subscription') }}" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white rounded-xl text-xs font-bold hover:bg-green-700 transition">
-                            Pilih Paket Sekarang
-                        </a>
-                    </div>
-                @endif
+                    @endif
+                </div>
             </div>
         </div>
 
@@ -69,49 +89,53 @@
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Transaksi Terakhir</span>
-                    @if($latestTransaction)
-                        @if($latestTransaction->status === 'paid')
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600">Lunas</span>
-                        @elseif($latestTransaction->status === 'pending')
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-600 animate-pulse">Menunggu</span>
-                        @else
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-50 text-red-600">{{ strtoupper($latestTransaction->status) }}</span>
+                    <div id="latest-transaction-status-badge">
+                        @if($latestTransaction)
+                            @if($latestTransaction->status === 'paid')
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600">Lunas</span>
+                            @elseif($latestTransaction->status === 'pending')
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-600 animate-pulse">Menunggu</span>
+                            @else
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-50 text-red-600">{{ strtoupper($latestTransaction->status) }}</span>
+                            @endif
                         @endif
-                    @endif
+                    </div>
                 </div>
 
-                @if($latestTransaction)
-                    <div class="space-y-4">
-                        <div>
-                            <span class="text-[10px] text-slate-400 font-bold block">Nomor Invoice</span>
-                            <span class="text-sm font-extrabold text-slate-800">`{{ $latestTransaction->invoice_number }}`</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-4">
+                <div id="latest-transaction-details">
+                    @if($latestTransaction)
+                        <div class="space-y-4">
                             <div>
-                                <span class="text-[10px] text-slate-400 font-bold block">Nominal</span>
-                                <span class="text-sm font-extrabold text-slate-800">Rp {{ number_format($latestTransaction->amount, 0, ',', '.') }}</span>
+                                <span class="text-[10px] text-slate-400 font-bold block">Nomor Invoice</span>
+                                <span class="text-sm font-extrabold text-slate-800">`{{ $latestTransaction->invoice_number }}`</span>
                             </div>
-                            <div>
-                                <span class="text-[10px] text-slate-400 font-bold block">Metode Pembayaran</span>
-                                <span class="text-xs font-extrabold text-slate-800">{{ strtoupper($latestTransaction->payment_method) }}</span>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold block">Nominal</span>
+                                    <span class="text-sm font-extrabold text-slate-800">Rp {{ number_format($latestTransaction->amount, 0, ',', '.') }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold block">Metode Pembayaran</span>
+                                    <span class="text-xs font-extrabold text-slate-800">{{ strtoupper($latestTransaction->payment_method) }}</span>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    @if($latestTransaction->status === 'pending' && $latestTransaction->payment_url)
-                        <div class="mt-6">
-                            <a href="{{ $latestTransaction->payment_url }}" target="_blank" class="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-500 text-white hover:bg-amber-600 rounded-xl text-xs font-extrabold transition">
-                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                                Lanjutkan Pembayaran
-                            </a>
+                        @if($latestTransaction->status === 'pending' && $latestTransaction->payment_url)
+                            <div class="mt-6">
+                                <a href="{{ $latestTransaction->payment_url }}" target="_blank" class="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-500 text-white hover:bg-amber-600 rounded-xl text-xs font-extrabold transition">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                    Lanjutkan Pembayaran
+                                </a>
+                            </div>
+                        @endif
+                    @else
+                        <div class="text-center py-8">
+                            <i data-lucide="receipt" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                            <p class="text-xs font-bold text-slate-500">Tidak ada riwayat transaksi.</p>
                         </div>
                     @endif
-                @else
-                    <div class="text-center py-8">
-                        <i data-lucide="receipt" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
-                        <p class="text-xs font-bold text-slate-500">Tidak ada riwayat transaksi.</p>
-                    </div>
-                @endif
+                </div>
             </div>
         </div>
     </div>
@@ -139,7 +163,7 @@
                             <th class="px-6 py-4 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-50 text-xs font-semibold text-slate-600">
+                    <tbody id="transaction-history-rows" class="divide-y divide-slate-50 text-xs font-semibold text-slate-600">
                         @foreach($transactions as $tx)
                             <tr class="hover:bg-slate-50/50 transition">
                                 <td class="px-6 py-4 font-mono font-bold text-slate-800">`{{ $tx->invoice_number }}`</td>
@@ -199,4 +223,283 @@
         @endif
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const billingUrl = '{{ route("dashboard.billing") }}';
+        let countdownInterval = null;
+
+        function startCountdown(startedAtStr, expiredAtStr) {
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (!startedAtStr || !expiredAtStr) return;
+
+            const startedAt = new Date(startedAtStr);
+            const expiredAt = new Date(expiredAtStr);
+
+            function tick() {
+                const now = new Date();
+                const totalDuration = expiredAt - startedAt;
+                const remaining = expiredAt - now;
+
+                const daysLeftLabel = document.getElementById('days-left-label');
+                const barFill = document.getElementById('progress-bar-fill');
+                const reactivateBtn = document.getElementById('reactivate-button-container');
+                const statusBadge = document.getElementById('subscription-status-badge');
+
+                if (remaining <= 0) {
+                    if (daysLeftLabel) {
+                        daysLeftLabel.innerHTML = `<span class="text-red-500 font-extrabold">Kedaluwarsa</span>`;
+                    }
+                    if (barFill) {
+                        barFill.style.width = '0%';
+                        barFill.className = 'h-full rounded-full transition-all duration-500 bg-slate-300';
+                    }
+                    if (statusBadge) {
+                        statusBadge.innerHTML = `
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500">
+                                Tidak Aktif
+                            </span>
+                        `;
+                    }
+                    if (reactivateBtn) {
+                        const pkgSlug = document.getElementById('subscription-package-name')?.getAttribute('data-package-slug') || 'business';
+                        const checkoutUrl = `{{ url('/checkout') }}/${pkgSlug}`;
+                        reactivateBtn.innerHTML = `
+                            <div class="mt-6">
+                                <a href="${checkoutUrl}" class="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold transition duration-200 shadow-md shadow-emerald-600/10">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4 mr-1"></i>
+                                    Aktifkan Kembali Paket Ini
+                                </a>
+                            </div>
+                        `;
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                    return;
+                }
+
+                // Calculate time units
+                const diffDays = Math.floor(remaining / (1000 * 60 * 60 * 24));
+                const diffHours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const diffMinutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+                const diffSeconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+                // Dynamically show renew button if expiring within 3 days
+                if (reactivateBtn) {
+                    if (diffDays <= 3) {
+                        if (!reactivateBtn.querySelector('a') || reactivateBtn.querySelector('a').innerText.includes('Aktifkan')) {
+                            const pkgSlug = document.getElementById('subscription-package-name')?.getAttribute('data-package-slug') || 'business';
+                            const checkoutUrl = `{{ url('/checkout') }}/${pkgSlug}`;
+                            reactivateBtn.innerHTML = `
+                                <div class="mt-6">
+                                    <a href="${checkoutUrl}" class="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold transition duration-200 shadow-md shadow-emerald-600/10">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4 mr-1"></i>
+                                        Perpanjang Paket Ini Sekarang
+                                    </a>
+                                </div>
+                            `;
+                            if (typeof lucide !== 'undefined') lucide.createIcons();
+                        }
+                    } else {
+                        reactivateBtn.innerHTML = '';
+                    }
+                }
+
+                // Calculate percentage
+                const percent = Math.max(0, Math.min(100, Math.round((remaining / totalDuration) * 100)));
+                if (barFill) {
+                    barFill.style.width = `${percent}%`;
+                    barFill.className = `h-full rounded-full transition-all duration-500 ${diffDays <= 3 ? 'bg-red-500 animate-pulse' : 'bg-green-500'}`;
+                }
+
+                // Construct display text
+                let displayText = "";
+                if (diffDays > 0) {
+                    displayText += `${diffDays} Hari `;
+                }
+                displayText += `${diffHours} Jam ${diffMinutes} Menit ${diffSeconds} Detik`;
+
+                if (daysLeftLabel) {
+                    if (diffDays <= 3) {
+                        daysLeftLabel.innerHTML = `<span class="text-red-500 animate-pulse font-extrabold">${displayText} Tersisa (Hampir Habis!)</span>`;
+                    } else {
+                        daysLeftLabel.innerHTML = `<span class="text-green-600">${displayText} Tersisa</span>`;
+                    }
+                }
+            }
+
+            tick();
+            countdownInterval = setInterval(tick, 1000);
+        }
+
+        // Initialize countdown on page load
+        const detailsWrapper = document.getElementById('subscription-details-wrapper');
+        if (detailsWrapper) {
+            const startVal = detailsWrapper.getAttribute('data-started-at');
+            const expireVal = detailsWrapper.getAttribute('data-expired-at');
+            startCountdown(startVal, expireVal);
+        }
+
+        function pollBillingStatus() {
+            fetch(billingUrl, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // 1. Update active subscription badge
+                const statusBadge = document.getElementById('subscription-status-badge');
+                if (statusBadge) {
+                    if (data.is_active) {
+                        statusBadge.innerHTML = `
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Aktif
+                            </span>
+                        `;
+                    } else {
+                        statusBadge.innerHTML = `
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500">
+                                Tidak Aktif
+                            </span>
+                        `;
+                    }
+                }
+
+                // 2. Update subscription details wrapper and restart countdown if dates changed
+                const detailsWrapper = document.getElementById('subscription-details-wrapper');
+                if (detailsWrapper && data.has_subscription) {
+                    const oldExpire = detailsWrapper.getAttribute('data-expired-at');
+                    
+                    if (oldExpire !== data.expired_at_raw) {
+                        detailsWrapper.setAttribute('data-started-at', data.started_at_raw);
+                        detailsWrapper.setAttribute('data-expired-at', data.expired_at_raw);
+                        startCountdown(data.started_at_raw, data.expired_at_raw);
+                    }
+
+                    const pkgName = document.getElementById('subscription-package-name');
+                    if (pkgName) {
+                        pkgName.innerText = `Paket ${data.package_name}`;
+                        pkgName.setAttribute('data-package-slug', data.package_slug);
+                    }
+
+                    const startedDate = document.getElementById('subscription-started-date');
+                    if (startedDate) startedDate.innerText = `Didaftar pada: ${data.started_at}`;
+
+                    const startText = document.getElementById('subscription-start-text');
+                    if (startText) startText.innerText = `Mulai: ${data.started_at}`;
+
+                    const expireText = document.getElementById('subscription-expire-text');
+                    if (expireText) expireText.innerText = `Berakhir: ${data.expired_at}`;
+                }
+
+                // 3. Update Latest Transaction Card
+                const txBadge = document.getElementById('latest-transaction-status-badge');
+                if (txBadge && data.latest_transaction) {
+                    const status = data.latest_transaction.status;
+                    if (status === 'paid') {
+                        txBadge.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600">Lunas</span>`;
+                    } else if (status === 'pending') {
+                        txBadge.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-600 animate-pulse">Menunggu</span>`;
+                    } else {
+                        txBadge.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-50 text-red-600">${status.toUpperCase()}</span>`;
+                    }
+                }
+
+                const txDetails = document.getElementById('latest-transaction-details');
+                if (txDetails && data.latest_transaction) {
+                    let btnHtml = '';
+                    if (data.latest_transaction.status === 'pending' && data.latest_transaction.payment_url) {
+                        btnHtml = `
+                            <div class="mt-6">
+                                <a href="${data.latest_transaction.payment_url}" target="_blank" class="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-500 text-white hover:bg-amber-600 rounded-xl text-xs font-extrabold transition">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                    Lanjutkan Pembayaran
+                                </a>
+                            </div>
+                        `;
+                    }
+
+                    txDetails.innerHTML = `
+                        <div class="space-y-4">
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold block">Nomor Invoice</span>
+                                <span class="text-sm font-extrabold text-slate-800">\`${data.latest_transaction.invoice_number}\`</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold block">Nominal</span>
+                                    <span class="text-sm font-extrabold text-slate-800">${data.latest_transaction.amount_formatted}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold block">Metode Pembayaran</span>
+                                    <span class="text-xs font-extrabold text-slate-800">${data.latest_transaction.payment_method}</span>
+                                </div>
+                            </div>
+                        </div>
+                        ${btnHtml}
+                    `;
+                }
+
+                // 4. Update Transaction Table rows
+                const tableRows = document.getElementById('transaction-history-rows');
+                if (tableRows && data.transactions && data.transactions.length > 0) {
+                    let html = '';
+                    data.transactions.forEach(tx => {
+                        let statusBadge = '';
+                        if (tx.status === 'paid') {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-50 text-emerald-700">Lunas</span>`;
+                        } else if (tx.status === 'pending') {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700">Pending</span>`;
+                        } else if (tx.status === 'expired') {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-100 text-slate-500">Kedaluwarsa</span>`;
+                        } else {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-red-50 text-red-700">Gagal</span>`;
+                        }
+
+                        let actionBtn = '';
+                        if (tx.status === 'pending' && tx.payment_url) {
+                            actionBtn = `
+                                <a href="${tx.payment_url}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition">
+                                    Bayar Sekarang
+                                </a>
+                            `;
+                        } else if (tx.status === 'paid') {
+                            actionBtn = `
+                                <a href="${tx.success_url}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 rounded-lg text-[10px] font-bold transition">
+                                    Lihat Detail
+                                </a>
+                            `;
+                        } else {
+                            actionBtn = `<span class="text-slate-300 font-bold">-</span>`;
+                        }
+
+                        html += `
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="px-6 py-4 font-mono font-bold text-slate-800">\`${tx.invoice_number}\`</td>
+                                <td class="px-6 py-4 font-bold text-slate-800">Paket ${tx.package_name}</td>
+                                <td class="px-6 py-4 font-extrabold text-slate-900">${tx.amount_formatted}</td>
+                                <td class="px-6 py-4"><span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-bold uppercase">${tx.payment_method}</span></td>
+                                <td class="px-6 py-4 text-slate-400 font-medium">${tx.created_at}</td>
+                                <td class="px-6 py-4">${statusBadge}</td>
+                                <td class="px-6 py-4 text-right">${actionBtn}</td>
+                            </tr>
+                        `;
+                    });
+                    tableRows.innerHTML = html;
+                }
+
+                // Re-initialize Lucide Icons if any new elements have been rendered
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            })
+            .catch(error => console.error('Error polling billing status:', error));
+        }
+
+        // Poll every 5 seconds
+        setInterval(pollBillingStatus, 5000);
+    });
+</script>
 @endsection

@@ -76,6 +76,8 @@ class CheckFeature
                 'device_limit_1',
                 'daily_reply_100',
                 'automation',
+                'knowledge_base',
+                'broadcast',
             ],
             'pro' => [
                 'ai_reply',

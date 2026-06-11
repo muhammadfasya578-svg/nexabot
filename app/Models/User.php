@@ -152,12 +152,13 @@ class User extends Authenticatable
         };
     }
 
-    /**
-     * Check if the user has access to the Knowledge Base / Data AI feature.
-     */
     public function canAccessKnowledgeBase(): bool
     {
-        return $this->activeSubscription() !== null;
+        $sub = $this->activeSubscription();
+        if (!$sub) {
+            return false;
+        }
+        return in_array($sub->package->slug, ['basic', 'pro', 'business', 'smart-admission']);
     }
 
     /**

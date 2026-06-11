@@ -306,6 +306,49 @@ class EvolutionApiService
     }
 
     /**
+     * Send a WhatsApp media/document message.
+     * Maps to: POST /session/send-media/{sessionId}
+     */
+    public function sendMedia(string $instanceName, string $to, string $url, string $type, ?string $mimeType = null, ?string $fileName = null, ?string $caption = null): array
+    {
+        if ($this->isMock) {
+            Log::info("WA-Engine (Mock): Sending media to {$to}: {$url} (type: {$type})");
+            return ['success' => true, 'waMessageId' => 'mock_wa_media_' . uniqid()];
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'apikey'       => $this->apiKey,
+                'Content-Type' => 'application/json'
+            ])
+                ->retry(2, 1000)
+                ->timeout(30)
+                ->post("{$this->baseUrl}/session/send-media/{$instanceName}", [
+                    'to'       => $to,
+                    'url'      => $url,
+                    'type'     => $type,
+                    'mimeType' => $mimeType,
+                    'fileName' => $fileName,
+                    'caption'  => $caption
+                ]);
+
+            $data = $response->json();
+            if ($response->successful()) {
+                $data['success'] = true;
+                $data['waMessageId'] = $data['messageId'] ?? $data['waMessageId'] ?? null;
+            } else {
+                $data['success'] = false;
+                $data['error'] = $data['error'] ?? $response->body();
+            }
+
+            return $data;
+        } catch (Exception $e) {
+            Log::error("WA-Engine SendMedia Exception: " . $e->getMessage());
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
      * Send a read receipt (mark message as read / blue checkmark).
      * Maps to: POST /session/mark-read/{sessionId}
      */

@@ -26,7 +26,7 @@ class BroadcastPolicy
             return false;
         }
 
-        return $subscription->package->slug !== 'basic';
+        return in_array($subscription->package->slug, ['basic', 'pro', 'business', 'smart-admission']);
     }
 
     /**
