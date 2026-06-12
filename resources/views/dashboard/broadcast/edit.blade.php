@@ -1,6 +1,29 @@
 @extends('dashboard.layout')
 
 @section('content')
+<style>
+#rich-editor:empty::before {
+    content: attr(placeholder);
+    color: #94a3b8;
+    pointer-events: none;
+    display: block;
+}
+#rich-editor ul {
+    list-style-type: disc !important;
+    padding-left: 1.5rem !important;
+    margin-top: 0.5rem !important;
+    margin-bottom: 0.5rem !important;
+}
+#rich-editor ol {
+    list-style-type: decimal !important;
+    padding-left: 1.5rem !important;
+    margin-top: 0.5rem !important;
+    margin-bottom: 0.5rem !important;
+}
+#rich-editor li {
+    display: list-item !important;
+}
+</style>
 <div class="min-h-screen bg-slate-50 p-4 md:p-8">
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
@@ -68,7 +91,7 @@
                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
                             @foreach(auth()->user()->devices()->where('status', 'connected')->get() as $device)
                                 <option value="{{ $device->id }}" {{ old('device_id', $broadcast->device_id) == $device->id ? 'selected' : '' }}>
-                                    {{ $device->phone_number }}
+                                    {{ explode('@', $device->phone_number)[0] }}
                                 </option>
                             @endforeach
                         </select>
@@ -84,36 +107,104 @@
                 </h2>
 
                 <div class="space-y-5">
-                    <!-- Tipe Pesan -->
+                    <!-- Media Attachment -->
                     <div>
-                        <label for="message_type" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">
-                            Tipe Pesan *
+                        <label for="media_url" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">
+                            File Media / Lampiran (Gambar/Dokumen/Video/Audio)
                         </label>
-                        <select id="message_type" name="message_type" required
-                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
-                            <option value="text" {{ old('message_type', $broadcast->message_type) == 'text' ? 'selected' : '' }}>Pesan Teks</option>
-                            <option value="image" {{ old('message_type', $broadcast->message_type) == 'image' ? 'selected' : '' }}>Pesan Gambar</option>
-                            <option value="document" {{ old('message_type', $broadcast->message_type) == 'document' ? 'selected' : '' }}>Pesan Dokumen</option>
-                            <option value="image_caption" {{ old('message_type', $broadcast->message_type) == 'image_caption' ? 'selected' : '' }}>Gambar + Keterangan</option>
-                            <option value="document_caption" {{ old('message_type', $broadcast->message_type) == 'document_caption' ? 'selected' : '' }}>Dokumen + Keterangan</option>
-                        </select>
+                        <div class="flex items-center gap-3">
+                            <div class="relative flex-1">
+                                <input type="text" id="media_url" name="media_url" 
+                                    placeholder="Tempel tautan file atau unggah secara langsung..." 
+                                    value="{{ old('media_url', $broadcast->media_url) }}"
+                                    class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
+                                <button type="button" id="btn-upload-media" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-500 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                </button>
+                                <input type="file" id="media-file-input" class="hidden" accept="image/*,video/*,audio/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                            </div>
+                        </div>
+                        
+                        <!-- Uploading Indicator -->
+                        <div id="media-uploading-indicator" class="hidden mt-2 flex items-center gap-2 text-xs font-medium text-emerald-600">
+                            <svg class="animate-spin h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>Mengunggah file...</span>
+                        </div>
+
+                        <!-- Thumbnail/File Preview -->
+                        <div id="media-preview-container" class="hidden mt-3 relative flex items-center gap-3 border border-slate-200 rounded-xl bg-slate-50 p-2.5 shadow-sm max-w-md">
+                            <!-- Image Preview Element -->
+                            <div id="preview-image-wrapper" class="hidden relative h-16 w-16 min-w-16 rounded-lg overflow-hidden border border-slate-200 bg-white">
+                                <img id="media-preview-img" src="" class="h-full w-full object-cover">
+                            </div>
+                            
+                            <!-- Document/Generic File Icon -->
+                            <div id="preview-doc-wrapper" class="hidden h-12 w-12 min-w-12 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+
+                            <!-- File Name / Link Info -->
+                            <div class="flex-1 min-w-0 pr-6">
+                                <p id="preview-file-name" class="text-xs font-bold text-slate-700 truncate"></p>
+                                <a id="preview-file-link" href="#" target="_blank" class="text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline inline-flex items-center gap-1 mt-0.5">
+                                    Lihat File
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                                </a>
+                            </div>
+
+                            <!-- Remove Button -->
+                            <button type="button" id="btn-remove-media" class="absolute top-2 right-2 bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-500 rounded-full p-1 transition shadow-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Konten Pesan -->
                     <div>
                         <label for="message_content" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">
-                            Isi Pesan *
+                            Isi Pesan
                         </label>
+                        
+                        <!-- Formatting Toolbar -->
+                        <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 border-b-0 rounded-t-xl px-3 py-1.5 flex-wrap">
+                            <button type="button" id="editor-btn-bold" onmousedown="event.preventDefault()" onclick="execEditorCommand('bold')" title="Tebal (Bold)" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="bold" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="editor-btn-italic" onmousedown="event.preventDefault()" onclick="execEditorCommand('italic')" title="Miring (Italic)" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="italic" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="editor-btn-strikethrough" onmousedown="event.preventDefault()" onclick="execEditorCommand('underline')" title="Coret (Strikethrough)" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="strikethrough" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <div class="h-4 w-px bg-slate-200 mx-1"></div>
+                            <button type="button" id="editor-btn-code" onmousedown="event.preventDefault()" onclick="execEditorCommand('code')" title="Monospace (Kode)" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="code" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="editor-btn-link" onmousedown="event.preventDefault()" onclick="execEditorCommand('link')" title="Tautan / Link" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <div class="h-4 w-px bg-slate-200 mx-1"></div>
+                            <button type="button" id="editor-btn-bullet" onmousedown="event.preventDefault()" onclick="execEditorCommand('insertUnorderedList')" title="Daftar Simbol (Bullet List)" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="editor-btn-number" onmousedown="event.preventDefault()" onclick="execEditorCommand('insertOrderedList')" title="Daftar Angka (Numbered List)" class="h-7 w-7 flex items-center justify-center hover:bg-slate-200 text-slate-700 rounded transition">
+                                <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
                         <div class="relative">
-                            <!-- Input Wrapper with border and styling -->
-                            <div class="relative w-full h-48 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/20 rounded-xl overflow-hidden shadow-sm transition">
-                                <!-- Backdrop for highlighting -->
-                                <div id="backdrop" class="absolute inset-0 px-4 py-3 text-sm text-slate-800 whitespace-pre-wrap break-words pointer-events-none overflow-y-auto overflow-x-hidden font-sans" style="line-height: 1.6; font-size: 14px; margin: 0; box-sizing: border-box; border: 1px solid transparent;"></div>
-                                <!-- Raw Textarea on top -->
-                                <textarea id="message_content" name="message_content" required
-                                    class="absolute inset-0 w-full h-full px-4 py-3 bg-transparent border-0 text-transparent caret-slate-800 focus:outline-none focus:ring-0 text-sm whitespace-pre-wrap break-words resize-none overflow-y-auto overflow-x-hidden font-sans"
-                                    style="line-height: 1.6; font-size: 14px; margin: 0; box-sizing: border-box; border: 1px solid transparent; outline: none; -webkit-text-fill-color: transparent;">{{ old('message_content', $broadcast->message_content) }}</textarea>
+                            <!-- Rich Editor Container -->
+                            <div class="relative w-full h-48 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/20 rounded-b-xl shadow-sm transition overflow-y-auto">
+                                <div id="rich-editor" contenteditable="true" class="w-full min-h-full px-4 py-3 text-sm text-slate-800 focus:outline-none font-sans" style="line-height: 1.6; font-size: 14px; outline: none;" placeholder="Ketik pesan Anda di sini. Gunakan @ untuk memanggil variabel personalisasi."></div>
                             </div>
+                            <textarea id="message_content" name="message_content" class="hidden">{{ old('message_content', $broadcast->message_content) }}</textarea>
                             
                             <!-- Autocomplete Dropdown (outside the overflow-hidden box, relative to the outer container) -->
                             <div id="autocomplete-list" class="hidden absolute left-4 bottom-full z-50 bg-white border border-slate-200 rounded-xl shadow-lg w-48 overflow-hidden mb-2 transition-all duration-150">
@@ -187,109 +278,321 @@
 </div>
 
 <script>
+// Helper to escape HTML characters
+function escapeHTML(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Convert HTML inside rich-editor to WhatsApp Markdown
+window.convertHtmlToMarkdown = function(html) {
+    if (!html || html === '<br>' || html === '<div><br></div>') return '';
+    
+    let temp = document.createElement('div');
+    temp.innerHTML = html;
+    
+    function process(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            return node.textContent;
+        }
+        
+        let content = '';
+        node.childNodes.forEach(child => {
+            content += process(child);
+        });
+        
+        // Treat variable spans as plain text (e.g. @name)
+        if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('var-badge')) {
+            return node.textContent.trim();
+        }
+        
+        const tag = node.tagName ? node.tagName.toLowerCase() : '';
+        switch (tag) {
+            case 'b':
+            case 'strong':
+                return content.trim() ? `*${content}*` : '';
+            case 'i':
+            case 'em':
+                return content.trim() ? `_${content}_` : '';
+            case 'strike':
+            case 's':
+            case 'del':
+            case 'u':
+                return content.trim() ? `~${content}~` : '';
+            case 'code':
+            case 'pre':
+                return content.trim() ? `\`\`\`${content}\`\`\`` : '';
+            case 'a':
+                return node.getAttribute('href') || content;
+            case 'li':
+                const parentTag = node.parentNode ? node.parentNode.tagName.toLowerCase() : '';
+                if (parentTag === 'ol') {
+                    const idx = Array.from(node.parentNode.children).indexOf(node) + 1;
+                    return `${idx}. ${content}\n`;
+                }
+                return `- ${content}\n`;
+            case 'ul':
+            case 'ol':
+                return `${content}\n`;
+            case 'div':
+            case 'p':
+                return content.trim() ? `\n${content}` : '\n';
+            case 'br':
+                return '\n';
+            default:
+                return content;
+        }
+    }
+    
+    let result = process(temp);
+    return result
+        .replace(/\r\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+};
+
+// Convert WhatsApp Markdown to HTML for rich-editor
+window.convertMarkdownToHtml = function(markdown) {
+    if (!markdown) return '';
+    
+    let html = escapeHTML(markdown);
+    
+    html = html
+        .replace(/@name\b/g, '<span class="bg-emerald-50 border border-emerald-200 text-emerald-600 font-sans px-[2px] rounded font-normal text-sm var-badge" contenteditable="false">@name</span>')
+        .replace(/@phone\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold var-badge" contenteditable="false">@phone</span>')
+        .replace(/@tag\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold var-badge" contenteditable="false">@tag</span>')
+        .replace(/@my-phone\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold var-badge" contenteditable="false">@my-phone</span>')
+        .replace(/@my_phone\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold var-badge" contenteditable="false">@my_phone</span>');
+        
+    html = html.replace(/\*(.*?)\*/g, '<strong>$1</strong>');
+    html = html.replace(/_(.*?)_/g, '<em>$1</em>');
+    html = html.replace(/~(.*?)~/g, '<strike>$1</strike>');
+    html = html.replace(/```([\s\S]*?)```/g, '<code class="bg-slate-100 border border-slate-200 px-[2px] rounded text-slate-700 font-mono text-xs">$1</code>');
+    html = html.replace(/\n/g, '<br>');
+    
+    return html;
+};
+
+// Update toolbar highlights
+window.updateToolbarHighlights = function() {
+    const selection = window.getSelection();
+    if (!selection.rangeCount) return;
+    
+    const richEditor = document.getElementById('rich-editor');
+    if (!richEditor || !richEditor.contains(selection.anchorNode)) {
+        return;
+    }
+    
+    const buttons = {
+        bold: { el: document.getElementById('editor-btn-bold'), active: document.queryCommandState('bold') },
+        italic: { el: document.getElementById('editor-btn-italic'), active: document.queryCommandState('italic') },
+        strikethrough: { el: document.getElementById('editor-btn-strikethrough'), active: document.queryCommandState('strikeThrough') },
+        code: { el: document.getElementById('editor-btn-code'), active: !!(selection.anchorNode.parentElement && selection.anchorNode.parentElement.closest('code')) },
+        link: { el: document.getElementById('editor-btn-link'), active: !!(selection.anchorNode.parentElement && selection.anchorNode.parentElement.closest('a')) },
+        bullet: { el: document.getElementById('editor-btn-bullet'), active: document.queryCommandState('insertUnorderedList') },
+        number: { el: document.getElementById('editor-btn-number'), active: document.queryCommandState('insertOrderedList') }
+    };
+    
+    Object.entries(buttons).forEach(([key, btnInfo]) => {
+        const btn = btnInfo.el;
+        if (!btn) return;
+        
+        if (btnInfo.active) {
+            btn.classList.add('bg-emerald-100', 'text-emerald-700');
+            btn.classList.remove('hover:bg-slate-200', 'text-slate-700');
+        } else {
+            btn.classList.remove('bg-emerald-100', 'text-emerald-700');
+            btn.classList.add('hover:bg-slate-200', 'text-slate-700');
+        }
+    });
+};
+
+// Style exec editor command
+window.execEditorCommand = function(command, value = null) {
+    const richEditor = document.getElementById('rich-editor');
+    const messageInput = document.getElementById('message_content');
+    if (!richEditor) return;
+    richEditor.focus();
+
+    if (command === 'code') {
+        const selection = window.getSelection();
+        if (!selection.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        
+        let container = range.commonAncestorContainer;
+        if (container.nodeType === Node.TEXT_NODE) {
+            container = container.parentNode;
+        }
+        const codeNode = container.closest('code');
+        
+        if (codeNode) {
+            // Unwrap the code tag
+            const parent = codeNode.parentNode;
+            const childNodes = Array.from(codeNode.childNodes);
+            const fragment = document.createDocumentFragment();
+            childNodes.forEach(child => fragment.appendChild(child));
+            
+            parent.replaceChild(fragment, codeNode);
+            
+            if (childNodes.length > 0) {
+                const newRange = document.createRange();
+                newRange.setStartBefore(childNodes[0]);
+                newRange.setEndAfter(childNodes[childNodes.length - 1]);
+                selection.removeAllRanges();
+                selection.addRange(newRange);
+            }
+        } else {
+            const codeElement = document.createElement('code');
+            codeElement.className = "bg-slate-100 border border-slate-200 px-[2px] rounded text-slate-700 font-mono text-xs";
+            
+            if (range.collapsed) {
+                codeElement.innerHTML = '&#8203;';
+                range.insertNode(codeElement);
+                const newRange = document.createRange();
+                newRange.setStart(codeElement.firstChild, 1);
+                newRange.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(newRange);
+            } else {
+                codeElement.appendChild(range.extractContents());
+                range.insertNode(codeElement);
+            }
+        }
+    } else if (command === 'link') {
+        const selection = window.getSelection();
+        if (!selection.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        
+        let container = range.commonAncestorContainer;
+        if (container.nodeType === Node.TEXT_NODE) {
+            container = container.parentNode;
+        }
+        const linkNode = container.closest('a');
+        
+        if (linkNode) {
+            document.execCommand('unlink', false, null);
+        } else {
+            const url = prompt('Masukkan URL tautan:', 'https://');
+            if (url) {
+                document.execCommand('createLink', false, url);
+            }
+        }
+    } else if (command === 'underline') {
+        document.execCommand('strikeThrough', false, null);
+    } else {
+        document.execCommand(command, false, value);
+    }
+
+    if (messageInput) {
+        messageInput.value = convertHtmlToMarkdown(richEditor.innerHTML);
+    }
+    
+    if (window.updateToolbarHighlights) {
+        window.updateToolbarHighlights();
+    }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('selectionchange', () => {
+        if (window.updateToolbarHighlights) {
+            window.updateToolbarHighlights();
+        }
+    });
+
     if (window.lucide) {
         window.lucide.createIcons();
     }
 
+    const richEditor = document.getElementById('rich-editor');
     const messageInput = document.getElementById('message_content');
-    const backdrop = document.getElementById('backdrop');
     const autocompleteList = document.getElementById('autocomplete-list');
 
-    function updateHighlighting() {
-        if (!messageInput || !backdrop) return;
-        
-        let text = messageInput.value;
-        
-        if (text === '') {
-            backdrop.innerHTML = '<span class="text-slate-400">Ketik pesan Anda di sini. Gunakan @ untuk memanggil variabel personalisasi.</span>';
-            return;
+    if (richEditor && messageInput) {
+        // Initial setup
+        if (messageInput.value) {
+            richEditor.innerHTML = convertMarkdownToHtml(messageInput.value);
         }
 
-        // Escape HTML
-        text = text
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-
-        // Highlight variables with matching font-sans & size to prevent cursor alignment issues
-        const highlighted = text
-            .replace(/@name\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@name</span>')
-            .replace(/@phone\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@phone</span>')
-            .replace(/@tag\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@tag</span>')
-            .replace(/@my-phone\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@my-phone</span>')
-            .replace(/@my_phone\b/g, '<span class="bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5">@my_phone</span>');
-
-        backdrop.innerHTML = highlighted + (text.endsWith('\n') ? '<br/>' : '');
-    }
-
-    if (messageInput && backdrop) {
-        // Initial call
-        updateHighlighting();
-
-        // Sync inputs
-        messageInput.addEventListener('input', () => {
-            updateHighlighting();
-        });
-
-        // Sync scroll
-        messageInput.addEventListener('scroll', function() {
-            backdrop.scrollTop = this.scrollTop;
+        richEditor.addEventListener('input', () => {
+            messageInput.value = convertHtmlToMarkdown(richEditor.innerHTML);
         });
     }
 
-    if (messageInput && autocompleteList) {
-        // Toggle list based on @ symbol input
-        messageInput.addEventListener('input', function() {
-            const text = this.value;
-            const cursorPosition = this.selectionStart;
+    if (richEditor && autocompleteList) {
+        // Show autocomplete list on typing '@'
+        richEditor.addEventListener('input', function() {
+            const selection = window.getSelection();
+            if (!selection.rangeCount) return;
+            const range = selection.getRangeAt(0);
             
-            const beforeCursor = text.substring(0, cursorPosition);
-            const lastAtIndex = beforeCursor.lastIndexOf('@');
+            const preCaretRange = range.cloneRange();
+            preCaretRange.selectNodeContents(richEditor);
+            preCaretRange.setEnd(range.endContainer, range.endOffset);
+            const textBeforeCaret = preCaretRange.toString();
             
-            // Show only if there is a @ typed with no spaces after it
-            if (lastAtIndex !== -1 && !beforeCursor.substring(lastAtIndex).includes(' ')) {
-                autocompleteList.classList.remove('hidden');
-            } else {
-                autocompleteList.classList.add('hidden');
+            const lastAtIndex = textBeforeCaret.lastIndexOf('@');
+            if (lastAtIndex !== -1 && (lastAtIndex === 0 || textBeforeCaret[lastAtIndex - 1] === ' ' || textBeforeCaret[lastAtIndex - 1] === '\n')) {
+                const textAfterAt = textBeforeCaret.substring(lastAtIndex + 1);
+                if (!textAfterAt.includes(' ')) {
+                    autocompleteList.classList.remove('hidden');
+                    return;
+                }
             }
+            autocompleteList.classList.add('hidden');
         });
 
         // Close on click outside
         document.addEventListener('click', function(e) {
-            if (!messageInput.contains(e.target) && !autocompleteList.contains(e.target)) {
+            if (!richEditor.contains(e.target) && !autocompleteList.contains(e.target)) {
                 autocompleteList.classList.add('hidden');
             }
         });
 
-        // Click selection
+        // Click Selection
         const items = autocompleteList.querySelectorAll('.autocomplete-item');
         items.forEach(item => {
             item.addEventListener('click', function() {
                 const val = this.getAttribute('data-val');
-                const text = messageInput.value;
-                const cursorPosition = messageInput.selectionStart;
+                richEditor.focus();
                 
-                const beforeCursor = text.substring(0, cursorPosition);
-                const lastAtIndex = beforeCursor.lastIndexOf('@');
+                const selection = window.getSelection();
+                if (!selection.rangeCount) return;
+                const range = selection.getRangeAt(0);
                 
-                if (lastAtIndex !== -1) {
-                    const afterCursor = text.substring(cursorPosition);
-                    messageInput.value = beforeCursor.substring(0, lastAtIndex) + val + ' ' + afterCursor;
-                    
-                    const newCursorPos = lastAtIndex + val.length + 1;
-                    messageInput.focus();
-                    messageInput.setSelectionRange(newCursorPos, newCursorPos);
+                const preCaretRange = range.cloneRange();
+                preCaretRange.selectNodeContents(richEditor);
+                preCaretRange.setEnd(range.endContainer, range.endOffset);
+                const textBeforeCaret = preCaretRange.toString();
+                const lastAtIndex = textBeforeCaret.lastIndexOf('@');
+                const lengthToDelete = textBeforeCaret.length - lastAtIndex;
+                
+                for (let i = 0; i < lengthToDelete; i++) {
+                    document.execCommand('delete', false, null);
                 }
                 
+                const badge = document.createElement('span');
+                badge.className = "bg-emerald-550 bg-emerald-50 border border-emerald-250 text-emerald-600 font-sans px-1 rounded text-sm font-semibold mx-0.5 var-badge";
+                badge.setAttribute('contenteditable', 'false');
+                badge.innerText = val;
+                
+                range.insertNode(badge);
+                
+                const space = document.createTextNode(' ');
+                badge.parentNode.insertBefore(space, badge.nextSibling);
+                
+                const newRange = document.createRange();
+                newRange.setStartAfter(space);
+                newRange.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(newRange);
+                
                 autocompleteList.classList.add('hidden');
-                updateHighlighting();
+                messageInput.value = convertHtmlToMarkdown(richEditor.innerHTML);
             });
         });
 
-        // Keyboard navigation
+        // Keyboard Navigation
         let activeIndex = -1;
-        messageInput.addEventListener('keydown', function(e) {
+        richEditor.addEventListener('keydown', function(e) {
             if (autocompleteList.classList.contains('hidden')) return;
 
             const visibleItems = autocompleteList.querySelectorAll('.autocomplete-item');
@@ -321,69 +624,152 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         }
+    }
 
-        // AI Message Optimizer Fetch
-        const btnGenerate = document.getElementById('btn-generate-ai');
-        const aiInstruction = document.getElementById('ai_instruction');
+    // Media upload logic
+    const btnUpload = document.getElementById('btn-upload-media');
+    const fileInput = document.getElementById('media-file-input');
+    const mediaUrlInput = document.getElementById('media_url');
+    const previewContainer = document.getElementById('media-preview-container');
+    const previewImg = document.getElementById('media-preview-img');
+    const btnRemove = document.getElementById('btn-remove-media');
+    const uploadingIndicator = document.getElementById('media-uploading-indicator');
 
-        if (btnGenerate && messageInput) {
-            btnGenerate.addEventListener('click', function() {
-                const messageContent = messageInput.value.trim();
-                const instructionText = aiInstruction ? aiInstruction.value.trim() : '';
-
-                if (!messageContent && !instructionText) {
-                    alert('Ketik draf pesan atau isi instruksi AI terlebih dahulu untuk menghasilkan pesan.');
-                    return;
-                }
-
-                const originalText = btnGenerate.innerHTML;
-                btnGenerate.disabled = true;
-                btnGenerate.innerHTML = `
-                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Memproses...
-                `;
-
-                fetch('{{ route("dashboard.broadcast.ai-generate") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        message_content: messageInput.value,
-                        prompt: aiInstruction ? aiInstruction.value : ''
-                    })
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.json().then(err => { 
-                            throw new Error(err.message || 'Gagal terhubung dengan layanan AI.');
-                        });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.status === 'success') {
-                        messageInput.value = data.content;
-                        updateHighlighting();
-                        if (aiInstruction) aiInstruction.value = '';
-                    } else {
-                        alert(data.message || 'Terjadi kesalahan.');
-                    }
-                })
-                .catch(err => {
-                    console.error(err);
-                    alert(err.message || 'Terjadi kesalahan jaringan.');
-                })
-                .finally(() => {
-                    btnGenerate.disabled = false;
-                    btnGenerate.innerHTML = originalText;
-                });
-            });
+    function updatePreview() {
+        const url = mediaUrlInput.value;
+        if (url) {
+            const fileName = url.substring(url.lastIndexOf('/') + 1);
+            document.getElementById('preview-file-name').textContent = fileName;
+            document.getElementById('preview-file-link').href = url;
+            
+            const isImage = url.match(/\.(jpeg|jpg|gif|png|webp|bmp)$/i) || 
+                            (url.includes('automation_uploads') && !url.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip|txt|mp3|wav|mp4|avi)$/i));
+            
+            if (isImage) {
+                previewImg.src = url;
+                document.getElementById('preview-image-wrapper').classList.remove('hidden');
+                document.getElementById('preview-doc-wrapper').classList.add('hidden');
+            } else {
+                document.getElementById('preview-image-wrapper').classList.add('hidden');
+                document.getElementById('preview-doc-wrapper').classList.remove('hidden');
+            }
+            
+            previewContainer.classList.remove('hidden');
+        } else {
+            previewContainer.classList.add('hidden');
         }
+    }
+
+    if (btnUpload && fileInput) {
+        btnUpload.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            uploadingIndicator.classList.remove('hidden');
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('{{ route('dashboard.broadcast.upload-media') }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    mediaUrlInput.value = data.url;
+                    updatePreview();
+                } else {
+                    alert(data.error || 'Gagal mengupload file.');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Terjadi kesalahan saat mengupload file.');
+            })
+            .finally(() => {
+                uploadingIndicator.classList.add('hidden');
+            });
+        });
+    }
+
+    if (btnRemove) {
+        btnRemove.addEventListener('click', () => {
+            mediaUrlInput.value = '';
+            updatePreview();
+        });
+    }
+
+    if (mediaUrlInput) {
+        mediaUrlInput.addEventListener('input', updatePreview);
+        updatePreview();
+    }
+
+    // AI Message Optimizer Fetch
+    const btnGenerate = document.getElementById('btn-generate-ai');
+    const aiInstruction = document.getElementById('ai_instruction');
+
+    if (btnGenerate && messageInput && richEditor) {
+        btnGenerate.addEventListener('click', function() {
+            const messageContent = messageInput.value.trim();
+            const instructionText = aiInstruction ? aiInstruction.value.trim() : '';
+
+            if (!messageContent && !instructionText) {
+                alert('Ketik draf pesan atau isi instruksi AI terlebih dahulu untuk menghasilkan pesan.');
+                return;
+            }
+
+            const originalText = btnGenerate.innerHTML;
+            btnGenerate.disabled = true;
+            btnGenerate.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Memproses...
+            `;
+
+            fetch('{{ route("dashboard.broadcast.ai-generate") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    message_content: messageInput.value,
+                    prompt: aiInstruction ? aiInstruction.value : ''
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => { 
+                        throw new Error(err.message || 'Gagal terhubung dengan layanan AI.');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    messageInput.value = data.content;
+                    richEditor.innerHTML = convertMarkdownToHtml(data.content);
+                    if (aiInstruction) aiInstruction.value = '';
+                } else {
+                    alert(data.message || 'Terjadi kesalahan.');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert(err.message || 'Terjadi kesalahan jaringan.');
+            })
+            .finally(() => {
+                btnGenerate.disabled = false;
+                btnGenerate.innerHTML = originalText;
+            });
+        });
     }
 });
 </script>

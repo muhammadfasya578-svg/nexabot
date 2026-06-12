@@ -1,6 +1,112 @@
 @extends('dashboard.layout')
 
 @section('content')
+@php
+if (!function_exists('parseWhatsappMarkdown')) {
+    function parseWhatsappMarkdown($text) {
+        if (empty($text)) return '';
+
+        // Escape HTML first to prevent XSS/injection
+        $html = htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+
+        // Parse Monospace Code block: ```code```
+        $html = preg_replace('/```([\s\S]*?)```/', '<code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-mono text-xs">$1</code>', $html);
+
+        // Parse Bold: *text*
+        $html = preg_replace('/\*([^\*]+)\*/', '<strong>$1</strong>', $html);
+
+        // Parse Italic: _text_
+        $html = preg_replace('/_([^_]+)_/', '<em>$1</em>', $html);
+
+        // Parse Strikethrough: ~text~
+        $html = preg_replace('/~([^~]+)~/', '<del class="line-through text-slate-400">$1</del>', $html);
+
+        // Parse Links
+        $html = preg_replace('/(https?:\/\/[^\s]+)/', '<a href="$1" target="_blank" class="text-emerald-600 hover:text-emerald-700 hover:underline font-medium transition">$1</a>', $html);
+
+        // Parse Variables: @name, @phone, @tag, @my-phone, @my_phone
+        $variables = ['@name', '@phone', '@tag', '@my-phone', '@my_phone'];
+        foreach ($variables as $var) {
+            $html = str_replace(
+                $var,
+                '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-250 select-all var-badge">' . $var . '</span>',
+                $html
+            );
+        }
+
+        // Parse Lists
+        // Split by lines
+        $lines = explode("\n", $html);
+        $inUl = false;
+        $inOl = false;
+        $parsedLines = [];
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            
+            // Check for unordered list: - item
+            if (preg_match('/^-\s+(.*)$/', $trimmed, $matches)) {
+                if ($inOl) {
+                    $parsedLines[] = '</ol>';
+                    $inOl = false;
+                }
+                if (!$inUl) {
+                    $parsedLines[] = '<ul class="list-disc pl-5 my-1.5">';
+                    $inUl = true;
+                }
+                $parsedLines[] = '<li>' . $matches[1] . '</li>';
+            }
+            // Check for ordered list: 1. item
+            elseif (preg_match('/^(\d+)\.\s+(.*)$/', $trimmed, $matches)) {
+                if ($inUl) {
+                    $parsedLines[] = '</ul>';
+                    $inUl = false;
+                }
+                if (!$inOl) {
+                    $parsedLines[] = '<ol class="list-decimal pl-5 my-1.5">';
+                    $inOl = true;
+                }
+                $parsedLines[] = '<li>' . $matches[2] . '</li>';
+            }
+            // Normal line
+            else {
+                if ($inUl) {
+                    $parsedLines[] = '</ul>';
+                    $inUl = false;
+                }
+                if ($inOl) {
+                    $parsedLines[] = '</ol>';
+                    $inOl = false;
+                }
+                $parsedLines[] = $line;
+            }
+        }
+
+        // Close any open lists
+        if ($inUl) {
+            $parsedLines[] = '</ul>';
+        }
+        if ($inOl) {
+            $parsedLines[] = '</ol>';
+        }
+
+        // Convert newlines to br except if they are inside lists or near tags
+        $finalLines = [];
+        foreach ($parsedLines as $line) {
+            $trimmed = trim($line);
+            if (strpos($trimmed, '<ul') === 0 || strpos($trimmed, '</ul') === 0 || 
+                strpos($trimmed, '<ol') === 0 || strpos($trimmed, '</ol') === 0 ||
+                strpos($trimmed, '<li') === 0 || strpos($trimmed, '</li') === 0) {
+                $finalLines[] = $line;
+            } else {
+                $finalLines[] = $line . '<br>';
+            }
+        }
+        
+        return implode("", $finalLines);
+    }
+}
+@endphp
 <div class="min-h-screen bg-slate-50 p-4 md:p-8">
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
@@ -112,7 +218,9 @@
 
                         <div class="flex justify-between py-3.5 border-b border-slate-100 text-sm">
                             <span class="text-slate-400 font-medium">Perangkat</span>
-                            <span class="text-slate-800 font-bold">{{ $broadcast->device?->phone_number ?? 'N/A' }}</span>
+                            <span class="text-slate-800 font-bold">
+                                {{ $broadcast->device ? explode('@', $broadcast->device->phone_number)[0] : 'N/A' }}
+                            </span>
                         </div>
 
                         <div class="flex justify-between py-3.5 border-b border-slate-100 text-sm">
@@ -152,9 +260,32 @@
                 <!-- Message Content -->
                 <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-slate-800 mb-4">Isi Pesan</h2>
-                    <div class="bg-slate-50 border border-slate-150 p-4 rounded-xl text-slate-700 text-sm whitespace-pre-wrap break-words leading-relaxed">
-                        {{ $broadcast->message_content }}
-                    </div>
+                    @if(!empty($broadcast->media_url))
+                        <div class="mb-4">
+                            <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Lampiran Media</span>
+                            @php
+                                $path = parse_url($broadcast->media_url, PHP_URL_PATH) ?: '';
+                                $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                                $isImg = in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
+                            @endphp
+                            @if($isImg)
+                                <div class="relative inline-block border border-slate-150 rounded-xl overflow-hidden bg-slate-50 p-1.5 max-w-full">
+                                    <img src="{{ $broadcast->media_url }}" class="max-h-48 rounded-lg object-contain">
+                                </div>
+                            @else
+                                <a href="{{ $broadcast->media_url }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Unduh Lampiran
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if(!empty($broadcast->message_content))
+                        <div class="bg-slate-50 border border-slate-150 p-4 rounded-xl text-slate-700 text-sm break-words leading-relaxed">
+                            {!! parseWhatsappMarkdown($broadcast->message_content) !!}
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -260,7 +391,7 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse($recipients as $recipient)
                             <tr class="hover:bg-slate-50/30 transition-colors">
-                                <td class="px-6 py-4 font-bold text-slate-800">{{ $recipient->phone_number }}</td>
+                                <td class="px-6 py-4 font-bold text-slate-800">{{ explode('@', $recipient->phone_number)[0] }}</td>
                                 <td class="px-6 py-4 text-slate-600 font-medium">{{ $recipient->contact?->name ?? 'N/A' }}</td>
                                 <td class="px-6 py-4">
                                     <span class="px-3 py-1 rounded-full text-xs font-bold border

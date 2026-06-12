@@ -7,6 +7,7 @@ use App\Models\KnowledgeSource;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
 
 class DataAIController extends Controller
 {
@@ -117,8 +118,12 @@ class DataAIController extends Controller
             ->first()
             ->total_length ?? 0;
         
+        $mediaFilesSize = $knowledgeBase->sources()
+            ->whereIn('type', self::DATA_AI_TYPES)
+            ->sum('media_file_size');
+
         $docsSize = $knowledgeBase->documents()->sum('file_size');
-        $storageUsedBytes = ((int)$sourcesContentLength) + $docsSize;
+        $storageUsedBytes = ((int)$sourcesContentLength) + $mediaFilesSize + $docsSize;
 
         // Format storage usage
         if ($storageUsedBytes < 1024) {
@@ -164,11 +169,29 @@ class DataAIController extends Controller
          if (!$user->canAccessKnowledgeBase()) {
              return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
          }
- 
+
+         $mediaType = $request->input('media_type', 'text');
+         $fileRules = 'nullable|file';
+         if ($mediaType === 'image') {
+             $fileRules .= '|mimes:jpg,jpeg,png,webp|max:10240';
+         } elseif ($mediaType === 'pdf') {
+             $fileRules .= '|mimes:pdf|max:20480';
+         } elseif ($mediaType === 'video') {
+             $fileRules .= '|mimes:mp4,mov,webm|max:51200';
+         } elseif ($mediaType === 'audio') {
+             $fileRules .= '|mimes:mp3,wav,ogg,oga|max:20480';
+         } elseif ($mediaType === 'document') {
+             $fileRules .= '|max:20480';
+         }
+
          $request->validate([
-             'title'    => 'required|string|max:255',
-             'content'  => 'required|string|max:10000',
-             'category' => 'nullable|string|max:100',
+             'title'         => 'required|string|max:255',
+             'content'       => $mediaType === 'text' ? 'required|string|max:10000' : 'nullable|string|max:10000',
+             'category'      => 'nullable|string|max:100',
+             'media_type'    => 'required|string|in:text,image,pdf,video,audio,document',
+             'media_url'     => 'nullable|url|max:2048',
+             'media_caption' => 'nullable|string|max:1000',
+             'media_file'    => $fileRules,
          ]);
  
          $knowledgeBase = $this->getOrCreateKnowledgeBase($user);
@@ -198,16 +221,25 @@ class DataAIController extends Controller
              default => 0,
          };
 
-         $newSize = strlen($request->input('title') ?? '') + strlen($request->input('content') ?? '');
+         $uploadSize = 0;
+         if ($request->hasFile('media_file')) {
+             $uploadSize = $request->file('media_file')->getSize();
+         }
+
+         $newSize = strlen($request->input('title') ?? '') + strlen($request->input('content') ?? '') + $uploadSize;
          
          $sourcesSize = $knowledgeBase->sources()
              ->whereIn('type', self::DATA_AI_TYPES)
              ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
              ->first()
              ->total_length ?? 0;
+
+         $mediaFilesSize = $knowledgeBase->sources()
+             ->whereIn('type', self::DATA_AI_TYPES)
+             ->sum('media_file_size');
              
          $docsSize = $knowledgeBase->documents()->sum('file_size');
-         $totalStorageUsed = $sourcesSize + $docsSize;
+         $totalStorageUsed = $sourcesSize + $mediaFilesSize + $docsSize;
 
          if ($totalStorageUsed + $newSize > $limitStorageBytes) {
              $formattedLimit = $packageSlug === 'basic' ? '500 KB' : '200 MB';
@@ -217,13 +249,23 @@ class DataAIController extends Controller
          }
  
          try {
+             $mediaPath = null;
+             if ($request->hasFile('media_file')) {
+                 $mediaPath = $request->file('media_file')->store('media_knowledge_base', 'public');
+             }
+
              $entry = $knowledgeBase->sources()->create([
-                 'type'     => $this->resolveType(),
-                 'title'    => $request->input('title'),
-                 'question' => $request->input('title'), // keep compat with existing search
-                 'answer'   => $request->input('content'),
-                 'category' => $request->input('category') ?: null,
-                 'status'   => 'active',
+                 'type'            => $this->resolveType(),
+                 'media_type'      => $mediaType,
+                 'title'           => $request->input('title'),
+                 'question'        => $request->input('title'), // keep compat with existing search
+                 'answer'          => $request->input('content'),
+                 'media_file'      => $mediaPath,
+                 'media_url'       => $request->input('media_url'),
+                 'media_caption'   => $request->input('media_caption'),
+                 'media_file_size' => $uploadSize,
+                 'category'        => $request->input('category') ?: null,
+                 'status'          => 'active',
              ]);
  
              return response()->json([
@@ -247,80 +289,120 @@ class DataAIController extends Controller
       * Update an existing Data AI entry.
       */
      public function update(Request $request, KnowledgeSource $entry): JsonResponse
-     {
-         $user = $request->user();
- 
-         if (!$user->canAccessKnowledgeBase()) {
-             return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
-         }
- 
-         $knowledgeBase = $user->knowledgeBases()->first();
- 
-         if (!$knowledgeBase || $entry->knowledge_base_id !== $knowledgeBase->id || !in_array($entry->type, self::DATA_AI_TYPES)) {
-             return response()->json(['error' => 'Tidak diizinkan.'], 403);
-         }
- 
-         $request->validate([
-             'title'    => 'required|string|max:255',
-             'content'  => 'required|string|max:10000',
-             'category' => 'nullable|string|max:100',
-         ]);
+    {
+        $user = $request->user();
 
-         // Calculate old size and new size
-         $oldSize = strlen($entry->title ?? '') + strlen($entry->answer ?? '');
-         $newSize = strlen($request->input('title') ?? '') + strlen($request->input('content') ?? '');
-         $diff = $newSize - $oldSize;
+        if (!$user->canAccessKnowledgeBase()) {
+            return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
+        }
 
-         if ($diff > 0) {
-             $subscription = $user->activeSubscription();
-             $packageSlug = $subscription?->package?->slug ?? 'default';
-             $limitStorageBytes = match ($packageSlug) {
-                 'basic' => 500 * 1024,
-                 'pro', 'smart-admission' => 200 * 1024 * 1024,
-                 'business' => 999999 * 1024 * 1024 * 1024,
-                 default => 0,
-             };
+        $knowledgeBase = $user->knowledgeBases()->first();
 
-             $sourcesSize = $knowledgeBase->sources()
-                 ->whereIn('type', self::DATA_AI_TYPES)
-                 ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
-                 ->first()
-                 ->total_length ?? 0;
-                 
-             $docsSize = $knowledgeBase->documents()->sum('file_size');
-             $totalStorageUsed = $sourcesSize + $docsSize;
+        if (!$knowledgeBase || $entry->knowledge_base_id !== $knowledgeBase->id || !in_array($entry->type, self::DATA_AI_TYPES)) {
+            return response()->json(['error' => 'Tidak diizinkan.'], 403);
+        }
 
-             if ($totalStorageUsed + $diff > $limitStorageBytes) {
-                 $formattedLimit = $packageSlug === 'basic' ? '500 KB' : '200 MB';
-                 return response()->json([
-                     'error' => "Penyimpanan penuh! Batas penyimpanan paket Anda adalah {$formattedLimit}."
-                 ], 403);
-             }
-         }
- 
-         try {
-             $entry->update([
-                 'title'    => $request->input('title'),
-                 'question' => $request->input('title'),
-                 'answer'   => $request->input('content'),
-                 'category' => $request->input('category') ?: null,
-             ]);
- 
-             return response()->json([
-                 'status'  => 'success',
-                 'message' => 'Informasi berhasil diperbarui.',
-                 'entry'   => [
-                     'id'         => $entry->id,
-                     'title'      => $entry->title,
-                     'content'    => $entry->answer,
-                     'preview'    => \Str::limit($entry->answer, 120),
-                     'category'   => $entry->category,
-                     'updated_at' => $entry->updated_at->diffForHumans(),
-                 ],
-             ]);
-         } catch (\Exception $e) {
-             return response()->json(['error' => $e->getMessage()], 500);
-         }
+        $mediaType = $request->input('media_type', 'text');
+        $fileRules = 'nullable|file';
+        if ($mediaType === 'image') {
+            $fileRules .= '|mimes:jpg,jpeg,png,webp|max:10240';
+        } elseif ($mediaType === 'pdf') {
+            $fileRules .= '|mimes:pdf|max:20480';
+        } elseif ($mediaType === 'video') {
+            $fileRules .= '|mimes:mp4,mov,webm|max:51200';
+        } elseif ($mediaType === 'audio') {
+            $fileRules .= '|mimes:mp3,wav,ogg,oga|max:20480';
+        } elseif ($mediaType === 'document') {
+            $fileRules .= '|max:20480';
+        }
+
+        $request->validate([
+            'title'         => 'required|string|max:255',
+            'content'       => $mediaType === 'text' ? 'required|string|max:10000' : 'nullable|string|max:10000',
+            'category'      => 'nullable|string|max:100',
+            'media_type'    => 'required|string|in:text,image,pdf,video,audio,document',
+            'media_url'     => 'nullable|url|max:2048',
+            'media_caption' => 'nullable|string|max:1000',
+            'media_file'    => $fileRules,
+        ]);
+
+        // Calculate old size and new size
+        $oldSize = strlen($entry->title ?? '') + strlen($entry->answer ?? '') + (int)$entry->media_file_size;
+        $uploadSize = $request->hasFile('media_file') ? $request->file('media_file')->getSize() : (int)$entry->media_file_size;
+        $newSize = strlen($request->input('title') ?? '') + strlen($request->input('content') ?? '') + $uploadSize;
+        $diff = $newSize - $oldSize;
+
+        if ($diff > 0) {
+            $subscription = $user->activeSubscription();
+            $packageSlug = $subscription?->package?->slug ?? 'default';
+            $limitStorageBytes = match ($packageSlug) {
+                'basic' => 500 * 1024,
+                'pro', 'smart-admission' => 200 * 1024 * 1024,
+                'business' => 999999 * 1024 * 1024 * 1024,
+                default => 0,
+            };
+
+            $sourcesSize = $knowledgeBase->sources()
+                ->whereIn('type', self::DATA_AI_TYPES)
+                ->selectRaw('SUM(LENGTH(question) + LENGTH(answer)) as total_length')
+                ->first()
+                ->total_length ?? 0;
+
+            $mediaFilesSize = $knowledgeBase->sources()
+                ->whereIn('type', self::DATA_AI_TYPES)
+                ->sum('media_file_size');
+                
+            $docsSize = $knowledgeBase->documents()->sum('file_size');
+            $totalStorageUsed = $sourcesSize + $mediaFilesSize + $docsSize;
+
+            if ($totalStorageUsed + $diff > $limitStorageBytes) {
+                $formattedLimit = $packageSlug === 'basic' ? '500 KB' : '200 MB';
+                return response()->json([
+                    'error' => "Penyimpanan penuh! Batas penyimpanan paket Anda adalah {$formattedLimit}."
+                ], 403);
+            }
+        }
+
+        try {
+            $mediaPath = $entry->media_file;
+            $finalUploadSize = $entry->media_file_size;
+
+            if ($request->hasFile('media_file')) {
+                // Delete old file if exists
+                if ($entry->media_file) {
+                    Storage::disk('public')->delete($entry->media_file);
+                }
+                $mediaPath = $request->file('media_file')->store('media_knowledge_base', 'public');
+                $finalUploadSize = $uploadSize;
+            }
+
+            $entry->update([
+                'title'           => $request->input('title'),
+                'question'        => $request->input('title'),
+                'answer'          => $request->input('content'),
+                'media_type'      => $mediaType,
+                'media_file'      => $mediaPath,
+                'media_url'       => $request->input('media_url'),
+                'media_caption'   => $request->input('media_caption'),
+                'media_file_size' => $finalUploadSize,
+                'category'        => $request->input('category') ?: null,
+            ]);
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Informasi berhasil diperbarui.',
+                'entry'   => [
+                    'id'         => $entry->id,
+                    'title'      => $entry->title,
+                    'content'    => $entry->answer,
+                    'preview'    => \Str::limit($entry->answer, 120),
+                    'category'   => $entry->category,
+                    'updated_at' => $entry->updated_at->diffForHumans(),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -341,10 +423,14 @@ class DataAIController extends Controller
         }
 
         return response()->json([
-            'id'       => $entry->id,
-            'title'    => $entry->title,
-            'content'  => $entry->answer,
-            'category' => $entry->category,
+            'id'            => $entry->id,
+            'title'         => $entry->title,
+            'content'       => $entry->answer,
+            'category'      => $entry->category,
+            'media_type'    => $entry->media_type ?? 'text',
+            'media_url'     => $entry->media_url,
+            'media_caption' => $entry->media_caption,
+            'media_file'    => $entry->media_file ? Storage::disk('public')->url($entry->media_file) : null,
         ]);
     }
 
@@ -366,6 +452,9 @@ class DataAIController extends Controller
         }
 
         try {
+            if ($entry->media_file) {
+                Storage::disk('public')->delete($entry->media_file);
+            }
             $entry->delete();
             return response()->json(['status' => 'success', 'message' => 'Informasi dihapus.']);
         } catch (\Exception $e) {

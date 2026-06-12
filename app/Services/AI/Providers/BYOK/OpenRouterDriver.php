@@ -33,12 +33,109 @@ class OpenRouterDriver implements BYOKDriverInterface
             $messages[] = ['role' => 'system', 'content' => $systemPrompt];
         }
         foreach ($messageHistory as $msg) {
-            $messages[] = [
-                'role' => $msg['role'] === 'assistant' ? 'assistant' : 'user',
-                'content' => $msg['content']
-            ];
+            $role = $msg['role'] === 'assistant' ? 'assistant' : 'user';
+            if (!empty($msg['image_url'])) {
+                $content = [];
+                $content[] = [
+                    'type' => 'text',
+                    'text' => !empty($msg['content']) ? $msg['content'] : 'Identify the content of this image'
+                ];
+                
+                $imgDataUri = $msg['image_url'];
+                if (!str_starts_with($imgDataUri, 'data:')) {
+                    $mimeType = 'image/jpeg';
+                    $localPath = null;
+                    if (str_contains($imgDataUri, '/storage/')) {
+                        $relativePath = explode('/storage/', $imgDataUri)[1] ?? '';
+                        if (!empty($relativePath)) {
+                            $storagePath = storage_path('app/public/' . $relativePath);
+                            if (file_exists($storagePath)) {
+                                $localPath = $storagePath;
+                            }
+                        }
+                    }
+                    
+                    try {
+                        $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imgDataUri);
+                        if ($fileContent) {
+                            $ext = strtolower(pathinfo($localPath ?: parse_url($imgDataUri, PHP_URL_PATH), PATHINFO_EXTENSION));
+                            $mimeType = match ($ext) {
+                                'png' => 'image/png',
+                                'webp' => 'image/webp',
+                                'gif' => 'image/gif',
+                                default => 'image/jpeg'
+                            };
+                            $imgDataUri = 'data:' . $mimeType . ';base64,' . base64_encode($fileContent);
+                        }
+                    } catch (\Exception $e) {
+                        Log::error("Failed to convert history image to base64 for OpenRouter: " . $e->getMessage());
+                    }
+                }
+                
+                $content[] = [
+                    'type' => 'image_url',
+                    'image_url' => [
+                        'url' => $imgDataUri
+                    ]
+                ];
+                
+                $messages[] = ['role' => $role, 'content' => $content];
+            } else {
+                $messages[] = [
+                    'role' => $role,
+                    'content' => $msg['content']
+                ];
+            }
         }
-        $messages[] = ['role' => 'user', 'content' => $userMessage];
+        if ($imageUrl) {
+            $userContent = [];
+            $userContent[] = [
+                'type' => 'text',
+                'text' => !empty($userMessage) ? $userMessage : 'Identify the content of this image'
+            ];
+            
+            $imgDataUri = $imageUrl;
+            if (!str_starts_with($imageUrl, 'data:')) {
+                $mimeType = 'image/jpeg';
+                $localPath = null;
+                if (str_contains($imageUrl, '/storage/')) {
+                    $relativePath = explode('/storage/', $imageUrl)[1] ?? '';
+                    if (!empty($relativePath)) {
+                        $storagePath = storage_path('app/public/' . $relativePath);
+                        if (file_exists($storagePath)) {
+                            $localPath = $storagePath;
+                        }
+                    }
+                }
+                
+                try {
+                    $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imageUrl);
+                    if ($fileContent) {
+                        $ext = strtolower(pathinfo($localPath ?: parse_url($imageUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
+                        $mimeType = match ($ext) {
+                            'png' => 'image/png',
+                            'webp' => 'image/webp',
+                            'gif' => 'image/gif',
+                            default => 'image/jpeg'
+                        };
+                        $imgDataUri = 'data:' . $mimeType . ';base64,' . base64_encode($fileContent);
+                    }
+                } catch (\Exception $e) {
+                    Log::error("Failed to convert image to base64 for OpenRouter: " . $e->getMessage());
+                }
+            }
+            
+            $userContent[] = [
+                'type' => 'image_url',
+                'image_url' => [
+                    'url' => $imgDataUri
+                ]
+            ];
+            
+            $messages[] = ['role' => 'user', 'content' => $userContent];
+        } else {
+            $messages[] = ['role' => 'user', 'content' => $userMessage];
+        }
 
         try {
             $response = Http::withHeaders([
@@ -46,7 +143,7 @@ class OpenRouterDriver implements BYOKDriverInterface
                 'Content-Type' => 'application/json',
                 'X-Title' => 'NexaBot Platform'
             ])
-            ->timeout(12)
+            ->timeout(30)
             ->post('https://openrouter.ai/api/v1/chat/completions', [
                 'model' => $this->model,
                 'messages' => $messages,

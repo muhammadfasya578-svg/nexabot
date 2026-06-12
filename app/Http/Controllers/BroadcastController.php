@@ -29,6 +29,7 @@ class BroadcastController extends Controller
      */
     public function index(Request $request): View
     {
+        $this->ensureMediaUrlColumnExists();
         $user = $request->user();
 
         // Check if user has access to broadcasts
@@ -77,6 +78,7 @@ class BroadcastController extends Controller
      */
     public function create(Request $request)
     {
+        $this->ensureMediaUrlColumnExists();
         $user = $request->user();
 
         // Check if user has access
@@ -115,14 +117,34 @@ class BroadcastController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        @set_time_limit(0);
+        $this->ensureMediaUrlColumnExists();
         $user = $request->user();
+
+        // Determine message_type based on presence of media_url and message_content
+        $mediaUrl = $request->input('media_url');
+        $messageContent = $request->input('message_content');
+
+        if (!empty($mediaUrl)) {
+            $path = parse_url($mediaUrl, PHP_URL_PATH) ?: '';
+            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $isImg = in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
+            
+            if ($isImg) {
+                $messageType = !empty($messageContent) ? 'image_caption' : 'image';
+            } else {
+                $messageType = !empty($messageContent) ? 'document_caption' : 'document';
+            }
+        } else {
+            $messageType = 'text';
+        }
 
         // Validate input
         $validated = $request->validate([
             'campaign_name' => 'required|string|max:255',
             'device_id' => 'required|exists:whatsapp_devices,id',
-            'message_type' => 'required|in:text,image,document,image_caption,document_caption',
-            'message_content' => 'required|string',
+            'message_content' => 'nullable|string',
+            'media_url' => 'nullable|string|max:2048',
             'recipient_selection_type' => 'required|in:individual,tags,all,filtered,imported',
             'contact_filter' => 'nullable|json',
             'message_delay' => 'nullable|integer|min:1|max:60',
@@ -130,6 +152,8 @@ class BroadcastController extends Controller
             'scheduled_at' => 'nullable|date|after:now',
             'timezone' => 'nullable|string',
         ]);
+
+        $validated['message_type'] = $messageType;
 
         // Check package limits
         $totalRecipients = $this->getTotalRecipientsFromRequest($request, $user);
@@ -198,6 +222,7 @@ class BroadcastController extends Controller
      */
     public function edit(Request $request, Broadcast $broadcast): View
     {
+        $this->ensureMediaUrlColumnExists();
         $this->authorize('update', $broadcast);
 
         $user = $request->user();
@@ -221,6 +246,8 @@ class BroadcastController extends Controller
      */
     public function update(Request $request, Broadcast $broadcast): RedirectResponse
     {
+        @set_time_limit(0);
+        $this->ensureMediaUrlColumnExists();
         $this->authorize('update', $broadcast);
 
         // Only allow editing draft broadcasts
@@ -229,13 +256,33 @@ class BroadcastController extends Controller
                 ->with('error', 'Cannot edit non-draft broadcasts');
         }
 
+        // Determine message_type based on presence of media_url and message_content
+        $mediaUrl = $request->input('media_url');
+        $messageContent = $request->input('message_content');
+
+        if (!empty($mediaUrl)) {
+            $path = parse_url($mediaUrl, PHP_URL_PATH) ?: '';
+            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $isImg = in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
+            
+            if ($isImg) {
+                $messageType = !empty($messageContent) ? 'image_caption' : 'image';
+            } else {
+                $messageType = !empty($messageContent) ? 'document_caption' : 'document';
+            }
+        } else {
+            $messageType = 'text';
+        }
+
         $validated = $request->validate([
             'campaign_name' => 'required|string|max:255',
             'device_id' => 'required|exists:whatsapp_devices,id',
-            'message_type' => 'required|in:text,image,document,image_caption,document_caption',
-            'message_content' => 'required|string',
+            'message_content' => 'nullable|string',
+            'media_url' => 'nullable|string|max:2048',
             'message_delay' => 'nullable|integer|min:1|max:60',
         ]);
+
+        $validated['message_type'] = $messageType;
 
         try {
             $broadcast->update($validated);
@@ -286,7 +333,7 @@ class BroadcastController extends Controller
      */
     public function cancel(Request $request, Broadcast $broadcast): RedirectResponse
     {
-        $this->authorize('update', $broadcast);
+        $this->authorize('cancel', $broadcast);
 
         if (!in_array($broadcast->status, ['scheduled', 'queued'])) {
             return redirect()->back()
@@ -308,7 +355,7 @@ class BroadcastController extends Controller
      */
     public function resendFailed(Request $request, Broadcast $broadcast): RedirectResponse
     {
-        $this->authorize('update', $broadcast);
+        $this->authorize('resendFailed', $broadcast);
 
         try {
             $failedRecipients = $broadcast->recipients()
@@ -521,7 +568,7 @@ class BroadcastController extends Controller
         $user = $request->user();
         $aiSetting = $user->aiSetting;
 
-        if (!$aiSetting || !$aiSetting->is_enabled || !$aiSetting->active_connection_id) {
+        if (!$aiSetting || !$aiSetting->is_enabled) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Koneksi AI Asisten belum diaktifkan. Silakan hubungkan dan aktifkan AI Anda di menu Pengaturan AI terlebih dahulu.',
@@ -529,12 +576,6 @@ class BroadcastController extends Controller
         }
 
         $connection = $aiSetting->activeConnection;
-        if (!$connection) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Tidak ditemukan koneksi AI aktif.',
-            ], 422);
-        }
 
         $userMessage = $request->input('message_content') ?: '';
         $customPrompt = $request->input('prompt') ?: '';
@@ -553,7 +594,15 @@ class BroadcastController extends Controller
             "Ensure these variables remain in the message exactly as written (e.g. do not translate them, do not replace them with dummy names, do not wrap them in braces, do not remove the `@` symbol).\n" .
             "2. Make the message engaging, neat, and highly effective for WhatsApp broadcasting.\n" .
             "3. Format the response nicely using line breaks, emojis, and professional formatting.\n" .
-            "4. Return ONLY the final message content. Do not include conversational remarks, prefixes like 'Here is your message:', or quotes around the text.";
+            "4. Return ONLY the final message content. Do not include conversational remarks, prefixes like 'Here is your message:', or quotes around the text.\n" .
+            "5. You can use standard WhatsApp Markdown formatting to highlight key terms or create lists:\n" .
+            "   - Bold: wrap text in `*` (e.g. `*bold text*`)\n" .
+            "   - Italic: wrap text in `_` (e.g. `_italic text_`)\n" .
+            "   - Strikethrough: wrap text in `~` (e.g. `~strikethrough text~`)\n" .
+            "   - Monospace (Code): wrap text in ```` ``` ```` (e.g. ```` ```monospace text``` ````)\n" .
+            "   - Bullet Lists: start lines with `- ` followed by a space\n" .
+            "   - Numbered Lists: start lines with `<number>. ` (e.g. `1. `, `2. `) followed by a space\n" .
+            "   - Links: write full URLs directly (e.g. `https://example.com`)";
 
         if ($customPrompt && !empty($userMessage)) {
             $systemPrompt .= "\n\nSpecific Instruction from user: " . $customPrompt;
@@ -567,27 +616,31 @@ class BroadcastController extends Controller
                 : "Rewrite this message: " . $userMessage;
 
             // 1. Try active connection
-            try {
-                $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
-                $res = $driver->generateResponse(
-                    $systemPrompt,
-                    [],
-                    $userPrompt
-                );
+            if ($connection) {
+                try {
+                    $driver = \App\Services\AI\Providers\BYOKProviderManager::makeDriver($connection);
+                    $res = $driver->generateResponse(
+                        $systemPrompt,
+                        [],
+                        $userPrompt
+                    );
 
-                if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
-                    $response = $res;
-                } else {
+                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                        $response = $res;
+                    } else {
+                        $connectionFailure = true;
+                        Log::warning('Broadcast AI Generate: active connection response invalid (empty or default fallback).');
+                    }
+                } catch (\Exception $e) {
                     $connectionFailure = true;
-                    Log::warning('Broadcast AI Generate: active connection response invalid (empty or default fallback).');
+                    Log::warning('Broadcast AI Generate: active connection failed, checking custom fallback...', [
+                        'user_id' => $user->id,
+                        'provider' => $connection->provider,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
-            } catch (\Exception $e) {
+            } else {
                 $connectionFailure = true;
-                Log::warning('Broadcast AI Generate: active connection failed, checking custom fallback...', [
-                    'user_id' => $user->id,
-                    'provider' => $connection->provider,
-                    'error' => $e->getMessage(),
-                ]);
             }
 
             // 2. Custom Premium AI Fallback (anti-down)
@@ -675,6 +728,47 @@ class BroadcastController extends Controller
                 'status' => 'error',
                 'message' => 'Gagal menghasilkan pesan via AI: ' . $e->getMessage(),
             ], 500);
+        }
+    }
+
+    /**
+     * Upload media file for broadcast campaigns.
+     */
+    public function uploadMedia(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|max:20480', // up to 20MB
+        ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $path = $file->store('automation_uploads', 'public');
+            
+            return response()->json([
+                'success' => true,
+                'url' => asset('storage/' . $path)
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'error' => 'No file uploaded.'
+        ], 400);
+    }
+
+    /**
+     * Ensure the media_url column exists in the broadcasts table.
+     */
+    protected function ensureMediaUrlColumnExists()
+    {
+        if (!\Schema::hasColumn('broadcasts', 'media_url')) {
+            try {
+                \Schema::table('broadcasts', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->string('media_url', 2048)->nullable()->after('message_content');
+                });
+            } catch (\Exception $e) {
+                \Log::error('BroadcastController: Failed to add media_url column: ' . $e->getMessage());
+            }
         }
     }
 }

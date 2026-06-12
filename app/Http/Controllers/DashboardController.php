@@ -250,9 +250,6 @@ class DashboardController extends Controller
         ));
     }
 
-    /**
-     * Simulates package activation (mock payment/activation for testing).
-     */
     public function activateSubscription(Request $request)
     {
         $request->validate([
@@ -260,6 +257,7 @@ class DashboardController extends Controller
         ]);
 
         $user = $request->user();
+        $package = \App\Models\Package::findOrFail($request->package_id);
 
         // Expire any existing subscription for clean state
         if ($user->subscription) {
@@ -269,14 +267,30 @@ class DashboardController extends Controller
         // Create new active subscription valid for 30 days
         Subscription::create([
             'user_id' => $user->id,
-            'package_id' => $request->package_id,
+            'package_id' => $package->id,
             'started_at' => now(),
             'expired_at' => now()->addDays(30),
             'status' => 'active',
         ]);
 
+        // Create transaction history
+        $transaction = \App\Models\Transaction::create([
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'invoice_number' => 'INV-' . strtoupper(str_replace('.', '', uniqid('', true))),
+            'amount' => $package->price,
+            'payment_method' => $package->price == 0 ? 'free_activation' : 'mock_payment',
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        // Trigger payment success event (which sends the email and creates the web notification)
+        event(new \App\Events\PaymentSuccess($transaction));
+
         return redirect()->route('dashboard')
-            ->with('success', 'Paket berhasil diaktifkan! Anda sekarang memiliki akses penuh ke Dashboard.');
+            ->with('success', $package->price == 0 
+                ? 'Paket Free berhasil diaktifkan! Selamat menikmati NexaBot.' 
+                : 'Paket berhasil diaktifkan! Anda sekarang memiliki akses penuh ke Dashboard.');
     }
 
     /**
@@ -771,5 +785,97 @@ class DashboardController extends Controller
         ]);
 
         return redirect()->route('dashboard')->with('success', 'Selamat! Akun NexaBot Anda telah aktif sepenuhnya.');
+    }
+
+    /**
+     * Clear system configuration and application cache.
+     */
+    public function debugClear()
+    {
+        try {
+            \Illuminate\Support\Facades\Artisan::call('config:clear');
+            $config = \Illuminate\Support\Facades\Artisan::output();
+            \Illuminate\Support\Facades\Artisan::call('cache:clear');
+            $cache = \Illuminate\Support\Facades\Artisan::output();
+            return response()->json([
+                'status' => 'success',
+                'config' => trim($config),
+                'cache' => trim($cache)
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Restart queues and clear circuit breakers.
+     */
+    public function debugRestartQueue()
+    {
+        try {
+            \Illuminate\Support\Facades\Artisan::call('gemini:clear-circuit-breakers');
+            $outputCB = \Illuminate\Support\Facades\Artisan::output();
+            \Illuminate\Support\Facades\Artisan::call('queue:restart');
+            $outputQueue = \Illuminate\Support\Facades\Artisan::output();
+            return response()->json([
+                'status' => 'success',
+                'output' => 'Queue restarted and circuit breakers cleared!',
+                'details' => [
+                    'cb' => $outputCB,
+                    'queue' => $outputQueue
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Get user's subscription and notification cache status.
+     */
+    public function debugSubStatus()
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if (!$user) {
+            return response()->json(['status' => 'error', 'message' => 'Not authenticated. Please login first.']);
+        }
+
+        $activeSub = $user->subscription()->with('package')->first();
+        $hasActive = $user->hasActiveSubscription();
+        
+        $daysLeft = null;
+        $cacheKey = null;
+        $cacheExists = null;
+
+        if ($activeSub && $activeSub->expired_at) {
+            $daysLeft = (int) ceil(now()->diffInHours($activeSub->expired_at, false) / 24);
+            $cacheKey = "user_{$user->id}_sub_expired_sent_{$activeSub->id}";
+            $cacheExists = \Illuminate\Support\Facades\Cache::has($cacheKey);
+        }
+
+        return response()->json([
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'has_active_subscription' => $hasActive,
+            'subscription' => $activeSub ? [
+                'id' => $activeSub->id,
+                'status' => $activeSub->status,
+                'expired_at' => $activeSub->expired_at ? $activeSub->expired_at->toDateTimeString() : null,
+                'package' => $activeSub->package ? [
+                    'name' => $activeSub->package->name,
+                    'price' => $activeSub->package->price,
+                ] : null,
+            ] : null,
+            'calculated_days_left' => $daysLeft,
+            'cache_key' => $cacheKey,
+            'cache_exists' => $cacheExists,
+            'current_time' => now()->toDateTimeString(),
+        ]);
     }
 }

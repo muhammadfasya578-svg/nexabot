@@ -484,14 +484,27 @@
                             {{-- Body --}}
                             <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
                                 @if($isExpiringSoon)
-                                    <div class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition bg-rose-50/40">
-                                        <div class="w-2 h-2 rounded-full mt-2 shrink-0 bg-rose-500 animate-pulse"></div>
+                                    <div class="px-4 py-4 flex gap-3 hover:bg-rose-50/50 transition bg-rose-50/20 border-l-4 border-rose-500">
+                                        <div class="shrink-0 mt-0.5">
+                                            <div class="flex items-center justify-center w-6 h-6 rounded-lg bg-rose-100 text-rose-600">
+                                                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                            </div>
+                                        </div>
                                         <div class="grow min-w-0 text-left">
-                                            <p class="text-[11px] font-bold text-rose-800 leading-snug">⚠️ Peringatan Langganan</p>
-                                            <p class="text-[10px] text-rose-600 mt-0.5 leading-relaxed break-words">
-                                                Paket {{ $activeSub->package->name }} Anda akan berakhir dalam {{ $expiringDaysLeft }} hari. Segera lakukan perpanjangan.
+                                            <p class="text-xs font-extrabold text-rose-950 flex items-center justify-between">
+                                                Pemberitahuan Langganan
+                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 animate-pulse">
+                                                    {{ $expiringDaysLeft }} Hari Lagi
+                                                </span>
                                             </p>
-                                            <a href="{{ route('checkout', ['package' => $activeSub->package->slug]) }}" class="text-[9px] font-bold text-rose-700 hover:underline mt-1 block">Perpanjang Sekarang</a>
+                                            <p class="text-[10px] text-rose-700 mt-1 leading-relaxed break-words font-medium">
+                                                Masa aktif paket <strong>{{ $activeSub->package->name }}</strong> Anda tersisa {{ $expiringDaysLeft }} hari (berakhir {{ $activeSub->expired_at->format('d M Y') }}). Segera perpanjang agar layanan chatbot AI Anda tidak terhenti.
+                                            </p>
+                                            <a href="{{ route('checkout', ['package' => $activeSub->package->slug]) }}" 
+                                               class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-bold transition duration-200 shadow-sm shadow-rose-600/10">
+                                                <i data-lucide="credit-card" class="w-3 h-3"></i>
+                                                Perpanjang Sekarang
+                                            </a>
                                         </div>
                                     </div>
                                 @endif

@@ -218,7 +218,7 @@ class WebhookAndAutoReplyTest extends TestCase
             $mock->shouldReceive('generateResponse')
                 ->once()
                 ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
-                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === null;
+                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === 'https://example.com/image-attachment.jpg';
                 })
                 ->andReturn([
                     'status' => 'success',
@@ -328,7 +328,7 @@ class WebhookAndAutoReplyTest extends TestCase
             $mock->shouldReceive('generateResponse')
                 ->once()
                 ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
-                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === null;
+                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === 'https://example.com/image.jpg';
                 })
                 ->andReturn([
                     'status' => 'success',
@@ -369,7 +369,7 @@ class WebhookAndAutoReplyTest extends TestCase
             'direction' => 'inbound',
             'message_type' => 'image',
             'message_text' => 'gambar',
-            'image_url' => 'https://example.com/image.jpg',
+            'file_url' => 'https://example.com/image.jpg',
             'wa_message_id' => 'msg_image_123',
             'status' => 'delivered',
         ]);
@@ -380,6 +380,82 @@ class WebhookAndAutoReplyTest extends TestCase
         $this->assertDatabaseHas('messages', [
             'direction' => 'outbound',
             'message_text' => 'AI placeholder reply',
+            'status' => 'sent',
+        ]);
+    }
+
+    public function test_document_message_is_sent_to_ai_as_placeholder_text(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Customer Document',
+            'phone_number' => '628888888889',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+        ]);
+
+        $this->mock(\App\Services\AI\AIResponseService::class, function ($mock) {
+            $mock->shouldReceive('generateResponse')
+                ->once()
+                ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
+                    return $messageText === '[Customer mengirim dokumen]' && $imageUrl === null;
+                })
+                ->andReturn([
+                    'status' => 'success',
+                    'response' => 'AI document reply',
+                ]);
+        });
+
+        $this->mock(EvolutionApiService::class, function ($mock) {
+            $mock->shouldReceive('sendReadReceipt')->once();
+            $mock->shouldReceive('sendPresenceUpdate')->atLeast(2);
+            $mock->shouldReceive('sendMessage')->once()->andReturn([
+                'success' => true,
+                'waMessageId' => 'mock_wa_msg_doc',
+            ]);
+        });
+
+        $outboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'AI document reply',
+            'message_type' => 'text',
+            'status' => 'sent',
+        ]);
+
+        $this->mock(MessageService::class, function ($mock) use ($outboundMessage) {
+            $mock->shouldReceive('sendMessage')->once()->andReturn($outboundMessage);
+            $mock->shouldReceive('markAsSent')->once();
+        });
+
+        $inboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'inbound',
+            'message_type' => 'document',
+            'message_text' => '[Customer mengirim dokumen]',
+            'file_url' => 'https://example.com/document.pdf',
+            'wa_message_id' => 'msg_doc_123',
+            'status' => 'delivered',
+        ]);
+
+        $job = new ProcessAIAutoReplyJob($inboundMessage);
+        $job->handle();
+
+        $this->assertDatabaseHas('messages', [
+            'direction' => 'outbound',
+            'message_text' => 'AI document reply',
             'status' => 'sent',
         ]);
     }

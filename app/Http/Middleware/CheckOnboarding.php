@@ -5,6 +5,10 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
+use App\Mail\SubscriptionExpiringMail;
 
 class CheckOnboarding
 {
@@ -22,6 +26,10 @@ class CheckOnboarding
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+
+        if ($user) {
+            $this->checkSubscriptionWarning($user);
+        }
 
         if ($user && !$user->onboarding_completed) {
             // Check if route is allowed during onboarding
@@ -60,4 +68,75 @@ class CheckOnboarding
 
         return $next($request);
     }
+
+    /**
+     * Check if user's subscription is expiring soon and send an email notification.
+     */
+    protected function checkSubscriptionWarning($user): void
+    {
+        try {
+            $activeSub = $user->subscription()->with('package')->first();
+            if ($activeSub && $activeSub->expired_at) {
+                $expiringDaysLeft = (int) ceil(now()->diffInHours($activeSub->expired_at, false) / 24);
+
+                // Scenario 1: Expiring in 1 to 3 days
+                if ($expiringDaysLeft > 0 && $expiringDaysLeft <= 3 && $activeSub->status === 'active') {
+                    $cacheKey = "user_{$user->id}_sub_warning_sent_{$activeSub->id}_{$expiringDaysLeft}";
+                    if (!Cache::has($cacheKey)) {
+                        Mail::to($user->email)->send(
+                            new SubscriptionExpiringMail($user, $activeSub, $expiringDaysLeft)
+                        );
+
+                        // Save notification in database
+                        $msg = $activeSub->package->price == 0 
+                            ? "Masa aktif paket gratis {$activeSub->package->name} Anda tersisa {$expiringDaysLeft} hari lagi (berakhir pada {$activeSub->expired_at->format('d M Y')}). Silakan aktifkan kembali paket Anda."
+                            : "Masa aktif paket {$activeSub->package->name} Anda tersisa {$expiringDaysLeft} hari lagi (berakhir pada {$activeSub->expired_at->format('d M Y')}). Silakan lakukan perpanjangan.";
+
+                        \App\Models\Notification::create([
+                            'user_id' => $user->id,
+                            'type' => 'subscription_expiring',
+                            'title' => 'Peringatan Langganan',
+                            'message' => $msg,
+                            'data' => [
+                                'subscription_id' => $activeSub->id,
+                                'days_left' => $expiringDaysLeft
+                            ]
+                        ]);
+
+                        Cache::put($cacheKey, true, now()->addDay());
+                    }
+                }
+                // Scenario 2: Already expired (days left <= 0 or status is not active)
+                elseif ($expiringDaysLeft <= 0 || $activeSub->status !== 'active') {
+                    $cacheKey = "user_{$user->id}_sub_expired_sent_{$activeSub->id}";
+                    if (!Cache::has($cacheKey)) {
+                        Mail::to($user->email)->send(
+                            new SubscriptionExpiringMail($user, $activeSub, 0)
+                        );
+
+                        // Save expired notification in database
+                        $msg = $activeSub->package->price == 0 
+                            ? "Masa aktif paket gratis {$activeSub->package->name} Anda telah berakhir. Silakan aktifkan kembali paket Anda agar layanan chatbot tetap aktif."
+                            : "Masa aktif paket {$activeSub->package->name} Anda telah berakhir. Silakan lakukan perpanjangan agar layanan chatbot tidak terhenti.";
+
+                        \App\Models\Notification::create([
+                            'user_id' => $user->id,
+                            'type' => 'subscription_expired',
+                            'title' => 'Paket Telah Berakhir',
+                            'message' => $msg,
+                            'data' => [
+                                'subscription_id' => $activeSub->id,
+                                'days_left' => 0
+                            ]
+                        ]);
+
+                        Cache::put($cacheKey, true, now()->addDays(7));
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error("Failed to check subscription warning or send email: " . $e->getMessage());
+        }
+    }
 }
+

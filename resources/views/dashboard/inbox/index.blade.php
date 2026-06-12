@@ -217,7 +217,14 @@
                                 <div class="mt-2 space-y-1">
                                     @foreach($message->attachments as $attachment)
                                         @if($attachment->isImage())
-                                            <img src="{{ $attachment->file_url }}" class="max-w-[240px] max-h-[180px] rounded-xl mt-1.5 object-cover border border-slate-200/50 shadow-sm hover:opacity-95 transition-opacity cursor-pointer">
+                                            <a href="{{ $attachment->file_url }}" download="{{ basename($attachment->file_name) }}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
+                                                <img src="{{ $attachment->file_url }}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
+                                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                    <div class="bg-white/20 backdrop-blur-md p-2 rounded-full text-white shadow-lg">
+                                                        <i data-lucide="download" class="w-6 h-6"></i>
+                                                    </div>
+                                                </div>
+                                            </a>
                                         @else
                                             <a href="{{ $attachment->file_url }}" target="_blank" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
                                                 <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -385,6 +392,16 @@
 
 </div>
 
+{{-- Image Lightbox Modal --}}
+<div id="image-lightbox" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    <button id="close-lightbox-btn" class="absolute top-4 right-4 text-white/80 hover:text-white p-2 rounded-full hover:bg-white/10 transition-colors">
+        <i data-lucide="x" class="w-8 h-8"></i>
+    </button>
+    <div class="relative max-w-full max-h-full flex items-center justify-center">
+        <img id="lightbox-img" src="" class="max-w-[95vw] max-h-[90vh] object-contain rounded-xl shadow-2xl border border-white/10">
+    </div>
+</div>
+
 <script>
     lucide.createIcons();
     // Auto-scroll to bottom of messages
@@ -432,9 +449,17 @@
         if (attachmentName) {
             if (isImage) {
                 const src = attachmentUrl || '#';
+                const baseName = attachmentName || 'image.png';
                 attachmentHtml = `
                     <div class="mt-2">
-                        <img src="${src}" class="max-w-[240px] max-h-[180px] rounded-xl mt-1.5 object-cover border border-slate-200/50 shadow-sm hover:opacity-95 transition-opacity cursor-pointer ${!attachmentUrl ? 'opacity-50 animate-pulse' : ''}">
+                        <a href="${src}" download="${baseName}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
+                            <img src="${src}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300 ${!attachmentUrl ? 'opacity-50 animate-pulse' : ''}">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <div class="bg-white/20 backdrop-blur-md p-2 rounded-full text-white shadow-lg">
+                                    <i data-lucide="download" class="w-6 h-6"></i>
+                                </div>
+                            </div>
+                        </a>
                     </div>
                 `;
             } else {
@@ -560,6 +585,12 @@
                         if (img) {
                             img.src = data.message.attachments[0].file_url;
                             img.classList.remove('opacity-50', 'animate-pulse');
+                            const link = img.closest('a');
+                            if (link) {
+                                link.href = data.message.attachments[0].file_url;
+                                const attachmentName = data.message.attachments[0].file_name || 'image.png';
+                                link.setAttribute('download', attachmentName);
+                            }
                         }
                     } else if (!isImage && fileName && data.message && data.message.attachments && data.message.attachments.length > 0) {
                         const link = bubbleElement.querySelector('a');
@@ -621,6 +652,51 @@
                 messageInput.focus();
                 messageInput.selectionStart = messageInput.selectionEnd = startPos + emoji.length;
             });
+        });
+    }
+
+    // Lightbox modal logic
+    const lightbox = document.getElementById('image-lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+
+    if (lightbox && lightboxImg && closeLightboxBtn) {
+        if (messageContainer) {
+            messageContainer.addEventListener('click', (e) => {
+                const imgLink = e.target.closest('a[data-lightbox="true"]');
+                if (imgLink) {
+                    e.preventDefault();
+                    const src = imgLink.getAttribute('href');
+                    if (src && src !== '#') {
+                        lightboxImg.src = src;
+                        lightbox.classList.remove('hidden');
+                        setTimeout(() => {
+                            lightbox.classList.remove('opacity-0');
+                        }, 10);
+                    }
+                }
+            });
+        }
+
+        const closeLightbox = () => {
+            lightbox.classList.add('opacity-0');
+            setTimeout(() => {
+                lightbox.classList.add('hidden');
+                lightboxImg.src = '';
+            }, 300);
+        };
+
+        closeLightboxBtn.addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox || e.target.closest('.relative') === null) {
+                closeLightbox();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
+                closeLightbox();
+            }
         });
     }
 </script>

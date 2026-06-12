@@ -103,16 +103,48 @@
 
         {{-- Package Status Banner Card --}}
         @if ($activeSubscription)
-            <div class="bg-emerald-50 border border-emerald-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div class="space-y-1">
-                    <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold uppercase inline-block">Paket Aktif</span>
-                    <h2 class="text-xl font-extrabold text-slate-900">Paket Aktif: {{ $activeSubscription->package->name }}</h2>
-                    <p class="text-xs text-slate-500 font-medium">Berlaku sampai: <strong class="text-slate-800">{{ $activeSubscription->expired_at ? $activeSubscription->expired_at->format('d F Y') : 'Seterusnya' }}</strong></p>
+            @php
+                $expiringDaysLeft = 0;
+                $isExpiringSoon = false;
+                if ($activeSubscription->expired_at) {
+                    $expiringDaysLeft = (int) ceil(now()->diffInHours($activeSubscription->expired_at, false) / 24);
+                    if ($expiringDaysLeft >= 0 && $expiringDaysLeft <= 3) {
+                        $isExpiringSoon = true;
+                    }
+                }
+            @endphp
+
+            @if($isExpiringSoon)
+                <div class="bg-gradient-to-r from-rose-50 to-amber-50 border border-rose-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+                    <div class="absolute -right-12 -bottom-12 w-40 h-40 bg-rose-500/5 rounded-full blur-2xl"></div>
+                    <div class="space-y-1.5 z-10">
+                        <span class="inline-flex items-center gap-1 text-[10px] bg-rose-600 text-white px-2.5 py-0.5 rounded-full font-extrabold uppercase animate-pulse">
+                            ⚠️ Perlu Tindakan
+                        </span>
+                        <h2 class="text-lg md:text-xl font-extrabold text-slate-900 tracking-tight">
+                            Masa Aktif Paket {{ $activeSubscription->package->name }} Segera Berakhir!
+                        </h2>
+                        <p class="text-xs text-rose-700 leading-relaxed font-semibold">
+                            Paket Anda tersisa <strong class="text-rose-950">{{ $expiringDaysLeft }} hari</strong> lagi (berakhir pada {{ $activeSubscription->expired_at->format('d F Y') }}). Perpanjang sekarang agar chatbot WhatsApp AI Anda tetap aktif merespon pelanggan secara otomatis.
+                        </p>
+                    </div>
+                    <a href="{{ route('checkout', ['package' => $activeSubscription->package->slug]) }}" 
+                       class="px-6 py-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-rose-600/10 hover:-translate-y-0.5 transform z-10">
+                        💳 Perpanjang Sekarang
+                    </a>
                 </div>
-                <a href="{{ route('dashboard.subscription') }}" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-600/10">
-                    Kelola Langganan
-                </a>
-            </div>
+            @else
+                <div class="bg-emerald-50 border border-emerald-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div class="space-y-1">
+                        <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold uppercase inline-block">Paket Aktif</span>
+                        <h2 class="text-xl font-extrabold text-slate-900">Paket Aktif: {{ $activeSubscription->package->name }}</h2>
+                        <p class="text-xs text-slate-500 font-medium">Berlaku sampai: <strong class="text-slate-800">{{ $activeSubscription->expired_at ? $activeSubscription->expired_at->format('d F Y') : 'Seterusnya' }}</strong></p>
+                    </div>
+                    <a href="{{ route('dashboard.subscription') }}" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-600/10">
+                        Kelola Langganan
+                    </a>
+                </div>
+            @endif
         @else
             <div class="bg-rose-50 border border-rose-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                 <div class="space-y-1">

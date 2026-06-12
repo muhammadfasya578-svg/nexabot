@@ -336,6 +336,28 @@ class AutomationController extends Controller
         return view('dashboard.automation.execution_details', compact('automation', 'execution', 'logs'));
     }
 
+    public function uploadMedia(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|max:20480', // up to 20MB
+        ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $path = $file->store('automation_uploads', 'public');
+            
+            return response()->json([
+                'success' => true,
+                'url' => asset('storage/' . $path)
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'error' => 'No file uploaded.'
+        ], 400);
+    }
+
     public function sheetsIndex()
     {
         $user = Auth::user();
@@ -788,9 +810,20 @@ class AutomationController extends Controller
         // 4b. Semua media visual diperlakukan sebagai placeholder teks saja.
         $preprocessor = app(IncomingMessagePreprocessor::class);
         $hasVisualMedia = $preprocessor->isVisualMedia($messageType, $attachmentPayloads, $message);
+        $hasDocumentMedia = $preprocessor->isDocumentMedia($messageType, $attachmentPayloads, $message);
         if ($hasVisualMedia) {
-            $text = IncomingMessagePreprocessor::VISUAL_PLACEHOLDER;
+            $text = $preprocessor->preprocess($text, $messageType, $attachmentPayloads, $message);
             Log::info('Webhook: visual media treated as placeholder text only', [
+                'message_id' => $message->id,
+                'message_type' => $messageType,
+                'attachment_count' => count($attachmentPayloads),
+            ]);
+
+            $safeText = mb_substr(strip_tags($text), 0, 10000);
+            $message->update(['message_text' => $safeText]);
+        } elseif ($hasDocumentMedia) {
+            $text = $preprocessor->preprocess($text, $messageType, $attachmentPayloads, $message);
+            Log::info('Webhook: document media treated as placeholder text only', [
                 'message_id' => $message->id,
                 'message_type' => $messageType,
                 'attachment_count' => count($attachmentPayloads),
@@ -1023,6 +1056,43 @@ class AutomationController extends Controller
         }));
     }
 
+    private function saveBase64File(string $base64Data): ?string
+    {
+        try {
+            if (preg_match('/^data:([^;]+);base64,(.*)$/', $base64Data, $matches)) {
+                $mimeType = $matches[1];
+                $data = base64_decode($matches[2]);
+                
+                // Map mime type to extension
+                $extension = match ($mimeType) {
+                    'image/jpeg', 'image/jpg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/gif' => 'gif',
+                    'image/webp' => 'webp',
+                    'application/pdf' => 'pdf',
+                    'audio/mpeg', 'audio/mp3' => 'mp3',
+                    'audio/ogg' => 'ogg',
+                    'audio/wav' => 'wav',
+                    'video/mp4' => 'mp4',
+                    default => 'bin'
+                };
+                
+                $fileName = 'incoming_' . \Illuminate\Support\Str::uuid() . '.' . $extension;
+                $path = 'incoming_attachments/' . $fileName;
+                
+                /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+                $disk = \Illuminate\Support\Facades\Storage::disk('public');
+                $disk->put($path, $data);
+                
+                $publicUrl = $disk->url($path);
+                return str_starts_with($publicUrl, 'http') ? $publicUrl : url($publicUrl);
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to save base64 attachment: ' . $e->getMessage());
+        }
+        return null;
+    }
+
     private function normalizeAttachmentPayload(array $payload): array
     {
         $clean = [];
@@ -1030,13 +1100,13 @@ class AutomationController extends Controller
             ?? $payload['image_url'] ?? $payload['imageUrl'] ?? $payload['url']
             ?? $payload['downloadUrl'] ?? $payload['download_url'] ?? null;
 
-        // Pisahkan base64 data URI dari URL publik agar tidak masuk ke DB
+        $clean['_base64_data'] = null;
         if (!empty($rawUrl) && str_starts_with($rawUrl, 'data:')) {
-            $clean['file_url'] = null;         // tidak disimpan ke DB
-            $clean['_base64_data'] = $rawUrl;      // dipakai OCR sementara di memory
+            $clean['_base64_data'] = $rawUrl;
+            $publicUrl = $this->saveBase64File($rawUrl);
+            $clean['file_url'] = $publicUrl;
         } else {
             $clean['file_url'] = $rawUrl;
-            $clean['_base64_data'] = null;
         }
 
         $clean['file_name'] = $payload['file_name'] ?? $payload['fileName'] ?? $payload['name'] ?? $payload['filename'] ?? null;
@@ -1046,6 +1116,17 @@ class AutomationController extends Controller
         $clean['attachment_type'] = $payload['attachment_type'] ?? $payload['attachmentType'] ?? $payload['type']
             ?? $payload['messageType'] ?? $payload['message_type'] ?? $payload['media_type'] ?? null;
         $clean['metadata'] = $payload['metadata'] ?? null;
+
+        if (empty($clean['mime_type']) && !empty($rawUrl) && str_starts_with($rawUrl, 'data:')) {
+            if (preg_match('/^data:([^;]+);/', $rawUrl, $m)) {
+                $clean['mime_type'] = $m[1];
+            }
+        }
+        if (empty($clean['file_size']) && !empty($rawUrl) && str_starts_with($rawUrl, 'data:')) {
+            if (preg_match('/^data:[^;]+;base64,(.*)$/', $rawUrl, $m)) {
+                $clean['file_size'] = strlen(base64_decode($m[1]));
+            }
+        }
 
         return $clean;
     }

@@ -282,8 +282,8 @@ class EvolutionApiService
                 'apikey'       => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
-                ->retry(2, 1000)
-                ->timeout(30)
+                ->timeout(60)
+                // Removed retry to prevent duplicate message sending on slow responses
                 ->post("{$this->baseUrl}/session/send-text/{$instanceName}", [
                     'to'   => $to,
                     'text' => $message
@@ -321,8 +321,8 @@ class EvolutionApiService
                 'apikey'       => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
-                ->retry(2, 1000)
-                ->timeout(30)
+                ->timeout(120) // Increased timeout for larger documents and media files
+                // Removed retry to prevent duplicate document sending on slow responses
                 ->post("{$this->baseUrl}/session/send-media/{$instanceName}", [
                     'to'       => $to,
                     'url'      => $url,

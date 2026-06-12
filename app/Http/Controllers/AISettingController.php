@@ -522,28 +522,22 @@ class AISettingController extends Controller
         ]);
 
         $aiSetting = $user->aiSetting;
-        if (!$aiSetting || !$aiSetting->active_connection_id) {
+        if (!$aiSetting) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Please connect and activate an AI provider first.'
+                'message' => 'AI settings not found.'
             ], 400);
         }
 
         $connection = $aiSetting->activeConnection;
-        if (!$connection) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Active provider connection not found.'
-            ], 404);
-        }
 
         Log::info('testChat Debug Start:', [
             'user_id' => $user->id,
             'message' => $request->message,
             'ai_setting_enabled' => $aiSetting->is_enabled,
             'active_connection_id' => $aiSetting->active_connection_id,
-            'connection_provider' => $connection->provider,
-            'connection_model' => $connection->model_name,
+            'connection_provider' => $connection?->provider,
+            'connection_model' => $connection?->model_name,
         ]);
 
         $startTime = microtime(true);

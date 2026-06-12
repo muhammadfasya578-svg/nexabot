@@ -254,6 +254,8 @@ class WorkflowRunner
             // Action nodes
             case 'send_message':
                 $templateText = $config['message'] ?? '';
+                $mediaUrlTemplate = $config['media_url'] ?? '';
+                
                 // Custom target device override
                 $targetDevice = $device;
                 if (!empty($config['device_id'])) {
@@ -261,17 +263,96 @@ class WorkflowRunner
                 }
                 
                 $body = $this->replaceVariables($templateText, $context, $contact, $targetDevice);
+                $mediaUrl = !empty($mediaUrlTemplate) ? $this->replaceVariables($mediaUrlTemplate, $context, $contact, $targetDevice) : '';
 
                 if (!$targetDevice || !$contact) {
                     throw new \Exception('Device or contact missing for message sending.');
                 }
 
-                $res = $this->waService->sendMessage($targetDevice->session_name, $contact->phone_number, $body);
+                // Send blue checkmark / read receipt if requested and context message exists
+                $readReceiptEnabled = !empty($config['read_receipt']);
+                if ($readReceiptEnabled && !empty($context['message_id'])) {
+                    $incomingMessage = \App\Models\Message::find($context['message_id']);
+                    if ($incomingMessage && !empty($incomingMessage->wa_message_id)) {
+                        try {
+                            $this->waService->sendReadReceipt($targetDevice->session_name, $contact->phone_number, $incomingMessage->wa_message_id);
+                        } catch (\Exception $e) {
+                            \Log::error("Failed to send read receipt in workflow: " . $e->getMessage());
+                        }
+                    }
+                }
+
+                // Send typing status (composing) if requested
+                $typingEnabled = !empty($config['typing_indicator']);
+                if ($typingEnabled) {
+                    try {
+                        $this->waService->sendPresenceUpdate($targetDevice->session_name, $contact->phone_number, 'composing');
+                        // Sleep to simulate realistic typing
+                        sleep(2);
+                    } catch (\Exception $e) {
+                        \Log::error("Failed to send typing indicator in workflow: " . $e->getMessage());
+                    }
+                }
+
+                $isMedia = !empty($mediaUrl);
+
+                if ($isMedia) {
+                    // Detect media type and mime type
+                    $path = parse_url($mediaUrl, PHP_URL_PATH) ?: '';
+                    $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                    
+                    if (in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'])) {
+                        $mediaType = 'image';
+                        $mimeType = 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension);
+                    } elseif (in_array($extension, ['mp4', 'avi', 'mov', '3gp', 'm4v'])) {
+                        $mediaType = 'video';
+                        $mimeType = 'video/' . ($extension === 'mov' ? 'quicktime' : $extension);
+                    } elseif (in_array($extension, ['mp3', 'wav', 'ogg', 'm4a', 'aac'])) {
+                        $mediaType = 'audio';
+                        $mimeType = 'audio/' . ($extension === 'mp3' ? 'mpeg' : $extension);
+                    } else {
+                        $mediaType = 'document';
+                        $mimeType = 'application/octet-stream';
+                    }
+                    
+                    $fileName = basename($path) ?: 'attachment';
+                    
+                    $res = $this->waService->sendMedia(
+                        $targetDevice->session_name,
+                        $contact->phone_number,
+                        $mediaUrl,
+                        $mediaType,
+                        $mimeType,
+                        $fileName,
+                        $body
+                    );
+                } else {
+                    $res = $this->waService->sendMessage($targetDevice->session_name, $contact->phone_number, $body);
+                }
                 
                 // Save out-bound message in message thread
                 if (isset($res['success']) && $res['success']) {
                     $msgService = new \App\Services\MessageService();
-                    $outboundMessage = $msgService->sendMessage($targetDevice, $contact, $body);
+                    $messageType = $isMedia ? $mediaType : 'text';
+                    $outboundMessage = $msgService->sendMessage($targetDevice, $contact, $body, $messageType);
+                    
+                    if ($isMedia) {
+                        $outboundMessage->update([
+                            'file_url' => $mediaUrl,
+                            'file_name' => $fileName,
+                            'file_mime' => $mimeType,
+                        ]);
+                        
+                        $msgService->attachFile(
+                            $outboundMessage,
+                            $mediaType,
+                            $fileName,
+                            $mimeType,
+                            0,
+                            $mediaUrl
+                        );
+                    }
+                    
                     $msgService->markAsSent($outboundMessage, $res['waMessageId'] ?? null);
                 } else {
                     throw new \Exception($res['error'] ?? 'WhatsApp API Error sending message.');

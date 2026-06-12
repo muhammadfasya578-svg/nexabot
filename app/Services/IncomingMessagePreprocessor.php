@@ -7,6 +7,7 @@ use App\Models\Message;
 class IncomingMessagePreprocessor
 {
     public const VISUAL_PLACEHOLDER = '[Customer mengirim gambar]';
+    public const DOCUMENT_PLACEHOLDER = '[Customer mengirim dokumen]';
 
     /**
      * @param  array<int, array<string, mixed>>  $attachmentPayloads
@@ -14,7 +15,19 @@ class IncomingMessagePreprocessor
     public function preprocess(string $text, string $messageType = 'text', array $attachmentPayloads = [], ?Message $message = null): string
     {
         if ($this->isVisualMedia($messageType, $attachmentPayloads, $message)) {
+            $trimmed = trim($text);
+            if ($trimmed !== '' && $trimmed !== self::VISUAL_PLACEHOLDER) {
+                return self::VISUAL_PLACEHOLDER . ' ' . $trimmed;
+            }
             return self::VISUAL_PLACEHOLDER;
+        }
+
+        if ($this->isDocumentMedia($messageType, $attachmentPayloads, $message)) {
+            $trimmed = trim($text);
+            if ($trimmed !== '' && $trimmed !== self::DOCUMENT_PLACEHOLDER) {
+                return self::DOCUMENT_PLACEHOLDER . ' ' . $trimmed;
+            }
+            return self::DOCUMENT_PLACEHOLDER;
         }
 
         return $text;
@@ -80,6 +93,73 @@ class IncomingMessagePreprocessor
             }
 
             if ($this->urlLooksLikeImage((string) ($attachment['file_url'] ?? ''))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $attachmentPayloads
+     */
+    public function isDocumentMedia(string $messageType, array $attachmentPayloads = [], ?Message $message = null): bool
+    {
+        $docTypes = [
+            'document',
+            'document_message',
+            'documentmessage',
+            'documentMessage',
+            'pdf',
+            'audio',
+            'video',
+            'voice',
+            'ptt',
+            'file',
+        ];
+
+        if (in_array(strtolower($messageType), $docTypes, true)) {
+            return true;
+        }
+
+        if ($message) {
+            $mime = strtolower((string) ($message->file_mime ?? ''));
+            if (!empty($mime) && !str_starts_with($mime, 'image/')) {
+                return true;
+            }
+
+            $fileUrl = (string) ($message->file_url ?? '');
+            if (!empty($fileUrl) && !$this->urlLooksLikeImage($fileUrl)) {
+                return true;
+            }
+
+            foreach ($message->attachments as $attachment) {
+                $attachmentMime = strtolower((string) $attachment->mime_type);
+                if (!empty($attachmentMime) && !str_starts_with($attachmentMime, 'image/')) {
+                    return true;
+                }
+
+                $attachmentUrl = (string) ($attachment->file_url ?? '');
+                if (!empty($attachmentUrl) && !$this->urlLooksLikeImage($attachmentUrl)) {
+                    return true;
+                }
+            }
+        }
+
+        foreach ($attachmentPayloads as $attachment) {
+            $attachmentMime = strtolower((string) ($attachment['mime_type'] ?? ''));
+            $attachmentType = strtolower((string) ($attachment['attachment_type'] ?? $attachment['type'] ?? ''));
+
+            if (in_array($attachmentType, $docTypes, true)) {
+                return true;
+            }
+
+            if (!empty($attachmentMime) && !str_starts_with($attachmentMime, 'image/')) {
+                return true;
+            }
+
+            $attachmentUrl = (string) ($attachment['file_url'] ?? '');
+            if (!empty($attachmentUrl) && !$this->urlLooksLikeImage($attachmentUrl)) {
                 return true;
             }
         }

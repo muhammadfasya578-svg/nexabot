@@ -31,13 +31,14 @@ class BroadcastService
             'device_id' => $data['device_id'],
             'campaign_name' => $data['campaign_name'],
             'message_type' => $data['message_type'] ?? 'text',
-            'message_content' => $data['message_content'],
+            'message_content' => $data['message_content'] ?? '',
             'status' => 'draft',
             'scheduled_at' => $data['scheduled_at'] ?? null,
             'recipient_selection_type' => $data['recipient_selection_type'] ?? 'individual',
             'contact_filter' => $data['contact_filter'] ?? null,
             'message_delay' => $data['message_delay'] ?? 3,
             'variables' => $data['variables'] ?? null,
+            'media_url' => $data['media_url'] ?? null,
         ]);
 
         return $broadcast;

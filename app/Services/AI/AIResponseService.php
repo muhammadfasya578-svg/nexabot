@@ -62,31 +62,74 @@ class AIResponseService
             $baseSystemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($baseSystemPrompt, $aiSetting->language);
 
             $isVisualPlaceholder = str_contains($userMessage, IncomingMessagePreprocessor::VISUAL_PLACEHOLDER);
-            if ($isVisualPlaceholder) {
-                $imageUrl = null;
-            }
+            $isDocumentPlaceholder = str_contains($userMessage, IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER);
 
             // Search Knowledge Base if enabled and supported by subscription package
             $hasKnowledge = false;
             $knowledgeContext = "";
             if (
-                !$isVisualPlaceholder
-                && $user->canAccessKnowledgeBase()
+                $user->canAccessKnowledgeBase()
                 && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge'
             ) {
                 $hasKnowledge = true;
                 $knowledgeBase = $user->knowledgeBases()->first();
                 $relevantChunks = [];
                 if ($knowledgeBase) {
-                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
-                    $searchResults = $searchEngine->search($userMessage, $knowledgeBase->id, 5);
-                    $relevantChunks = $searchResults['combined'] ?? [];
+                    $searchQuery = $userMessage;
+                    $shouldSearch = true;
+
+                    if ($isVisualPlaceholder) {
+                        $cleanQuery = trim(str_replace(IncomingMessagePreprocessor::VISUAL_PLACEHOLDER, '', $userMessage));
+                        if ($cleanQuery !== '') {
+                            $searchQuery = $cleanQuery;
+                        } else {
+                            $shouldSearch = false;
+                        }
+                    } elseif ($isDocumentPlaceholder) {
+                        $cleanQuery = trim(str_replace(IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER, '', $userMessage));
+                        if (str_contains($cleanQuery, '--- Isi Dokumen ---')) {
+                            $parts = explode('--- Isi Dokumen ---', $cleanQuery);
+                            $beforeDoc = trim($parts[0]);
+                            if ($beforeDoc !== '') {
+                                $searchQuery = $beforeDoc;
+                            } else {
+                                $shouldSearch = false;
+                            }
+                        } else {
+                            if ($cleanQuery !== '') {
+                                $searchQuery = $cleanQuery;
+                            } else {
+                                $shouldSearch = false;
+                            }
+                        }
+                    }
+
+                    if ($shouldSearch) {
+                        $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
+                        $searchResults = $searchEngine->search($searchQuery, $knowledgeBase->id, 5);
+                        $relevantChunks = $searchResults['combined'] ?? [];
+                    }
                 }
 
+                $detectedMedia = null;
                 if (!empty($relevantChunks)) {
                     $knowledgeContext = "Available Knowledge Base Information:\n";
                     foreach ($relevantChunks as $idx => $chunk) {
                         $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
+                    }
+
+                    // Extract top matched source if it has media and relevance is high enough
+                    $topChunk = $relevantChunks[0];
+                    if ($topChunk['type'] === 'source' && $topChunk['relevance'] >= 0.40) {
+                        $matchedSource = \App\Models\KnowledgeSource::find($topChunk['id']);
+                        if ($matchedSource && $matchedSource->media_type && $matchedSource->media_type !== 'text') {
+                            $detectedMedia = [
+                                'media_type'    => $matchedSource->media_type,
+                                'media_file'    => $matchedSource->media_file,
+                                'media_url'     => $matchedSource->media_url,
+                                'media_caption' => $matchedSource->media_caption,
+                            ];
+                        }
                     }
                 } else {
                     $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
@@ -107,11 +150,23 @@ class AIResponseService
 
                 $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saya tidak menemukan informasi tersebut.';
 
-                $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                    'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\".",
-                    'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
-                    default => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
-                };
+                if ($isVisualPlaceholder) {
+                    $priorityInstruction = "Berikan respons yang relevan terhadap kiriman foto/gambar pelanggan sesuai instruksi di atas.";
+                    if (!empty($relevantChunks)) {
+                        $priorityInstruction .= " Gunakan juga informasi bisnis di bawah untuk melengkapi jawaban jika relevan.";
+                    }
+                } elseif ($isDocumentPlaceholder) {
+                    $priorityInstruction = "Berikan respons yang relevan terhadap kiriman dokumen/file pelanggan sesuai instruksi di atas.";
+                    if (!empty($relevantChunks)) {
+                        $priorityInstruction .= " Gunakan juga informasi bisnis di bawah untuk melengkapi jawaban jika relevan.";
+                    }
+                } else {
+                    $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
+                        'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\".",
+                        'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
+                        default => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
+                    };
+                }
 
                 if ($langName) {
                     $priorityInstruction .= " Selalu balas dalam bahasa {$langName}.";
@@ -137,10 +192,16 @@ class AIResponseService
                 $baseSystemPrompt,
                 $conversation
             );
-            if ($shouldTreatAsVisualPlaceholder) {
+            if ($imageUrl) {
+                $systemPrompt .= "\n\n[IMAGE] Customer mengirim gambar. Jangan menyapa pelanggan dengan kalimat tanya umum seperti 'Ada yang bisa saya bantu terkait gambar tersebut?' atau sejenisnya. Anda harus langsung menganalisis gambar, mengekstrak informasi penting di dalamnya (misal: rincian harga paket, produk, struk pembayaran, screenshot percakapan, dll), dan langsung memberikan respons, jawaban, atau penjelasan akhir yang konkrit, proaktif, dan solutif seolah-olah pelanggan menanyakan hal tersebut secara langsung tanpa bertanya kembali.";
+            } elseif ($shouldTreatAsVisualPlaceholder) {
                 $systemPrompt .= "\n\n[NOTIF] Customer baru saja mengirim foto/gambar. Ikuti instruksi respons foto/gambar di system prompt di atas. Jangan analisis, deskripsikan, atau ekstrak teks dari gambar.";
-            } elseif ($imageUrl) {
-                $systemPrompt .= "\n\n[IMAGE] Customer mengirim gambar. Analisis gambar tersebut dan berikan respons yang relevan.";
+            } elseif ($isDocumentPlaceholder) {
+                if (str_contains($userMessage, '--- Isi Dokumen ---')) {
+                    $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Konten teks dari dokumen tersebut telah berhasil diekstrak dan dilampirkan dalam pesan pengguna di bawah di antara penanda --- Isi Dokumen --- dan --- Akhir Isi Dokumen ---. Analisis dan pahami isi dokumen tersebut dengan seksama, lalu berikan jawaban, penjelasan, atau instruksi tindak lanjut yang tepat berdasarkan isi dokumen tersebut tanpa mengatakan bahwa Anda tidak dapat membuka file.";
+                } else {
+                    $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Karena Anda tidak dapat membuka file secara langsung, berikan respons yang sangat sopan dan tanyakan apakah dokumen tersebut merupakan surat gadai, rincian barang jaminan, atau dokumen lain yang ingin mereka tanyakan, atau tawarkan bantuan agar tim admin dapat membantunya mengecek dokumen tersebut.";
+                }
             }
 
             // Re-enforce language directive at the very end of the system prompt to override everything
@@ -419,6 +480,7 @@ class AIResponseService
                 'tokens_used' => $response['total_tokens'],
                 'response_time_ms' => $responseTime,
                 'usage_log_id' => $usageLog->id,
+                'media' => $detectedMedia ?? null,
             ];
 
         } catch (\Exception $e) {

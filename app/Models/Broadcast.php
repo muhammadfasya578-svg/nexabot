@@ -27,6 +27,7 @@ class Broadcast extends Model
         'contact_filter',
         'message_delay',
         'variables',
+        'media_url',
     ];
 
     protected $casts = [

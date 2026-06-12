@@ -71,13 +71,17 @@ class CheckoutController extends Controller
 
             // Create active subscription for package duration (fallback to 30 days)
             $duration = $package->duration_days ?? 30;
-            Subscription::create([
+            $subscription = Subscription::create([
                 'user_id' => $user->id,
                 'package_id' => $package->id,
                 'started_at' => now(),
                 'expired_at' => now()->addDays($duration),
                 'status' => 'active',
             ]);
+
+            // Fire events (for both success email/web notification, and subscription activation)
+            event(new \App\Events\PaymentSuccess($transaction));
+            event(new \App\Events\SubscriptionActivated($subscription));
 
             return redirect()->route('dashboard')
                 ->with('success', 'Paket Free berhasil diaktifkan! Selamat menikmati NexaBot.');

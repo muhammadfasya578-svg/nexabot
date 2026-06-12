@@ -30,15 +30,19 @@ class GeminiProvider implements AIProviderInterface
      */
     protected static function sanitizeModelName(string $model): string
     {
-        // Known invalid / deprecated patterns → safe replacement
+        // Known invalid / deprecated patterns → safe replacement to a verified working model
         $replacements = [
-            'gemma-2-27b-it' => 'gemma-4-26b-a4b-it',
-            'gemma-2-9b-it' => 'gemma-4-26b-a4b-it',
-            'gemma-3-27b-it' => 'gemma-4-26b-a4b-it',
-            'gemma-3-12b-it' => 'gemma-4-12b-it',
-            'gemma-3-4b-it' => 'gemma-4-4b-it',
-            'gemma-3-1b-it' => 'gemma-4-1b-it',
-            'gemma-4-27b-it' => 'gemma-4-26b-a4b-it',
+            'gemma-2-27b-it' => 'gemini-2.0-flash',
+            'gemma-2-9b-it' => 'gemini-2.0-flash',
+            'gemma-3-27b-it' => 'gemini-2.0-flash',
+            'gemma-3-12b-it' => 'gemini-2.0-flash',
+            'gemma-3-4b-it' => 'gemini-2.0-flash',
+            'gemma-3-1b-it' => 'gemini-2.0-flash',
+            'gemma-4-27b-it' => 'gemini-2.0-flash',
+            'gemma-4-26b-a4b-it' => 'gemini-2.0-flash',
+            'gemma-4-12b-it' => 'gemini-2.0-flash',
+            'gemma-4-4b-it' => 'gemini-2.0-flash',
+            'gemma-4-1b-it' => 'gemini-2.0-flash',
         ];
 
         if (isset($replacements[$model])) {
@@ -141,9 +145,40 @@ class GeminiProvider implements AIProviderInterface
 
             foreach ($trimmedHistory as $msg) {
                 $content = trim($msg['content'] ?? '');
-                if ($content !== '') {
+                $role = ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user';
+
+                if (!empty($msg['image_url'])) {
+                    $parts = [];
+                    $parts[] = ['text' => $content !== '' ? $content : 'Identify the content of this image'];
+
+                    $imgUrl = $msg['image_url'];
+                    if (str_starts_with($imgUrl, 'data:')) {
+                        preg_match('/data:([^;]+);base64,(.+)/', $imgUrl, $m);
+                        $parts[] = ['inline_data' => ['mime_type' => $m[1] ?? 'image/jpeg', 'data' => $m[2]]];
+                    } else {
+                        $localPath = null;
+                        if (str_contains($imgUrl, '/storage/')) {
+                            $relativePath = explode('/storage/', $imgUrl)[1] ?? '';
+                            if (!empty($relativePath)) {
+                                $storagePath = storage_path('app/public/' . $relativePath);
+                                if (file_exists($storagePath)) {
+                                    $localPath = $storagePath;
+                                }
+                            }
+                        }
+                        try {
+                            $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imgUrl);
+                            if ($fileContent) {
+                                $parts[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => base64_encode($fileContent)]];
+                            }
+                        } catch (\Exception $e) {
+                            Log::error("Failed to read history image for GeminiProvider: " . $e->getMessage());
+                        }
+                    }
+                    $messages[] = ['role' => $role, 'parts' => $parts];
+                } elseif ($content !== '') {
                     $messages[] = [
-                        'role' => ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user',
+                        'role' => $role,
                         'parts' => [['text' => $content]],
                     ];
                 }
@@ -161,7 +196,24 @@ class GeminiProvider implements AIProviderInterface
                     preg_match('/data:([^;]+);base64,(.+)/', $imageUrl, $m);
                     $parts[] = ['inline_data' => ['mime_type' => $m[1] ?? 'image/jpeg', 'data' => $m[2]]];
                 } else {
-                    $parts[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => base64_encode(file_get_contents($imageUrl))]];
+                    $localPath = null;
+                    if (str_contains($imageUrl, '/storage/')) {
+                        $relativePath = explode('/storage/', $imageUrl)[1] ?? '';
+                        if (!empty($relativePath)) {
+                            $storagePath = storage_path('app/public/' . $relativePath);
+                            if (file_exists($storagePath)) {
+                                $localPath = $storagePath;
+                            }
+                        }
+                    }
+                    try {
+                        $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imageUrl);
+                        if ($fileContent) {
+                            $parts[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => base64_encode($fileContent)]];
+                        }
+                    } catch (\Exception $e) {
+                        Log::error("Failed to read image for GeminiProvider: " . $e->getMessage());
+                    }
                 }
 
                 $messages[] = ['role' => 'user', 'parts' => $parts];
@@ -202,12 +254,14 @@ class GeminiProvider implements AIProviderInterface
                 $payload['systemInstruction'] = ['parts' => [['text' => $systemPrompt]]];
             }
 
+            $poolKeys = !empty($this->apiKeyPool) ? $this->apiKeyPool : array_filter([$this->apiKey]);
+            $maxAttempts = max($this->maxRetries, count($poolKeys));
             $attempt = 0;
             $response = null;
 
-            while ($attempt < $this->maxRetries) {
+            while ($attempt < $maxAttempts) {
                 try {
-                    $timeout = $this->isPlatformFallback ? 10 : 15;
+                    $timeout = $this->isPlatformFallback ? 25 : 30;
                     $response = Http::timeout($timeout)
                         ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$activeKey}", $payload);
 
@@ -248,12 +302,30 @@ class GeminiProvider implements AIProviderInterface
                                       str_contains($errLower, 'connection refused') ||
                                       str_contains($errLower, 'resolve host');
 
+                    $isQuotaError = str_contains($errLower, '429') ||
+                                    str_contains($errLower, 'quota') ||
+                                    str_contains($errLower, 'rate limit');
+
+                    if ($isNetworkError) {
+                        Log::error("Gemini API Fallback - Network Timeout/Connection Issue: {$reqEx->getMessage()}", [
+                            'key_suffix' => substr($activeKey, -8),
+                        ]);
+                    } elseif ($isQuotaError) {
+                        Log::error("Gemini API Fallback - Quota/Rate Limit Exceeded: {$reqEx->getMessage()}", [
+                            'key_suffix' => substr($activeKey, -8),
+                        ]);
+                    } else {
+                        Log::error("Gemini API Fallback - Provider-side Server/Client Error: {$reqEx->getMessage()}", [
+                            'key_suffix' => substr($activeKey, -8),
+                        ]);
+                    }
+
                     if (!$isNetworkError) {
                         $this->tripCircuitBreaker($activeKey);
                     }
 
                     $nextKey = $this->pickAvailableKey();
-                    if ($nextKey === null || $attempt >= $this->maxRetries) {
+                    if ($nextKey === null || $attempt >= $maxAttempts) {
                         throw $reqEx;
                     }
                     $activeKey = $nextKey;

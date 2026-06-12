@@ -1037,10 +1037,10 @@
                             <form @submit.prevent="sendMessage()"
                                 class="mt-4 pt-4 border-t border-slate-100 shrink-0 flex gap-2">
                                 <input type="text" x-model="chatInput" placeholder="Ask something..."
-                                    :disabled="isGeneratingResponse || !connections[selectedProvider]"
+                                    :disabled="isGeneratingResponse"
                                     class="grow px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-50 transition shadow-sm">
                                 <button type="submit"
-                                    :disabled="!chatInput || isGeneratingResponse || !connections[selectedProvider]"
+                                    :disabled="!chatInput || isGeneratingResponse"
                                     class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition disabled:opacity-50 border border-transparent flex items-center justify-center shrink-0 shadow-sm">
                                     <i data-lucide="send" class="w-3.5 h-3.5"></i>
                                 </button>

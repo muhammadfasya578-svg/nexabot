@@ -70,10 +70,18 @@ class PromptBuilder
                 }
                 $totalLength += $msgLen;
 
-                $allMessages[] = [
+                $isImage = in_array($msg->message_type, ['image', 'image_message', 'imageMessage', 'photo', 'picture', 'picture_message'])
+                    || str_starts_with(strtolower((string) ($msg->file_mime ?? '')), 'image/')
+                    || (!empty($msg->file_url) && preg_match('/\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i', (string) $msg->file_url));
+
+                $item = [
                     'role' => $msg->isOutbound() ? 'assistant' : 'user',
                     'content' => $content,
                 ];
+                if ($isImage && !empty($msg->file_url)) {
+                    $item['image_url'] = $msg->file_url;
+                }
+                $allMessages[] = $item;
             }
         }
 

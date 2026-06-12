@@ -35,9 +35,40 @@ class GoogleDriver implements BYOKDriverInterface
 
         foreach ($messageHistory as $msg) {
             $content = trim($msg['content'] ?? '');
-            if ($content !== '') {
+            $role = ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user';
+
+            if (!empty($msg['image_url'])) {
+                $parts = [];
+                $parts[] = ['text' => $content !== '' ? $content : 'Identify the content of this image'];
+
+                $imgUrl = $msg['image_url'];
+                if (str_starts_with($imgUrl, 'data:')) {
+                    preg_match('/data:([^;]+);base64,(.+)/', $imgUrl, $m);
+                    $parts[] = ['inline_data' => ['mime_type' => $m[1] ?? 'image/jpeg', 'data' => $m[2]]];
+                } else {
+                    $localPath = null;
+                    if (str_contains($imgUrl, '/storage/')) {
+                        $relativePath = explode('/storage/', $imgUrl)[1] ?? '';
+                        if (!empty($relativePath)) {
+                            $storagePath = storage_path('app/public/' . $relativePath);
+                            if (file_exists($storagePath)) {
+                                $localPath = $storagePath;
+                            }
+                        }
+                    }
+                    try {
+                        $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imgUrl);
+                        if ($fileContent) {
+                            $parts[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => base64_encode($fileContent)]];
+                        }
+                    } catch (\Exception $e) {
+                        Log::error("Failed to read history image for GoogleDriver: " . $e->getMessage());
+                    }
+                }
+                $messages[] = ['role' => $role, 'parts' => $parts];
+            } elseif ($content !== '') {
                 $messages[] = [
-                    'role' => ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user',
+                    'role' => $role,
                     'parts' => [
                         ['text' => $content]
                     ]
@@ -46,23 +77,58 @@ class GoogleDriver implements BYOKDriverInterface
         }
 
         $userContent = trim($userMessage);
-        if ($userContent === '') {
-            return [
-                'content' => '',
-                'input_tokens' => 0,
-                'output_tokens' => 0,
-                'total_tokens' => 0,
-                'model' => $this->model,
-                'rate_limit' => [],
+
+        if ($imageUrl) {
+            $parts = [];
+            $parts[] = !empty($userContent)
+                ? ['text' => $userContent]
+                : ['text' => 'Baca dan ekstrak semua teks yang ada di gambar ini.'];
+
+            if (str_starts_with($imageUrl, 'data:')) {
+                preg_match('/data:([^;]+);base64,(.+)/', $imageUrl, $m);
+                $parts[] = ['inline_data' => ['mime_type' => $m[1] ?? 'image/jpeg', 'data' => $m[2]]];
+            } else {
+                $localPath = null;
+                if (str_contains($imageUrl, '/storage/')) {
+                    $relativePath = explode('/storage/', $imageUrl)[1] ?? '';
+                    if (!empty($relativePath)) {
+                        $storagePath = storage_path('app/public/' . $relativePath);
+                        if (file_exists($storagePath)) {
+                            $localPath = $storagePath;
+                        }
+                    }
+                }
+                
+                try {
+                    $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imageUrl);
+                    if ($fileContent) {
+                        $parts[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => base64_encode($fileContent)]];
+                    }
+                } catch (\Exception $e) {
+                    Log::error("Failed to read image for GoogleDriver: " . $e->getMessage());
+                }
+            }
+
+            $messages[] = ['role' => 'user', 'parts' => $parts];
+        } else {
+            if ($userContent === '') {
+                return [
+                    'content' => '',
+                    'input_tokens' => 0,
+                    'output_tokens' => 0,
+                    'total_tokens' => 0,
+                    'model' => $this->model,
+                    'rate_limit' => [],
+                ];
+            }
+
+            $messages[] = [
+                'role' => 'user',
+                'parts' => [
+                    ['text' => $userContent]
+                ]
             ];
         }
-
-        $messages[] = [
-            'role' => 'user',
-            'parts' => [
-                ['text' => $userContent]
-            ]
-        ];
 
         try {
             $payload = [
@@ -82,7 +148,7 @@ class GoogleDriver implements BYOKDriverInterface
                 ];
             }
 
-            $response = Http::timeout(12)
+            $response = Http::timeout(30)
                 ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", $payload);
 
             if ($response->status() === 400 || $response->status() === 403) {

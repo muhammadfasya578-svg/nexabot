@@ -77,12 +77,57 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 [],
                 $this->inboundMessage
             );
-            $imageUrlToSend = null;
 
-            if ($messageText === IncomingMessagePreprocessor::VISUAL_PLACEHOLDER) {
+            // Handle Document Text Extraction
+            if (str_contains($messageText, IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER)) {
+                $fileUrl = $this->inboundMessage->file_url;
+                if (!empty($fileUrl)) {
+                    $localPath = null;
+                    if (str_contains($fileUrl, '/storage/')) {
+                        $relativePath = explode('/storage/', $fileUrl)[1] ?? '';
+                        if (!empty($relativePath)) {
+                            $storagePath = storage_path('app/public/' . $relativePath);
+                            if (file_exists($storagePath)) {
+                                $localPath = $storagePath;
+                            }
+                        }
+                    }
+
+                    if ($localPath) {
+                        $extension = strtolower(pathinfo($localPath, PATHINFO_EXTENSION));
+                        $extractedText = \App\Services\DocumentParser::parseFile($localPath, $extension);
+                        if (!empty(trim($extractedText))) {
+                            $fileName = $this->inboundMessage->file_name ?? basename($localPath);
+                            $messageText = IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER . ": {$fileName}\n\n--- Isi Dokumen ---\n" . trim($extractedText) . "\n--- Akhir Isi Dokumen ---";
+                            Log::info('ProcessAIAutoReplyJob: successfully extracted text from document', [
+                                'message_id' => $this->inboundMessage->id,
+                                'file_name' => $fileName,
+                                'text_length' => strlen($extractedText),
+                            ]);
+                        } else {
+                            Log::warning('ProcessAIAutoReplyJob: document text extraction returned empty content', [
+                                'message_id' => $this->inboundMessage->id,
+                                'local_path' => $localPath,
+                            ]);
+                        }
+                    }
+                }
+            }
+
+            $imageUrlToSend = null;
+            $isImage = in_array($messageType, ['image', 'image_message', 'imageMessage', 'photo', 'picture', 'picture_message'])
+                || str_starts_with(strtolower((string) ($this->inboundMessage->file_mime ?? '')), 'image/')
+                || (!empty($this->inboundMessage->file_url) && preg_match('/\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i', (string) $this->inboundMessage->file_url));
+
+            if ($isImage && !empty($this->inboundMessage->file_url)) {
+                $imageUrlToSend = $this->inboundMessage->file_url;
+            }
+
+            if (str_contains($messageText, IncomingMessagePreprocessor::VISUAL_PLACEHOLDER)) {
                 Log::info('ProcessAIAutoReplyJob: visual media detected, using placeholder text for AI', [
                     'user_id' => $user->id,
                     'conversation_id' => $conversation->id,
+                    'image_url' => $imageUrlToSend,
                 ]);
             }
 
@@ -90,7 +135,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 'user_id' => $user->id,
                 'conversation_id' => $conversation->id,
                 'message_text' => $messageText,
-                'has_image' => false,
+                'has_image' => !empty($imageUrlToSend),
             ]);
 
             // 6. Panggil AI
@@ -120,7 +165,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                     return;
                 }
 
-                $this->sendReply($conversation, $evolutionService, $replyText);
+                $this->sendReply($conversation, $evolutionService, $replyText, $result['media'] ?? null);
             } else {
                 $evolutionService->sendPresenceUpdate(
                     $conversation->device->session_name,
@@ -134,7 +179,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
         }
     }
 
-    protected function sendReply(Conversation $conversation, EvolutionApiService $evolutionService, string $replyText): void
+    protected function sendReply(Conversation $conversation, EvolutionApiService $evolutionService, string $replyText, ?array $media = null): void
     {
         $sendResult = $evolutionService->sendMessage(
             $conversation->device->session_name,
@@ -155,6 +200,67 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             Log::error('ProcessAIAutoReplyJob: Evolution API Send Failed', [
                 'error' => $sendResult['error'] ?? 'Unknown error',
             ]);
+        }
+
+        // Send media if present and has a valid file or url
+        if ($media) {
+            $mediaUrl = null;
+            if (!empty($media['media_file'])) {
+                /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+                $disk = \Illuminate\Support\Facades\Storage::disk('public');
+                $path = $disk->url($media['media_file']);
+                $mediaUrl = str_starts_with($path, 'http') ? $path : url($path);
+            } elseif (!empty($media['media_url'])) {
+                $mediaUrl = $media['media_url'];
+            }
+
+            if ($mediaUrl) {
+                $apiType = match($media['media_type']) {
+                    'image' => 'image',
+                    'video' => 'video',
+                    'audio' => 'audio',
+                    default => 'document'
+                };
+
+                $caption = $media['media_caption'] ?: null;
+                $fileName = basename(parse_url($mediaUrl, PHP_URL_PATH));
+                if (empty($fileName)) {
+                    $fileName = 'file';
+                }
+
+                Log::info('ProcessAIAutoReplyJob: Sending media response', [
+                    'media_url' => $mediaUrl,
+                    'api_type' => $apiType,
+                    'caption' => $caption,
+                ]);
+
+                // Send the media message via Evolution API
+                $mediaSendResult = $evolutionService->sendMedia(
+                    $conversation->device->session_name,
+                    $conversation->contact->phone_number,
+                    $mediaUrl,
+                    $apiType,
+                    null, // mimeType
+                    $fileName,
+                    $caption
+                );
+
+                // Save media to outbound message logs
+                $mediaOutbound = $messageService->sendMessage(
+                    $conversation->device,
+                    $conversation->contact,
+                    $caption ?: "[Media: {$apiType}]",
+                    $apiType
+                );
+
+                if (isset($mediaSendResult['success']) && $mediaSendResult['success']) {
+                    $messageService->markAsSent($mediaOutbound, $mediaSendResult['waMessageId'] ?? null);
+                } else {
+                    Log::error('ProcessAIAutoReplyJob: Evolution API Send Media Failed', [
+                        'error' => $mediaSendResult['error'] ?? 'Unknown error',
+                    ]);
+                }
+            }
         }
 
         $evolutionService->sendPresenceUpdate(

@@ -1116,6 +1116,25 @@
                                                         @endforeach
                                                     </select>
                                                 </div>
+
+                                                <div class="grid grid-cols-2 gap-4">
+                                                    <label class="flex items-center gap-2 cursor-pointer bg-slate-50 hover:bg-slate-100/70 p-2.5 rounded-xl border border-slate-100 transition">
+                                                        <input type="checkbox" x-model="step.config.read_receipt" class="rounded border-slate-350 text-emerald-600 focus:ring-emerald-500 h-4 w-4">
+                                                        <div class="flex flex-col">
+                                                            <span class="text-xs font-bold text-slate-700">Centang Biru</span>
+                                                            <span class="text-[9px] text-slate-400">Kirim status terbaca</span>
+                                                        </div>
+                                                    </label>
+
+                                                    <label class="flex items-center gap-2 cursor-pointer bg-slate-50 hover:bg-slate-100/70 p-2.5 rounded-xl border border-slate-100 transition">
+                                                        <input type="checkbox" x-model="step.config.typing_indicator" class="rounded border-slate-350 text-emerald-600 focus:ring-emerald-500 h-4 w-4">
+                                                        <div class="flex flex-col">
+                                                            <span class="text-xs font-bold text-slate-700">Efek Mengetik</span>
+                                                            <span class="text-[9px] text-slate-400">Simulasi sedang mengetik</span>
+                                                        </div>
+                                                    </label>
+                                                </div>
+
                                                 <div>
                                                     <div class="flex justify-between items-center mb-1.5 flex-wrap gap-1">
                                                         <label
@@ -1231,6 +1250,69 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                </div>
+
+                                                <div class="mt-3" x-data="{ uploading: false }">
+                                                    <div class="flex justify-between items-center mb-1.5 flex-wrap gap-1">
+                                                        <label class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest font-bold">Media / Gambar (Opsional)</label>
+                                                        <span class="text-[9px] text-slate-400">💡 Upload file atau gunakan URL / variabel otomatis.</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-2">
+                                                        <div class="relative flex-1">
+                                                            <input type="text" x-model="step.config.media_url" placeholder="Contoh: https://domain.com/gambar.jpg atau @variable" class="w-full bg-white border border-slate-100 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-bold focus:outline-none focus:border-emerald-500 shadow-sm">
+                                                            <button type="button" @click="$refs.fileInput.click()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-500 transition" :disabled="uploading">
+                                                                <template x-if="!uploading">
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                                                </template>
+                                                                <template x-if="uploading">
+                                                                    <svg class="animate-spin h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24">
+                                                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                                    </svg>
+                                                                </template>
+                                                            </button>
+                                                            <input type="file" x-ref="fileInput" @change="
+                                                                const file = $event.target.files[0];
+                                                                if (!file) return;
+                                                                uploading = true;
+                                                                const formData = new FormData();
+                                                                formData.append('file', file);
+                                                                fetch('{{ route('dashboard.automation.upload-media') }}', {
+                                                                    method: 'POST',
+                                                                    headers: {
+                                                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                                                    },
+                                                                    body: formData
+                                                                })
+                                                                .then(res => res.json())
+                                                                .then(data => {
+                                                                    if (data.success) {
+                                                                        step.config.media_url = data.url;
+                                                                    } else {
+                                                                        alert(data.error || 'Gagal mengupload file.');
+                                                                    }
+                                                                })
+                                                                .catch(err => {
+                                                                    console.error(err);
+                                                                    alert('Terjadi kesalahan saat mengupload file.');
+                                                                })
+                                                                .finally(() => {
+                                                                    uploading = false;
+                                                                });
+                                                            " class="hidden" accept="image/*,video/*,audio/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <template x-if="step.config.media_url && (step.config.media_url.match(/\.(jpeg|jpg|gif|png|webp|bmp)$/i) || step.config.media_url.includes('automation_uploads'))">
+                                                        <div class="mt-2 relative inline-block border border-slate-100 rounded-xl overflow-hidden bg-slate-50 p-1">
+                                                            <img :src="step.config.media_url" class="max-h-20 max-w-full rounded-lg object-contain">
+                                                            <button type="button" @click="step.config.media_url = ''" class="absolute -top-1 -right-1 bg-rose-500 text-white rounded-full p-1 shadow-md hover:bg-rose-600 transition">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                                </svg>
+                                                            </button>
+                                                        </div>
+                                                    </template>
                                                 </div>
                                             </div>
                                         </template>
@@ -1702,11 +1784,18 @@
                                     const nextNode = stepNodes.find(n => n.id === conn.targetId);
                                     if (!nextNode) break;
 
+                                    let nodeConfig = nextNode.configuration || {};
+                                    if (nextNode.type === 'send_message') {
+                                         if (typeof nodeConfig.media_url === 'undefined') nodeConfig.media_url = '';
+                                         if (typeof nodeConfig.read_receipt === 'undefined') nodeConfig.read_receipt = false;
+                                         if (typeof nodeConfig.typing_indicator === 'undefined') nodeConfig.typing_indicator = false;
+                                     }
+
                                     sortedSteps.push({
                                         id: nextNode.id,
                                         type: nextNode.type,
                                         name: this.getIndonesianLabel(nextNode.type),
-                                        config: nextNode.configuration || {}
+                                        config: nodeConfig
                                     });
 
                                     currentSource = nextNode.id;
@@ -1716,11 +1805,17 @@
                             // Fallback if sorting failed but nodes exist
                             if (sortedSteps.length === 0 && stepNodes.length > 0) {
                                 stepNodes.forEach(node => {
+                                    let nodeConfig = node.configuration || {};
+                                    if (node.type === 'send_message') {
+                                         if (typeof nodeConfig.media_url === 'undefined') nodeConfig.media_url = '';
+                                         if (typeof nodeConfig.read_receipt === 'undefined') nodeConfig.read_receipt = false;
+                                         if (typeof nodeConfig.typing_indicator === 'undefined') nodeConfig.typing_indicator = false;
+                                     }
                                     sortedSteps.push({
                                         id: node.id,
                                         type: node.type,
                                         name: this.getIndonesianLabel(node.type),
-                                        config: node.configuration || {}
+                                        config: nodeConfig
                                     });
                                 });
                             }
@@ -1735,12 +1830,20 @@
                             const tmpl = this.templates.find(t => t.id === templateId);
                             if (tmpl) {
                                 this.trigger = JSON.parse(JSON.stringify(tmpl.trigger));
-                                this.steps = tmpl.steps.map((s, idx) => ({
-                                    id: (['contains_text', 'has_tag'].includes(s.type) ? 'node_condition_' : 'action_') + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 100),
-                                    type: s.type,
-                                    name: s.name,
-                                    config: JSON.parse(JSON.stringify(s.config))
-                                }));
+                                this.steps = tmpl.steps.map((s, idx) => {
+                                    let config = JSON.parse(JSON.stringify(s.config));
+                                    if (s.type === 'send_message') {
+                                         if (typeof config.media_url === 'undefined') config.media_url = '';
+                                         if (typeof config.read_receipt === 'undefined') config.read_receipt = false;
+                                         if (typeof config.typing_indicator === 'undefined') config.typing_indicator = false;
+                                     }
+                                    return {
+                                        id: (['contains_text', 'has_tag'].includes(s.type) ? 'node_condition_' : 'action_') + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 100),
+                                        type: s.type,
+                                        name: s.name,
+                                        config: config
+                                    };
+                                });
                                 // Clean URL query param
                                 window.history.replaceState({}, document.title, window.location.pathname);
                             }
@@ -1804,7 +1907,7 @@
                         if (type === 'contains_text') defaultConfig = { keyword: '' };
                         if (type === 'has_tag') defaultConfig = { tag: '' };
                         if (type === 'delay') defaultConfig = { delay_seconds: 60 };
-                        if (type === 'send_message') defaultConfig = { message: '', device_id: '' };
+                        if (type === 'send_message') defaultConfig = { message: '', device_id: '', media_url: '', read_receipt: false, typing_indicator: false };
                         if (type === 'generate_ai_reply') defaultConfig = { system_prompt: '', temperature: 0.7, max_tokens: 300 };
                         if (type === 'add_tag') defaultConfig = { tag: '' };
                         if (type === 'sheets_write') {

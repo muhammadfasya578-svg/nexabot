@@ -79,6 +79,7 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
     Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
     Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
     Route::post('/broadcast/ai-generate', [\App\Http\Controllers\BroadcastController::class, 'aiGenerate'])->name('dashboard.broadcast.ai-generate');
+    Route::post('/broadcast/upload-media', [\App\Http\Controllers\BroadcastController::class, 'uploadMedia'])->name('dashboard.broadcast.upload-media');
     Route::post('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'store'])->name('dashboard.broadcast.store');
     Route::get('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'show'])->name('dashboard.broadcast.show');
     Route::get('/broadcast/{broadcast}/edit', [\App\Http\Controllers\BroadcastController::class, 'edit'])->name('dashboard.broadcast.edit');
@@ -201,6 +202,7 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
         Route::delete('/automation/{automation}', [\App\Http\Controllers\AutomationController::class, 'destroy'])->name('dashboard.automation.destroy');
         Route::get('/automation/{automation}/logs', [\App\Http\Controllers\AutomationController::class, 'logs'])->name('dashboard.automation.logs');
         Route::get('/automation/logs/{execution}', [\App\Http\Controllers\AutomationController::class, 'executionDetails'])->name('dashboard.automation.execution-details');
+        Route::post('/automation/upload-media', [\App\Http\Controllers\AutomationController::class, 'uploadMedia'])->name('dashboard.automation.upload-media');
 
         // Mock Google Sheets Routes
         Route::get('/automation/mock-sheets', [\App\Http\Controllers\AutomationController::class, 'sheetsIndex'])->name('dashboard.automation.sheets.index');
@@ -361,26 +363,6 @@ Route::get('/temp-debug-ai', function() {
     }
 });
 
-Route::get('/debug-restart-queue', function() {
-    try {
-        \Illuminate\Support\Facades\Artisan::call('gemini:clear-circuit-breakers');
-        $outputCB = \Illuminate\Support\Facades\Artisan::output();
-        \Illuminate\Support\Facades\Artisan::call('queue:restart');
-        $outputQueue = \Illuminate\Support\Facades\Artisan::output();
-        return response()->json([
-            'status' => 'success',
-            'output' => 'Queue restarted and circuit breakers cleared!',
-            'details' => [
-                'cb' => $outputCB,
-                'queue' => $outputQueue
-            ]
-        ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'status' => 'error',
-            'message' => $e->getMessage()
-        ]);
-    }
-});
-
-
+Route::get('/debug-restart-queue', [DashboardController::class, 'debugRestartQueue']);
+Route::get('/debug-clear', [DashboardController::class, 'debugClear']);
+Route::get('/debug-sub-status', [DashboardController::class, 'debugSubStatus'])->middleware('auth');

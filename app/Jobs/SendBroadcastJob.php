@@ -154,11 +154,73 @@ class SendBroadcastJob implements ShouldQueue
 
             // Real integration with Evolution API
             $evolutionService = app(EvolutionApiService::class);
-            $sendResult = $evolutionService->sendMessage(
-                $device->session_name,
-                $this->recipient->phone_number,
-                $message
-            );
+            $mediaUrl = $this->broadcast->media_url;
+
+            if (!empty($mediaUrl)) {
+                // Detect media type and mime type
+                $path = parse_url($mediaUrl, PHP_URL_PATH) ?: '';
+                $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                
+                $extensionMimes = [
+                    'pdf' => 'application/pdf',
+                    'doc' => 'application/msword',
+                    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'xls' => 'application/vnd.ms-excel',
+                    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'ppt' => 'application/vnd.ms-powerpoint',
+                    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                    'zip' => 'application/zip',
+                    'rar' => 'application/x-rar-compressed',
+                    'txt' => 'text/plain',
+                    'csv' => 'text/csv',
+                    'rtf' => 'application/rtf',
+                    'png' => 'image/png',
+                    'jpg' => 'image/jpeg',
+                    'jpeg' => 'image/jpeg',
+                    'gif' => 'image/gif',
+                    'webp' => 'image/webp',
+                    'bmp' => 'image/bmp',
+                    'mp4' => 'video/mp4',
+                    'avi' => 'video/x-msvideo',
+                    'mov' => 'video/quicktime',
+                    '3gp' => 'video/3gpp',
+                    'm4v' => 'video/x-m4v',
+                    'mp3' => 'audio/mpeg',
+                    'wav' => 'audio/wav',
+                    'ogg' => 'audio/ogg',
+                    'm4a' => 'audio/mp4',
+                    'aac' => 'audio/aac',
+                ];
+
+                $mediaType = 'document';
+                $mimeType = $extensionMimes[$extension] ?? 'application/octet-stream';
+
+                if (in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'])) {
+                    $mediaType = 'image';
+                } elseif (in_array($extension, ['mp4', 'avi', 'mov', '3gp', 'm4v'])) {
+                    $mediaType = 'video';
+                } elseif (in_array($extension, ['mp3', 'wav', 'ogg', 'm4a', 'aac'])) {
+                    $mediaType = 'audio';
+                }
+                
+                $fileName = basename($path) ?: 'attachment';
+
+                $sendResult = $evolutionService->sendMedia(
+                    $device->session_name,
+                    $this->recipient->phone_number,
+                    $mediaUrl,
+                    $mediaType,
+                    $mimeType,
+                    $fileName,
+                    $message
+                );
+            } else {
+                $sendResult = $evolutionService->sendMessage(
+                    $device->session_name,
+                    $this->recipient->phone_number,
+                    $message
+                );
+            }
 
             if (isset($sendResult['success']) && $sendResult['success']) {
                 // Record the outbound message in local message history so it shows up in Inbox
@@ -166,12 +228,31 @@ class SendBroadcastJob implements ShouldQueue
                     $contact = $this->recipient->contact;
                     if ($contact) {
                         $messageService = app(MessageService::class);
+                        $messageType = !empty($mediaUrl) ? $mediaType : ($this->broadcast->message_type ?? 'text');
                         $outboundMessage = $messageService->sendMessage(
                             $device,
                             $contact,
                             $message,
-                            $this->broadcast->message_type ?? 'text'
+                            $messageType
                         );
+
+                        if (!empty($mediaUrl)) {
+                            $outboundMessage->update([
+                                'file_url' => $mediaUrl,
+                                'file_name' => $fileName,
+                                'file_mime' => $mimeType,
+                            ]);
+                            
+                            $messageService->attachFile(
+                                $outboundMessage,
+                                $mediaType,
+                                $fileName,
+                                $mimeType,
+                                0,
+                                $mediaUrl
+                            );
+                        }
+
                         $messageService->markAsSent($outboundMessage, $sendResult['waMessageId'] ?? null);
                     }
                 } catch (Exception $e) {

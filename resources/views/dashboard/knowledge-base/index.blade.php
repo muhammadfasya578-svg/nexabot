@@ -174,6 +174,34 @@
                 </div>
                 @endif
 
+                {{-- Media Type Indicator / Preview --}}
+                @if($entry->media_type && $entry->media_type !== 'text')
+                <div class="mt-1 flex flex-wrap gap-1">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-50 border border-blue-100 text-blue-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
+                        @if($entry->media_type === 'image')
+                            🖼️ Image
+                        @elseif($entry->media_type === 'pdf')
+                            📄 PDF
+                        @elseif($entry->media_type === 'video')
+                            🎥 Video
+                        @elseif($entry->media_type === 'audio')
+                            🔊 Audio
+                        @else
+                            📁 Document
+                        @endif
+                    </span>
+                    @if($entry->media_file)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
+                        💾 Stored File
+                    </span>
+                    @elseif($entry->media_url)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 border border-purple-100 text-purple-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
+                        🔗 Remote URL
+                    </span>
+                    @endif
+                </div>
+                @endif
+
                 {{-- Title --}}
                 <h3 class="text-sm font-extrabold text-slate-900 leading-snug group-hover:text-emerald-700 transition-colors line-clamp-2">
                     {{ $entry->title }}
@@ -290,17 +318,73 @@
                     </div>
                 </div>
 
+                {{-- Jenis Data --}}
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">
+                        Jenis Data <span class="text-red-500">*</span>
+                    </label>
+                    <select x-model="form.media_type" 
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 rounded-xl text-sm text-slate-800 outline-none transition cursor-pointer">
+                        <option value="text">Teks</option>
+                        <option value="image">Gambar (jpg, jpeg, png, webp)</option>
+                        <option value="pdf">PDF Document</option>
+                        <option value="video">Video (mp4, mov, webm)</option>
+                        <option value="audio">Audio (mp3, wav, ogg)</option>
+                        <option value="document">Dokumen Lainnya</option>
+                    </select>
+                </div>
+
+                {{-- Media Upload / URL Fields --}}
+                <div x-show="form.media_type !== 'text'" x-cloak class="space-y-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
+                            Upload File Media <span class="text-[10px] text-slate-400 font-normal">(Maks 10-50MB tergantung tipe)</span>
+                        </label>
+                        <input type="file" ref="mediaFileInput" 
+                               class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition cursor-pointer"
+                               accept="*">
+                        
+                        {{-- Current Stored File --}}
+                        <template x-if="form.current_media_file">
+                            <div class="mt-2 p-2 bg-white rounded-lg border border-slate-100 flex items-center justify-between text-xs">
+                                <span class="text-slate-600 truncate max-w-[250px]">
+                                    File saat ini: <a :href="form.current_media_file" target="_blank" class="text-emerald-600 hover:underline font-bold" x-text="form.current_media_file.split('/').pop()"></a>
+                                </span>
+                                <button type="button" @click="form.current_media_file = ''" class="text-red-500 hover:text-red-700 font-bold">Hapus</button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="text-center text-[10px] font-extrabold text-slate-400 tracking-wider">- ATAU -</div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
+                            Media URL <span class="text-slate-400 font-normal">(opsional)</span>
+                        </label>
+                        <input type="url" x-model="form.media_url" placeholder="https://example.com/file.jpg"
+                               class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 rounded-xl text-sm text-slate-800 placeholder-slate-400 outline-none transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
+                            Media Caption <span class="text-slate-400 font-normal">(opsional)</span>
+                        </label>
+                        <input type="text" x-model="form.media_caption" placeholder="Keterangan untuk media..."
+                               class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 rounded-xl text-sm text-slate-800 placeholder-slate-400 outline-none transition">
+                    </div>
+                </div>
+
                 {{-- Content --}}
                 <div>
                     <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">
-                        Isi Informasi <span class="text-red-500">*</span>
+                        Pesan Respon Teks <span class="text-red-500" x-show="form.media_type === 'text'">*</span>
                     </label>
-                    <textarea x-model="form.content" rows="7"
-                              placeholder="Tuliskan informasi bisnis Anda di sini...&#10;&#10;Contoh:&#10;Toko buka setiap hari dari jam 08.00 sampai 21.00 WIB.&#10;Hari Minggu dan hari libur nasional kami tetap buka."
+                    <textarea x-model="form.content" rows="6"
+                              placeholder="Tuliskan informasi atau pesan respon di sini...&#10;&#10;Contoh:&#10;Berikut katalog cincin terbaru kami Kak 😊"
                               maxlength="10000"
                               class="w-full px-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 rounded-xl text-sm text-slate-800 placeholder-slate-400 outline-none transition font-sans leading-relaxed resize-none"></textarea>
                     <div class="flex justify-between mt-1">
-                        <p class="text-[10px] text-slate-400">Semakin detail, semakin akurat AI menjawab</p>
+                        <p class="text-[10px] text-slate-400">Pesan teks pendukung yang dikirim ke pelanggan</p>
                         <span class="text-[10px] text-slate-400" x-text="form.content.length + '/10000'"></span>
                     </div>
                 </div>
@@ -386,6 +470,10 @@ function dataAI() {
             title: '',
             content: '',
             category: '',
+            media_type: 'text',
+            media_url: '',
+            media_caption: '',
+            current_media_file: '',
         },
 
         // Categories
@@ -400,7 +488,18 @@ function dataAI() {
 
         openAdd() {
             this.editingId = null;
-            this.form = { title: '', content: '', category: '' };
+            this.form = {
+                title: '',
+                content: '',
+                category: '',
+                media_type: 'text',
+                media_url: '',
+                media_caption: '',
+                current_media_file: '',
+            };
+            if (this.$refs.mediaFileInput) {
+                this.$refs.mediaFileInput.value = '';
+            }
             this.formError = '';
             this.showModal = true;
             this.$nextTick(() => {
@@ -420,9 +519,16 @@ function dataAI() {
                     this.editingId = id;
                     this.form = {
                         title: data.title,
-                        content: data.content,
+                        content: data.content || '',
                         category: data.category || '',
+                        media_type: data.media_type || 'text',
+                        media_url: data.media_url || '',
+                        media_caption: data.media_caption || '',
+                        current_media_file: data.media_file || '',
                     };
+                    if (this.$refs.mediaFileInput) {
+                        this.$refs.mediaFileInput.value = '';
+                    }
                     this.showModal = true;
                 } else {
                     this.showToast('Gagal memuat data.', 'error');
@@ -438,7 +544,7 @@ function dataAI() {
                 this.formError = 'Judul wajib diisi.';
                 return;
             }
-            if (!this.form.content.trim()) {
+            if (this.form.media_type === 'text' && !this.form.content.trim()) {
                 this.formError = 'Isi informasi wajib diisi.';
                 return;
             }
@@ -451,14 +557,29 @@ function dataAI() {
                     ? `/dashboard/knowledge-base/data-ai/${this.editingId}`
                     : `/dashboard/knowledge-base/data-ai`;
 
+                const formData = new FormData();
+                formData.append('title', this.form.title);
+                formData.append('content', this.form.content || '');
+                formData.append('category', this.form.category || '');
+                formData.append('media_type', this.form.media_type);
+                formData.append('media_url', this.form.media_url || '');
+                formData.append('media_caption', this.form.media_caption || '');
+
+                if (isEdit) {
+                    formData.append('_method', 'PUT');
+                }
+
+                if (this.$refs.mediaFileInput && this.$refs.mediaFileInput.files[0]) {
+                    formData.append('media_file', this.$refs.mediaFileInput.files[0]);
+                }
+
                 const res = await fetch(url, {
-                    method: isEdit ? 'PUT' : 'POST',
+                    method: 'POST', // Always use POST when uploading files with FormData
                     headers: {
-                        'Content-Type': 'application/json',
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                     },
-                    body: JSON.stringify(this.form),
+                    body: formData,
                 });
 
                 const data = await res.json();
