@@ -40,7 +40,8 @@ class AIResponseService
         Conversation $conversation,
         string $userMessage,
         ?string $imageUrl = null,
-        string $requestType = 'auto_reply'
+        string $requestType = 'auto_reply',
+        ?int $excludeMessageId = null
     ): array {
         $startTime = microtime(true);
 
@@ -49,6 +50,8 @@ class AIResponseService
         if (!$aiSetting || !$aiSetting->is_enabled) {
             throw new \Exception('AI is not enabled for this user');
         }
+
+        $connection = $aiSetting->activeConnection;
 
         // Check daily limit
         if ($aiSetting->isDailyLimitReached()) {
@@ -106,7 +109,8 @@ class AIResponseService
 
                     if ($shouldSearch) {
                         $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
-                        $searchResults = $searchEngine->search($searchQuery, $knowledgeBase->id, 5);
+                        $maxChunks = ($connection && $connection->provider === 'groq') ? 2 : 5;
+                        $searchResults = $searchEngine->search($searchQuery, $knowledgeBase->id, $maxChunks);
                         $relevantChunks = $searchResults['combined'] ?? [];
                     }
                 }
@@ -164,7 +168,7 @@ class AIResponseService
                     $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
                         'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\".",
                         'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
-                        default => "Gunakan informasi di bawah sebagai referensi utama. Jika tidak ada di sana, jawab dengan sopan menggunakan pengetahuan umummu.",
+                        default => "Gunakan informasi di bawah sebagai referensi utama untuk menjawab. Gabungkan informasi ini dengan instruksi, peran, dan gaya bahasamu secara natural. Jika informasi tidak ada di referensi, jawab dengan sopan sesuai pengetahuan umummu.",
                     };
                 }
 
@@ -232,15 +236,19 @@ class AIResponseService
                 'length' => strlen($systemPrompt),
             ]);
 
+            // Determine maximum history length limit
+            $isGroq = ($connection && $connection->provider === 'groq');
+            $historyCharLimit = $isGroq ? 2000 : 5000;
+
             // Get conversation history
             $promptData = PromptBuilder::buildPrompt(
                 $systemPrompt,
                 $conversation,
-                PromptBuilder::DEFAULT_CONTEXT_MESSAGE_LIMIT
+                PromptBuilder::DEFAULT_CONTEXT_MESSAGE_LIMIT,
+                $historyCharLimit,
+                $excludeMessageId
             );
 
-            // Generate response via active BYOK connection if available, otherwise default fallback
-            $connection = $aiSetting->activeConnection;
             Log::info('AIResponseService generateResponse call details:', [
                 'has_connection' => !empty($connection),
                 'connection_provider' => $connection?->provider,
@@ -252,46 +260,82 @@ class AIResponseService
             $response = null;
 
             if ($connection) {
-                try {
-                    $driver = BYOKProviderManager::makeDriver($connection);
-                    $res = $driver->generateResponse(
-                        $promptData['system_prompt'],
-                        $promptData['message_history'],
-                        $userMessage,
-                        $aiSetting->temperature,
-                        // Use the LARGER of the stored max_tokens vs the calculated default,
-                        // so old DB values (e.g. 300) never silently limit expressive personas.
-                        max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens()),
-                        $imageUrl
-                    );
-
-                    Log::info('AIResponseService: Connection response raw:', [
-                        'raw_content' => $res['content'] ?? null,
-                        'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
-                        'max_tokens_used' => $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
-                    ]);
-
-                    if (self::isValidAIResponse($res)) {
-                        $response = $res;
-                    } else {
-                        $connectionFailure = true;
-                        Log::warning('AIResponseService: active connection response invalid (empty or default fallback).');
-                    }
-
-                    if ($res && isset($res['rate_limit']) && !empty($res['rate_limit'])) {
-                        \Illuminate\Support\Facades\Cache::put(
-                            "user_ai_rate_limit:{$user->id}:{$connection->provider}",
-                            $res['rate_limit'],
-                            now()->addHours(24)
-                        );
-                    }
-                } catch (\Exception $e) {
+                $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
+                if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
                     $connectionFailure = true;
-                    Log::warning('AIResponseService: active connection failed, checking custom fallback...', [
-                        'user_id' => $user->id,
-                        'provider' => $connection->provider,
-                        'error' => $e->getMessage(),
+                    Log::warning("AIResponseService: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
+                        'user_id' => $user->id
                     ]);
+                } else {
+                    try {
+                        $driver = BYOKProviderManager::makeDriver($connection);
+                        $res = $driver->generateResponse(
+                            $promptData['system_prompt'],
+                            $promptData['message_history'],
+                            $userMessage,
+                            $aiSetting->temperature,
+                            // Use the LARGER of the stored max_tokens vs the calculated default,
+                            // so old DB values (e.g. 300) never silently limit expressive personas.
+                            max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens()),
+                            $imageUrl
+                        );
+
+                        Log::info('AIResponseService: Connection response raw:', [
+                            'raw_content' => $res['content'] ?? null,
+                            'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
+                            'max_tokens_used' => $aiSetting->max_tokens ?: $aiSetting->getMaxResponseTokens()
+                        ]);
+
+                        if (self::isValidAIResponse($res)) {
+                            $response = $res;
+                        } else {
+                            $connectionFailure = true;
+                            Log::warning('AIResponseService: active connection response invalid (empty or default fallback).');
+                        }
+
+                        if ($res && isset($res['rate_limit']) && !empty($res['rate_limit'])) {
+                            \Illuminate\Support\Facades\Cache::put(
+                                "user_ai_rate_limit:{$user->id}:{$connection->provider}",
+                                $res['rate_limit'],
+                                now()->addHours(24)
+                            );
+                        }
+                    } catch (\Exception $e) {
+                        $connectionFailure = true;
+                        Log::warning('AIResponseService: active connection failed, checking custom fallback...', [
+                            'user_id'  => $user->id,
+                            'provider' => $connection->provider,
+                            'error'    => $e->getMessage(),
+                        ]);
+
+                        // Only trip the circuit breaker for genuine rate-limits or server-side
+                        // infrastructure failures. Client-side errors (401 invalid key, 422 provider
+                        // validation) must NOT set the CB — they indicate a config issue, not an
+                        // outage, and would permanently block the fallback chain if the CB fired.
+                        $errorMessage = $e->getMessage();
+                        $isCbWorthy = str_starts_with($errorMessage, '[rate_limit]') ||
+                            str_starts_with($errorMessage, '[infra_error]') ||
+                            // Legacy messages without tags (other drivers, Gemini, etc.)
+                            (str_contains(strtolower($errorMessage), 'rate limit') ||
+                             str_contains(strtolower($errorMessage), 'ratelimit') ||
+                             str_contains(strtolower($errorMessage), 'quota') ||
+                             str_contains(strtolower($errorMessage), '429') ||
+                             str_contains(strtolower($errorMessage), 'too many requests'));
+
+                        // Exclude tagged client errors from the CB even if they happen to
+                        // contain keywords like "quota" in the body.
+                        if (str_starts_with($errorMessage, '[client_error]')) {
+                            $isCbWorthy = false;
+                        }
+
+                        if ($isCbWorthy) {
+                            \Illuminate\Support\Facades\Cache::put(
+                                "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}",
+                                true,
+                                now()->addMinutes(5)
+                            );
+                        }
+                    }
                 }
             }
 
@@ -302,48 +346,73 @@ class AIResponseService
                 $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
 
                 if ($isPremium && $aiSetting->fallback_provider) {
-                    try {
-                        Log::info('AIResponseService: Using custom AI Fallback', [
-                            'user_id' => $user->id,
-                            'fallback_provider' => $aiSetting->fallback_provider,
-                            'fallback_model' => $aiSetting->fallback_model,
+                    $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
+                    if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
+                        Log::warning("AIResponseService: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
+                            'user_id' => $user->id
                         ]);
+                    } else {
+                        try {
+                            Log::info('AIResponseService: Using custom AI Fallback', [
+                                'user_id' => $user->id,
+                                'fallback_provider' => $aiSetting->fallback_provider,
+                                'fallback_model' => $aiSetting->fallback_model,
+                            ]);
 
-                        // Instantiate in-memory UserAIConnection model for the fallback provider
-                        $fallbackConnection = new \App\Models\UserAIConnection();
-                        $fallbackConnection->provider = $aiSetting->fallback_provider;
-                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
-                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
-                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+                            // Instantiate in-memory UserAIConnection model for the fallback provider
+                            $fallbackConnection = new \App\Models\UserAIConnection();
+                            $fallbackConnection->provider = $aiSetting->fallback_provider;
+                            $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                            $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                            $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
 
-                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
-                        $res = $fallbackDriver->generateResponse(
-                            $promptData['system_prompt'],
-                            $promptData['message_history'],
-                            $userMessage,
-                            $aiSetting->temperature,
-                            max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens()),
-                            $imageUrl
-                        );
+                            $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                            $res = $fallbackDriver->generateResponse(
+                                $promptData['system_prompt'],
+                                $promptData['message_history'],
+                                $userMessage,
+                                $aiSetting->temperature,
+                                max((int) ($aiSetting->max_tokens ?: 0), $aiSetting->getMaxResponseTokens()),
+                                $imageUrl
+                            );
 
-                        Log::info('AIResponseService: Custom AI Fallback response raw:', [
-                            'raw_content' => $res['content'] ?? null,
-                            'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
-                            'model' => $res['model'] ?? $aiSetting->fallback_model,
-                        ]);
+                            Log::info('AIResponseService: Custom AI Fallback response raw:', [
+                                'raw_content' => $res['content'] ?? null,
+                                'raw_length' => isset($res['content']) ? strlen($res['content']) : 0,
+                                'model' => $res['model'] ?? $aiSetting->fallback_model,
+                            ]);
 
-                        if (self::isValidAIResponse($res)) {
-                            $response = $res;
-                            $connectionFailure = false;
-                            $usedFallbackProvider = true;
-                        } else {
-                            Log::warning('AIResponseService: Custom AI Fallback response invalid (empty or default fallback).');
+                            if (self::isValidAIResponse($res)) {
+                                $response = $res;
+                                $connectionFailure = false;
+                                $usedFallbackProvider = true;
+                            } else {
+                                Log::warning('AIResponseService: Custom AI Fallback response invalid (empty or default fallback).');
+                            }
+                        } catch (\Exception $fallbackEx) {
+                            Log::error('AIResponseService: Custom AI Fallback failed', [
+                                'user_id' => $user->id,
+                                'error'   => $fallbackEx->getMessage(),
+                            ]);
+
+                            $errorMessage = $fallbackEx->getMessage();
+                            $isCbWorthy = str_starts_with($errorMessage, '[rate_limit]') ||
+                                str_starts_with($errorMessage, '[infra_error]') ||
+                                (!str_starts_with($errorMessage, '[client_error]') &&
+                                    (str_contains(strtolower($errorMessage), 'rate limit') ||
+                                     str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                     str_contains(strtolower($errorMessage), 'quota') ||
+                                     str_contains(strtolower($errorMessage), '429') ||
+                                     str_contains(strtolower($errorMessage), 'too many requests')));
+
+                            if ($isCbWorthy) {
+                                \Illuminate\Support\Facades\Cache::put(
+                                    "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}",
+                                    true,
+                                    now()->addMinutes(5)
+                                );
+                            }
                         }
-                    } catch (\Exception $fallbackEx) {
-                        Log::error('AIResponseService: Custom AI Fallback failed', [
-                            'user_id' => $user->id,
-                            'error' => $fallbackEx->getMessage(),
-                        ]);
                     }
                 }
             }

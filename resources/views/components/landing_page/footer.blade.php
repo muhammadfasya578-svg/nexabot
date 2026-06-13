@@ -42,7 +42,7 @@
                     dalam satu sistem yang terintegrasi.
                 </p>
 
-                <a href="https://wa.me/6289605309300?text=Halo%20NexaBot%20AI"
+                <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI"
                     style="display:inline-flex; align-items:center; gap:8px; border-radius:999px; background:#16a34a; padding:10px 20px; font-size:12px; font-weight:600; color:#fff; text-decoration:none; box-shadow: 0 4px 20px rgba(22,163,74,0.25);"
                     onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">
                     <svg style="width:15px;height:15px;" viewBox="0 0 24 24" fill="currentColor">
@@ -98,9 +98,9 @@
                             <p
                                 style="margin:0 0 2px 0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8;">
                                 Telepon / WhatsApp</p>
-                            <a href="https://wa.me/6289605309300"
+                            <a href="https://wa.me/628132024295"
                                 style="font-size:13.5px; color:#64748b; text-decoration:none;"
-                                target="_blank">0896-0530-9300</a>
+                                target="_blank">0813-2024-295</a>
                         </div>
                     </div>
 

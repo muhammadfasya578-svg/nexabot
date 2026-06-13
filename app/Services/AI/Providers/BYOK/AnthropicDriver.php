@@ -35,6 +35,9 @@ class AnthropicDriver implements BYOKDriverInterface
         }
         $messages[] = ['role' => 'user', 'content' => $userMessage];
 
+        // Merge consecutive roles to prevent API validation errors
+        $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
+
         $payload = [
             'model' => $this->model,
             'messages' => $messages,

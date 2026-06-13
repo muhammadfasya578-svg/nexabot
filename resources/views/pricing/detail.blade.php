@@ -44,7 +44,7 @@
                 ['q' => 'Apakah saya bisa mengganti nomor WhatsApp yang terhubung?', 'a' => 'Tentu saja. Anda bisa memindahkan atau mengganti nomor WhatsApp terhubung kapan saja melalui dashboard.'],
                 ['q' => 'Berapa lama proses aktivasinya?', 'a' => 'Hanya butuh 5-10 menit. Setelah registrasi, sistem Anda langsung aktif dan siap digunakan.']
             ],
-            'cta_url' => 'https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Free'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Free'
         ],
         'pro' => [
             'name' => 'Pro',
@@ -90,7 +90,7 @@
                 ['q' => 'Apakah alur percakapan (Custom Flow) bisa diubah sendiri?', 'a' => 'Ya, Anda dibekali editor alur percakapan di dashboard untuk membuat diagram alur chat kustom sesuai keinginan.'],
                 ['q' => 'Bisa integrasi dengan sistem penjualan saya?', 'a' => 'Sangat bisa. Paket Pro mendukung integrasi webhook dasar untuk menerima data pesanan dari website toko online Anda.']
             ],
-            'cta_url' => 'https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Pro'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Pro'
         ],
         'business' => [
             'name' => 'Business',
@@ -136,7 +136,7 @@
                 ['q' => 'Apakah Google Sheet sinkron secara instan?', 'a' => 'Ya, sinkronisasi berjalan real-time dalam hitungan milidetik setelah customer mengirimkan data di WhatsApp.'],
                 ['q' => 'Apakah ada limit pengiriman pesan broadcast?', 'a' => 'Kami tidak membatasi kuota broadcast, namun sistem dilengkapi pembatasan pintar (rate limit) agar pengiriman tetap aman dari spam filter.']
             ],
-            'cta_url' => 'https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Business'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Business'
         ],
         'smart-admission' => [
             'name' => 'Smart Admission System',
@@ -182,11 +182,12 @@
                 ['q' => 'Bagaimana sistem pembayaran formulirnya?', 'a' => 'Sistem diintegrasikan dengan payment gateway terpercaya agar calon wali murid bisa membayar via transfer bank, e-wallet (Dana/OVO/Qris) secara otomatis.'],
                 ['q' => 'Apakah ada panduan penggunaan bagi panitia?', 'a' => 'Tentu. Kami menyediakan training lengkap, dokumentasi panduan, serta support teknis siaga selama masa pendaftaran berlangsung.']
             ],
-            'cta_url' => 'https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20sistem%20Smart%20Admission'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20sistem%20Smart%20Admission'
         ]
     ];
 
-    $data = $packageData[$package];
+    $packageKey = (isset($package) && is_string($package)) ? $package : 'basic';
+    $data = $packageData[$packageKey] ?? $packageData['basic'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -369,7 +370,7 @@
                         class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#16a34a] px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.25)] transition-all duration-300 hover:bg-[#22c55e] hover:scale-[1.02]">
                         Pilih Paket Sekarang
                     </a>
-                    <a href="https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%20saya%20tertarik%20demo%20paket%20{{ urlencode($data['name']) }}"
+                    <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20saya%20tertarik%20demo%20paket%20{{ urlencode($data['name']) }}"
                         class="inline-flex w-full sm:w-auto items-center justify-center rounded-full border border-slate-300 bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-slate-700 transition-all duration-300 hover:border-[#16a34a] hover:text-[#16a34a]">
                         Konsultasi & Demo
                     </a>

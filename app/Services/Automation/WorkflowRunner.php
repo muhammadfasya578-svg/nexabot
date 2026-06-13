@@ -404,12 +404,7 @@ class WorkflowRunner
                     'next_port' => 'output'
                 ];
 
-            // AI Nodes
             case 'generate_ai_reply':
-                $systemPrompt = $config['system_prompt'] ?? 'You are a helpful WhatsApp bot assistant.';
-                $temperature = floatval($config['temperature'] ?? 0.7);
-                $maxTokens = intval($config['max_tokens'] ?? 300);
-                
                 $userInput = $context['text'] ?? '';
                 
                 if (empty($userInput)) {
@@ -421,43 +416,216 @@ class WorkflowRunner
                 if ($aiSetting && $aiSetting->isDailyLimitReached()) {
                     $aiReply = $aiSetting->fallback_message ?? 'Maaf, batas harian AI kami telah tercapai.';
                 } else {
-                    $connection = $aiSetting?->activeConnection;
-                    if ($connection) {
-                        $driver = BYOKProviderManager::makeDriver($connection);
-                        $response = $driver->generateResponse(
-                            $systemPrompt,
-                            [], // no history in workflows currently
-                            $userInput,
-                            $temperature,
-                            $maxTokens
+                    $useMainAi = !empty($config['use_main_ai']);
+
+                    if ($useMainAi) {
+                        // Create or load a Conversation so we can use AIResponseService
+                        $deviceObj = $device ?: ($contact && $contact->device_id ? WhatsappDevice::find($contact->device_id) : $user->devices()->where('status', 'connected')->first());
+                        if (!$deviceObj) {
+                            $deviceObj = $user->devices()->first();
+                        }
+                        if (!$contact) {
+                            throw new \Exception('Contact is required to generate AI reply using main AI settings.');
+                        }
+                        if (!$deviceObj) {
+                            throw new \Exception('A WhatsApp device is required to generate AI reply using main AI settings.');
+                        }
+
+                        $conversation = \App\Models\Conversation::firstOrCreate(
+                            ['device_id' => $deviceObj->id, 'contact_id' => $contact->id],
+                            ['user_id' => $user->id]
                         );
+
+                        $aiService = app(\App\Services\AI\AIResponseService::class);
+                        $result = $aiService->generateResponse(
+                            $user,
+                            $conversation,
+                            $userInput,
+                            null,
+                            'auto_reply',
+                            $context['message_id'] ?? null
+                        );
+                        
+                        $aiReply = $result['response'] ?? '';
                     } else {
-                        $response = $this->geminiProvider->generateResponse(
-                            $systemPrompt,
-                            [], // no history
-                            $userInput,
-                            $temperature,
-                            $maxTokens
-                        );
-                    }
-                    $aiReply = $response['content'] ?? '';
-                    
-                    // Increment usages if log table exists
-                    if ($aiSetting) {
-                        // Create a usage log record
-                        \App\Models\AIUsageLog::create([
-                            'user_id' => $user->id,
-                            'device_id' => $device?->id,
-                            'conversation_id' => null,
-                            'request_type' => 'auto_reply',
-                            'input_tokens' => $response['input_tokens'] ?? 0,
-                            'output_tokens' => $response['output_tokens'] ?? 0,
-                            'total_tokens' => $response['total_tokens'] ?? 0,
-                            'response_time_ms' => 0,
-                            'status' => 'success',
-                            'input_text' => $userInput,
-                            'response_text' => $aiReply,
-                        ]);
+                        $systemPrompt = $config['system_prompt'] ?? 'You are a helpful WhatsApp bot assistant.';
+                        $temperature = floatval($config['temperature'] ?? 0.7);
+                        $maxTokens = intval($config['max_tokens'] ?? 300);
+
+                        $connection = $aiSetting?->activeConnection;
+                        $connectionFailure = false;
+                        $response = null;
+
+                        if ($connection) {
+                            $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
+                            if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
+                                $connectionFailure = true;
+                                Log::warning("WorkflowRunner: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
+                                    'user_id' => $user->id
+                                ]);
+                            } else {
+                                try {
+                                    $driver = BYOKProviderManager::makeDriver($connection);
+                                    $res = $driver->generateResponse(
+                                        $systemPrompt,
+                                        [], // no history in workflows currently
+                                        $userInput,
+                                        $temperature,
+                                        $maxTokens
+                                    );
+
+                                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                                        $response = $res;
+                                    } else {
+                                        $connectionFailure = true;
+                                        Log::warning('WorkflowRunner: active connection response invalid (empty or default fallback).');
+                                    }
+                                } catch (\Exception $e) {
+                                    $connectionFailure = true;
+                                    Log::warning('WorkflowRunner: active connection failed, trying custom fallback...', [
+                                        'user_id' => $user->id,
+                                        'provider' => $connection->provider,
+                                        'error' => $e->getMessage(),
+                                    ]);
+
+                                    $errorMessage = $e->getMessage();
+                                    $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                                        str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                        str_contains(strtolower($errorMessage), 'quota') ||
+                                        str_contains(strtolower($errorMessage), '429') ||
+                                        str_contains(strtolower($errorMessage), 'too many requests');
+
+                                    if ($isRateLimit) {
+                                        \Illuminate\Support\Facades\Cache::put(
+                                            "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}",
+                                            true,
+                                            now()->addMinutes(5)
+                                        );
+                                    }
+                                }
+                            }
+                        }
+
+                        // Custom Premium AI Fallback
+                        if ((!$response || $connectionFailure) && $aiSetting) {
+                            $subscription = $user->activeSubscription();
+                            $packageSlug = $subscription ? $subscription->package->slug : 'basic';
+                            $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
+
+                            if ($isPremium && $aiSetting->fallback_provider) {
+                                $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
+                                if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
+                                    Log::warning("WorkflowRunner: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
+                                        'user_id' => $user->id
+                                    ]);
+                                } else {
+                                    try {
+                                        Log::info('WorkflowRunner: Using custom AI Fallback', [
+                                            'user_id' => $user->id,
+                                            'fallback_provider' => $aiSetting->fallback_provider,
+                                            'fallback_model' => $aiSetting->fallback_model,
+                                        ]);
+
+                                        $fallbackConnection = new \App\Models\UserAIConnection();
+                                        $fallbackConnection->provider = $aiSetting->fallback_provider;
+                                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+
+                                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                                        $res = $fallbackDriver->generateResponse(
+                                            $systemPrompt,
+                                            [],
+                                            $userInput,
+                                            $temperature,
+                                            $maxTokens
+                                        );
+
+                                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                                            $response = $res;
+                                            $connectionFailure = false;
+                                        } else {
+                                            Log::warning('WorkflowRunner: Custom AI Fallback response invalid (empty or default fallback).');
+                                        }
+                                    } catch (\Exception $fallbackEx) {
+                                        Log::error('WorkflowRunner: Custom AI Fallback failed', [
+                                            'user_id' => $user->id,
+                                            'error' => $fallbackEx->getMessage(),
+                                        ]);
+
+                                        $errorMessage = $fallbackEx->getMessage();
+                                        $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                                            str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                            str_contains(strtolower($errorMessage), 'quota') ||
+                                            str_contains(strtolower($errorMessage), '429') ||
+                                            str_contains(strtolower($errorMessage), 'too many requests');
+
+                                        if ($isRateLimit) {
+                                            \Illuminate\Support\Facades\Cache::put(
+                                                "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}",
+                                                true,
+                                                now()->addMinutes(5)
+                                            );
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Platform Fallback
+                        if (!$response || $connectionFailure) {
+                            $platformFallback = \App\Services\AI\Providers\GeminiProvider::forPlatformFallback();
+                            if ($platformFallback->isAvailable()) {
+                                Log::info('WorkflowRunner: Using platform Gemini fallback', [
+                                    'model' => $platformFallback->getModel(),
+                                ]);
+                                try {
+                                    $res = $platformFallback->generateResponse(
+                                        $systemPrompt,
+                                        [],
+                                        $userInput,
+                                        $temperature,
+                                        $maxTokens
+                                    );
+
+                                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                                        $response = $res;
+                                        $connectionFailure = false;
+                                    } else {
+                                        Log::warning('WorkflowRunner: Platform Gemini fallback response invalid (empty or default fallback).');
+                                    }
+                                } catch (\Exception $geminiEx) {
+                                    Log::error('WorkflowRunner: Platform Gemini fallback threw exception', [
+                                        'user_id' => $user->id,
+                                        'error'   => $geminiEx->getMessage(),
+                                    ]);
+                                }
+                            } else {
+                                Log::warning('WorkflowRunner: Platform Gemini fallback skipped — all keys circuit-broken or unavailable', [
+                                    'user_id' => $user->id,
+                                ]);
+                            }
+                        }
+
+                        $aiReply = $response['content'] ?? ($aiSetting->fallback_message ?? 'Maaf, sistem sedang sibuk, silakan coba beberapa saat lagi.');
+                        
+                        // Increment usages if log table exists
+                        if ($aiSetting) {
+                            // Create a usage log record
+                            \App\Models\AIUsageLog::create([
+                                'user_id' => $user->id,
+                                'device_id' => $device?->id,
+                                'conversation_id' => null,
+                                'request_type' => 'auto_reply',
+                                'input_tokens' => $response['input_tokens'] ?? 0,
+                                'output_tokens' => $response['output_tokens'] ?? 0,
+                                'total_tokens' => $response['total_tokens'] ?? 0,
+                                'response_time_ms' => 0,
+                                'status' => 'success',
+                                'input_text' => $userInput,
+                                'response_text' => $aiReply,
+                            ]);
+                        }
                     }
                 }
 

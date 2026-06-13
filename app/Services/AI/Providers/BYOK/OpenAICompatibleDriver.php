@@ -40,6 +40,9 @@ class OpenAICompatibleDriver implements BYOKDriverInterface
         }
         $messages[] = ['role' => 'user', 'content' => $userMessage];
 
+        // Merge consecutive roles to prevent API validation errors
+        $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
+
         // Clean target endpoint URL
         $url = $this->customUrl;
         if (!str_contains($url, '/chat/completions')) {

@@ -7,6 +7,9 @@ use App\Services\AI\GeminiAIService;
 use App\Services\Knowledge\KnowledgeBaseService;
 use App\Services\Broadcast\BroadcastService;
 use App\Services\Automation\AutomationService;
+use App\Models\UserAIConnection;
+use App\Services\AI\Providers\BYOKProviderManager;
+use App\Services\AI\Providers\GeminiProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -211,6 +214,77 @@ class AppServiceProvider extends ServiceProvider
                 @unlink($restartFile);
                 \Illuminate\Support\Facades\Artisan::call('queue:restart');
                 \Illuminate\Support\Facades\Log::info('Queue worker restart triggered via AppServiceProvider file check.');
+            }
+
+            // Temporary test block
+            $testFile = base_path('trigger_test.txt');
+            if (file_exists($testFile)) {
+                @unlink($testFile);
+                \Illuminate\Support\Facades\Log::info('Running programmatic AI pipeline test...');
+                try {
+                    $user = \App\Models\User::find(48);
+                    if (!$user) {
+                        \Illuminate\Support\Facades\Log::warning('[Test] User 48 not found.');
+                    } else {
+                        // Use the primary BYOK connection (not fallback_api_key which may be empty).
+                        $connection = \App\Models\UserAIConnection::where('user_id', 48)
+                            ->where('is_active', true)
+                            ->first();
+
+                        if (!$connection || empty($connection->api_key)) {
+                            \Illuminate\Support\Facades\Log::warning('[Test] No active BYOK connection with api_key for user 48. Falling back to platform Gemini.');
+                            $driver = \App\Services\AI\Providers\GeminiProvider::forPlatformFallback();
+                            $apiKeyMasked = 'platform-gemini';
+                            $modelUsed    = $driver->getModel();
+                        } else {
+                            $driver = \App\Services\AI\Providers\BYOK\BYOKProviderManager::makeDriver($connection);
+                            $apiKeyMasked = substr($connection->api_key, 0, 12) . '...' . substr($connection->api_key, -4);
+                            $modelUsed    = $connection->model_name ?? $connection->selected_model ?? 'unknown';
+                        }
+
+                        \Illuminate\Support\Facades\Log::info('[Test] Driver instantiated', [
+                            'driver'    => get_class($driver),
+                            'model'     => $modelUsed,
+                            'api_key'   => $apiKeyMasked,
+                        ]);
+
+                        $setting      = $user->aiSetting;
+                        $systemPrompt = $setting->system_prompt ?? 'You are a helpful assistant.';
+
+                        $conversation = \App\Models\Conversation::where('user_id', 48)->latest('id')->first();
+                        if ($conversation) {
+                            $promptData = \App\Services\AI\PromptBuilder::buildPrompt(
+                                $systemPrompt,
+                                $conversation,
+                                10,   // limit history to 10 messages for the test
+                                2000  // tight char limit to avoid payload bloat
+                            );
+                            \Illuminate\Support\Facades\Log::info('[Test] buildPrompt output (truncated):', [
+                                'history_count' => count($promptData['message_history']),
+                                'system_len'    => strlen($promptData['system_prompt']),
+                            ]);
+                        } else {
+                            \Illuminate\Support\Facades\Log::warning('[Test] No conversation found for user 48 — using empty history.');
+                            $promptData = ['system_prompt' => $systemPrompt, 'message_history' => []];
+                        }
+
+                        $res = $driver->generateResponse(
+                            $promptData['system_prompt'],
+                            $promptData['message_history'],
+                            'hallo, tes koneksi AI.'
+                        );
+
+                        \Illuminate\Support\Facades\Log::info('[Test] SUCCESS — response received', [
+                            'content'       => $res['content'] ?? '(empty)',
+                            'total_tokens'  => $res['total_tokens'] ?? 0,
+                            'model'         => $res['model'] ?? $modelUsed,
+                        ]);
+                    }
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\Log::error('[Test] FAILED: ' . $e->getMessage(), [
+                        'exception' => $e,
+                    ]);
+                }
             }
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Auto-migration/Restart error: ' . $e->getMessage());

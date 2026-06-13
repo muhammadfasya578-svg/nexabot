@@ -11,7 +11,7 @@
             <a href="#pricing"
                 class="inline-flex items-center justify-center rounded-full bg-[#16a34a] px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.2)] transition hover:bg-[#22c55e]">Request
                 Demo</a>
-            <a href="https://wa.me/6289605309300?text=Halo%20NexaBot%20AI"
+            <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI"
                 class="inline-flex items-center justify-center rounded-full border border-[#16a34a] bg-white px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] transition hover:border-[#22c55e] hover:text-[#16a34a]">Chat
                 WhatsApp</a>
         </div>

@@ -35,55 +35,35 @@ class OpenRouterDriver implements BYOKDriverInterface
         foreach ($messageHistory as $msg) {
             $role = $msg['role'] === 'assistant' ? 'assistant' : 'user';
             if (!empty($msg['image_url'])) {
-                $content = [];
-                $content[] = [
-                    'type' => 'text',
-                    'text' => !empty($msg['content']) ? $msg['content'] : 'Identify the content of this image'
-                ];
+                // For history images, send the URL directly — never re-encode to base64.
+                // Embedding large base64 strings in history blows up the payload and causes
+                // 422 "Provider returned error" from OpenRouter's upstream models.
+                $msgImageUrl = $msg['image_url'];
                 
-                $imgDataUri = $msg['image_url'];
-                if (!str_starts_with($imgDataUri, 'data:')) {
-                    $mimeType = 'image/jpeg';
-                    $localPath = null;
-                    if (str_contains($imgDataUri, '/storage/')) {
-                        $relativePath = explode('/storage/', $imgDataUri)[1] ?? '';
-                        if (!empty($relativePath)) {
-                            $storagePath = storage_path('app/public/' . $relativePath);
-                            if (file_exists($storagePath)) {
-                                $localPath = $storagePath;
-                            }
-                        }
-                    }
-                    
-                    try {
-                        $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imgDataUri);
-                        if ($fileContent) {
-                            $ext = strtolower(pathinfo($localPath ?: parse_url($imgDataUri, PHP_URL_PATH), PATHINFO_EXTENSION));
-                            $mimeType = match ($ext) {
-                                'png' => 'image/png',
-                                'webp' => 'image/webp',
-                                'gif' => 'image/gif',
-                                default => 'image/jpeg'
-                            };
-                            $imgDataUri = 'data:' . $mimeType . ';base64,' . base64_encode($fileContent);
-                        }
-                    } catch (\Exception $e) {
-                        Log::error("Failed to convert history image to base64 for OpenRouter: " . $e->getMessage());
-                    }
+                // OpenAI/Azure API strict rule: 'image_url' is ONLY allowed for role 'user'.
+                // If it was already base64-encoded, or if the role is 'assistant', 
+                // skip the image from history entirely to avoid validation errors.
+                if ($role === 'assistant' || str_starts_with($msgImageUrl, 'data:')) {
+                    $messages[] = [
+                        'role'    => $role,
+                        'content' => !empty($msg['content']) ? $msg['content'] : '[Image]',
+                    ];
+                } else {
+                    $content = [];
+                    $content[] = [
+                        'type' => 'text',
+                        'text' => !empty($msg['content']) ? $msg['content'] : 'Identify the content of this image',
+                    ];
+                    $content[] = [
+                        'type'      => 'image_url',
+                        'image_url' => ['url' => $msgImageUrl],
+                    ];
+                    $messages[] = ['role' => $role, 'content' => $content];
                 }
-                
-                $content[] = [
-                    'type' => 'image_url',
-                    'image_url' => [
-                        'url' => $imgDataUri
-                    ]
-                ];
-                
-                $messages[] = ['role' => $role, 'content' => $content];
             } else {
                 $messages[] = [
-                    'role' => $role,
-                    'content' => $msg['content']
+                    'role'    => $role,
+                    'content' => $msg['content'],
                 ];
             }
         }
@@ -137,6 +117,15 @@ class OpenRouterDriver implements BYOKDriverInterface
             $messages[] = ['role' => 'user', 'content' => $userMessage];
         }
 
+        // Merge consecutive roles to prevent API validation errors
+        $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
+
+        Log::info('OpenRouter request payload details:', [
+            'model' => $this->model,
+            'messages_count' => count($messages),
+            'messages' => $messages,
+        ]);
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => "Bearer {$this->apiKey}",
@@ -151,25 +140,40 @@ class OpenRouterDriver implements BYOKDriverInterface
                 'max_tokens' => $maxTokens
             ]);
 
-            if ($response->status() === 401) {
-                throw new \Exception('API Key is invalid');
+            $httpStatus = $response->status();
+
+            if ($httpStatus === 401) {
+                // 401 = auth failure — NOT an infra outage, must NOT trip circuit breaker.
+                throw new \Exception('[client_error] API Key is invalid');
             }
 
-            if ($response->status() === 429) {
-                throw new \Exception('Quota Exceeded or rate limited');
+            if ($httpStatus === 429) {
+                // 429 = genuine rate-limit — SHOULD trip circuit breaker.
+                throw new \Exception('[rate_limit] Quota Exceeded or rate limited');
             }
 
             if (!$response->successful()) {
                 $errorBody = $response->json()['error']['message'] ?? $response->body();
-                // Treat "requires more credits" / "cannot afford" as a quota/rate-limit error
-                // so the upstream fallback chain handles it the same way as a 429.
+                Log::error('OpenRouter request failed details:', [
+                    'status' => $httpStatus,
+                    'body'   => $response->body(),
+                ]);
+
+                // Credits / balance errors → treat as quota (CB-worthy).
                 $isCreditsError = str_contains(strtolower($errorBody), 'credits') ||
                     str_contains(strtolower($errorBody), 'cannot afford') ||
                     str_contains(strtolower($errorBody), 'insufficient');
                 if ($isCreditsError) {
-                    throw new \Exception('Quota Exceeded or rate limited');
+                    throw new \Exception('[rate_limit] Quota Exceeded or rate limited');
                 }
-                throw new \Exception('OpenRouter API Error: ' . $errorBody);
+
+                // 4xx validation / provider errors — NOT infra, must NOT trip circuit breaker.
+                if ($httpStatus >= 400 && $httpStatus < 500) {
+                    throw new \Exception('[client_error] OpenRouter API Error: ' . $errorBody);
+                }
+
+                // 5xx server errors — treat as infrastructure outage (CB-worthy).
+                throw new \Exception('[infra_error] OpenRouter API Error: ' . $errorBody);
             }
 
             $data = $response->json();
@@ -186,7 +190,9 @@ class OpenRouterDriver implements BYOKDriverInterface
                 'rate_limit' => $this->extractRateLimitHeaders($response, 'openrouter'),
             ];
         } catch (\Exception $e) {
-            Log::error('OpenRouter driver error: ' . $e->getMessage());
+            // Strip the internal error tag from the log message for readability.
+            $logMsg = preg_replace('/^\[(client_error|rate_limit|infra_error)\] /', '', $e->getMessage());
+            Log::error('OpenRouter driver error: ' . $logMsg);
             throw $e;
         }
     }

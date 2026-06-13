@@ -491,13 +491,33 @@
                                     <!-- Generate AI Reply Config -->
                                     <template x-if="step.type === 'generate_ai_reply'">
                                         <div class="space-y-3">
-                                            <div>
+                                            <div class="bg-white hover:bg-slate-50 p-3.5 rounded-2xl border border-slate-200 transition">
+                                                <label class="flex items-center gap-3 cursor-pointer">
+                                                    <input type="checkbox" x-model="step.config.use_main_ai" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-4.5 w-4.5">
+                                                    <div class="flex flex-col">
+                                                        <span class="text-xs font-bold text-slate-700">Gunakan Pengaturan AI Utama</span>
+                                                        <span class="text-[9px] text-slate-400 mt-0.5">Aktifkan untuk menyelaraskan system prompt & dokumen data AI dari menu Pengaturan AI.</span>
+                                                    </div>
+                                                </label>
+                                            </div>
+
+                                            <div x-show="!step.config.use_main_ai">
                                                 <label
                                                     class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Panduan
                                                     Balasan AI (System Prompt)</label>
                                                 <textarea x-model="step.config.system_prompt" rows="3"
                                                     placeholder="Contoh: Anda adalah asisten toko online. Jawab ramah pertanyaan tentang stok dan harga..."
                                                     class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-emerald-500"></textarea>
+                                            </div>
+
+                                            <div x-show="step.config.use_main_ai" class="p-3 bg-emerald-50/50 rounded-2xl border border-emerald-100/50 flex items-start gap-2.5" style="display: none;">
+                                                <svg class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                                <div>
+                                                    <p class="text-xs font-bold text-emerald-800">Menggunakan AI Utama</p>
+                                                    <p class="text-slate-500 text-[10px] mt-0.5 leading-relaxed">System prompt, database dokumen (Knowledge Base), dan parameter kreativitas akan sepenuhnya mengikuti konfigurasi global di menu Pengaturan AI Utama.</p>
+                                                </div>
                                             </div>
                                         </div>
                                     </template>
@@ -1320,30 +1340,52 @@
                                         <!-- Generate AI Reply -->
                                         <template x-if="step.type === 'generate_ai_reply'">
                                             <div class="space-y-3">
-                                                <div>
-                                                    <label
-                                                        class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Panduan
-                                                        Balasan AI (System Prompt)</label>
-                                                    <textarea x-model="step.config.system_prompt" rows="3"
-                                                        placeholder="Contoh: Anda adalah asisten PPDB Sekolah NexaBot. Jawab ramah pertanyaan pendaftaran."
-                                                        class="w-full bg-white border border-slate-100 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-emerald-500"></textarea>
+                                                <div class="bg-slate-50 hover:bg-slate-100/70 p-3.5 rounded-2xl border border-slate-100 transition mb-3">
+                                                    <label class="flex items-center gap-3 cursor-pointer">
+                                                        <input type="checkbox" x-model="step.config.use_main_ai" class="rounded border-slate-350 text-emerald-600 focus:ring-emerald-500 h-4.5 w-4.5">
+                                                        <div class="flex flex-col">
+                                                            <span class="text-xs font-bold text-slate-700">Gunakan Pengaturan AI Utama</span>
+                                                            <span class="text-[9px] text-slate-400 mt-0.5">Aktifkan untuk menyelaraskan system prompt & dokumen data AI dari menu Pengaturan AI.</span>
+                                                        </div>
+                                                    </label>
                                                 </div>
-                                                <div class="grid grid-cols-2 gap-4">
+
+                                                <div x-show="!step.config.use_main_ai" class="space-y-3">
                                                     <div>
                                                         <label
-                                                            class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Kreativitas
-                                                            AI (Temperature)</label>
-                                                        <input type="number" step="0.1" min="0" max="1"
-                                                            x-model="step.config.temperature"
-                                                            class="w-full bg-white border border-slate-100 rounded-xl px-3.5 py-2 text-xs font-bold">
+                                                            class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Panduan
+                                                            Balasan AI (System Prompt)</label>
+                                                        <textarea x-model="step.config.system_prompt" rows="3"
+                                                            placeholder="Contoh: Anda adalah asisten PPDB Sekolah NexaBot. Jawab ramah pertanyaan pendaftaran."
+                                                            class="w-full bg-white border border-slate-100 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-emerald-500"></textarea>
                                                     </div>
+                                                    <div class="grid grid-cols-2 gap-4">
+                                                        <div>
+                                                            <label
+                                                                class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Kreativitas
+                                                                AI (Temperature)</label>
+                                                            <input type="number" step="0.1" min="0" max="1"
+                                                                x-model="step.config.temperature"
+                                                                class="w-full bg-white border border-slate-100 rounded-xl px-3.5 py-2 text-xs font-bold">
+                                                        </div>
+                                                        <div>
+                                                            <label
+                                                                class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Max
+                                                                Tokens</label>
+                                                            <input type="number" step="50" min="50" max="1000"
+                                                                x-model="step.config.max_tokens"
+                                                                class="w-full bg-white border border-slate-100 rounded-xl px-3.5 py-2 text-xs font-bold">
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div x-show="step.config.use_main_ai" class="p-3 bg-emerald-50/50 rounded-2xl border border-emerald-100/50 flex items-start gap-2.5" style="display: none;">
+                                                    <svg class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
                                                     <div>
-                                                        <label
-                                                            class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Max
-                                                            Tokens</label>
-                                                        <input type="number" step="50" min="50" max="1000"
-                                                            x-model="step.config.max_tokens"
-                                                            class="w-full bg-white border border-slate-100 rounded-xl px-3.5 py-2 text-xs font-bold">
+                                                        <p class="text-xs font-bold text-emerald-800">Menggunakan AI Utama</p>
+                                                        <p class="text-slate-500 text-[10px] mt-0.5 leading-relaxed">System prompt, database dokumen (Knowledge Base), dan parameter kreativitas akan sepenuhnya mengikuti konfigurasi global di menu Pengaturan AI Utama.</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1908,7 +1950,7 @@
                         if (type === 'has_tag') defaultConfig = { tag: '' };
                         if (type === 'delay') defaultConfig = { delay_seconds: 60 };
                         if (type === 'send_message') defaultConfig = { message: '', device_id: '', media_url: '', read_receipt: false, typing_indicator: false };
-                        if (type === 'generate_ai_reply') defaultConfig = { system_prompt: '', temperature: 0.7, max_tokens: 300 };
+                        if (type === 'generate_ai_reply') defaultConfig = { system_prompt: '', temperature: 0.7, max_tokens: 300, use_main_ai: false };
                         if (type === 'add_tag') defaultConfig = { tag: '' };
                         if (type === 'sheets_write') {
                             defaultConfig = {

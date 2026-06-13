@@ -68,6 +68,9 @@ class GroqDriver implements BYOKDriverInterface
 
         $messages[] = ['role' => 'user', 'content' => $userMessage];
 
+        // Merge consecutive roles to prevent API validation errors
+        $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
+
         $maxRetries = 3;
         $attempt = 0;
 

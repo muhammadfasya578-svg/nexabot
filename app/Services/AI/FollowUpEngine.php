@@ -31,6 +31,7 @@ class FollowUpEngine
         array $previousMessages = []
     ): string {
         $aiSetting = $user->aiSetting;
+        $connection = $aiSetting ? $aiSetting->activeConnection : null;
         $botName = $aiSetting->bot_name ?? 'NexaBot AI';
         $subscription = $user->activeSubscription();
         $packageSlug = $subscription?->package?->slug ?? 'default';
@@ -46,7 +47,8 @@ class FollowUpEngine
                 try {
                     $searchEngine = app(KnowledgeSearchEngine::class);
                     // Search knowledge based on campaign instructions
-                    $searchResults = $searchEngine->search($campaign->ai_instruction, $knowledgeBase->id, 5);
+                    $maxChunks = ($connection && $connection->provider === 'groq') ? 2 : 5;
+                    $searchResults = $searchEngine->search($campaign->ai_instruction, $knowledgeBase->id, $maxChunks);
                     $combinedResults = $searchResults['combined'] ?? [];
                     if (!empty($combinedResults)) {
                         $knowledgeContext = "Informasi Tambahan Bisnis (Data AI):\n";
@@ -131,16 +133,27 @@ class FollowUpEngine
             })
             ->orderBy('created_at', 'desc')
             ->limit(10)
-            ->get()
-            ->reverse();
+            ->get();
 
         $messageHistory = [];
+        $totalLength = 0;
+        $maxLengthLimit = ($connection && $connection->provider === 'groq') ? 2000 : 5000;
+
         foreach ($messages as $msg) {
-            $messageHistory[] = [
-                'role' => $msg->direction === 'inbound' ? 'user' : 'assistant',
-                'content' => $msg->message_text,
-            ];
+            $content = $msg->message_text;
+            if ($content !== null && trim($content) !== '') {
+                $msgLen = strlen($content);
+                if ($totalLength + $msgLen > $maxLengthLimit && !empty($messageHistory)) {
+                    break;
+                }
+                $totalLength += $msgLen;
+                $messageHistory[] = [
+                    'role' => $msg->direction === 'inbound' ? 'user' : 'assistant',
+                    'content' => $content,
+                ];
+            }
         }
+        $messageHistory = array_reverse($messageHistory);
 
         // Run LLM call
         $userMessage = "Buat pesan follow-up ke-{$followUpCount} yang ramah dan persuasif sesuai instruksi.";
@@ -151,29 +164,52 @@ class FollowUpEngine
             $response = null;
 
             if ($connection) {
-                try {
-                    $driver = BYOKProviderManager::makeDriver($connection);
-                    $res = $driver->generateResponse(
-                        $systemPrompt,
-                        $messageHistory,
-                        $userMessage,
-                        $aiSetting->temperature ?? 0.7,
-                        300
-                    );
-
-                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
-                        $response = $res;
-                    } else {
-                        $connectionFailure = true;
-                        Log::warning('FollowUpEngine: active connection response invalid (empty or default fallback).');
-                    }
-                } catch (\Exception $e) {
+                $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
+                if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
                     $connectionFailure = true;
-                    Log::warning('FollowUpEngine: active connection failed, trying custom fallback...', [
-                        'user_id' => $user->id,
-                        'provider' => $connection->provider,
-                        'error' => $e->getMessage(),
+                    Log::warning("FollowUpEngine: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
+                        'user_id' => $user->id
                     ]);
+                } else {
+                    try {
+                        $driver = BYOKProviderManager::makeDriver($connection);
+                        $res = $driver->generateResponse(
+                            $systemPrompt,
+                            $messageHistory,
+                            $userMessage,
+                            $aiSetting->temperature ?? 0.7,
+                            300
+                        );
+
+                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                            $response = $res;
+                        } else {
+                            $connectionFailure = true;
+                            Log::warning('FollowUpEngine: active connection response invalid (empty or default fallback).');
+                        }
+                    } catch (\Exception $e) {
+                        $connectionFailure = true;
+                        Log::warning('FollowUpEngine: active connection failed, trying custom fallback...', [
+                            'user_id' => $user->id,
+                            'provider' => $connection->provider,
+                            'error' => $e->getMessage(),
+                        ]);
+
+                        $errorMessage = $e->getMessage();
+                        $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                            str_contains(strtolower($errorMessage), 'ratelimit') ||
+                            str_contains(strtolower($errorMessage), 'quota') ||
+                            str_contains(strtolower($errorMessage), '429') ||
+                            str_contains(strtolower($errorMessage), 'too many requests');
+
+                        if ($isRateLimit) {
+                            \Illuminate\Support\Facades\Cache::put(
+                                "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}",
+                                true,
+                                now()->addMinutes(5)
+                            );
+                        }
+                    }
                 }
             }
 
@@ -184,45 +220,74 @@ class FollowUpEngine
                 $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
 
                 if ($isPremium && $aiSetting && $aiSetting->fallback_provider) {
-                    try {
-                        Log::info('FollowUpEngine: Using custom AI Fallback', [
-                            'user_id' => $user->id,
-                            'fallback_provider' => $aiSetting->fallback_provider,
-                            'fallback_model' => $aiSetting->fallback_model,
+                    $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
+                    if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
+                        Log::warning("FollowUpEngine: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
+                            'user_id' => $user->id
                         ]);
+                    } else {
+                        try {
+                            Log::info('FollowUpEngine: Using custom AI Fallback', [
+                                'user_id' => $user->id,
+                                'fallback_provider' => $aiSetting->fallback_provider,
+                                'fallback_model' => $aiSetting->fallback_model,
+                            ]);
 
-                        $fallbackConnection = new \App\Models\UserAIConnection();
-                        $fallbackConnection->provider = $aiSetting->fallback_provider;
-                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
-                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
-                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+                            $fallbackConnection = new \App\Models\UserAIConnection();
+                            $fallbackConnection->provider = $aiSetting->fallback_provider;
+                            $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                            $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                            $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
 
-                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
-                        $res = $fallbackDriver->generateResponse(
-                            $systemPrompt,
-                            $messageHistory,
-                            $userMessage,
-                            $aiSetting->temperature ?? 0.7,
-                            300
-                        );
+                            $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                            $res = $fallbackDriver->generateResponse(
+                                $systemPrompt,
+                                $messageHistory,
+                                $userMessage,
+                                $aiSetting->temperature ?? 0.7,
+                                300
+                            );
 
-                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
-                            $response = $res;
-                            $connectionFailure = false;
-                        } else {
-                            Log::warning('FollowUpEngine: Custom AI Fallback response invalid (empty or default fallback).');
+                            if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                                $response = $res;
+                                $connectionFailure = false;
+                            } else {
+                                Log::warning('FollowUpEngine: Custom AI Fallback response invalid (empty or default fallback).');
+                            }
+                        } catch (\Exception $fallbackEx) {
+                            Log::error('FollowUpEngine: Custom AI Fallback failed', [
+                                'user_id' => $user->id,
+                                'error' => $fallbackEx->getMessage(),
+                            ]);
+
+                            $errorMessage = $fallbackEx->getMessage();
+                            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                                str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                str_contains(strtolower($errorMessage), 'quota') ||
+                                str_contains(strtolower($errorMessage), '429') ||
+                                str_contains(strtolower($errorMessage), 'too many requests');
+
+                            if ($isRateLimit) {
+                                \Illuminate\Support\Facades\Cache::put(
+                                    "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}",
+                                    true,
+                                    now()->addMinutes(5)
+                                );
+                            }
                         }
-                    } catch (\Exception $fallbackEx) {
-                        Log::error('FollowUpEngine: Custom AI Fallback failed', [
-                            'user_id' => $user->id,
-                            'error' => $fallbackEx->getMessage(),
-                        ]);
                     }
                 }
             }
 
             // Platform Fallback
             if (!$response || $connectionFailure) {
+                if (!$this->defaultProvider->isAvailable()) {
+                    Log::warning('FollowUpEngine: Platform Gemini fallback skipped — all keys circuit-broken or unavailable', [
+                        'user_id' => $user->id,
+                    ]);
+                    return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
+                }
+
                 Log::info('FollowUpEngine: Using platform Gemini fallback', [
                     'model' => $this->defaultProvider->getModel(),
                 ]);
@@ -313,11 +378,39 @@ class FollowUpEngine
             $response = null;
 
             if ($connection) {
-                try {
-                    $driver = BYOKProviderManager::makeDriver($connection);
-                    $response = $driver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
-                } catch (\Exception $e) {
-                    $connectionFailure = $e;
+                $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
+                if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
+                    $connectionFailure = new \Exception("Circuit breaker active");
+                    Log::warning("FollowUpEngine Preview: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
+                        'user_id' => $user->id
+                    ]);
+                } else {
+                    try {
+                        $driver = BYOKProviderManager::makeDriver($connection);
+                        $res = $driver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                        if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                            $response = $res;
+                        } else {
+                            $connectionFailure = new \Exception("Invalid response");
+                        }
+                    } catch (\Exception $e) {
+                        $connectionFailure = $e;
+
+                        $errorMessage = $e->getMessage();
+                        $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                            str_contains(strtolower($errorMessage), 'ratelimit') ||
+                            str_contains(strtolower($errorMessage), 'quota') ||
+                            str_contains(strtolower($errorMessage), '429') ||
+                            str_contains(strtolower($errorMessage), 'too many requests');
+
+                        if ($isRateLimit) {
+                            \Illuminate\Support\Facades\Cache::put(
+                                "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}",
+                                true,
+                                now()->addMinutes(5)
+                            );
+                        }
+                    }
                 }
             }
 
@@ -328,26 +421,68 @@ class FollowUpEngine
                 $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
 
                 if ($isPremium && $aiSetting && $aiSetting->fallback_provider) {
-                    try {
-                        $fallbackConnection = new \App\Models\UserAIConnection();
-                        $fallbackConnection->provider = $aiSetting->fallback_provider;
-                        $fallbackConnection->api_key = $aiSetting->fallback_api_key;
-                        $fallbackConnection->selected_model = $aiSetting->fallback_model;
-                        $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+                    $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
+                    if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
+                        Log::warning("FollowUpEngine Preview: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
+                            'user_id' => $user->id
+                        ]);
+                    } else {
+                        try {
+                            Log::info('FollowUpEngine Preview: Using custom AI Fallback', [
+                                'user_id' => $user->id,
+                                'fallback_provider' => $aiSetting->fallback_provider,
+                                'fallback_model' => $aiSetting->fallback_model,
+                            ]);
 
-                        $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
-                        $response = $fallbackDriver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
-                        $connectionFailure = null;
-                    } catch (\Exception $fallbackEx) {
-                        Log::error('FollowUpEngine Preview: Custom AI Fallback failed', ['error' => $fallbackEx->getMessage()]);
+                            $fallbackConnection = new \App\Models\UserAIConnection();
+                            $fallbackConnection->provider = $aiSetting->fallback_provider;
+                            $fallbackConnection->api_key = $aiSetting->fallback_api_key;
+                            $fallbackConnection->selected_model = $aiSetting->fallback_model;
+                            $fallbackConnection->custom_url = $aiSetting->fallback_base_url;
+
+                            $fallbackDriver = BYOKProviderManager::makeDriver($fallbackConnection);
+                            $res = $fallbackDriver->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                            if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                                $response = $res;
+                                $connectionFailure = null;
+                            }
+                        } catch (\Exception $fallbackEx) {
+                            Log::error('FollowUpEngine Preview: Custom AI Fallback failed', ['error' => $fallbackEx->getMessage()]);
+
+                            $errorMessage = $fallbackEx->getMessage();
+                            $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                                str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                str_contains(strtolower($errorMessage), 'quota') ||
+                                str_contains(strtolower($errorMessage), '429') ||
+                                str_contains(strtolower($errorMessage), 'too many requests');
+
+                            if ($isRateLimit) {
+                                \Illuminate\Support\Facades\Cache::put(
+                                    "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}",
+                                    true,
+                                    now()->addMinutes(5)
+                                );
+                            }
+                        }
                     }
                 }
             }
 
             // Platform Fallback
             if (!$response || $connectionFailure) {
+                if (!$this->defaultProvider->isAvailable()) {
+                    Log::warning('FollowUpEngine Preview: Platform Gemini fallback skipped — all keys circuit-broken or unavailable', [
+                        'user_id' => $user->id,
+                    ]);
+                    return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
+                }
+
                 try {
-                    $response = $this->defaultProvider->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                    $res = $this->defaultProvider->generateResponse($systemPrompt, $messageHistory, $userMessage, $aiSetting->temperature ?? 0.7, 300);
+                    if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
+                        $response = $res;
+                        $connectionFailure = null;
+                    }
                 } catch (\Exception $geminiEx) {
                     Log::error('FollowUpEngine Preview: Platform Gemini fallback threw exception', ['error' => $geminiEx->getMessage()]);
                     return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";

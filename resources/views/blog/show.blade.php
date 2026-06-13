@@ -222,7 +222,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                         </svg>
                     </a>
-                    <a href="https://wa.me/6289605309300?text=Saya%20tertarik%20dengan%20solusi%20NexaBot%20AI"
+                    <a href="https://wa.me/628132024295?text=Saya%20tertarik%20dengan%20solusi%20NexaBot%20AI"
                        target="_blank"
                        rel="noopener noreferrer"
                        class="inline-flex items-center justify-center px-8 py-3 border-2 border-white text-white hover:bg-green-600 font-bold rounded-lg transition-all">

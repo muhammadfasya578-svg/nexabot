@@ -38,7 +38,7 @@
 
                 <!-- CTA Buttons -->
                 <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                    <a href="https://wa.me/6289605309300?text=Saya%20tertarik%20dengan%20WhatsApp%20Chatbot%20AI%20NexaBot"
+                    <a href="https://wa.me/628132024295?text=Saya%20tertarik%20dengan%20WhatsApp%20Chatbot%20AI%20NexaBot"
                         target="_blank" rel="noopener noreferrer"
                         class="inline-flex items-center justify-center px-8 py-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition-all hover:shadow-lg transform hover:scale-105">
                         <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
@@ -47,7 +47,7 @@
                         </svg>
                         Hubungi via WhatsApp
                     </a>
-                    <a href="https://wa.me/6289605309300?text=Saya%20ingin%20demo%20gratis%20WhatsApp%20Chatbot%20AI"
+                    <a href="https://wa.me/628132024295?text=Saya%20ingin%20demo%20gratis%20WhatsApp%20Chatbot%20AI"
                         target="_blank" rel="noopener noreferrer"
                         class="inline-flex items-center justify-center px-8 py-4 border-2 border-green-600 text-green-600 hover:bg-green-50 font-bold rounded-lg transition-all">
                         Demo Gratis
@@ -174,7 +174,7 @@
                 AI</p>
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                <a href="https://wa.me/6289605309300?text=Saya%20ingin%20mencoba%20WhatsApp%20Chatbot%20AI%20sekarang"
+                <a href="https://wa.me/628132024295?text=Saya%20ingin%20mencoba%20WhatsApp%20Chatbot%20AI%20sekarang"
                     target="_blank" rel="noopener noreferrer"
                     class="inline-flex items-center justify-center px-8 py-4 bg-white text-green-600 hover:bg-gray-50 font-bold rounded-lg transition-all hover:shadow-lg transform hover:scale-105">
                     <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">

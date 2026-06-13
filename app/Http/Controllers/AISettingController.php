@@ -412,10 +412,19 @@ class AISettingController extends Controller
         try {
             $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
 
+            Log::info('AISetting Saving Debug - User ID: ' . $user->id, [
+                'input_priority_mode' => $validated['priority_mode'],
+                'input_knowledge_source' => $validated['knowledge_source'],
+                'can_access_kb' => $user->canAccessKnowledgeBase(),
+                'active_sub_slug' => $packageSlug
+            ]);
+
             // Force disable knowledge base settings if user cannot access knowledge base
             if (!$user->canAccessKnowledgeBase()) {
                 $validated['knowledge_source'] = 'ignore_knowledge';
                 $validated['priority_mode'] = 'ai_first';
+                
+                Log::warning('AISetting Saving Debug - Forced to ai_first due to package restriction.');
             }
 
             $aiSetting->fill($validated);
@@ -543,10 +552,12 @@ class AISettingController extends Controller
         $startTime = microtime(true);
 
         try {
-            $systemPrompt = $aiSetting->system_prompt;
+            $systemPrompt = $request->input('system_prompt') ?: $aiSetting->system_prompt;
+            $priorityMode = $request->input('priority_mode') ?: $aiSetting->priority_mode;
+            $knowledgeSource = $request->input('knowledge_source') ?: $aiSetting->knowledge_source;
 
             // Search Knowledge Base if enabled
-            if (($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge') {
+            if (($knowledgeSource ?? 'use_knowledge') === 'use_knowledge') {
                 $knowledgeBase = $user->knowledgeBases()->first();
                 $relevantChunks = [];
                 if ($knowledgeBase) {
@@ -565,7 +576,7 @@ class AISettingController extends Controller
                     $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
                 }
 
-                $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
+                $priorityInstruction = match ($priorityMode ?? 'balanced') {
                     'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
                     'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
                     default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."

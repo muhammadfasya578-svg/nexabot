@@ -8,16 +8,15 @@ class PromptBuilder
 {
     public const DEFAULT_CONTEXT_MESSAGE_LIMIT = 50;
 
-    /**
-     * Build complete prompt with context
-     */
     public static function buildPrompt(
         string $systemPrompt,
         Conversation $conversation,
-        int $contextMessages = self::DEFAULT_CONTEXT_MESSAGE_LIMIT
+        int $contextMessages = self::DEFAULT_CONTEXT_MESSAGE_LIMIT,
+        int $maxLengthLimit = 5000,
+        ?int $excludeMessageId = null
     ): array {
         // Get last N messages from conversation for context
-        $messageHistory = self::getConversationContext($conversation, $contextMessages);
+        $messageHistory = self::getConversationContext($conversation, $contextMessages, $maxLengthLimit, $excludeMessageId);
 
         return [
             'system_prompt' => $systemPrompt,
@@ -30,14 +29,20 @@ class PromptBuilder
      */
     protected static function getConversationContext(
         Conversation $conversation,
-        int $limit = 10
+        int $limit = 10,
+        int $maxLengthLimit = 5000,
+        ?int $excludeMessageId = null
     ): array {
         $contact = $conversation->contact;
         // Fetch in descending order (newest first) to prioritize recent messages
+        /** @var \Illuminate\Database\Eloquent\Collection|\App\Models\Message[] $dbMessages */
         $dbMessages = $conversation->messages()
             ->with('contact')
             ->when($contact && $contact->reset_ai_at, function ($query) use ($contact) {
                 return $query->where('created_at', '>', $contact->reset_ai_at);
+            })
+            ->when($excludeMessageId, function ($query) use ($excludeMessageId) {
+                return $query->where('id', '!=', $excludeMessageId);
             })
             ->reorder('id', 'desc')
             ->limit($limit)
@@ -49,7 +54,6 @@ class PromptBuilder
 
         $allMessages = [];
         $totalLength = 0;
-        $maxLengthLimit = 5000; // Limit history context to 5000 characters to prevent Groq rate limits
 
         foreach ($dbMessages as $msg) {
             $content = $msg->message_text;
@@ -144,5 +148,57 @@ class PromptBuilder
         }
 
         return substr($prompt, 0, $maxLength - 3) . '...';
+    }
+
+    /**
+     * Merge consecutive messages of the same role in a message array.
+     * Keeps 'system' messages intact, but merges adjacent 'user' or 'assistant' messages.
+     */
+    public static function mergeConsecutiveRoles(array $messages): array
+    {
+        $merged = [];
+        foreach ($messages as $msg) {
+            $role = $msg['role'] ?? 'user';
+            
+            // Skip merging system roles, just append them
+            if ($role === 'system') {
+                $merged[] = $msg;
+                continue;
+            }
+            
+            if (empty($merged)) {
+                $merged[] = $msg;
+                continue;
+            }
+            
+            $lastIndex = count($merged) - 1;
+            $lastRole = $merged[$lastIndex]['role'] ?? '';
+            
+            if ($lastRole === $role) {
+                // If content is an array (structured content with images), merge it
+                if (is_array($merged[$lastIndex]['content']) || is_array($msg['content'])) {
+                    $lastContent = is_array($merged[$lastIndex]['content']) ? $merged[$lastIndex]['content'] : [['type' => 'text', 'text' => $merged[$lastIndex]['content']]];
+                    $newContent = is_array($msg['content']) ? $msg['content'] : [['type' => 'text', 'text' => $msg['content']]];
+                    
+                    // Combine texts if possible, or append parts
+                    $merged[$lastIndex]['content'] = array_merge($lastContent, $newContent);
+                } else {
+                    $merged[$lastIndex]['content'] .= "\n" . $msg['content'];
+                }
+                
+                // Propagate image_url if present, but STRICTLY only for 'user' roles
+                // OpenAI/Azure do not allow image_urls in assistant history.
+                if (!empty($msg['image_url']) && $role === 'user') {
+                    $merged[$lastIndex]['image_url'] = $msg['image_url'];
+                }
+            } else {
+                // Ensure new assistant messages don't start with an image_url
+                if ($role === 'assistant' && isset($msg['image_url'])) {
+                    unset($msg['image_url']);
+                }
+                $merged[] = $msg;
+            }
+        }
+        return $merged;
     }
 }

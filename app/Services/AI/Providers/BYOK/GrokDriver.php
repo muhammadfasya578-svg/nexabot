@@ -39,6 +39,9 @@ class GrokDriver implements BYOKDriverInterface
         }
         $messages[] = ['role' => 'user', 'content' => $userMessage];
 
+        // Merge consecutive roles to prevent API validation errors
+        $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => "Bearer {$this->apiKey}",

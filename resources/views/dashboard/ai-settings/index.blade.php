@@ -1893,7 +1893,12 @@
                                 'Accept': 'application/json',
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
                             },
-                            body: JSON.stringify({ message: userText })
+                            body: JSON.stringify({ 
+                                message: userText,
+                                system_prompt: this.systemPrompt,
+                                priority_mode: this.priorityMode,
+                                knowledge_source: this.knowledgeSource
+                            })
                         })
                             .then(res => res.json())
                             .then(data => {

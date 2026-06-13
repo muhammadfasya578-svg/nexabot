@@ -337,7 +337,7 @@
   "description": "Platform Chatbot WhatsApp AI yang membantu bisnis membalas pesan otomatis, melakukan follow up customer, mengirim broadcast WhatsApp.",
   "contactPoint": {
     "@type": "ContactPoint",
-    "telephone": "+6289605309300",
+    "telephone": "+628132024295",
     "contactType": "customer service"
   }
 }

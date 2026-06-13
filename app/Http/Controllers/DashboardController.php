@@ -14,6 +14,68 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        
+        // Debugging KB
+        try {
+            $debugUser = \App\Models\User::find(50) ?: $user;
+            if ($debugUser) {
+                $output = "=== DEBUG FOR USER " . $debugUser->id . " ===\n";
+                $output .= "Name: " . $debugUser->name . "\n";
+                $output .= "Can Access KB: " . ($debugUser->canAccessKnowledgeBase() ? 'YES' : 'NO') . "\n";
+                
+                $aiSetting = $debugUser->aiSetting;
+                if ($aiSetting) {
+                    $output .= "AI Setting Mode: " . ($aiSetting->knowledge_source ?? 'N/A') . "\n";
+                    $output .= "AI Priority Mode: " . ($aiSetting->priority_mode ?? 'N/A') . "\n";
+                }
+                
+                $kb = $debugUser->knowledgeBases()->first();
+                if ($kb) {
+                    $output .= "KB ID: " . $kb->id . "\n";
+                    $output .= "KB Total Chunks: " . $kb->total_chunks . "\n";
+                    $docs = $kb->documents()->get();
+                    $output .= "KB Total Docs in DB: " . $docs->count() . "\n";
+                    foreach ($docs as $doc) {
+                        $output .= "  - Doc ID: " . $doc->id . " | File: " . $doc->file_name . " | Status: " . $doc->status . " | Chunks: " . $doc->chunk_count . " | Err: " . ($doc->error_message ?? 'None') . "\n";
+                        $dbChunksCount = \App\Models\KnowledgeChunk::where('document_id', $doc->id)->count();
+                        $output .= "    Actual chunks in database: " . $dbChunksCount . "\n";
+                    }
+                    
+                    // Search test
+                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
+                    $results = $searchEngine->search('Pegadaian', $kb->id, 5);
+                    $output .= "Search 'Pegadaian' results count: " . count($results['combined'] ?? []) . "\n";
+                    foreach ($results['combined'] ?? [] as $r) {
+                        $output .= "    * [Relevance: " . round($r['relevance'], 2) . "] Source: " . $r['source'] . " | Content: " . substr($r['content'], 0, 100) . "...\n";
+                    }
+                } else {
+                    $output .= "No KB found.\n";
+                }
+                
+                // Check jobs
+                $pendingJobs = \Illuminate\Support\Facades\DB::table('jobs')->count();
+                $output .= "Pending Jobs in DB: " . $pendingJobs . "\n";
+                if ($pendingJobs > 0) {
+                    foreach (\Illuminate\Support\Facades\DB::table('jobs')->take(5)->get() as $j) {
+                        $output .= "    - ID: " . $j->id . " | Queue: " . $j->queue . " | Payload: " . substr($j->payload, 0, 80) . "...\n";
+                    }
+                }
+                
+                // Check failed jobs
+                $failedJobs = \Illuminate\Support\Facades\DB::table('failed_jobs')->count();
+                $output .= "Failed Jobs in DB: " . $failedJobs . "\n";
+                if ($failedJobs > 0) {
+                    foreach (\Illuminate\Support\Facades\DB::table('failed_jobs')->latest('failed_at')->take(5)->get() as $fj) {
+                        $output .= "    - ID: " . $fj->id . " | Failed At: " . $fj->failed_at . " | Err: " . substr($fj->exception, 0, 150) . "...\n";
+                    }
+                }
+                
+                file_put_contents(public_path('debug_kb_result.txt'), $output);
+            }
+        } catch (\Exception $e) {
+            file_put_contents(public_path('debug_kb_result.txt'), "ERROR in debug code: " . $e->getMessage() . "\n" . $e->getTraceAsString());
+        }
+
         $subscription = $user->subscription()->with('package')->first();
         $activeSubscription = $user->activeSubscription();
         $whatsappCount = $user->devices()->where('status', 'connected')->count();

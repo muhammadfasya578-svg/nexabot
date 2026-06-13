@@ -85,7 +85,7 @@
                             </span>
                         </div>
                     @else
-                        <a href="https://wa.me/6289605309300?text=Saya%20ingin%20paket%20{{ urlencode($plan['name']) }}%20NexaBot%20AI"
+                        <a href="https://wa.me/628132024295?text=Saya%20ingin%20paket%20{{ urlencode($plan['name']) }}%20NexaBot%20AI"
                             class="mt-8 inline-flex w-full items-center justify-center rounded-full bg-[#16a34a] px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-[#22c55e]">Pilih
                             Paket</a>
                         <div class="mt-4 text-center">

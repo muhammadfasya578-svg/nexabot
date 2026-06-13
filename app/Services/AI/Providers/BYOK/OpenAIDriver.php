@@ -33,51 +33,59 @@ class OpenAIDriver implements BYOKDriverInterface
         foreach ($messageHistory as $msg) {
             $role = $msg['role'] === 'assistant' ? 'assistant' : 'user';
             if (!empty($msg['image_url'])) {
-                $content = [];
-                $content[] = [
-                    'type' => 'text',
-                    'text' => !empty($msg['content']) ? $msg['content'] : 'Identify the content of this image'
-                ];
-                
-                $imgDataUri = $msg['image_url'];
-                if (!str_starts_with($imgDataUri, 'data:')) {
-                    $mimeType = 'image/jpeg';
-                    $localPath = null;
-                    if (str_contains($imgDataUri, '/storage/')) {
-                        $relativePath = explode('/storage/', $imgDataUri)[1] ?? '';
-                        if (!empty($relativePath)) {
-                            $storagePath = storage_path('app/public/' . $relativePath);
-                            if (file_exists($storagePath)) {
-                                $localPath = $storagePath;
+                // OpenAI strict rule: 'image_url' is ONLY allowed for role 'user'.
+                if ($role === 'assistant') {
+                    $messages[] = [
+                        'role'    => $role,
+                        'content' => !empty($msg['content']) ? $msg['content'] : '[Image]',
+                    ];
+                } else {
+                    $content = [];
+                    $content[] = [
+                        'type' => 'text',
+                        'text' => !empty($msg['content']) ? $msg['content'] : 'Identify the content of this image'
+                    ];
+                    
+                    $imgDataUri = $msg['image_url'];
+                    if (!str_starts_with($imgDataUri, 'data:')) {
+                        $mimeType = 'image/jpeg';
+                        $localPath = null;
+                        if (str_contains($imgDataUri, '/storage/')) {
+                            $relativePath = explode('/storage/', $imgDataUri)[1] ?? '';
+                            if (!empty($relativePath)) {
+                                $storagePath = storage_path('app/public/' . $relativePath);
+                                if (file_exists($storagePath)) {
+                                    $localPath = $storagePath;
+                                }
                             }
+                        }
+                        
+                        try {
+                            $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imgDataUri);
+                            if ($fileContent) {
+                                $ext = strtolower(pathinfo($localPath ?: parse_url($imgDataUri, PHP_URL_PATH), PATHINFO_EXTENSION));
+                                $mimeType = match ($ext) {
+                                    'png' => 'image/png',
+                                    'webp' => 'image/webp',
+                                    'gif' => 'image/gif',
+                                    default => 'image/jpeg'
+                                };
+                                $imgDataUri = 'data:' . $mimeType . ';base64,' . base64_encode($fileContent);
+                            }
+                        } catch (\Exception $e) {
+                            Log::error("Failed to convert history image to base64 for OpenAI: " . $e->getMessage());
                         }
                     }
                     
-                    try {
-                        $fileContent = $localPath ? file_get_contents($localPath) : file_get_contents($imgDataUri);
-                        if ($fileContent) {
-                            $ext = strtolower(pathinfo($localPath ?: parse_url($imgDataUri, PHP_URL_PATH), PATHINFO_EXTENSION));
-                            $mimeType = match ($ext) {
-                                'png' => 'image/png',
-                                'webp' => 'image/webp',
-                                'gif' => 'image/gif',
-                                default => 'image/jpeg'
-                            };
-                            $imgDataUri = 'data:' . $mimeType . ';base64,' . base64_encode($fileContent);
-                        }
-                    } catch (\Exception $e) {
-                        Log::error("Failed to convert history image to base64 for OpenAI: " . $e->getMessage());
-                    }
+                    $content[] = [
+                        'type' => 'image_url',
+                        'image_url' => [
+                            'url' => $imgDataUri
+                        ]
+                    ];
+                    
+                    $messages[] = ['role' => $role, 'content' => $content];
                 }
-                
-                $content[] = [
-                    'type' => 'image_url',
-                    'image_url' => [
-                        'url' => $imgDataUri
-                    ]
-                ];
-                
-                $messages[] = ['role' => $role, 'content' => $content];
             } else {
                 $messages[] = [
                     'role' => $role,
@@ -134,6 +142,9 @@ class OpenAIDriver implements BYOKDriverInterface
         } else {
             $messages[] = ['role' => 'user', 'content' => $userMessage];
         }
+
+        // Merge consecutive roles to prevent API validation errors
+        $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
 
         try {
             $response = Http::withHeaders([

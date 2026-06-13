@@ -144,7 +144,9 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 $user,
                 $conversation,
                 $messageText,
-                $imageUrlToSend
+                $imageUrlToSend,
+                'auto_reply',
+                $this->inboundMessage->id
             );
 
             Log::info('ProcessAIAutoReplyJob: AIResponseService returned result', [

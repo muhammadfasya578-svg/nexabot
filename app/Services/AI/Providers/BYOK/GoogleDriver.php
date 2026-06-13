@@ -130,6 +130,25 @@ class GoogleDriver implements BYOKDriverInterface
             ];
         }
 
+        // Merge consecutive roles to prevent Google Gemini API validation errors
+        $mergedMessages = [];
+        foreach ($messages as $msg) {
+            if (empty($mergedMessages)) {
+                $mergedMessages[] = $msg;
+            } else {
+                $lastIndex = count($mergedMessages) - 1;
+                if ($mergedMessages[$lastIndex]['role'] === $msg['role']) {
+                    $mergedMessages[$lastIndex]['parts'] = array_merge(
+                        $mergedMessages[$lastIndex]['parts'],
+                        $msg['parts']
+                    );
+                } else {
+                    $mergedMessages[] = $msg;
+                }
+            }
+        }
+        $messages = $mergedMessages;
+
         try {
             $payload = [
                 'contents' => $messages,

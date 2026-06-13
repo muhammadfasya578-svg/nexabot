@@ -31,7 +31,7 @@
         </div>
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
-        <a href="https://wa.me/6289605309300?text=Halo%20NexaBot%20AI%20saya%20ingin%20mulai"
+        <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20saya%20ingin%20mulai"
             class="inline-flex items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] transition hover:bg-slate-100">Chat
             WhatsApp</a>
         <a href="#pricing"
@@ -39,6 +39,6 @@
             Demo</a>
     </div>
     </div>
-    <div class="mt-8 text-sm text-slate-100/80">Kontak: <a href="tel:+6289605309300"
-            class="font-semibold text-white">089605309300</a></div>
+    <div class="mt-8 text-sm text-slate-100/80">Kontak: <a href="tel:+628132024295"
+            class="font-semibold text-white">08132024295</a></div>
 </section>

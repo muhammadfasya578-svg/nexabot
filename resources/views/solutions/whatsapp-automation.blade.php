@@ -32,7 +32,7 @@
 
                 <!-- CTA Buttons -->
                 <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                    <a href="https://wa.me/6289605309300?text=Saya%20tertarik%20dengan%20WhatsApp%20Automation%20NexaBot" 
+                    <a href="https://wa.me/628132024295?text=Saya%20tertarik%20dengan%20WhatsApp%20Automation%20NexaBot" 
                        target="_blank" 
                        rel="noopener noreferrer"
                        class="inline-flex items-center justify-center px-8 py-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition-all hover:shadow-lg transform hover:scale-105">
@@ -41,7 +41,7 @@
                         </svg>
                         Hubungi via WhatsApp
                     </a>
-                    <a href="https://wa.me/6289605309300?text=Saya%20ingin%20demo%20gratis%20WhatsApp%20Automation" 
+                    <a href="https://wa.me/628132024295?text=Saya%20ingin%20demo%20gratis%20WhatsApp%20Automation" 
                        target="_blank" 
                        rel="noopener noreferrer"
                        class="inline-flex items-center justify-center px-8 py-4 border-2 border-green-600 text-green-600 hover:bg-green-50 font-bold rounded-lg transition-all">
@@ -124,7 +124,7 @@
             <p class="text-xl text-green-100 mb-10">Skalakan operasi tanpa menambah tim dengan automation cerdas</p>
             
             <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                <a href="https://wa.me/6289605309300?text=Saya%20ingin%20mengotomasi%20workflow%20bisnis%20saya" 
+                <a href="https://wa.me/628132024295?text=Saya%20ingin%20mengotomasi%20workflow%20bisnis%20saya" 
                    target="_blank" 
                    rel="noopener noreferrer"
                    class="inline-flex items-center justify-center px-8 py-4 bg-white text-green-600 hover:bg-gray-50 font-bold rounded-lg transition-all hover:shadow-lg transform hover:scale-105">

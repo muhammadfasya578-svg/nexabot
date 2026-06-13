@@ -224,6 +224,25 @@ class GeminiProvider implements AIProviderInterface
                 $messages[] = ['role' => 'user', 'parts' => [['text' => $userContent]]];
             }
 
+            // Merge consecutive roles to prevent Gemini API validation errors
+            $mergedMessages = [];
+            foreach ($messages as $msg) {
+                if (empty($mergedMessages)) {
+                    $mergedMessages[] = $msg;
+                } else {
+                    $lastIndex = count($mergedMessages) - 1;
+                    if ($mergedMessages[$lastIndex]['role'] === $msg['role']) {
+                        $mergedMessages[$lastIndex]['parts'] = array_merge(
+                            $mergedMessages[$lastIndex]['parts'],
+                            $msg['parts']
+                        );
+                    } else {
+                        $mergedMessages[] = $msg;
+                    }
+                }
+            }
+            $messages = $mergedMessages;
+
             $systemPrompt = trim($systemPrompt);
             $inputTokens = $this->estimateTokens($systemPrompt . ' ' . $userContent);
 
@@ -379,17 +398,7 @@ class GeminiProvider implements AIProviderInterface
 
     public function isAvailable(): bool
     {
-        $key = $this->pickAvailableKey() ?? $this->apiKey;
-        if (empty($key))
-            return false;
-
-        try {
-            $response = Http::timeout(10)->get("{$this->baseUrl}?key={$key}");
-            return $response->successful();
-        } catch (\Exception $e) {
-            Log::warning('Gemini availability check failed', ['message' => $e->getMessage()]);
-            return false;
-        }
+        return $this->pickAvailableKey() !== null;
     }
 
     public function getName(): string
