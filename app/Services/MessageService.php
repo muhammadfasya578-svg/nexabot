@@ -88,6 +88,19 @@ class MessageService
             'total_messages' => $contact->total_messages + 1,
         ]);
 
+        // Log first chat activity if no prior activities exist for this contact
+        $hasFirstChat = \App\Models\ContactActivity::where('contact_id', $contact->id)
+            ->where('activity_type', 'first_chat')
+            ->exists();
+        if (!$hasFirstChat) {
+            \App\Models\ContactActivity::create([
+                'contact_id' => $contact->id,
+                'user_id'    => $device->user_id,
+                'activity_type' => 'first_chat',
+                'description' => 'Customer pertama kali chat',
+            ]);
+        }
+
         return $message;
     }
 

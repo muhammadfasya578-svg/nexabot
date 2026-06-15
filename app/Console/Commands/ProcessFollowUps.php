@@ -240,6 +240,15 @@ class ProcessFollowUps extends Command
                     'status' => 'scheduled',
                 ]);
 
+                $contact->update(['lead_status' => 'follow_up']);
+
+                \App\Models\ContactActivity::create([
+                    'contact_id'    => $contact->id,
+                    'user_id'       => $user->id,
+                    'activity_type' => 'status_change',
+                    'description'   => 'Lead dipindahkan ke **Follow Up** secara otomatis (Masuk Campaign)',
+                ]);
+
                 $this->info("    => SUCCESS: Enrolled Contact #{$contact->id} ({$contact->phone_number}) into Campaign '{$campaign->name}'");
             }
         }
@@ -428,6 +437,15 @@ class ProcessFollowUps extends Command
                 'sent_at' => now(),
                 'status' => $sent ? 'success' : 'failed',
             ]);
+
+            if ($sent) {
+                \App\Models\ContactActivity::create([
+                    'contact_id'    => $contact->id,
+                    'user_id'       => $user->id,
+                    'activity_type' => 'followup_sent',
+                    'description'   => "Follow Up terkirim via Campaign **{$campaign->name}**",
+                ]);
+            }
 
             // Update item details
             $delayValue = $campaign->delay_value;

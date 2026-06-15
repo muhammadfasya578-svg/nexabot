@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 
 use Illuminate\Support\Facades\Schedule;
 Schedule::command('nexabot:process-follow-ups')->everyMinute();
+Schedule::command('nexabot:process-lead-reminders')->everyMinute();
+

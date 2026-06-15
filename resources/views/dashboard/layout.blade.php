@@ -79,22 +79,22 @@
             <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-7">
                 @php
                     // Compute package level once for the whole sidebar
-                    $sidebarSub    = auth()->user()->activeSubscription();
+                    $sidebarSub = auth()->user()->activeSubscription();
                     $sidebarAllSub = auth()->user()->subscription()->first(); // latest sub regardless of status
                     $sidebarExpired = $sidebarAllSub && !$sidebarSub; // has a sub history but none active
-                    $sidebarPkg    = $sidebarSub?->package?->slug ?? null;
+                    $sidebarPkg = $sidebarSub?->package?->slug ?? null;
                     // Levels: 0 = expired/no plan, basic = 1, pro/smart-admission = 2, business = 3
-                    $sidebarLevel  = match ($sidebarPkg) {
-                        'business'                  => 3,
-                        'pro', 'smart-admission'    => 2,
-                        'basic'                     => 1,
-                        default                     => 0,
+                    $sidebarLevel = match ($sidebarPkg) {
+                        'business' => 3,
+                        'pro', 'smart-admission' => 2,
+                        'basic' => 1,
+                        default => 0,
                     };
                     // Feature minimum levels
-                    $lvlCore      = 1; // basic+
-                    $lvlKB        = 1; // basic+
+                    $lvlCore = 1; // basic+
+                    $lvlKB = 1; // basic+
                     $lvlBroadcast = 1; // basic+
-                    $lvlAuto      = 1; // basic+
+                    $lvlAuto = 1; // basic+
 
                     // Helper: when expired all SaaS links are non-clickable
                     $saasCls = $sidebarExpired
@@ -117,7 +117,8 @@
                         {{-- Analytics Dashboard --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i><span>Analytics</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="bar-chart-3"
+                                        class="w-4 h-4 shrink-0"></i><span>Analytics</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-350 shrink-0"></i>
                             </span>
                         @else
@@ -133,7 +134,8 @@
                         {{-- Live Monitor --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="activity" class="w-4 h-4 shrink-0"></i><span>Live Monitor</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="activity"
+                                        class="w-4 h-4 shrink-0"></i><span>Live Monitor</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-350 shrink-0"></i>
                             </span>
                         @else
@@ -178,7 +180,8 @@
                         {{-- WhatsApp Devices --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="message-square" class="w-4 h-4 shrink-0"></i><span>WhatsApp Devices</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="message-square"
+                                        class="w-4 h-4 shrink-0"></i><span>WhatsApp Devices</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -197,7 +200,8 @@
                         {{-- Inbox --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="inbox" class="w-4 h-4 shrink-0"></i><span>Inbox</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="inbox"
+                                        class="w-4 h-4 shrink-0"></i><span>Inbox</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -216,7 +220,8 @@
                         {{-- Contacts --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Contacts</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="users"
+                                        class="w-4 h-4 shrink-0"></i><span>Contacts</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -232,10 +237,31 @@
                             </a>
                         @endif
 
+                        {{-- Leads CRM --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="users-2"
+                                        class="w-4 h-4 shrink-0"></i><span>Leads CRM</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.leads.index') }}" data-tour="leads"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.leads.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="users-2" class="w-4 h-4 shrink-0"></i>
+                                    <span>Leads CRM</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
+
                         {{-- AI Settings --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="cpu" class="w-4 h-4 shrink-0"></i><span>AI Settings</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="cpu" class="w-4 h-4 shrink-0"></i><span>AI
+                                        Settings</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -254,7 +280,8 @@
                         {{-- Data AI --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="brain" class="w-4 h-4 shrink-0"></i><span>Data AI</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="brain"
+                                        class="w-4 h-4 shrink-0"></i><span>Data AI</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -273,7 +300,8 @@
                         {{-- AI Follow Up --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i><span>AI Follow Up</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="refresh-cw"
+                                        class="w-4 h-4 shrink-0"></i><span>AI Follow Up</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -292,7 +320,8 @@
                         {{-- Broadcast --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="send" class="w-4 h-4 shrink-0"></i><span>Broadcast</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="send"
+                                        class="w-4 h-4 shrink-0"></i><span>Broadcast</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -311,7 +340,8 @@
                         {{-- Automation --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i><span>Automation</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="git-branch"
+                                        class="w-4 h-4 shrink-0"></i><span>Automation</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -330,7 +360,8 @@
                         {{-- Data Tersimpan --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
-                                <span class="flex items-center gap-3"><i data-lucide="database" class="w-4 h-4 shrink-0"></i><span>Data Tersimpan</span></span>
+                                <span class="flex items-center gap-3"><i data-lucide="database"
+                                        class="w-4 h-4 shrink-0"></i><span>Data Tersimpan</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -351,8 +382,10 @@
                     @if($sidebarExpired)
                         <div class="mt-4 mx-1 p-3.5 bg-rose-50 border border-rose-100 rounded-2xl text-center">
                             <i data-lucide="shield-alert" class="w-5 h-5 text-rose-500 mx-auto mb-1.5"></i>
-                            <p class="text-[10px] font-bold text-rose-700 leading-snug mb-2.5">Langganan Anda sudah habis.<br>Aktifkan untuk lanjutkan.</p>
-                            <a href="{{ route('dashboard.subscription') }}" class="block w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-extrabold transition">
+                            <p class="text-[10px] font-bold text-rose-700 leading-snug mb-2.5">Langganan Anda sudah
+                                habis.<br>Aktifkan untuk lanjutkan.</p>
+                            <a href="{{ route('dashboard.subscription') }}"
+                                class="block w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-extrabold transition">
                                 🛒 Beli Paket Sekarang
                             </a>
                         </div>
@@ -514,24 +547,30 @@
                             {{-- Body --}}
                             <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
                                 @if($isExpiringSoon)
-                                    <div class="px-4 py-4 flex gap-3 hover:bg-rose-50/50 transition bg-rose-50/20 border-l-4 border-rose-500">
+                                    <div
+                                        class="px-4 py-4 flex gap-3 hover:bg-rose-50/50 transition bg-rose-50/20 border-l-4 border-rose-500">
                                         <div class="shrink-0 mt-0.5">
-                                            <div class="flex items-center justify-center w-6 h-6 rounded-lg bg-rose-100 text-rose-600">
+                                            <div
+                                                class="flex items-center justify-center w-6 h-6 rounded-lg bg-rose-100 text-rose-600">
                                                 <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                                             </div>
                                         </div>
                                         <div class="grow min-w-0 text-left">
                                             <p class="text-xs font-extrabold text-rose-950 flex items-center justify-between">
                                                 Pemberitahuan Langganan
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 animate-pulse">
+                                                <span
+                                                    class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 animate-pulse">
                                                     {{ $expiringDaysLeft }} Hari Lagi
                                                 </span>
                                             </p>
                                             <p class="text-[10px] text-rose-700 mt-1 leading-relaxed break-words font-medium">
-                                                Masa aktif paket <strong>{{ $activeSub->package->name }}</strong> Anda tersisa {{ $expiringDaysLeft }} hari (berakhir {{ $activeSub->expired_at->format('d M Y') }}). Segera perpanjang agar layanan chatbot AI Anda tidak terhenti.
+                                                Masa aktif paket <strong>{{ $activeSub->package->name }}</strong> Anda tersisa
+                                                {{ $expiringDaysLeft }} hari (berakhir
+                                                {{ $activeSub->expired_at->format('d M Y') }}). Segera perpanjang agar layanan
+                                                chatbot AI Anda tidak terhenti.
                                             </p>
-                                            <a href="{{ route('checkout', ['package' => $activeSub->package->slug]) }}" 
-                                               class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-bold transition duration-200 shadow-sm shadow-rose-600/10">
+                                            <a href="{{ route('checkout', ['package' => $activeSub->package->slug]) }}"
+                                                class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-bold transition duration-200 shadow-sm shadow-rose-600/10">
                                                 <i data-lucide="credit-card" class="w-3 h-3"></i>
                                                 Perpanjang Sekarang
                                             </a>
@@ -547,7 +586,8 @@
                                         <div class="grow min-w-0 text-left">
                                             <p class="text-[11px] font-bold text-slate-800 leading-snug">{{ $notif->title }}</p>
                                             <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed break-words">
-                                                {{ $notif->message }}</p>
+                                                {{ $notif->message }}
+                                            </p>
                                             <span
                                                 class="text-[9px] text-slate-400 font-medium block mt-1">{{ $notif->created_at->diffForHumans() }}</span>
                                         </div>

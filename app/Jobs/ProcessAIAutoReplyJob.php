@@ -197,6 +197,14 @@ class ProcessAIAutoReplyJob implements ShouldQueue
         );
         $outboundMessage->update(['ai_reply' => true]);
 
+        // Log AI reply activity
+        \App\Models\ContactActivity::create([
+            'contact_id'    => $conversation->contact->id,
+            'user_id'       => $conversation->user_id,
+            'activity_type' => 'message_ai',
+            'description'   => 'AI membalas customer: "' . \Str::limit($replyText, 60) . '"',
+        ]);
+
         if (isset($sendResult['success']) && $sendResult['success']) {
             $messageService->markAsSent($outboundMessage, $sendResult['waMessageId'] ?? null);
         } else {

@@ -19,6 +19,8 @@ class Contact extends Model
         'is_blocked',
         'total_messages',
         'status',
+        'lead_status',
+        'lead_value',
         'reset_ai_at',
     ];
 
@@ -80,6 +82,22 @@ class Contact extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(ContactNote::class)->orderBy('is_pinned', 'desc')->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Get the activities for the contact.
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(ContactActivity::class)->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Get the reminders for the contact.
+     */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(ContactReminder::class)->orderBy('reminder_at', 'asc');
     }
 
     /**
