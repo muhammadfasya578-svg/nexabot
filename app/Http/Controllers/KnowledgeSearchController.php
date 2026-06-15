@@ -109,30 +109,19 @@ class KnowledgeSearchController extends Controller
             $knowledgeSource = $aiSetting?->knowledge_source ?? 'use_knowledge';
 
             $relevantChunks = [];
-
-            // Only search knowledge base if it's active and NOT in 'ai_first' mode
-            if ($knowledgeSource === 'use_knowledge' && $priorityMode !== 'ai_first') {
+ 
+            // Only search knowledge base if it's active
+            if ($knowledgeSource === 'use_knowledge') {
                 $searchResults = $this->searchEngine->search($message, $knowledgeBase->id, 5);
                 $relevantChunks = $searchResults['combined'] ?? [];
             }
-
-            // In knowledge-focused modes, if we have no chunks, we return early
-            if ($priorityMode !== 'ai_first' && empty($relevantChunks)) {
-                return response()->json([
-                    'status' => 'success',
-                    'response' => 'No relevant information found in knowledge base.',
-                    'chunks' => [],
-                    'sources' => [],
-                    'sources_used' => 0,
-                ]);
-            }
-
+ 
             // Build context from chunks
             $context = !empty($relevantChunks) ? $this->buildContext($relevantChunks) : '';
-
+ 
             // Get AI settings
             $aiSetting = $user->aiSetting;
-
+ 
             if (!$aiSetting || !$aiSetting->is_enabled || !$aiSetting->active_connection_id) {
                 return response()->json([
                     'status' => 'success',
@@ -142,12 +131,12 @@ class KnowledgeSearchController extends Controller
                     'sources_used' => count($relevantChunks),
                 ]);
             }
-
+ 
             $connection = $aiSetting->activeConnection;
             if ($connection) {
                 $systemPrompt = $aiSetting->system_prompt;
-
-                // Only append context if we have relevant chunks
+ 
+                // Append context
                 if (!empty($relevantChunks)) {
                     $knowledgeContext = "Available Knowledge Base Information:\n";
                     foreach ($relevantChunks as $idx => $chunk) {
@@ -155,13 +144,22 @@ class KnowledgeSearchController extends Controller
                     }
                     
                     $priorityInstruction = match ($priorityMode) {
-                        'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
-                        default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
+                        'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                        'ai_first' => "\n\nCRITICAL: Use the provided Knowledge Base context to answer specific business questions. For general queries or greetings, reply using your general knowledge. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                        default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions. Jangan mengarang informasi yang bertentangan dengan Knowledge Base."
                     };
                     
                     $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
+                } else {
+                    $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
+                    $priorityInstruction = match ($priorityMode) {
+                        'knowledge_first' => "\n\nCRITICAL: You MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                        'ai_first' => "\n\nCRITICAL: Use your general knowledge to answer the user's question. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                        default => "\n\nCRITICAL: Answer using your general knowledge. Jangan mengarang informasi yang bertentangan dengan Knowledge Base."
+                    };
+                    $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
                 }
-
+ 
                 if ($aiSetting->language && $aiSetting->language !== 'custom') {
                     $langName = match ($aiSetting->language) {
                         'indonesian' => 'Indonesian',

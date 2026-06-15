@@ -153,7 +153,7 @@
                         <div id="column-{{ $key }}"
                             class="flex-1 flex flex-col gap-3 overflow-y-auto max-h-[600px] min-h-[300px]">
                             @forelse($stage['leads'] as $lead)
-                                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:shadow-md hover:border-slate-300 transition duration-200 cursor-pointer select-none relative group"
+                                <div class="bg-white border border-slate-200 rounded-xl p-4 pb-12 shadow-xs hover:shadow-md hover:border-slate-300 transition duration-200 cursor-pointer select-none relative group"
                                     draggable="true" ondragstart="drag(event, '{{ $lead->id }}')" id="lead-{{ $lead->id }}"
                                     onclick="openLeadDrawer('{{ $lead->id }}')">
 
@@ -202,8 +202,8 @@
                                         </span>
                                     </div>
 
-                                    <!-- Quick Actions Panel (visible on card hover) -->
-                                    <div class="absolute inset-x-0 bottom-0 bg-slate-50 border-t border-slate-100 rounded-b-xl px-3 py-2 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-20"
+                                    <!-- Quick Actions Panel (always visible on mobile, hover-only on desktop) -->
+                                    <div class="absolute inset-x-0 bottom-0 bg-slate-50 border-t border-slate-100 rounded-b-xl px-3 py-2 flex items-center justify-between opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 z-20"
                                         onclick="event.stopPropagation()">
                                         <div class="flex items-center gap-2">
                                             <!-- WhatsApp Chat Link in Inbox -->

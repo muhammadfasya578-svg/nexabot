@@ -1,6 +1,6 @@
 @extends('dashboard.layout')
 
-@section('title', 'Data AI')
+@section('title', 'Knowledge Base')
 
 @section('content')
 <div class="min-h-screen bg-slate-50" x-data="dataAI()" x-init="init()">
@@ -13,7 +13,7 @@
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center text-white shadow-sm shadow-emerald-500/30 text-lg shrink-0">🧠</div>
                 <div>
-                    <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Data AI</h1>
+                    <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Knowledge Base</h1>
                     <p class="text-[11px] text-slate-400 font-medium">{{ $totalEntries }} informasi tersimpan</p>
                 </div>
             </div>
@@ -57,6 +57,45 @@
             <span>{{ session('error') }}</span>
         </div>
         @endif
+
+        {{-- Statistics Grid --}}
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {{-- Jumlah Dokumen --}}
+            <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg shrink-0">📄</div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah Dokumen</p>
+                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">{{ $jumlahDokumen }}</p>
+                </div>
+            </div>
+
+            {{-- Jumlah FAQ --}}
+            <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg shrink-0">❓</div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah FAQ</p>
+                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">{{ $jumlahFaq }}</p>
+                </div>
+            </div>
+
+            {{-- Jumlah Produk --}}
+            <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <div class="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-lg shrink-0">📦</div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah Produk</p>
+                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">{{ $jumlahProduk }}</p>
+                </div>
+            </div>
+
+            {{-- Terakhir Update --}}
+            <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg shrink-0">🕒</div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Terakhir Update</p>
+                    <p class="text-xs font-extrabold text-slate-900 leading-tight mt-1 truncate" title="{{ $lastUpdateText }}">{{ $lastUpdateText }}</p>
+                </div>
+            </div>
+        </div>
 
         {{-- Usage limits progress bar card --}}
         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
@@ -109,15 +148,38 @@
                 Tidak perlu upload file — cukup ketik informasi seperti membuat catatan.
             </p>
             <div class="flex flex-wrap justify-center gap-2 mb-6">
-                @foreach(['Jam Operasional','Daftar Harga','Syarat PPDB','FAQ','Profil Perusahaan','Layanan Klinik','Paket Wisata'] as $ex)
+                @foreach(['FAQ', 'Produk', 'Harga', 'Jam Operasional', 'Alamat', 'Kebijakan', 'Informasi Bisnis'] as $ex)
                 <span class="px-3 py-1.5 bg-white border border-emerald-200 text-emerald-700 text-xs font-bold rounded-full shadow-sm">{{ $ex }}</span>
                 @endforeach
             </div>
             <button @click="openAdd()"
-                    class="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition shadow-sm shadow-emerald-600/20">
+                    class="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition shadow-sm shadow-emerald-600/20 mb-8">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                 Tambah Informasi Pertama
             </button>
+
+            <div class="mt-4 max-w-2xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                <div class="bg-white border border-emerald-100 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 rounded-full">CONTOH FAQ</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-700">Pertanyaan:</p>
+                    <p class="text-xs text-slate-600 mb-2">Berapa harga paket Business?</p>
+                    <p class="text-xs font-bold text-slate-700">Jawaban:</p>
+                    <p class="text-xs text-slate-600">Rp149.000 per bulan.</p>
+                </div>
+                <div class="bg-white border border-emerald-100 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-extrabold px-2.5 py-0.5 bg-blue-50 text-blue-700 rounded-full">CONTOH PRODUK</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-700">Nama:</p>
+                    <p class="text-xs text-slate-600 mb-0.5">Business Package</p>
+                    <p class="text-xs font-bold text-slate-700">Harga:</p>
+                    <p class="text-xs text-slate-600 mb-0.5">Rp149.000</p>
+                    <p class="text-xs font-bold text-slate-700">Deskripsi:</p>
+                    <p class="text-xs text-slate-600">Mendukung AI, Broadcast, Automation, dan CRM.</p>
+                </div>
+            </div>
         </div>
         @endif
 
@@ -414,9 +476,8 @@
                             </button>
                         </template>
                     </div>
-                    {{-- Quick suggestions if no categories yet --}}
                     <div class="flex flex-wrap gap-1.5 mt-2" x-show="existingCategories.length === 0">
-                        @foreach(['Harga','Layanan','Jadwal','FAQ','Kontak','Produk','Syarat & Ketentuan'] as $sug)
+                        @foreach(['Produk', 'FAQ', 'Harga', 'Kebijakan', 'Alamat', 'Custom'] as $sug)
                         <button type="button" @click="form.category = '{{ $sug }}'"
                                 class="px-2.5 py-1 text-[10px] font-bold rounded-full border bg-slate-100 text-slate-600 border-slate-200 hover:border-emerald-400 transition">
                             {{ $sug }}

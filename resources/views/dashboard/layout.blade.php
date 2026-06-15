@@ -275,13 +275,11 @@
                                     <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                 @endif
                             </a>
-                        @endif
-
-                        {{-- Data AI --}}
+                        @endif                        {{-- Knowledge Base --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">
                                 <span class="flex items-center gap-3"><i data-lucide="brain"
-                                        class="w-4 h-4 shrink-0"></i><span>Data AI</span></span>
+                                         class="w-4 h-4 shrink-0"></i><span>Knowledge Base</span></span>
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                             </span>
                         @else
@@ -289,7 +287,7 @@
                                 class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.knowledge-base') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                                 <div class="flex items-center gap-3">
                                     <i data-lucide="brain" class="w-4 h-4 shrink-0"></i>
-                                    <span>Data AI</span>
+                                    <span>Knowledge Base</span>
                                 </div>
                                 @if($sidebarLevel < $lvlKB)
                                     <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>

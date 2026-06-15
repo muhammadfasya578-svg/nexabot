@@ -143,6 +143,31 @@ class DataAIController extends Controller
             $limitStorageText = round($limitStorageBytes / (1024 * 1024), 0) . ' MB';
         }
 
+        $jumlahDokumen = $knowledgeBase->documents()->count();
+        $jumlahFaq = $knowledgeBase->sources()
+            ->where(function($q) {
+                $q->where('category', 'like', 'FAQ')
+                  ->orWhere('type', 'faq');
+            })->count();
+        $jumlahProduk = $knowledgeBase->sources()
+            ->where(function($q) {
+                $q->where('category', 'like', 'Produk')
+                  ->orWhere('category', 'like', 'Product')
+                  ->orWhere('type', 'product');
+            })->count();
+        
+        $latestSource = $knowledgeBase->sources()->latest('updated_at')->first();
+        $latestDoc = $knowledgeBase->documents()->latest('updated_at')->first();
+        $lastUpdate = null;
+        if ($latestSource && $latestDoc) {
+            $lastUpdate = $latestSource->updated_at->gt($latestDoc->updated_at) ? $latestSource->updated_at : $latestDoc->updated_at;
+        } elseif ($latestSource) {
+            $lastUpdate = $latestSource->updated_at;
+        } elseif ($latestDoc) {
+            $lastUpdate = $latestDoc->updated_at;
+        }
+        $lastUpdateText = $lastUpdate ? $lastUpdate->diffForHumans() : 'Belum ada update';
+
         return view('dashboard.knowledge-base.index', compact(
             'knowledgeBase',
             'entries',
@@ -155,7 +180,11 @@ class DataAIController extends Controller
             'limitStorageText',
             'storageUsedBytes',
             'limitStorageBytes',
-            'packageSlug'
+            'packageSlug',
+            'jumlahDokumen',
+            'jumlahFaq',
+            'jumlahProduk',
+            'lastUpdateText'
         ));
     }
 

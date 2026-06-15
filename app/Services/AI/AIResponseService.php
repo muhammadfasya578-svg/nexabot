@@ -169,9 +169,9 @@ class AIResponseService
                     }
                 } else {
                     $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                        'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\".",
-                        'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri.",
-                        default => "Gunakan informasi di bawah sebagai referensi utama untuk menjawab. Gabungkan informasi ini dengan instruksi, peran, dan gaya bahasamu secara natural. Jika informasi tidak ada di referensi, jawab dengan sopan sesuai pengetahuan umummu.",
+                        'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\". Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                        'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                        default => "Gunakan informasi di bawah sebagai referensi utama untuk menjawab. Gabungkan informasi ini dengan instruksi, peran, dan gaya bahasamu secara natural. Jika informasi tidak ada di referensi, jawab dengan sopan sesuai pengetahuan umummu. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
                     };
                 }
 
