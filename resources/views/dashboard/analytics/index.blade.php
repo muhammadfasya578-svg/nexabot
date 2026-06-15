@@ -31,7 +31,7 @@
                     Lihat Data Asli
                 </a>
             @else
-                <a href="{{ request()->fullUrlWithQuery(['demo' => '1']) }}" class="px-4 py-2.5 bg-emerald-650 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
+                <a href="{{ request()->fullUrlWithQuery(['demo' => '1']) }}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     Aktifkan Simulasi Demo
                 </a>

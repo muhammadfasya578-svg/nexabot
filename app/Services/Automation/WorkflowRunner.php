@@ -336,6 +336,10 @@ class WorkflowRunner
                     $messageType = $isMedia ? $mediaType : 'text';
                     $outboundMessage = $msgService->sendMessage($targetDevice, $contact, $body, $messageType);
                     
+                    if (isset($context['ai_reply'])) {
+                        $outboundMessage->update(['ai_reply' => true]);
+                    }
+                    
                     if ($isMedia) {
                         $outboundMessage->update([
                             'file_url' => $mediaUrl,

@@ -27,8 +27,9 @@
             </div>
         </div>
         <div class="flex items-center gap-3">
-            <button id="btn-manual-refresh" class="p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl transition duration-200" title="Refresh Sekarang">
-                <i data-lucide="refresh-cw" class="w-4 h-4" id="refresh-icon"></i>
+            <button id="btn-manual-refresh" class="px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl transition duration-200 flex items-center gap-2 font-bold text-xs" title="Refresh Sekarang">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition" id="refresh-icon"></i>
+                <span>Refresh</span>
             </button>
             @if($useDemoData)
                 <a href="{{ request()->fullUrlWithQuery(['demo' => '0']) }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
@@ -36,7 +37,7 @@
                     Lihat Data Asli
                 </a>
             @else
-                <a href="{{ request()->fullUrlWithQuery(['demo' => '1']) }}" class="px-4 py-2.5 bg-emerald-650 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
+                <a href="{{ request()->fullUrlWithQuery(['demo' => '1']) }}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     Simulasi Demo
                 </a>

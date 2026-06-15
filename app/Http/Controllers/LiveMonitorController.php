@@ -134,9 +134,7 @@ class LiveMonitorController extends Controller
             return $filtered->values()->all();
         } else {
             // Fetch real DB conversations
-            $query = Conversation::with(['contact', 'device', 'messages' => function ($q) {
-                $q->latest()->limit(1);
-            }])->where('user_id', $userId);
+            $query = Conversation::with(['contact', 'device', 'latestMessage'])->where('user_id', $userId);
 
             // Filters
             if (!empty($search)) {
@@ -168,10 +166,10 @@ class LiveMonitorController extends Controller
                 $agent = 'None';
                 
                 $hasActiveFollowUp = \App\Models\FollowUpCustomer::where('contact_id', $c->contact_id)
-                    ->whereIn('status', ['pending', 'running', 'active'])
+                    ->whereIn('status', ['pending', 'running', 'active', 'waiting', 'scheduled'])
                     ->exists();
 
-                $lastMsg = $c->messages->first();
+                $lastMsg = $c->latestMessage;
                 if ($lastMsg) {
                     if ($lastMsg->direction === 'inbound') {
                         $status = 'Menunggu Balasan';

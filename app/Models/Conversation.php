@@ -63,6 +63,14 @@ class Conversation extends Model
     }
 
     /**
+     * Get the latest message in this conversation.
+     */
+    public function latestMessage(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
+    }
+
+    /**
      * Get the latest messages (paginated).
      */
     public function latestMessages($perPage = 20)

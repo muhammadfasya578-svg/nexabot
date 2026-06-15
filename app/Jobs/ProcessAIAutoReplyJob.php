@@ -195,6 +195,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             $conversation->contact,
             $replyText
         );
+        $outboundMessage->update(['ai_reply' => true]);
 
         if (isset($sendResult['success']) && $sendResult['success']) {
             $messageService->markAsSent($outboundMessage, $sendResult['waMessageId'] ?? null);
@@ -254,6 +255,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                     $caption ?: "[Media: {$apiType}]",
                     $apiType
                 );
+                $mediaOutbound->update(['ai_reply' => true]);
 
                 if (isset($mediaSendResult['success']) && $mediaSendResult['success']) {
                     $messageService->markAsSent($mediaOutbound, $mediaSendResult['waMessageId'] ?? null);
