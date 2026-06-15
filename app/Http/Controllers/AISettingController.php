@@ -29,6 +29,18 @@ class AISettingController extends Controller
     {
         $user = Auth::user();
 
+        // Auto-migrate column 'context_limit' if not exists
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'context_limit')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
+                    $table->integer('context_limit')->default(50)->nullable();
+                });
+                \Illuminate\Support\Facades\Log::info('Migration: Added context_limit to ai_settings table successfully.');
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Migration failed for context_limit: ' . $e->getMessage());
+            }
+        }
+
         // Check subscription
         if (!$user->hasActiveSubscription()) {
             return redirect()->route('dashboard.subscription')
@@ -74,9 +86,17 @@ class AISettingController extends Controller
         $promptMaxLength = $packageFeatures['prompt_max_length'];
         $templateAccess = $packageFeatures['template_access']; // 'basic', 'pro', 'business'
 
+        $levels = AITemplate::PACKAGE_LEVELS;
+        $userLevel = $levels[$templateAccess] ?? 1;
+
         // Load all active templates
-        $allTemplates = AITemplate::allActive()->get()->map(function ($t) {
-            $t->is_accessible = true;
+        $allTemplates = AITemplate::allActive()->get()->map(function ($t) use ($userLevel, $promptMaxLength, $levels) {
+            $tplLevel = $levels[$t->package_type] ?? 1;
+            $promptLength = strlen($t->system_prompt);
+            
+            // Accessible if user level is >= template level AND the template's prompt length fits in the user's prompt limit
+            $t->is_accessible = ($userLevel >= $tplLevel) && ($promptMaxLength === 99999 || $promptLength <= $promptMaxLength);
+            $t->prompt_length = $promptLength;
             return $t;
         });
 
@@ -407,6 +427,7 @@ class AISettingController extends Controller
             'is_enabled' => 'boolean',
             'knowledge_source' => 'required|string|in:use_knowledge,ignore_knowledge',
             'priority_mode' => 'required|string|in:knowledge_first,balanced,ai_first',
+            'context_limit' => 'required|integer|in:0,10,50',
         ]);
 
         try {
@@ -476,6 +497,15 @@ class AISettingController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'Template ini tidak tersedia untuk paket Anda. Silakan upgrade paket.',
+            ], 403);
+        }
+
+        $promptMaxLength = $features['prompt_max_length'] ?? 99999;
+        $promptLength = strlen($template->system_prompt);
+        if ($promptMaxLength !== 99999 && $promptLength > $promptMaxLength) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Panjang prompt template ini (' . $promptLength . ' huruf) melebihi batas paket Anda (' . $promptMaxLength . ' huruf).',
             ], 403);
         }
 
@@ -651,11 +681,7 @@ class AISettingController extends Controller
 
             // 2. Custom Premium AI Fallback (anti-down)
             if (!$this->isValidAIResponse($response)) {
-                $subscription = $user->activeSubscription();
-                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
-
-                if ($isPremium && $aiSetting->fallback_provider) {
+                if ($aiSetting->fallback_provider) {
                     try {
                         Log::info('testChat: Using custom AI Fallback (anti-down)', [
                             'user_id' => $user->id,
@@ -921,6 +947,7 @@ class AISettingController extends Controller
             'auto_reply_delay' => 0,
             'knowledge_source' => 'use_knowledge',
             'priority_mode' => 'balanced',
+            'context_limit' => 50,
         ]);
     }
 

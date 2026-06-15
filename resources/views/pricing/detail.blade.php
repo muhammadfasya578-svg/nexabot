@@ -366,11 +366,13 @@
                     </button>
                     <span class="text-sm text-slate-400 italic">Segera tersedia — nantikan peluncurannya</span>
                 @else
-                    <a href="{{ $data['cta_url'] }}" target="_blank"
+                    <a href="{{ route('checkout', ['package' => $packageKey]) }}"
                         class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#16a34a] px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.25)] transition-all duration-300 hover:bg-[#22c55e] hover:scale-[1.02]">
                         Pilih Paket Sekarang
                     </a>
-                    <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20saya%20tertarik%20demo%20paket%20{{ urlencode($data['name']) }}"
+                    <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20-%20Saya%20tertarik%20konsultasi%20paket%20{{ urlencode($data['name']) }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         class="inline-flex w-full sm:w-auto items-center justify-center rounded-full border border-slate-300 bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-slate-700 transition-all duration-300 hover:border-[#16a34a] hover:text-[#16a34a]">
                         Konsultasi & Demo
                     </a>
@@ -505,7 +507,7 @@
                         🚀 Coming Soon
                     </button>
                 @else
-                    <a href="{{ $data['cta_url'] }}" target="_blank"
+                    <a href="{{ route('checkout', ['package' => $packageKey]) }}"
                         class="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] shadow-lg transition-all duration-300 hover:bg-slate-100 hover:scale-105">
                         Order Paket {{ $data['name'] }}
                     </a>

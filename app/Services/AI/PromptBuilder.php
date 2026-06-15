@@ -33,6 +33,10 @@ class PromptBuilder
         int $maxLengthLimit = 5000,
         ?int $excludeMessageId = null
     ): array {
+        if ($limit === 0) {
+            $maxLengthLimit = 100000; // Set a very high ceiling for Unlimited mode
+        }
+
         $contact = $conversation->contact;
         // Fetch in descending order (newest first) to prioritize recent messages
         /** @var \Illuminate\Database\Eloquent\Collection|\App\Models\Message[] $dbMessages */
@@ -45,7 +49,9 @@ class PromptBuilder
                 return $query->where('id', '!=', $excludeMessageId);
             })
             ->reorder('id', 'desc')
-            ->limit($limit)
+            ->when($limit > 0, function ($query) use ($limit) {
+                return $query->limit($limit);
+            })
             ->get();
 
         $user = $contact?->user;
@@ -107,6 +113,12 @@ class PromptBuilder
         $contactInfo .= "Phone: " . $contact->phone_number . "\n";
         if ($contact->total_messages > 0) {
             $contactInfo .= "Previous Interactions: " . $contact->total_messages . " messages\n";
+        }
+        if (!empty($conversation->current_city)) {
+            $contactInfo .= "Current City: " . $conversation->current_city . "\n";
+        }
+        if (!empty($conversation->place_of_pawn)) {
+            $contactInfo .= "Place of Pawn: " . $conversation->place_of_pawn . "\n";
         }
 
         return $systemPrompt . "\n\n" . $contactInfo;

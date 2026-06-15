@@ -38,8 +38,12 @@
                     <img src="{{ asset('landing_page/image/logo/logo.png') }}" class="h-10 w-auto object-contain" alt="NexaBot AI Logo" />
                     <span class="font-bold text-lg text-slate-900">NexaBot <span class="text-green-600">AI</span></span>
                 </a>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Selamat Datang Kembali</h1>
-                <p class="text-xs text-slate-400 mt-1.5 font-medium">Masuk ke Dashboard Customer NexaBot AI</p>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">
+                    {{ (request()->routeIs('register') || request()->query('mode') === 'register') ? 'Daftar Akun Baru' : 'Selamat Datang Kembali' }}
+                </h1>
+                <p class="text-xs text-slate-400 mt-1.5 font-medium">
+                    {{ (request()->routeIs('register') || request()->query('mode') === 'register') ? 'Mulai otomatisasi WhatsApp bisnis Anda secara instan' : 'Masuk ke Dashboard Customer NexaBot AI' }}
+                </p>
             </div>
 
             {{-- Body --}}
@@ -76,7 +80,7 @@
                                 <path d="M20.75,12.1c0-0.55-0.05-1.1-0.15-1.63H12v3.1h4.92c-0.21,1.11-0.83,2.05-1.78,2.68l2.03,2.03C18.98,16.8,20.75,14.65,20.75,12.1z" fill="#FBBC05" />
                             </g>
                         </svg>
-                        Masuk dengan Google
+                        {{ (request()->routeIs('register') || request()->query('mode') === 'register') ? 'Daftar dengan Google' : 'Masuk dengan Google' }}
                     </a>
                 </div>
 
@@ -105,7 +109,11 @@
 
             {{-- Footer inside card --}}
             <div class="px-8 py-4 bg-slate-50/50 border-t border-slate-50 flex items-center justify-between text-[11px] text-slate-400 font-medium">
-                <span>© 2026 NexaBot AI.</span>
+                @if(request()->routeIs('register') || request()->query('mode') === 'register')
+                    <span>Sudah punya akun? <a href="{{ route('login') }}" class="text-green-600 font-bold hover:underline">Masuk</a></span>
+                @else
+                    <span>Belum punya akun? <a href="{{ route('register') }}" class="text-green-600 font-bold hover:underline">Daftar</a></span>
+                @endif
                 <a href="{{ route('home') }}" class="hover:text-green-600 transition">Kembali ke Beranda</a>
             </div>
         </div>

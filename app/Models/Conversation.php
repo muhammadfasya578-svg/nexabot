@@ -15,6 +15,8 @@ class Conversation extends Model
         'last_message',
         'last_message_at',
         'unread_count',
+        'current_city',
+        'place_of_pawn',
         'is_pinned',
         'is_muted',
         'is_archived',

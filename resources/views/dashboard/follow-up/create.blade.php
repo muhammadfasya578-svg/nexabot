@@ -321,76 +321,95 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         @foreach($templates as $index => $template)
                             @if($template->name !== 'Custom')
-                                <div class="bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 relative"
+                                @php
+                                    $colorClass = match ($template->color) {
+                                        'blue' => 'bg-blue-50 text-blue-600',
+                                        'green' => 'bg-emerald-50 text-emerald-600',
+                                        'purple' => 'bg-purple-50 text-purple-600',
+                                        'orange' => 'bg-orange-50 text-orange-600',
+                                        'pink' => 'bg-pink-50 text-pink-600',
+                                        'cyan' => 'bg-cyan-50 text-cyan-600',
+                                        'yellow' => 'bg-yellow-50 text-yellow-600',
+                                        'teal' => 'bg-teal-50 text-teal-600',
+                                        'indigo' => 'bg-indigo-50 text-indigo-600',
+                                        'red' => 'bg-red-50 text-red-600',
+                                        'rose' => 'bg-rose-50 text-rose-600',
+                                        default => 'bg-slate-50 text-slate-600'
+                                    };
+                                    $lucideIcon = match ($template->color) {
+                                        'blue' => 'message-square',
+                                        'green' => 'trending-up',
+                                        'purple' => 'graduation-cap',
+                                        'orange' => 'utensils',
+                                        'pink' => 'shopping-bag',
+                                        'cyan' => 'calendar',
+                                        'yellow' => 'plane',
+                                        'teal' => 'activity',
+                                        'indigo' => 'home',
+                                        'red' => 'credit-card',
+                                        'rose' => 'heart',
+                                        default => 'settings'
+                                    };
+                                    $badgeClass = match (strtolower($template->badge)) {
+                                        'pro' => 'bg-violet-100 text-violet-700',
+                                        'business', 'smart-admission' => 'bg-amber-100 text-amber-700',
+                                        default => 'bg-slate-100 text-slate-600'
+                                    };
+                                @endphp
+                                <div class="relative border rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-200"
                                      x-show="showAll || {{ $index < 6 ? 'true' : 'false' }}"
-                                     :class="activeId === {{ $template->id }} ? 'border-emerald-500 ring-2 ring-emerald-500/10' : 'border-slate-200 hover:border-slate-300 shadow-sm'">
+                                     :class="activeId === {{ $template->id }} 
+                                             ? 'border-emerald-400 bg-emerald-50/50 shadow-sm' 
+                                             : ({{ $template->is_accessible ? 'true' : 'false' }} 
+                                                ? 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm' 
+                                                : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed')">
                                     
                                     {{-- Active Pill --}}
-                                    <div class="absolute top-4 right-4" x-show="activeId === {{ $template->id }}" x-cloak>
-                                        <span class="px-2.5 py-0.5 bg-emerald-500 text-white text-[9px] font-extrabold rounded-md tracking-wider">ACTIVE</span>
-                                    </div>
+                                    <span x-show="activeId === {{ $template->id }}"
+                                          class="absolute top-2 right-2 text-[9px] font-bold bg-emerald-500 text-white px-1.5 py-0.5 rounded-full animate-fadeIn" x-cloak>
+                                        ACTIVE
+                                    </span>
 
-                                    <div class="space-y-3">
-                                        {{-- Icon and Name --}}
-                                        <div class="flex items-start gap-3.5">
-                                            @php
-                                                $colorClass = match ($template->color) {
-                                                    'blue' => 'bg-blue-50 text-blue-600',
-                                                    'green' => 'bg-emerald-50 text-emerald-600',
-                                                    'purple' => 'bg-purple-50 text-purple-600',
-                                                    'orange' => 'bg-orange-50 text-orange-600',
-                                                    'pink' => 'bg-pink-50 text-pink-600',
-                                                    'cyan' => 'bg-cyan-50 text-cyan-600',
-                                                    'yellow' => 'bg-yellow-50 text-yellow-600',
-                                                    'teal' => 'bg-teal-50 text-teal-600',
-                                                    'indigo' => 'bg-indigo-50 text-indigo-600',
-                                                    'red' => 'bg-red-50 text-red-600',
-                                                    'rose' => 'bg-rose-50 text-rose-600',
-                                                    default => 'bg-slate-50 text-slate-600'
-                                                };
-                                            @endphp
-                                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg {{ $colorClass }}">
-                                                @if($template->color === 'blue') 💬
-                                                @elseif($template->color === 'green') 📈
-                                                @elseif($template->color === 'purple') 🎓
-                                                @elseif($template->color === 'orange') 🍔
-                                                @elseif($template->color === 'pink') 🛍️
-                                                @elseif($template->color === 'cyan') 📅
-                                                @elseif($template->color === 'yellow') ✈️
-                                                @elseif($template->color === 'teal') 🏥
-                                                @elseif($template->color === 'indigo') 🏠
-                                                @elseif($template->color === 'red') 💳
-                                                @elseif($template->color === 'rose') 💖
-                                                @else ⚙️
-                                                @endif
-                                            </div>
-                                            <div class="pr-12">
-                                                <h4 class="font-bold text-slate-800 text-sm leading-snug">{{ $template->name }}</h4>
-                                                <p class="text-xs text-slate-500 font-medium leading-relaxed mt-1 line-clamp-2">
-                                                    {{ $template->description }}
-                                                </p>
-                                            </div>
+                                    <!-- Card header -->
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 {{ $colorClass }}">
+                                            <i data-lucide="{{ $lucideIcon }}" class="w-4 h-4"></i>
                                         </div>
-
-                                        {{-- Badges --}}
-                                        <div class="flex flex-wrap gap-1.5 pt-1">
-                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] rounded-md font-semibold">{{ $template->badge }}</span>
-                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] rounded-md font-semibold">{{ $template->category }}</span>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-semibold text-slate-800 leading-tight">{{ $template->name }}</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-snug">{{ $template->description }}</p>
                                         </div>
                                     </div>
 
-                                    {{-- Buttons --}}
-                                    <div class="grid grid-cols-2 gap-2 mt-4 pt-2 border-t border-slate-50">
+                                    <!-- Badges -->
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full {{ $badgeClass }}">{{ $template->badge }}</span>
+                                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 capitalize">{{ strtolower($template->category) }}</span>
+                                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full {{ !$template->is_accessible && $template->prompt_length > $limits['prompt_max'] && $limits['prompt_max'] !== 999999 ? 'bg-red-50 text-red-600 border border-red-100 font-semibold' : 'bg-slate-100 text-slate-500' }}">
+                                            {{ $template->prompt_length }} huruf
+                                        </span>
+                                    </div>
+
+                                    <!-- Action buttons -->
+                                    <div class="flex items-center gap-1.5 mt-auto pt-2 border-t border-slate-50">
                                         <button type="button" 
-                                                @click="previewTemplate = { name: {{ json_encode($template->name) }}, prompt: {{ json_encode($template->prompt) }} }"
-                                                class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition duration-150 border border-slate-100">
-                                            Preview
+                                                @click="previewTemplate = { name: {{ json_encode($template->name) }}, description: {{ json_encode($template->description) }}, prompt: {{ json_encode($template->prompt) }}, prompt_length: {{ $template->prompt_length }}, is_accessible: {{ $template->is_accessible ? 'true' : 'false' }}, badge: {{ json_encode($template->badge) }}, color_class: {{ json_encode($colorClass) }}, icon: {{ json_encode($lucideIcon) }} }"
+                                                class="flex-1 py-1.5 text-[11px] font-semibold border border-slate-200 rounded-md text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1">
+                                            <i data-lucide="eye" class="w-3 h-3"></i> Preview
                                         </button>
-                                        <button type="button"
-                                                @click="activeId = {{ $template->id }}; selectTemplate({{ json_encode($template->prompt) }})"
-                                                class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition duration-150 shadow-sm shadow-emerald-600/5">
-                                            Gunakan
-                                        </button>
+                                        @if($template->is_accessible)
+                                            <button type="button"
+                                                    @click="activeId = {{ $template->id }}; selectTemplate({{ json_encode($template->prompt) }})"
+                                                    class="flex-1 py-1.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-md transition flex items-center justify-center gap-1">
+                                                <i data-lucide="check" class="w-3 h-3"></i> Gunakan
+                                            </button>
+                                        @else
+                                            <button type="button" disabled
+                                                    class="flex-1 py-1.5 text-[11px] font-semibold bg-slate-100 text-slate-400 rounded-md flex items-center justify-center gap-1 cursor-not-allowed">
+                                                <i data-lucide="lock" class="w-3 h-3"></i>
+                                                <span class="text-[10px]">{{ $template->prompt_length > $limits['prompt_max'] && $limits['prompt_max'] !== 999999 ? 'Limit Huruf' : $template->badge . ' only' }}</span>
+                                            </button>
+                                        @endif
                                     </div>
                                 </div>
                             @endif
@@ -408,26 +427,48 @@
                     {{-- Hidden template select to maintain original logic --}}
                     <input type="hidden" name="template_id" :value="activeId">
 
-                    {{-- Preview Modal --}}
-                    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-                         x-show="previewTemplate !== null"
-                         x-cloak
-                         style="display: none;">
-                        <div class="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-100 space-y-4 animate-scaleUp">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                                    <span>👁️</span> Preview Template: <span class="text-emerald-600" x-text="previewTemplate?.name"></span>
-                                </h3>
-                                <button type="button" @click="previewTemplate = null" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
-                            </div>
-                            <div class="bg-slate-50 border border-slate-200/60 rounded-2xl p-4 max-h-60 overflow-y-auto">
-                                <pre class="text-xs text-slate-600 font-semibold whitespace-pre-wrap leading-relaxed font-sans" x-text="previewTemplate?.prompt"></pre>
-                            </div>
-                            <div class="flex justify-end pt-2">
+                    <!-- Preview Modal -->
+                    <div x-show="previewTemplate !== null" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                        @keydown.escape.window="previewTemplate = null" style="display: none;">
+                        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="previewTemplate = null"></div>
+                        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 animate-scaleUp">
+                            <div class="flex items-start justify-between p-5 border-b border-slate-100 shrink-0">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                                        :class="previewTemplate?.color_class">
+                                        <i :data-lucide="previewTemplate?.icon || 'settings'" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-900 text-base" x-text="previewTemplate?.name"></h3>
+                                        <p class="text-xs text-slate-500 mt-0.5" x-text="previewTemplate?.description"></p>
+                                    </div>
+                                </div>
                                 <button type="button" @click="previewTemplate = null"
-                                        class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
-                                    Tutup
+                                    class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
                                 </button>
+                            </div>
+                            <div class="flex-1 overflow-y-auto p-5">
+                                <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">System Prompt
+                                    Preview (<span x-text="previewTemplate?.prompt_length"></span> huruf)</label>
+                                <pre class="text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-4 min-h-[120px]"
+                                    x-text="previewTemplate?.prompt"></pre>
+                            </div>
+                            <div class="p-4 border-t border-slate-100 shrink-0 flex justify-end gap-2">
+                                <button type="button" @click="previewTemplate = null"
+                                    class="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition">Tutup</button>
+                                <template x-if="previewTemplate && previewTemplate.is_accessible">
+                                    <button type="button" @click="selectTemplate(previewTemplate.prompt); previewTemplate = null"
+                                        class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition flex items-center gap-1.5">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Gunakan Template Ini
+                                    </button>
+                                </template>
+                                <template x-if="previewTemplate && !previewTemplate.is_accessible">
+                                    <div class="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-400 rounded-lg flex items-center gap-1.5">
+                                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                        <span x-text="previewTemplate.prompt_length > {{ $limits['prompt_max'] }} && {{ $limits['prompt_max'] }} !== 999999 ? 'Melebihi Limit Huruf Paket' : 'Upgrade ke ' + previewTemplate.badge"></span>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </div>

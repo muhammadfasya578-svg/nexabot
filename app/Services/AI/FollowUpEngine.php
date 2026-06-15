@@ -215,11 +215,7 @@ class FollowUpEngine
 
             // Custom Premium AI Fallback
             if (!$response || $connectionFailure) {
-                $subscription = $user->activeSubscription();
-                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
-
-                if ($isPremium && $aiSetting && $aiSetting->fallback_provider) {
+                if ($aiSetting && $aiSetting->fallback_provider) {
                     $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
                     if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
                         Log::warning("FollowUpEngine: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
@@ -416,11 +412,7 @@ class FollowUpEngine
 
             // Custom Premium AI Fallback
             if (!$response || $connectionFailure) {
-                $subscription = $user->activeSubscription();
-                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
-
-                if ($isPremium && $aiSetting && $aiSetting->fallback_provider) {
+                if ($aiSetting && $aiSetting->fallback_provider) {
                     $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
                     if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
                         Log::warning("FollowUpEngine Preview: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [

@@ -47,6 +47,7 @@ Route::get('/pricing/{package}', [PackageController::class, 'index'])->name('pri
 // Google Authentication
 use App\Http\Controllers\AuthController;
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::get('/register', [AuthController::class, 'showLogin'])->name('register');
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 Route::get('/auth/bypass', [AuthController::class, 'localBypass'])->name('auth.bypass');

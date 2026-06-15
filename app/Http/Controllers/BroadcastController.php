@@ -645,11 +645,7 @@ class BroadcastController extends Controller
 
             // 2. Custom Premium AI Fallback (anti-down)
             if (!$response || $connectionFailure) {
-                $subscription = $user->activeSubscription();
-                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
-
-                if ($isPremium && $aiSetting->fallback_provider) {
+                if ($aiSetting->fallback_provider) {
                     try {
                         Log::info('Broadcast AI Generate: Using custom AI Fallback (anti-down)', [
                             'user_id' => $user->id,

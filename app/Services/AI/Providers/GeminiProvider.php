@@ -141,9 +141,7 @@ class GeminiProvider implements AIProviderInterface
 
         try {
             $messages = [];
-            $trimmedHistory = array_slice($messageHistory, -$this->historyLimit);
-
-            foreach ($trimmedHistory as $msg) {
+            foreach ($messageHistory as $msg) {
                 $content = trim($msg['content'] ?? '');
                 $role = ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user';
 

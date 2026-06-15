@@ -30,13 +30,13 @@
             </span>
         </div>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
-        <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20saya%20ingin%20mulai"
-            class="inline-flex items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] transition hover:bg-slate-100">Chat
-            WhatsApp</a>
-        <a href="#pricing"
-            class="inline-flex items-center justify-center rounded-full border border-white/80 bg-white/10 px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-white/20">Request
-            Demo</a>
+    <div class="grid gap-3 sm:grid-cols-2 mt-6">
+        <a href="{{ route('register') }}"
+            class="inline-flex items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] transition hover:bg-slate-100">Mulai Sekarang</a>
+        <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20-%20Saya%20ingin%20berkonsultasi%20mengenai%20layanan%20NexaBot"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center rounded-full border border-white/80 bg-white/10 px-5 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white transition hover:bg-white/20">Hubungi Support</a>
     </div>
     </div>
     <div class="mt-8 text-sm text-slate-100/80">Kontak: <a href="tel:+628132024295"

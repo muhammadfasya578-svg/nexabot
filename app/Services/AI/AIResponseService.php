@@ -45,6 +45,9 @@ class AIResponseService
     ): array {
         $startTime = microtime(true);
 
+        // Update session state
+        self::updateSessionState($conversation, $userMessage);
+
         // Get AI settings
         $aiSetting = $user->aiSetting;
         if (!$aiSetting || !$aiSetting->is_enabled) {
@@ -221,6 +224,17 @@ class AIResponseService
                 }
             }
 
+            // Session state priority directive
+            if (!empty($conversation->current_city) || !empty($conversation->place_of_pawn)) {
+                $systemPrompt .= "\n\n[CRITICAL STATE DIRECTIVE]";
+                if (!empty($conversation->current_city)) {
+                    $systemPrompt .= "\n- Customer's current city is already KNOWN and CONFIRMED as: {$conversation->current_city}. Do NOT ask the customer for their city under any circumstances. Proceed directly to the next steps.";
+                }
+                if (!empty($conversation->place_of_pawn)) {
+                    $systemPrompt .= "\n- Customer's pawn location/shop is already KNOWN and CONFIRMED as: {$conversation->place_of_pawn}. Do NOT ask the customer where their gold is pawned. Proceed directly to asking for the gold details or photos.";
+                }
+            }
+
             // Anti-reasoning directive: prevent the model from showing analysis/thinking steps in its reply.
             // Some models (reasoning models, or models confused by complex prompts) output internal
             // analysis before the actual answer. This stops that behavior.
@@ -237,14 +251,15 @@ class AIResponseService
             ]);
 
             // Determine maximum history length limit
+            $contextLimit = isset($aiSetting->context_limit) ? (int)$aiSetting->context_limit : PromptBuilder::DEFAULT_CONTEXT_MESSAGE_LIMIT;
             $isGroq = ($connection && $connection->provider === 'groq');
-            $historyCharLimit = $isGroq ? 2000 : 5000;
+            $historyCharLimit = $isGroq ? 2000 : ($contextLimit === 0 ? 100000 : 5000);
 
             // Get conversation history
             $promptData = PromptBuilder::buildPrompt(
                 $systemPrompt,
                 $conversation,
-                PromptBuilder::DEFAULT_CONTEXT_MESSAGE_LIMIT,
+                $contextLimit,
                 $historyCharLimit,
                 $excludeMessageId
             );
@@ -329,10 +344,22 @@ class AIResponseService
                         }
 
                         if ($isCbWorthy) {
+                            $cbDuration = 5;
+                            $isRateLimit = str_starts_with($errorMessage, '[rate_limit]') ||
+                                (str_contains(strtolower($errorMessage), 'rate limit') ||
+                                 str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                 str_contains(strtolower($errorMessage), 'quota') ||
+                                 str_contains(strtolower($errorMessage), '429') ||
+                                 str_contains(strtolower($errorMessage), 'too many requests'));
+                                 
+                            if (!$isRateLimit && str_starts_with($errorMessage, '[infra_error]')) {
+                                $cbDuration = 1;
+                            }
+
                             \Illuminate\Support\Facades\Cache::put(
                                 "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}",
                                 true,
-                                now()->addMinutes(5)
+                                now()->addMinutes($cbDuration)
                             );
                         }
                     }
@@ -341,11 +368,7 @@ class AIResponseService
 
             // Custom Premium AI Fallback
             if (!$response || $connectionFailure) {
-                $subscription = $user->activeSubscription();
-                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
-
-                if ($isPremium && $aiSetting->fallback_provider) {
+                if ($aiSetting->fallback_provider) {
                     $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
                     if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
                         Log::warning("AIResponseService: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
@@ -406,10 +429,22 @@ class AIResponseService
                                      str_contains(strtolower($errorMessage), 'too many requests')));
 
                             if ($isCbWorthy) {
+                                $cbDuration = 5;
+                                $isRateLimit = str_starts_with($errorMessage, '[rate_limit]') ||
+                                    (str_contains(strtolower($errorMessage), 'rate limit') ||
+                                     str_contains(strtolower($errorMessage), 'ratelimit') ||
+                                     str_contains(strtolower($errorMessage), 'quota') ||
+                                     str_contains(strtolower($errorMessage), '429') ||
+                                     str_contains(strtolower($errorMessage), 'too many requests'));
+                                     
+                                if (!$isRateLimit && str_starts_with($errorMessage, '[infra_error]')) {
+                                    $cbDuration = 1;
+                                }
+
                                 \Illuminate\Support\Facades\Cache::put(
                                     "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}",
                                     true,
-                                    now()->addMinutes(5)
+                                    now()->addMinutes($cbDuration)
                                 );
                             }
                         }
@@ -675,11 +710,7 @@ class AIResponseService
 
             // Custom Premium AI Fallback
             if (!isset($response) || $connectionFailure) {
-                $subscription = $user->activeSubscription();
-                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
-
-                if ($isPremium && $aiSetting->fallback_provider) {
+                if ($aiSetting->fallback_provider) {
                     try {
                         Log::info('AIResponseService: Test using custom AI Fallback', [
                             'user_id' => $user->id,
@@ -1281,5 +1312,82 @@ class AIResponseService
             && is_string($response['content'])
             && trim($response['content']) !== ''
             && ($response['model'] ?? '') !== 'default_fallback';
+    }
+
+    /**
+     * Update session state (current_city, place_of_pawn) based on conversation history and new message
+     */
+    public static function updateSessionState(Conversation $conversation, string $userMessage = ''): void
+    {
+        $contact = $conversation->contact;
+        $messages = $conversation->messages()
+            ->when($contact && $contact->reset_ai_at, function ($query) use ($contact) {
+                return $query->where('created_at', '>', $contact->reset_ai_at);
+            })
+            ->orderBy('id', 'asc')
+            ->get();
+        
+        $cities = ['jakarta', 'depok', 'bekasi', 'tangerang', 'pekalongan', 'pemalang', 'batang'];
+        $pawnShops = ['pegadaian', 'pgi'];
+
+        $currentCity = null;
+        $placeOfPawn = null;
+
+        foreach ($messages as $message) {
+            /** @var \App\Models\Message $message */
+            if ($message->isOutbound()) {
+                continue; // Only extract from user messages
+            }
+            $text = strtolower($message->message_text ?? '');
+
+            // 1. Extract city
+            foreach ($cities as $city) {
+                if (preg_match('/\b' . preg_quote($city, '/') . '\b/i', $text)) {
+                    $currentCity = ucfirst($city);
+                }
+            }
+
+            // 2. Extract pawn shop
+            foreach ($pawnShops as $shop) {
+                if (preg_match('/\b' . preg_quote($shop, '/') . '\b/i', $text)) {
+                    $placeOfPawn = strtoupper($shop); // PEGADAIAN or PGI
+                }
+            }
+            
+            // Also support variations like "tempat lain", "lainnya", "lain"
+            if (str_contains($text, 'tempat lain') || str_contains($text, 'lainnya') || str_contains($text, 'lain')) {
+                $placeOfPawn = 'Tempat Lain';
+            }
+        }
+
+        // Also check the current user message (if not already saved/included in $messages)
+        $text = strtolower($userMessage);
+        foreach ($cities as $city) {
+            if (preg_match('/\b' . preg_quote($city, '/') . '\b/i', $text)) {
+                $currentCity = ucfirst($city);
+            }
+        }
+        foreach ($pawnShops as $shop) {
+            if (preg_match('/\b' . preg_quote($shop, '/') . '\b/i', $text)) {
+                $placeOfPawn = strtoupper($shop);
+            }
+        }
+        if (str_contains($text, 'tempat lain') || str_contains($text, 'lainnya') || str_contains($text, 'lain')) {
+            $placeOfPawn = 'Tempat Lain';
+        }
+
+        // Update if changed and not null
+        $updates = [];
+        if ($currentCity !== null && $currentCity !== $conversation->current_city) {
+            $updates['current_city'] = $currentCity;
+        }
+        if ($placeOfPawn !== null && $placeOfPawn !== $conversation->place_of_pawn) {
+            $updates['place_of_pawn'] = $placeOfPawn;
+        }
+
+        if (!empty($updates)) {
+            $conversation->update($updates);
+            $conversation->refresh();
+        }
     }
 }

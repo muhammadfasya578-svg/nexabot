@@ -282,10 +282,9 @@
                     class="text-xs font-bold text-slate-500 hover:text-[#16a34a] uppercase tracking-[1.5px] transition duration-200">
                     Kembali ke Home
                 </a>
-                <a href="https://wa.me/628123456789" target="_blank"
+                <a href="{{ route('login') }}"
                     class="inline-flex items-center gap-2 rounded-full bg-[#16a34a] text-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[1.5px] shadow-md shadow-[#16a34a]/15 hover:bg-[#22c55e] hover:scale-[1.02] active:scale-[0.98] transition duration-300">
-                    <i data-lucide="message-circle" class="h-3.5 w-3.5 fill-current"></i>
-                    <span>Chat WhatsApp</span>
+                    <span>Masuk Dashboard</span>
                 </a>
             </div>
         </div>
@@ -327,7 +326,7 @@
                         <span>Mulai Simulasi</span>
                         <i data-lucide="arrow-down" class="h-4 w-4"></i>
                     </a>
-                    <a href="https://wa.me/628123456789" target="_blank"
+                    <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20-%20Saya%20tertarik%20dengan%20solusi%20NexaBot%20dari%20halaman%20Simulasi%20Demo" target="_blank" rel="noopener noreferrer"
                         class="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-8 py-4 text-xs font-semibold uppercase tracking-[2px] text-slate-700 hover:text-[#16a34a] hover:border-[#16a34a]/30 transition duration-300">
                         <i data-lucide="message-square" class="h-4 w-4"></i>
                         <span>Hubungi Sales</span>
@@ -780,15 +779,15 @@
                     dan CRM Anda.
                 </p>
                 <div class="flex flex-wrap gap-4 justify-center pt-4">
-                    <a href="https://wa.me/628123456789" target="_blank"
+                    <a href="{{ route('register') }}"
                         class="inline-flex items-center gap-2 rounded-full bg-[#16a34a] text-white px-8 py-4 text-xs font-semibold uppercase tracking-[2px] shadow-md shadow-[#16a34a]/15 hover:bg-[#22c55e] hover:scale-[1.03] transition duration-300">
-                        <i data-lucide="message-circle" class="h-5 w-5 fill-current"></i>
-                        <span>Mulai Chat Sekarang</span>
+                        <i data-lucide="zap" class="h-5 w-5"></i>
+                        <span>Mulai Sekarang (Gratis)</span>
                     </a>
-                    <a href="/#pricing"
+                    <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20-%20Saya%20tertarik%20dengan%20layanan%20NexaBot%20setelah%20mencoba%20simulasi" target="_blank" rel="noopener noreferrer"
                         class="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-8 py-4 text-xs font-semibold uppercase tracking-[2px] text-slate-700 hover:text-[#16a34a] hover:border-[#16a34a]/30 transition duration-300">
-                        <span>Pilih Paket Pro</span>
-                        <i data-lucide="arrow-right" class="h-4 w-4"></i>
+                        <i data-lucide="message-circle" class="h-4 w-4"></i>
+                        <span>Hubungi Support</span>
                     </a>
                 </div>
             </div>

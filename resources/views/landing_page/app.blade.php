@@ -24,7 +24,7 @@
 
         html, body {
             max-width: 100vw;
-            overflow-x: hidden;
+            overflow-x: clip;
         }
 
         html {
@@ -278,7 +278,7 @@
 </style>
 </head>
 
-<body class="min-h-screen bg-[#f8fafc] text-[#0f172a] overflow-x-hidden">
+<body class="min-h-screen bg-[#f8fafc] text-[#0f172a] overflow-x-clip">
     @include('components.preloader')
     @include('components.navbar')
 
@@ -321,6 +321,9 @@
 
         <!-- Contact Section -->
         @include('components.landing_page.contact-section')
+
+        <!-- Social Media Section -->
+        @include('components.landing_page.social-section')
         
     </main>
 

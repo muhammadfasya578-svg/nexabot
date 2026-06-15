@@ -12,6 +12,9 @@ services:
             - --host=0.0.0.0
             - --port=8000
         container_name: nexabot-app
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
         environment:
             PHP_CLI_SERVER_WORKERS: 4
         deploy:
@@ -75,6 +78,9 @@ services:
             - artisan
             - schedule:work
         container_name: nexabot-scheduler
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
         hostname: nexabot-scheduler
         image: nexabot-base:latest
         networks:
@@ -94,6 +100,9 @@ services:
             - queue:work
             - --queue=default
         container_name: nexabot-queue-worker
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
         hostname: nexabot-queue-worker
         image: nexabot-base:latest
         networks:
@@ -111,6 +120,9 @@ services:
             dockerfile: Dockerfile
         cpu_shares: 90
         container_name: nexabot-wa-engine
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
         hostname: nexabot-wa-engine
         networks:
             mariadb_default: null

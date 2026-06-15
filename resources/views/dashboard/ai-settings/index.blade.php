@@ -269,25 +269,33 @@
                                     class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
                                     :class="activeFilter === 'all' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">All</button>
                                 <button @click="activeFilter = 'fast'; showAllModels = false;"
-                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
-                                    :class="activeFilter === 'fast' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">⚡
-                                    Fast</button>
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1"
+                                    :class="activeFilter === 'fast' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">
+                                    <i data-lucide="zap" class="w-3 h-3"></i>
+                                    <span>Fast</span>
+                                </button>
                                 <button @click="activeFilter = 'cheap'; showAllModels = false;"
-                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
-                                    :class="activeFilter === 'cheap' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">💰
-                                    Cheap</button>
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1"
+                                    :class="activeFilter === 'cheap' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">
+                                    <i data-lucide="coins" class="w-3 h-3"></i>
+                                    <span>Cheap</span>
+                                </button>
                                 <button @click="activeFilter = 'reasoning'; showAllModels = false;"
-                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
-                                    :class="activeFilter === 'reasoning' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">🧠
-                                    Smart</button>
+                                    class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1"
+                                    :class="activeFilter === 'reasoning' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'">
+                                    <i data-lucide="brain" class="w-3 h-3"></i>
+                                    <span>Smart</span>
+                                </button>
                             </div>
                         </div>
 
                         <!-- Search Input for Active Model -->
                         <div class="mb-4 relative">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                <svg class="w-4.5 h-4.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 1.125rem; height: 1.125rem;">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                <svg class="w-4.5 h-4.5 text-slate-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24" style="width: 1.125rem; height: 1.125rem;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
                             </div>
                             <input type="text" x-model="modelSearch" placeholder="Cari model berdasarkan nama atau ID..."
@@ -296,14 +304,14 @@
 
                         <!-- Models Grid -->
                         <div class="space-y-2.5">
-                            <template x-for="model in ((showAllModels || modelSearch) ? filteredModels() : filteredModels().slice(0, 5))"
+                            <template
+                                x-for="model in ((showAllModels || modelSearch) ? filteredModels() : filteredModels().slice(0, 5))"
                                 :key="model.id">
                                 <button type="button"
                                     class="w-full border rounded-lg p-4 flex items-start justify-between gap-4 transition-all duration-200"
                                     :class="[
-                                        isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'
-                                    ]"
-                                    @click="selectModel(model.id)">
+                                            isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'
+                                        ]" @click="selectModel(model.id)">
 
                                     <div class="flex items-start gap-3 flex-1 text-left">
                                         <div class="w-5 h-5 rounded-full flex items-center justify-center border flex-shrink-0 mt-0.5"
@@ -317,7 +325,7 @@
                                                 <template x-if="model.recommended">
                                                     <span
                                                         class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 text-[8px] font-bold uppercase tracking-wide">⭐
-                                                         Best</span>
+                                                        Best</span>
                                                 </template>
                                             </div>
                                             <div
@@ -372,8 +380,10 @@
 
                     <!-- SECTION 3.5: AI Fallback Configuration -->
                     <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative overflow-hidden">
-                        <div class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 rounded-t-2xl"></div>
-                        
+                        <div
+                            class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 rounded-t-2xl">
+                        </div>
+
                         <div class="flex items-center justify-between mb-5">
                             <div>
                                 <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -385,11 +395,13 @@
                                 </p>
                             </div>
                             @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
-                                <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
+                                <span
+                                    class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
                                     Active Plan
                                 </span>
                             @else
-                                <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide flex items-center gap-1">
+                                <span
+                                    class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide flex items-center gap-1">
                                     <i data-lucide="lock" class="w-3 h-3"></i> Pro & Business Only
                                 </span>
                             @endif
@@ -400,7 +412,9 @@
                             <form @submit.prevent="saveFallback()" class="space-y-4">
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback Provider</label>
+                                        <label
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback
+                                            Provider</label>
                                         <select x-model="fallbackProvider" @change="onFallbackProviderChange()"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
                                             <option value="">-- Nonaktifkan Fallback --</option>
@@ -418,7 +432,9 @@
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="fallbackProvider" x-transition>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback API Key</label>
+                                        <label
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback
+                                            API Key</label>
                                         <div class="relative">
                                             <input :type="showKey ? 'text' : 'password'" x-model="fallbackApiKey"
                                                 placeholder="Paste fallback API key here"
@@ -431,8 +447,11 @@
                                     </div>
 
                                     <div x-show="['openai_compatible', 'ollama'].includes(fallbackProvider)" x-transition>
-                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Base Endpoint URL</label>
-                                        <input type="text" x-model="fallbackBaseUrl" placeholder="e.g. http://localhost:11434/v1"
+                                        <label
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Base
+                                            Endpoint URL</label>
+                                        <input type="text" x-model="fallbackBaseUrl"
+                                            placeholder="e.g. http://localhost:11434/v1"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
                                     </div>
                                 </div>
@@ -442,31 +461,36 @@
                                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                         <div class="flex items-center gap-2">
                                             <template x-if="fallbackValidationStatus === 'validating'">
-                                                <span class="inline-flex items-center text-xs text-yellow-600 font-semibold gap-1.5">
+                                                <span
+                                                    class="inline-flex items-center text-xs text-yellow-600 font-semibold gap-1.5">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse"></span>
                                                     Validating API key...
                                                 </span>
                                             </template>
                                             <template x-if="fallbackValidationStatus === 'connected'">
-                                                <span class="inline-flex items-center text-xs text-emerald-600 font-semibold gap-1.5">
+                                                <span
+                                                    class="inline-flex items-center text-xs text-emerald-600 font-semibold gap-1.5">
                                                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                                                     ✓ Connected & models loaded
                                                 </span>
                                             </template>
                                             <template x-if="fallbackValidationStatus === 'invalid_key'">
-                                                <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                                <span
+                                                    class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
                                                     <i data-lucide="alert-circle" class="w-4 h-4"></i>
                                                     Invalid API key
                                                 </span>
                                             </template>
                                             <template x-if="fallbackValidationStatus === 'quota_exceeded'">
-                                                <span class="inline-flex items-center text-xs text-orange-600 font-semibold gap-1.5">
+                                                <span
+                                                    class="inline-flex items-center text-xs text-orange-600 font-semibold gap-1.5">
                                                     <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                                                     Quota exceeded
                                                 </span>
                                             </template>
                                             <template x-if="fallbackValidationStatus === 'network_error'">
-                                                <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                                <span
+                                                    class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
                                                     <i data-lucide="wifi-off" class="w-4 h-4"></i>
                                                     Network error
                                                 </span>
@@ -484,18 +508,25 @@
                                 </div>
 
                                 <!-- Model Selection (Only visible when connected) -->
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100" x-show="fallbackProvider && fallbackValidationStatus === 'connected'" x-transition>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-100"
+                                    x-show="fallbackProvider && fallbackValidationStatus === 'connected'" x-transition>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Cari & Pilih Model Cadangan</label>
+                                        <label
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Cari
+                                            & Pilih Model Cadangan</label>
                                         <div class="space-y-2">
                                             <!-- Search input for fallback model -->
                                             <div class="relative">
-                                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 0.875rem; height: 0.875rem;">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                <div
+                                                    class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24" style="width: 0.875rem; height: 0.875rem;">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                                     </svg>
                                                 </div>
-                                                <input type="text" x-model="fallbackModelSearch" placeholder="Cari model cadangan..."
+                                                <input type="text" x-model="fallbackModelSearch"
+                                                    placeholder="Cari model cadangan..."
                                                     class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-xs transition shadow-sm">
                                             </div>
                                             <select x-model="fallbackModel" x-html="getFallbackModelsOptionsHtml()"
@@ -509,22 +540,26 @@
                                 </div>
 
                                 <div class="pt-3 border-t border-slate-100 flex justify-end">
-                                    <button type="submit" :disabled="isSavingFallback || (fallbackProvider && fallbackValidationStatus !== 'connected')"
+                                    <button type="submit"
+                                        :disabled="isSavingFallback || (fallbackProvider && fallbackValidationStatus !== 'connected')"
                                         class="px-5 py-2 text-xs font-bold rounded-lg bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-50 transition border border-transparent shadow-sm flex items-center gap-1.5">
-                                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin" x-show="isSavingFallback" style="display:none"></i>
+                                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin" x-show="isSavingFallback"
+                                            style="display:none"></i>
                                         <i data-lucide="save" class="w-3.5 h-3.5" x-show="!isSavingFallback"></i>
                                         <span>Save Fallback Settings</span>
                                     </button>
                                 </div>
                             </form>
                         @else
-                            <div class="p-8 bg-slate-50 border border-slate-200/60 rounded-xl text-center py-10 relative overflow-hidden">
+                            <div
+                                class="p-8 bg-slate-50 border border-slate-200/60 rounded-xl text-center py-10 relative overflow-hidden">
                                 <div class="inline-block p-4 bg-amber-50 border border-amber-100 rounded-full mb-4">
                                     <i data-lucide="lock" class="w-8 h-8 text-amber-500"></i>
                                 </div>
                                 <h3 class="font-extrabold text-slate-900 mb-2 text-base">Fitur Terkunci</h3>
                                 <p class="text-xs text-slate-500 max-w-sm mx-auto mb-6 leading-relaxed">
-                                    AI Fallback Settings (Anti-Down) hanya tersedia pada paket <strong>Pro</strong>, <strong>Business</strong>, atau <strong>SmartAdmission</strong>.
+                                    AI Fallback Settings (Anti-Down) hanya tersedia pada paket <strong>Pro</strong>,
+                                    <strong>Business</strong>, atau <strong>SmartAdmission</strong>.
                                 </p>
                                 <a href="{{ route('dashboard.subscription') }}"
                                     class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 text-white font-bold rounded-xl text-xs hover:bg-amber-600 transition shadow-sm">
@@ -571,7 +606,7 @@
                             </div>
                             <!-- TAB: General -->
                             <div x-show="configTab === 'general'" class="space-y-5">
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
                                         <label
                                             class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">Bot
@@ -590,12 +625,27 @@
                                             <option value="custom">✏️ Custom (in prompt)</option>
                                         </select>
                                     </div>
+                                    <div>
+                                        <label
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                                            <i data-lucide="brain" class="w-3.5 h-3.5 text-slate-500"></i>
+                                            Memory Percakapan
+                                        </label>
+                                        <select x-model="contextLimit"
+                                            class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
+                                            <option value="10">Ingat 10 Pesan</option>
+                                            <option value="50">Ingat 50 Pesan</option>
+                                            <option value="0">Unlimited (Semua Pesan)</option>
+                                        </select>
+                                    </div>
                                 </div>
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
                                     <div>
                                         <div class="flex items-center justify-between mb-2.5">
-                                            <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">🎨
-                                                Creativity</label>
+                                            <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                                <i data-lucide="palette" class="w-3.5 h-3.5 text-slate-500"></i>
+                                                Creativity
+                                            </label>
                                             <span class="text-sm font-bold text-emerald-600" x-text="temperature"></span>
                                         </div>
                                         <input type="range" min="0" max="1" step="0.1" x-model="temperature"
@@ -606,16 +656,20 @@
                                     </div>
                                     <div>
                                         <label
-                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">📏
-                                            Output Length</label>
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                                            <i data-lucide="align-left" class="w-3.5 h-3.5 text-slate-500"></i>
+                                            Output Length
+                                        </label>
                                         <input type="number" min="50" max="2500" x-model="maxTokens"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
                                         <span class="text-[10px] text-slate-500 mt-1.5 block">Max 2500 tokens</span>
                                     </div>
                                     <div>
                                         <label
-                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">⏱️
-                                            Reply Delay</label>
+                                            class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                                            <i data-lucide="hourglass" class="w-3.5 h-3.5 text-slate-500"></i>
+                                            Reply Delay
+                                        </label>
                                         <input type="number" min="0" max="60" x-model="autoReplyDelay"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
                                         <span class="text-[10px] text-slate-500 mt-1.5 block">Seconds (0–60)</span>
@@ -668,8 +722,8 @@
                                         :key="tpl.id">
                                         <div class="relative border rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-200"
                                             :class="tpl.is_accessible
-                                                        ? (activeTemplateId === tpl.id ? 'border-emerald-400 bg-emerald-50/50 shadow-sm' : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm')
-                                                        : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'">
+                                                            ? (activeTemplateId === tpl.id ? 'border-emerald-400 bg-emerald-50/50 shadow-sm' : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm')
+                                                            : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'">
 
                                             <!-- Active badge -->
                                             <span x-show="activeTemplateId === tpl.id"
@@ -698,6 +752,10 @@
                                                 <span
                                                     class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 capitalize"
                                                     x-text="tpl.category.replace('_',' ')"></span>
+                                                <span
+                                                    class="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+                                                    :class="tpl.prompt_length > promptMaxLength && promptMaxLength !== 99999 ? 'bg-red-50 text-red-600 border border-red-100 font-semibold' : 'bg-slate-100 text-slate-500'"
+                                                    x-text="tpl.prompt_length.toLocaleString() + ' huruf'"></span>
                                             </div>
 
                                             <!-- Action buttons -->
@@ -722,7 +780,7 @@
                                                     <div
                                                         class="flex-1 py-1.5 text-[11px] font-semibold bg-slate-100 text-slate-400 rounded-md flex items-center justify-center gap-1 cursor-not-allowed">
                                                         <i data-lucide="lock" class="w-3 h-3"></i>
-                                                        <span x-text="packageBadge(tpl).label + ' only'"></span>
+                                                        <span x-text="tpl.prompt_length > promptMaxLength && promptMaxLength !== 99999 ? 'Limit Huruf' : packageBadge(tpl).label + ' only'"></span>
                                                     </div>
                                                 </template>
                                             </div>
@@ -811,7 +869,8 @@
                                         </div>
                                         <h3 class="font-extrabold text-slate-900 mb-2 text-base">Fitur Terkunci</h3>
                                         <p class="text-xs text-slate-500 max-w-sm mx-auto mb-6 leading-relaxed">
-                                            Data AI / Knowledge Base hanya tersedia pada paket <strong>Pro</strong>, <strong>Business</strong>, atau <strong>SmartAdmission</strong>.
+                                            Data AI / Knowledge Base hanya tersedia pada paket <strong>Pro</strong>,
+                                            <strong>Business</strong>, atau <strong>SmartAdmission</strong>.
                                         </p>
                                         <a href="{{ route('dashboard.subscription') }}"
                                             class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-xs hover:bg-emerald-500 transition shadow-sm">
@@ -821,9 +880,9 @@
                                 @else
                                     <div
                                         class="p-5 bg-emerald-50 border border-emerald-250 rounded-xl flex gap-3.5 items-start">
-                                    <i data-lucide="brain" class="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5"></i>
-                                    <div>
-                                        <p class="font-bold text-emerald-950 mb-1 text-sm"></p>
+                                        <i data-lucide="brain" class="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5"></i>
+                                        <div>
+                                            <p class="font-bold text-emerald-950 mb-1 text-sm"></p>
                                             <p class="text-xs text-emerald-800 leading-relaxed">Ajarkan AI tentang bisnis Anda
                                                 agar dapat menjawab pelanggan dengan lebih akurat. Tambahkan dokumen, FAQ, atau
                                                 produk sebagai sumber informasi AI.</p>
@@ -944,133 +1003,135 @@
                                                     class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 italic">
                                                     💡 Cocok untuk: asisten umum atau chatbot konsultasi bebas.
                                                 </div>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
                                 @endif
                             </div>
 
-                                <!-- Save Button -->
-                                <div class="pt-5 border-t border-slate-100 flex justify-end">
-                                    <button type="submit"
-                                        class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold shadow-sm transition-all border border-transparent">
-                                        <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
-                                        Save Settings
-                                    </button>
-                                </div>
-                            </form>
+                            <!-- Save Button -->
+                            <div class="pt-5 border-t border-slate-100 flex justify-end">
+                                <button type="submit"
+                                    class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold shadow-sm transition-all border border-transparent">
+                                    <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+                                    Save Settings
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Column: Chat Simulator & Stats -->
+                <div class="lg:col-span-1 space-y-6">
+
+                    <!-- SECTION 5: Chat Simulator -->
+                    <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col h-[480px]">
+                        <div class="border-b border-slate-100 pb-4 mb-4 shrink-0 flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="message-square" class="w-4 h-4 text-emerald-600"></i>
+                                    Test Chat
+                                </h2>
+                                <p class="text-slate-500 text-[11px] mt-1">Try out your bot in real-time</p>
+                            </div>
+                            <button @click="clearChat()"
+                                class="text-slate-400 hover:text-slate-600 p-1.5 rounded transition text-xs flex items-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                Clear
+                            </button>
                         </div>
+
+                        <!-- Conversation Window -->
+                        <div class="grow overflow-y-auto space-y-4 p-4 rounded-xl bg-[#efeae2] text-sm scrollbar shadow-inner border border-slate-200/40"
+                            id="chatWindow">
+                            <!-- Empty State -->
+                            <template x-if="chatMessages.length === 0">
+                                <div
+                                    class="h-full flex flex-col items-center justify-center text-center text-slate-500 p-4">
+                                    <div
+                                        class="w-12 h-12 bg-white border border-slate-200 rounded-full flex items-center justify-center mb-3 shadow-sm">
+                                        <i data-lucide="message-square" class="w-6 h-6 text-slate-400"></i>
+                                    </div>
+                                    <span class="font-bold text-slate-700 mb-1 text-xs">No active chat sessions</span>
+                                    <p class="text-[10px] text-slate-500 max-w-[200px]">Send a message to see how the
+                                        assistant replies under the current system prompt and provider routing.</p>
+                                </div>
+                            </template>
+
+                            <!-- Messages List -->
+                            <template x-for="msg in chatMessages">
+                                <div class="flex flex-col" :class="msg.role === 'user' ? 'items-end' : 'items-start'">
+                                    <div class="max-w-[85%] rounded-xl px-3.5 py-2 text-xs leading-relaxed shadow-sm border"
+                                        :class="msg.role === 'user' ? 'bg-[#d9fdd3] text-slate-800 border-[#c3f7b9] rounded-tr-none' : 'bg-white text-slate-800 border-slate-100 rounded-tl-none'">
+                                        <p x-text="msg.content" class="whitespace-pre-wrap"></p>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-1 text-[9px] text-slate-400 font-mono">
+                                        <span x-text="msg.time"></span>
+                                        <template x-if="msg.meta">
+                                            <span>&bull; <span x-text="msg.meta"></span></span>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Loading Indicator -->
+                            <template x-if="isGeneratingResponse">
+                                <div class="flex flex-col items-start">
+                                    <div
+                                        class="bg-white text-slate-500 rounded-xl rounded-tl-none px-3.5 py-2.5 text-xs flex items-center gap-2 border border-slate-100 shadow-sm">
+                                        <span class="flex gap-1">
+                                            <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span>
+                                            <span
+                                                class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                                            <span
+                                                class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                                        </span>
+                                        <span>AI Assistant is writing...</span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Input Form -->
+                        <form @submit.prevent="sendMessage()"
+                            class="mt-4 pt-4 border-t border-slate-100 shrink-0 flex gap-2">
+                            <input type="text" x-model="chatInput" placeholder="Ask something..."
+                                :disabled="isGeneratingResponse"
+                                class="grow px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-50 transition shadow-sm">
+                            <button type="submit" :disabled="!chatInput || isGeneratingResponse"
+                                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition disabled:opacity-50 border border-transparent flex items-center justify-center shrink-0 shadow-sm">
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </form>
                     </div>
 
-                    <!-- Right Column: Chat Simulator & Stats -->
-                    <div class="lg:col-span-1 space-y-6">
+                    <!-- SECTION 6: Usage Stats -->
+                    <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                        <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-600"></i>
+                            Status
+                        </h2>
 
-                        <!-- SECTION 5: Chat Simulator -->
-                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col h-[480px]">
-                            <div class="border-b border-slate-100 pb-4 mb-4 shrink-0 flex items-center justify-between">
-                                <div>
-                                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                        <i data-lucide="message-square" class="w-4 h-4 text-emerald-600"></i>
-                                        Test Chat
-                                    </h2>
-                                    <p class="text-slate-500 text-[11px] mt-1">Try out your bot in real-time</p>
+                        <div class="space-y-3">
+                            <!-- Active Model Status -->
+                            <div class="bg-emerald-50 border border-emerald-100 rounded-lg p-3.5">
+                                <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🤖 Active
+                                    Model</span>
+                                <div class="text-sm font-bold text-emerald-700 mt-2 flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span x-text="getActiveModelLabel()"></span>
                                 </div>
-                                <button @click="clearChat()"
-                                    class="text-slate-400 hover:text-slate-600 p-1.5 rounded transition text-xs flex items-center gap-1.5">
-                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                                    Clear
-                                </button>
                             </div>
 
-                            <!-- Conversation Window -->
-                            <div class="grow overflow-y-auto space-y-4 p-4 rounded-xl bg-[#efeae2] text-sm scrollbar shadow-inner border border-slate-200/40"
-                                id="chatWindow">
-                                <!-- Empty State -->
-                                <template x-if="chatMessages.length === 0">
-                                    <div
-                                        class="h-full flex flex-col items-center justify-center text-center text-slate-500 p-4">
-                                        <div
-                                            class="w-12 h-12 bg-white border border-slate-200 rounded-full flex items-center justify-center mb-3 shadow-sm">
-                                            <i data-lucide="message-square" class="w-6 h-6 text-slate-400"></i>
-                                        </div>
-                                        <span class="font-bold text-slate-700 mb-1 text-xs">No active chat sessions</span>
-                                        <p class="text-[10px] text-slate-500 max-w-[200px]">Send a message to see how the
-                                            assistant replies under the current system prompt and provider routing.</p>
-                                    </div>
-                                </template>
-
-                                <!-- Messages List -->
-                                <template x-for="msg in chatMessages">
-                                    <div class="flex flex-col" :class="msg.role === 'user' ? 'items-end' : 'items-start'">
-                                        <div class="max-w-[85%] rounded-xl px-3.5 py-2 text-xs leading-relaxed shadow-sm border"
-                                            :class="msg.role === 'user' ? 'bg-[#d9fdd3] text-slate-800 border-[#c3f7b9] rounded-tr-none' : 'bg-white text-slate-800 border-slate-100 rounded-tl-none'">
-                                            <p x-text="msg.content" class="whitespace-pre-wrap"></p>
-                                        </div>
-                                        <div class="flex items-center gap-2 mt-1 text-[9px] text-slate-400 font-mono">
-                                            <span x-text="msg.time"></span>
-                                            <template x-if="msg.meta">
-                                                <span>&bull; <span x-text="msg.meta"></span></span>
-                                            </template>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <!-- Loading Indicator -->
-                                <template x-if="isGeneratingResponse">
-                                    <div class="flex flex-col items-start">
-                                        <div
-                                            class="bg-white text-slate-500 rounded-xl rounded-tl-none px-3.5 py-2.5 text-xs flex items-center gap-2 border border-slate-100 shadow-sm">
-                                            <span class="flex gap-1">
-                                                <span class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span>
-                                                <span
-                                                    class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
-                                                <span
-                                                    class="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
-                                            </span>
-                                            <span>AI Assistant is writing...</span>
-                                        </div>
-                                    </div>
-                                </template>
-                            </div>
-
-                            <!-- Input Form -->
-                            <form @submit.prevent="sendMessage()"
-                                class="mt-4 pt-4 border-t border-slate-100 shrink-0 flex gap-2">
-                                <input type="text" x-model="chatInput" placeholder="Ask something..."
-                                    :disabled="isGeneratingResponse"
-                                    class="grow px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 disabled:opacity-50 transition shadow-sm">
-                                <button type="submit"
-                                    :disabled="!chatInput || isGeneratingResponse"
-                                    class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition disabled:opacity-50 border border-transparent flex items-center justify-center shrink-0 shadow-sm">
-                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </form>
-                        </div>
-
-                        <!-- SECTION 6: Usage Stats -->
-                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-600"></i>
-                                Status
-                            </h2>
-
-                            <div class="space-y-3">
-                                <!-- Active Model Status -->
-                                <div class="bg-emerald-50 border border-emerald-100 rounded-lg p-3.5">
-                                    <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🤖 Active
-                                        Model</span>
-                                    <div class="text-sm font-bold text-emerald-700 mt-2 flex items-center gap-2">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                        <span x-text="getActiveModelLabel()"></span>
-                                    </div>
-                                </div>
-
-                                <!-- Custom Fallback (User) -->
-                                @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
-                                <div class="bg-amber-50 border border-amber-100 rounded-lg p-3.5" x-show="fallbackProvider" x-transition>
-                                    <span class="text-[10px] text-amber-800 uppercase font-semibold tracking-wider block">🛡️ Custom Fallback (Anti-Down)</span>
+                            <!-- Custom Fallback (User) -->
+                            @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
+                                <div class="bg-amber-50 border border-amber-100 rounded-lg p-3.5" x-show="fallbackProvider"
+                                    x-transition>
+                                    <span class="text-[10px] text-amber-800 uppercase font-semibold tracking-wider block">🛡️
+                                        Custom Fallback (Anti-Down)</span>
                                     <div class="text-sm font-bold text-amber-900 mt-2 flex items-center gap-1.5">
-                                        <span x-text="providers.find(p => p.id === fallbackProvider)?.name || fallbackProvider"></span>
+                                        <span
+                                            x-text="providers.find(p => p.id === fallbackProvider)?.name || fallbackProvider"></span>
                                         <span class="text-slate-400 font-normal">|</span>
                                         <span x-text="fallbackModel || 'No model selected'"></span>
                                     </div>
@@ -1078,903 +1139,906 @@
                                         Cadangan kustom Anda yang akan dicoba jika provider utama mengalami kegagalan.
                                     </p>
                                 </div>
-                                @endif
+                            @endif
 
-                                <!-- Platform Fallback (fixed) -->
-                                <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
-                                    <span class="text-[10px] text-indigo-800 uppercase font-semibold tracking-wider block">🛡️ Platform Fallback (Default)</span>
-                                    <div class="text-sm font-bold text-indigo-700 mt-2">
-                                        {{ $platformFallbackLabel }}
-                                    </div>
-                                    <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
-                                        Otomatis dipakai jika provider utama kustom (dan cadangan kustom) rate limit atau gagal.
-                                    </p>
+                            <!-- Platform Fallback (fixed) -->
+                            <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
+                                <span class="text-[10px] text-indigo-800 uppercase font-semibold tracking-wider block">🛡️
+                                    Platform Fallback (Default)</span>
+                                <div class="text-sm font-bold text-indigo-700 mt-2">
+                                    {{ $platformFallbackLabel }}
                                 </div>
+                                <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
+                                    Otomatis dipakai jika provider utama kustom (dan cadangan kustom) rate limit atau gagal.
+                                </p>
+                            </div>
 
-                                <!-- Stats Grid -->
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div
-                                        class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
-                                        <span class="text-[10px] text-slate-500 uppercase tracking-wider block">Messages
-                                            Today</span>
-                                        <span class="text-2xl font-bold text-emerald-600 block mt-1.5"
-                                            x-text="stats.today_replies"></span>
-                                        <span class="text-[9px] text-slate-500 mt-1">of <span
-                                                x-text="stats.daily_limit >= 999999 ? '∞' : stats.daily_limit"></span></span>
-                                    </div>
-                                    <div
-                                        class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
-                                        <span class="text-[10px] text-slate-500 uppercase tracking-wider block">⚡ Response
-                                            Speed</span>
-                                        <span class="text-2xl font-bold text-indigo-600 block mt-1.5"
-                                            x-text="Math.round(stats.average_response_time) + 'ms'"></span>
-                                        <span class="text-[9px] text-slate-500 mt-1">Average</span>
-                                    </div>
+                            <!-- Stats Grid -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div
+                                    class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
+                                    <span class="text-[10px] text-slate-500 uppercase tracking-wider block">Messages
+                                        Today</span>
+                                    <span class="text-2xl font-bold text-emerald-600 block mt-1.5"
+                                        x-text="stats.today_replies"></span>
+                                    <span class="text-[9px] text-slate-500 mt-1">of <span
+                                            x-text="stats.daily_limit >= 999999 ? '∞' : stats.daily_limit"></span></span>
                                 </div>
-
-                                <!-- Token Usage Progress -->
-                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                                    <div class="flex justify-between text-xs text-slate-500 mb-2">
-                                        <span class="font-semibold">Daily Tokens</span>
-                                        <span class="font-bold text-emerald-600" x-text="stats.tokens_used_today"></span>
-                                    </div>
-                                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden border border-slate-200">
-                                        <div class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500"
-                                            :style="'width: ' + Math.min(100, (stats.tokens_used_today / 500000) * 100) + '%'">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- API Rate Limits (BYOK) -->
-                                <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
-                                    <div
-                                        class="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                        <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-indigo-500"></i>
-                                        API KEY RATE LIMITS
-                                    </div>
-
-                                    <template
-                                        x-if="!stats.rate_limit || (!stats.rate_limit.limit_requests && !stats.rate_limit.limit_tokens)">
-                                        <div
-                                            class="p-3 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-center">
-                                            <p class="text-[10px] text-slate-400 leading-normal">
-                                                Belum ada data monitoring. Kirim pesan tes di kolom chat kanan atau jalankan
-                                                chat WhatsApp untuk memulai pemantauan rate limit secara real-time.
-                                            </p>
-                                        </div>
-                                    </template>
-
-                                    <template
-                                        x-if="stats.rate_limit && (stats.rate_limit.limit_requests || stats.rate_limit.limit_tokens)">
-                                        <div class="space-y-3">
-                                            <!-- Request Limits -->
-                                            <template x-if="stats.rate_limit.limit_requests">
-                                                <div
-                                                    class="p-2.5 bg-slate-50/50 border border-slate-200 rounded-lg text-xs hover:border-slate-300 transition">
-                                                    <div class="flex justify-between text-slate-500 font-semibold mb-1">
-                                                        <span>Remaining Requests</span>
-                                                        <span class="text-slate-700"
-                                                            x-text="stats.rate_limit.remaining_requests + ' / ' + stats.rate_limit.limit_requests"></span>
-                                                    </div>
-                                                    <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                                                        <div class="bg-indigo-500 h-full rounded-full transition-all duration-500"
-                                                            :style="'width: ' + getProgressBarWidth(stats.rate_limit.remaining_requests, stats.rate_limit.limit_requests)">
-                                                        </div>
-                                                    </div>
-                                                    <div class="text-[9px] text-slate-400 mt-1 flex justify-between">
-                                                        <span>Resets in:</span>
-                                                        <span class="font-medium text-slate-500"
-                                                            x-text="stats.rate_limit.reset_requests"></span>
-                                                    </div>
-                                                </div>
-                                            </template>
-
-                                            <!-- Token Limits -->
-                                            <template x-if="stats.rate_limit.limit_tokens">
-                                                <div
-                                                    class="p-2.5 bg-slate-50/50 border border-slate-200 rounded-lg text-xs hover:border-slate-300 transition">
-                                                    <div class="flex justify-between text-slate-500 font-semibold mb-1">
-                                                        <span>Remaining Tokens</span>
-                                                        <span class="text-slate-700"
-                                                            x-text="stats.rate_limit.remaining_tokens + ' / ' + stats.rate_limit.limit_tokens"></span>
-                                                    </div>
-                                                    <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                                                        <div class="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                                                            :style="'width: ' + getProgressBarWidth(stats.rate_limit.remaining_tokens, stats.rate_limit.limit_tokens)">
-                                                        </div>
-                                                    </div>
-                                                    <div class="text-[9px] text-slate-400 mt-1 flex justify-between">
-                                                        <span>Resets in:</span>
-                                                        <span class="font-medium text-slate-500"
-                                                            x-text="stats.rate_limit.reset_tokens"></span>
-                                                    </div>
-                                                </div>
-                                            </template>
-                                        </div>
-                                    </template>
+                                <div
+                                    class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
+                                    <span class="text-[10px] text-slate-500 uppercase tracking-wider block">⚡ Response
+                                        Speed</span>
+                                    <span class="text-2xl font-bold text-indigo-600 block mt-1.5"
+                                        x-text="Math.round(stats.average_response_time) + 'ms'"></span>
+                                    <span class="text-[9px] text-slate-500 mt-1">Average</span>
                                 </div>
                             </div>
-                        </div>
 
+                            <!-- Token Usage Progress -->
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <div class="flex justify-between text-xs text-slate-500 mb-2">
+                                    <span class="font-semibold">Daily Tokens</span>
+                                    <span class="font-bold text-emerald-600" x-text="stats.tokens_used_today"></span>
+                                </div>
+                                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden border border-slate-200">
+                                    <div class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500"
+                                        :style="'width: ' + Math.min(100, (stats.tokens_used_today / 500000) * 100) + '%'">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- API Rate Limits (BYOK) -->
+                            <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+                                <div
+                                    class="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-indigo-500"></i>
+                                    API KEY RATE LIMITS
+                                </div>
+
+                                <template
+                                    x-if="!stats.rate_limit || (!stats.rate_limit.limit_requests && !stats.rate_limit.limit_tokens)">
+                                    <div
+                                        class="p-3 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-center">
+                                        <p class="text-[10px] text-slate-400 leading-normal">
+                                            Belum ada data monitoring. Kirim pesan tes di kolom chat kanan atau jalankan
+                                            chat WhatsApp untuk memulai pemantauan rate limit secara real-time.
+                                        </p>
+                                    </div>
+                                </template>
+
+                                <template
+                                    x-if="stats.rate_limit && (stats.rate_limit.limit_requests || stats.rate_limit.limit_tokens)">
+                                    <div class="space-y-3">
+                                        <!-- Request Limits -->
+                                        <template x-if="stats.rate_limit.limit_requests">
+                                            <div
+                                                class="p-2.5 bg-slate-50/50 border border-slate-200 rounded-lg text-xs hover:border-slate-300 transition">
+                                                <div class="flex justify-between text-slate-500 font-semibold mb-1">
+                                                    <span>Remaining Requests</span>
+                                                    <span class="text-slate-700"
+                                                        x-text="stats.rate_limit.remaining_requests + ' / ' + stats.rate_limit.limit_requests"></span>
+                                                </div>
+                                                <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                                    <div class="bg-indigo-500 h-full rounded-full transition-all duration-500"
+                                                        :style="'width: ' + getProgressBarWidth(stats.rate_limit.remaining_requests, stats.rate_limit.limit_requests)">
+                                                    </div>
+                                                </div>
+                                                <div class="text-[9px] text-slate-400 mt-1 flex justify-between">
+                                                    <span>Resets in:</span>
+                                                    <span class="font-medium text-slate-500"
+                                                        x-text="stats.rate_limit.reset_requests"></span>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <!-- Token Limits -->
+                                        <template x-if="stats.rate_limit.limit_tokens">
+                                            <div
+                                                class="p-2.5 bg-slate-50/50 border border-slate-200 rounded-lg text-xs hover:border-slate-300 transition">
+                                                <div class="flex justify-between text-slate-500 font-semibold mb-1">
+                                                    <span>Remaining Tokens</span>
+                                                    <span class="text-slate-700"
+                                                        x-text="stats.rate_limit.remaining_tokens + ' / ' + stats.rate_limit.limit_tokens"></span>
+                                                </div>
+                                                <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                                    <div class="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                                                        :style="'width: ' + getProgressBarWidth(stats.rate_limit.remaining_tokens, stats.rate_limit.limit_tokens)">
+                                                    </div>
+                                                </div>
+                                                <div class="text-[9px] text-slate-400 mt-1 flex justify-between">
+                                                    <span>Resets in:</span>
+                                                    <span class="font-medium text-slate-500"
+                                                        x-text="stats.rate_limit.reset_tokens"></span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
                     </div>
+
                 </div>
             </div>
+        </div>
 
-            <!-- ── Preview Modal (INSIDE x-data wrapper) ── -->
-            <div x-show="previewTemplate !== null" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4"
-                @keydown.escape.window="previewTemplate = null">
-                <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="previewTemplate = null"></div>
-                <div
-                    class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-100">
-                    <div class="flex items-start justify-between p-5 border-b border-slate-100 shrink-0">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                                :class="previewTemplate?.color_class">
-                                <i :data-lucide="previewTemplate?.icon" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-slate-900 text-base" x-text="previewTemplate?.name"></h3>
-                                <p class="text-xs text-slate-500 mt-0.5" x-text="previewTemplate?.description"></p>
-                            </div>
+        <!-- ── Preview Modal (INSIDE x-data wrapper) ── -->
+        <div x-show="previewTemplate !== null" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4"
+            @keydown.escape.window="previewTemplate = null">
+            <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="previewTemplate = null"></div>
+            <div
+                class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-100">
+                <div class="flex items-start justify-between p-5 border-b border-slate-100 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                            :class="previewTemplate?.color_class">
+                            <i :data-lucide="previewTemplate?.icon" class="w-4 h-4"></i>
                         </div>
-                        <button type="button" @click="previewTemplate = null"
-                            class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition">
-                            <i data-lucide="x" class="w-4 h-4"></i>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base" x-text="previewTemplate?.name"></h3>
+                            <p class="text-xs text-slate-500 mt-0.5" x-text="previewTemplate?.description"></p>
+                        </div>
+                    </div>
+                    <button type="button" @click="previewTemplate = null"
+                        class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-5">
+                    <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">System Prompt
+                        Preview (<span x-text="previewTemplate?.prompt_length"></span> huruf)</label>
+                    <pre class="text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-4 min-h-[120px]"
+                        x-text="previewTemplate?.system_prompt"></pre>
+                </div>
+                <div class="p-4 border-t border-slate-100 shrink-0 flex justify-end gap-2">
+                    <button type="button" @click="previewTemplate = null"
+                        class="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition">Tutup</button>
+                    <template x-if="previewTemplate && previewTemplate.is_accessible">
+                        <button type="button" @click="applyTemplate(previewTemplate); previewTemplate = null"
+                            class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition flex items-center gap-1.5">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i> Gunakan Template Ini
                         </button>
-                    </div>
-                    <div class="flex-1 overflow-y-auto p-5">
-                        <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">System Prompt
-                            Preview</label>
-                        <pre class="text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-4 min-h-[120px]"
-                            x-text="previewTemplate?.system_prompt"></pre>
-                    </div>
-                    <div class="p-4 border-t border-slate-100 shrink-0 flex justify-end gap-2">
-                        <button type="button" @click="previewTemplate = null"
-                            class="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition">Tutup</button>
-                        <template x-if="previewTemplate && previewTemplate.is_accessible">
-                            <button type="button" @click="applyTemplate(previewTemplate); previewTemplate = null"
-                                class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition flex items-center gap-1.5">
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Gunakan Template Ini
-                            </button>
-                        </template>
-                        <template x-if="previewTemplate && !previewTemplate.is_accessible">
-                            <div
-                                class="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-400 rounded-lg flex items-center gap-1.5">
-                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                <span x-text="'Upgrade ke ' + packageBadge(previewTemplate).label"></span>
-                            </div>
-                        </template>
-                    </div>
+                    </template>
+                    <template x-if="previewTemplate && !previewTemplate.is_accessible">
+                        <div
+                            class="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-400 rounded-lg flex items-center gap-1.5">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            <span x-text="previewTemplate.prompt_length > promptMaxLength && promptMaxLength !== 99999 ? 'Melebihi Limit Huruf Paket' : 'Upgrade ke ' + packageBadge(previewTemplate).label"></span>
+                        </div>
+                    </template>
                 </div>
             </div>
+        </div>
 
-        </div>{{-- END x-data --}}
+    </div>{{-- END x-data --}}
 
-        <script>
-            function aiSettingsPage() {
-                return {
-                    // Core Configurations from Backend
-                    isEnabled: @json($aiSetting->is_enabled),
-                    botName: @json($aiSetting->bot_name),
-                    language: @json($aiSetting->language),
-                    systemPrompt: @json($aiSetting->system_prompt),
-                    fallbackMessage: @json($aiSetting->fallback_message),
-                    temperature: @json($aiSetting->temperature),
-                    maxTokens: @json($aiSetting->max_tokens),
-                    autoReplyDelay: @json($aiSetting->auto_reply_delay),
-                    knowledgeSource: @json($aiSetting->knowledge_source ?? 'use_knowledge'),
-                    priorityMode: @json($aiSetting->priority_mode ?? 'balanced'),
-                    configTab: 'general',
-                    fallbackProvider: @json($aiSetting->fallback_provider ?? ''),
-                    fallbackModel: @json($aiSetting->fallback_model ?? ''),
-                    fallbackApiKey: @json($aiSetting->fallback_api_key ? '••••••••••••••••' : ''),
-                    fallbackBaseUrl: @json($aiSetting->fallback_base_url ?? ''),
-                    isSavingFallback: false,
-                    fallbackValidationStatus: '',
-                    fallbackModelsList: [],
+    <script>
+        function aiSettingsPage() {
+            return {
+                // Core Configurations from Backend
+                isEnabled: @json($aiSetting->is_enabled),
+                botName: @json($aiSetting->bot_name),
+                language: @json($aiSetting->language),
+                systemPrompt: @json($aiSetting->system_prompt),
+                fallbackMessage: @json($aiSetting->fallback_message),
+                temperature: @json($aiSetting->temperature),
+                maxTokens: @json($aiSetting->max_tokens),
+                autoReplyDelay: @json($aiSetting->auto_reply_delay),
+                knowledgeSource: @json($aiSetting->knowledge_source ?? 'use_knowledge'),
+                priorityMode: @json($aiSetting->priority_mode ?? 'balanced'),
+                contextLimit: @json($aiSetting->context_limit ?? 50),
+                configTab: 'general',
+                fallbackProvider: @json($aiSetting->fallback_provider ?? ''),
+                fallbackModel: @json($aiSetting->fallback_model ?? ''),
+                fallbackApiKey: @json($aiSetting->fallback_api_key ? '••••••••••••••••' : ''),
+                fallbackBaseUrl: @json($aiSetting->fallback_base_url ?? ''),
+                isSavingFallback: false,
+                fallbackValidationStatus: '',
+                fallbackModelsList: [],
 
-                    // Package & Template State
-                    packageSlug: @json($packageSlug),
-                    promptMaxLength: @json($promptMaxLength),
-                    allTemplates: @json($allTemplates),
-                    activeTemplateId: @json($aiSetting->active_template_id),
-                    templateSearch: '',
-                    templateCategory: 'all',
-                    previewTemplate: null,
-                    applyingTemplate: false,
-                    showAllTemplates: false,
+                // Package & Template State
+                packageSlug: @json($packageSlug),
+                promptMaxLength: @json($promptMaxLength),
+                allTemplates: @json($allTemplates),
+                activeTemplateId: @json($aiSetting->active_template_id),
+                templateSearch: '',
+                templateCategory: 'all',
+                previewTemplate: null,
+                applyingTemplate: false,
+                showAllTemplates: false,
 
-                    // Connection status & provider settings
-                    connections: @json($connections),
-                    providerLimit: @json($providerLimit),
-                    modelCatalog: @json($modelCatalog),
+                // Connection status & provider settings
+                connections: @json($connections),
+                providerLimit: @json($providerLimit),
+                modelCatalog: @json($modelCatalog),
 
-                    // Selected interactive state
-                    selectedProvider: '',
-                    providerSearch: '',
-                    providerDropdownOpen: false,
-                    showAllModels: false,
-                    apiKey: '',
-                    customUrl: '',
-                    showKey: false,
-                    validationStatus: '', // validating, connected, invalid_key, quota_exceeded, network_error
-                    activeFilter: 'all',
-                    providerModels: {},
-                    stats: @json($stats),
-                    modelSearch: '',
-                    fallbackModelSearch: '',
+                // Selected interactive state
+                selectedProvider: '',
+                providerSearch: '',
+                providerDropdownOpen: false,
+                showAllModels: false,
+                apiKey: '',
+                customUrl: '',
+                showKey: false,
+                validationStatus: '', // validating, connected, invalid_key, quota_exceeded, network_error
+                activeFilter: 'all',
+                providerModels: {},
+                stats: @json($stats),
+                modelSearch: '',
+                fallbackModelSearch: '',
 
-                    // Chat simulator state
-                    chatInput: '',
-                    chatMessages: [],
-                    isGeneratingResponse: false,
+                // Chat simulator state
+                chatInput: '',
+                chatMessages: [],
+                isGeneratingResponse: false,
 
-                    // Template helpers
-                    get filteredTemplates() {
-                        return this.allTemplates.filter(t => {
-                            const matchCat = this.templateCategory === 'all' || t.category === this.templateCategory;
-                            const matchSearch = !this.templateSearch || t.name.toLowerCase().includes(this.templateSearch.toLowerCase()) || t.description.toLowerCase().includes(this.templateSearch.toLowerCase());
-                            return matchCat && matchSearch;
+                // Template helpers
+                get filteredTemplates() {
+                    return this.allTemplates.filter(t => {
+                        const matchCat = this.templateCategory === 'all' || t.category === this.templateCategory;
+                        const matchSearch = !this.templateSearch || t.name.toLowerCase().includes(this.templateSearch.toLowerCase()) || t.description.toLowerCase().includes(this.templateSearch.toLowerCase());
+                        return matchCat && matchSearch;
+                    });
+                },
+
+                packageBadge(tpl) {
+                    const map = { basic: { label: 'Basic', cls: 'bg-slate-100 text-slate-600' }, pro: { label: 'Pro', cls: 'bg-violet-100 text-violet-700' }, business: { label: 'Business', cls: 'bg-amber-100 text-amber-700' }, all: { label: 'Free', cls: 'bg-emerald-100 text-emerald-700' } };
+                    return map[tpl.package_type] || map.basic;
+                },
+
+                async applyTemplate(tpl) {
+                    if (!tpl.is_accessible) return;
+                    this.applyingTemplate = tpl.id;
+                    try {
+                        const res = await fetch('{{ route("dashboard.ai-settings.apply-template") }}', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                            body: JSON.stringify({ template_id: tpl.id })
                         });
-                    },
-
-                    packageBadge(tpl) {
-                        const map = { basic: { label: 'Basic', cls: 'bg-slate-100 text-slate-600' }, pro: { label: 'Pro', cls: 'bg-violet-100 text-violet-700' }, business: { label: 'Business', cls: 'bg-amber-100 text-amber-700' }, all: { label: 'Free', cls: 'bg-emerald-100 text-emerald-700' } };
-                        return map[tpl.package_type] || map.basic;
-                    },
-
-                    async applyTemplate(tpl) {
-                        if (!tpl.is_accessible) return;
-                        this.applyingTemplate = tpl.id;
-                        try {
-                            const res = await fetch('{{ route("dashboard.ai-settings.apply-template") }}', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                                body: JSON.stringify({ template_id: tpl.id })
-                            });
-                            const data = await res.json();
-                            if (data.status === 'success') {
-                                this.systemPrompt = data.system_prompt;
-                                this.activeTemplateId = data.template_id;
-                                this.configTab = 'prompt';
-                            } else {
-                                alert(data.message || 'Gagal menerapkan template.');
-                            }
-                        } catch (e) { alert('Network error.'); }
-                        this.applyingTemplate = false;
-                    },
-
-                    // Supported Provider metadata
-                    providers: [
-                        { id: 'google', name: 'Google AI Studio (Gemini)', logo: 'G', bg: 'bg-blue-50 border border-blue-100 text-blue-600', desc: 'Google Gemini via a managed cloud endpoint; no URL needed.' },
-                        { id: 'openrouter', name: 'OpenRouter', logo: 'OR', bg: 'bg-indigo-50 border border-indigo-100 text-indigo-600', desc: 'Connect with OpenRouter using only your API key.' },
-                        { id: 'openai', name: 'OpenAI', logo: 'AI', bg: 'bg-emerald-50 border border-emerald-100 text-emerald-600', desc: 'Official OpenAI models with a preconfigured endpoint.' },
-                        { id: 'anthropic', name: 'Anthropic Claude', logo: 'A', bg: 'bg-amber-50 border border-amber-100 text-amber-600', desc: 'Claude access with automatic cloud endpoint assignment.' },
-                        { id: 'groq', name: 'GroqCloud', logo: 'GQ', bg: 'bg-orange-50 border border-orange-100 text-orange-600', desc: 'GroqCloud models using high-performance LPU inference.' },
-                        { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-600', desc: 'Grok from xAI with a managed API endpoint.' },
-                        { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-600', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
-                        { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-150 text-slate-600', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
-                    ],
-
-
-                    init() {
-                        // Find active provider and set it as selected
-                        const activeConnId = @json($aiSetting->active_connection_id);
-                        if (activeConnId) {
-                            for (const providerId in this.connections) {
-                                if (this.connections[providerId].id === activeConnId) {
-                                    this.selectedProvider = providerId;
-                                    this.apiKey = '••••••••••••••••';
-                                    this.customUrl = this.connections[providerId].custom_url || '';
-                                    break;
-                                }
-                            }
-                        } else if (Object.keys(this.connections).length > 0) {
-                            this.selectedProvider = Object.keys(this.connections)[0];
-                            this.apiKey = '••••••••••••••••';
-                            this.customUrl = this.connections[this.selectedProvider].custom_url || '';
-                        }
-
-                        if (this.selectedProvider) {
-                            this.loadProviderModels(this.selectedProvider);
-                        }
-
-                        if (this.fallbackProvider && this.fallbackApiKey) {
-                            this.validateFallbackKey();
-                        }
-                    },
-
-                    getCurrentProviderName() {
-                        const provider = this.providers.find(p => p.id === this.selectedProvider);
-                        return provider ? provider.name : '';
-                    },
-
-                    getCurrentProviderLogo() {
-                        const provider = this.providers.find(p => p.id === this.selectedProvider);
-                        return provider ? provider.logo : '';
-                    },
-
-                    getCurrentProviderDesc() {
-                        const provider = this.providers.find(p => p.id === this.selectedProvider);
-                        return provider ? provider.desc : '';
-                    },
-
-                    getCurrentProviderBg() {
-                        const provider = this.providers.find(p => p.id === this.selectedProvider);
-                        return provider ? provider.bg : 'bg-slate-100 text-slate-600 border border-slate-200';
-                    },
-
-                    filteredProviders() {
-                        const query = this.providerSearch.trim().toLowerCase();
-                        return this.providers.filter(provider => {
-                            if (!query) return true;
-                            return provider.name.toLowerCase().includes(query) || (provider.desc && provider.desc.toLowerCase().includes(query));
-                        });
-                    },
-
-                    selectProvider(providerId) {
-                        this.selectedProvider = providerId;
-                        this.validationStatus = '';
-                        this.showKey = false;
-                        this.providerSearch = '';
-                        this.showAllModels = false;
-                        this.modelSearch = '';
-
-                        if (this.connections[providerId]) {
-                            this.apiKey = '••••••••••••••••';
-                            this.customUrl = this.connections[providerId].custom_url || '';
-                            this.loadProviderModels(providerId);
+                        const data = await res.json();
+                        if (data.status === 'success') {
+                            this.systemPrompt = data.system_prompt;
+                            this.activeTemplateId = data.template_id;
+                            this.configTab = 'prompt';
                         } else {
-                            this.apiKey = '';
-                            this.customUrl = '';
+                            alert(data.message || 'Gagal menerapkan template.');
                         }
-                    },
+                    } catch (e) { alert('Network error.'); }
+                    this.applyingTemplate = false;
+                },
 
-                    async loadProviderModels(providerId) {
-                        if (!this.connections[providerId]) return;
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.fetch-models") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({ provider: providerId })
-                            });
-                            const data = await response.json();
-                            if (data.status === 'success' && data.models && data.models.length > 0) {
-                                this.providerModels[providerId] = data.models;
+                // Supported Provider metadata
+                providers: [
+                    { id: 'google', name: 'Google AI Studio (Gemini)', logo: 'G', bg: 'bg-blue-50 border border-blue-100 text-blue-600', desc: 'Google Gemini via a managed cloud endpoint; no URL needed.' },
+                    { id: 'openrouter', name: 'OpenRouter', logo: 'OR', bg: 'bg-indigo-50 border border-indigo-100 text-indigo-600', desc: 'Connect with OpenRouter using only your API key.' },
+                    { id: 'openai', name: 'OpenAI', logo: 'AI', bg: 'bg-emerald-50 border border-emerald-100 text-emerald-600', desc: 'Official OpenAI models with a preconfigured endpoint.' },
+                    { id: 'anthropic', name: 'Anthropic Claude', logo: 'A', bg: 'bg-amber-50 border border-amber-100 text-amber-600', desc: 'Claude access with automatic cloud endpoint assignment.' },
+                    { id: 'groq', name: 'GroqCloud', logo: 'GQ', bg: 'bg-orange-50 border border-orange-100 text-orange-600', desc: 'GroqCloud models using high-performance LPU inference.' },
+                    { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-600', desc: 'Grok from xAI with a managed API endpoint.' },
+                    { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-600', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
+                    { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-150 text-slate-600', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
+                ],
+
+
+                init() {
+                    // Find active provider and set it as selected
+                    const activeConnId = @json($aiSetting->active_connection_id);
+                    if (activeConnId) {
+                        for (const providerId in this.connections) {
+                            if (this.connections[providerId].id === activeConnId) {
+                                this.selectedProvider = providerId;
+                                this.apiKey = '••••••••••••••••';
+                                this.customUrl = this.connections[providerId].custom_url || '';
+                                break;
                             }
-                        } catch (err) {
-                            console.error('Error fetching models for provider:', providerId, err);
                         }
-                    },
+                    } else if (Object.keys(this.connections).length > 0) {
+                        this.selectedProvider = Object.keys(this.connections)[0];
+                        this.apiKey = '••••••••••••••••';
+                        this.customUrl = this.connections[this.selectedProvider].custom_url || '';
+                    }
 
-                    filteredModels() {
-                        if (!this.selectedProvider) return [];
-                        let models = this.providerModels[this.selectedProvider] && this.providerModels[this.selectedProvider].length > 0
-                            ? this.providerModels[this.selectedProvider]
-                            : this.modelCatalog.filter(m => m.provider === this.selectedProvider);
+                    if (this.selectedProvider) {
+                        this.loadProviderModels(this.selectedProvider);
+                    }
 
-                        if (this.activeFilter !== 'all') {
-                            models = models.filter(m => !m.filters || m.filters.includes(this.activeFilter));
-                        }
+                    if (this.fallbackProvider && this.fallbackApiKey) {
+                        this.validateFallbackKey();
+                    }
+                },
 
-                        // Filter by search query
-                        const query = this.modelSearch ? this.modelSearch.trim().toLowerCase() : '';
-                        if (query) {
-                            models = models.filter(m => 
-                                m.name.toLowerCase().includes(query) || 
-                                m.id.toLowerCase().includes(query)
-                            );
-                        }
+                getCurrentProviderName() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.name : '';
+                },
 
-                        // Sort: Active model first, then Recommended model first
-                        return [...models].sort((a, b) => {
-                            const aActive = this.isActiveModel(a.id);
-                            const bActive = this.isActiveModel(b.id);
-                            if (aActive && !bActive) return -1;
-                            if (!aActive && bActive) return 1;
+                getCurrentProviderLogo() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.logo : '';
+                },
 
-                            const aRec = a.recommended ? 1 : 0;
-                            const bRec = b.recommended ? 1 : 0;
-                            if (aRec !== bRec) return bRec - aRec;
+                getCurrentProviderDesc() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.desc : '';
+                },
 
-                            return 0;
-                        });
-                    },
+                getCurrentProviderBg() {
+                    const provider = this.providers.find(p => p.id === this.selectedProvider);
+                    return provider ? provider.bg : 'bg-slate-100 text-slate-600 border border-slate-200';
+                },
 
-                    isActiveModel(modelId) {
-                        const conn = this.connections[this.selectedProvider];
-                        return conn && conn.selected_model === modelId;
-                    },
+                filteredProviders() {
+                    const query = this.providerSearch.trim().toLowerCase();
+                    return this.providers.filter(provider => {
+                        if (!query) return true;
+                        return provider.name.toLowerCase().includes(query) || (provider.desc && provider.desc.toLowerCase().includes(query));
+                    });
+                },
 
-                    getActiveModelLabel() {
-                        if (!this.selectedProvider || !this.connections[this.selectedProvider]) {
-                            return 'No provider selected';
-                        }
-                        const activeModelId = this.connections[this.selectedProvider].selected_model;
-                        if (!activeModelId) return 'No model selected';
+                selectProvider(providerId) {
+                    this.selectedProvider = providerId;
+                    this.validationStatus = '';
+                    this.showKey = false;
+                    this.providerSearch = '';
+                    this.showAllModels = false;
+                    this.modelSearch = '';
 
-                        // Try dynamically loaded models first
-                        const dynModels = this.providerModels[this.selectedProvider] || [];
-                        const dynModel = dynModels.find(m => m.id === activeModelId);
-                        if (dynModel) return dynModel.name;
+                    if (this.connections[providerId]) {
+                        this.apiKey = '••••••••••••••••';
+                        this.customUrl = this.connections[providerId].custom_url || '';
+                        this.loadProviderModels(providerId);
+                    } else {
+                        this.apiKey = '';
+                        this.customUrl = '';
+                    }
+                },
 
-                        // Fallback to static catalog
-                        const modelObj = this.modelCatalog.find(m => m.id === activeModelId);
-                        return modelObj ? modelObj.name : activeModelId;
-                    },
-
-                    async validateApiKey() {
-                        if (!this.apiKey && this.selectedProvider !== 'ollama') return;
-
-                        this.validationStatus = 'validating';
-
-                        // If the user hasn't changed the masked password, we cannot revalidate without a real key.
-                        if (this.apiKey === '••••••••••••••••') {
-                            this.validationStatus = 'invalid_key';
-                            return;
-                        }
-
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    provider: this.selectedProvider,
-                                    api_key: this.apiKey,
-                                    custom_url: this.customUrl
-                                })
-                            });
-
-                            const data = await response.json();
-                            this.validationStatus = data.status;
-                            if (data.models && data.models.length) {
-                                this.providerModels[this.selectedProvider] = data.models;
-                            }
-                        } catch (err) {
-                            console.error(err);
-                            this.validationStatus = 'network_error';
-                        }
-                    },
-
-                    async saveConnection() {
-                        if (!this.apiKey && this.selectedProvider !== 'ollama') return;
-
-                        this.validationStatus = 'validating';
-
-                        try {
-                            const payload = {
-                                provider: this.selectedProvider,
-                                api_key: this.apiKey === '••••••••••••••••' ? null : this.apiKey,
-                                custom_url: this.customUrl
-                            };
-
-                            const response = await fetch('{{ route("dashboard.ai-settings.connection") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify(payload)
-                            });
-
-                            const data = await response.json();
-
-                            if (data.status === 'success') {
-                                this.connections[this.selectedProvider] = data.connection;
-                                this.validationStatus = 'connected';
-                                if (data.models && data.models.length) {
-                                    this.providerModels[this.selectedProvider] = data.models;
-                                }
-
-                                // Trigger select first model by default if not set
-                                const availableModels = this.filteredModels();
-                                if (availableModels.length > 0 && !data.connection.selected_model) {
-                                    this.selectModel(availableModels[0].id);
-                                } else {
-                                    // Refresh stats
-                                    this.refreshStats();
-                                }
-
-                                alert('✓ Provider saved and active');
-                            } else {
-                                alert('Error: ' + (data.message || 'Failed to save provider connection'));
-                                this.validationStatus = 'invalid_key';
-                            }
-                        } catch (err) {
-                            console.error(err);
-                            alert('Connection failure error occurred');
-                            this.validationStatus = 'network_error';
-                        }
-                    },
-
-                    async deleteConnection() {
-                        if (!confirm('Apakah Anda yakin ingin menghapus koneksi provider ini?')) return;
-
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.connection.delete") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    provider: this.selectedProvider
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (data.status === 'success') {
-                                delete this.connections[this.selectedProvider];
-                                this.apiKey = '';
-                                this.customUrl = '';
-                                this.validationStatus = '';
-                                this.refreshStats();
-
-                                // Reinitialize icons if needed
-                                if (typeof lucide !== 'undefined') {
-                                    setTimeout(() => lucide.createIcons(), 50);
-                                }
-
-                                alert('✓ Koneksi berhasil dihapus');
-                            } else {
-                                alert('Error: ' + (data.message || 'Gagal menghapus koneksi'));
-                            }
-                        } catch (err) {
-                            console.error(err);
-                            alert('Gagal menghubungi server.');
-                        }
-                    },
-
-                    async selectModel(modelId) {
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.select-model") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    provider: this.selectedProvider,
-                                    model: modelId
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (data.status === 'success') {
-                                this.connections[this.selectedProvider] = data.connection;
-                                this.refreshStats();
-                            } else {
-                                alert(data.message || 'Error selecting model');
-                            }
-                        } catch (err) {
-                            console.error(err);
-                        }
-                    },
-
-                    async saveConfig() {
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.config") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    bot_name: this.botName,
-                                    language: this.language,
-                                    system_prompt: this.systemPrompt,
-                                    fallback_message: this.fallbackMessage,
-                                    temperature: this.temperature,
-                                    max_tokens: this.maxTokens,
-                                    auto_reply_delay: this.autoReplyDelay,
-                                    knowledge_source: this.knowledgeSource,
-                                    priority_mode: this.priorityMode,
-                                    is_enabled: this.isEnabled
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (data.status === 'success') {
-                                alert('Pengaturan Data Bisnis Berhasil Disimpan');
-                            } else {
-                                alert(data.message || 'Error saving configuration');
-                            }
-                        } catch (err) {
-                            console.error(err);
-                        }
-                    },
-
-                    onFallbackProviderChange() {
-                        this.fallbackValidationStatus = '';
-                        this.fallbackModelsList = [];
-                        this.fallbackModelSearch = '';
-                        if (this.fallbackProvider) {
-                            const savedProvider = @json($aiSetting->fallback_provider ?? '');
-                            if (this.fallbackProvider === savedProvider) {
-                                this.fallbackModel = @json($aiSetting->fallback_model ?? '');
-                                this.fallbackApiKey = @json($aiSetting->fallback_api_key ? '••••••••••••••••' : '');
-                                this.fallbackBaseUrl = @json($aiSetting->fallback_base_url ?? '');
-                                if (this.fallbackApiKey) {
-                                    this.validateFallbackKey();
-                                }
-                            } else {
-                                this.fallbackModel = '';
-                                this.fallbackApiKey = '';
-                                this.fallbackBaseUrl = '';
-                            }
-                        } else {
-                            this.fallbackModel = '';
-                            this.fallbackApiKey = '';
-                            this.fallbackBaseUrl = '';
-                        }
-                    },
-
-                    async validateFallbackKey() {
-                        if (!this.fallbackProvider) return;
-                        if (!this.fallbackApiKey && this.fallbackProvider !== 'ollama') return;
-
-                        this.fallbackValidationStatus = 'validating';
-
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    provider: this.fallbackProvider,
-                                    api_key: this.fallbackApiKey,
-                                    custom_url: this.fallbackBaseUrl,
-                                    is_fallback: true
-                                })
-                            });
-
-                            const data = await response.json();
-                            this.fallbackValidationStatus = data.status;
-                            if (data.status === 'connected' && data.models && data.models.length) {
-                                this.fallbackModelsList = data.models;
-                            } else {
-                                // Fallback to static catalog models
-                                this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
-                            }
-                        } catch (err) {
-                            console.error(err);
-                            this.fallbackValidationStatus = 'network_error';
-                            // Fallback to static catalog models
-                            this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
-                        }
-                        setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
-                    },
-
-                    getFallbackModelsOptionsHtml() {
-                        let html = '<option value="">-- Pilih Model Cadangan --</option>';
-                        const query = this.fallbackModelSearch ? this.fallbackModelSearch.trim().toLowerCase() : '';
-                        let filtered = this.fallbackModelsList;
-                        if (query) {
-                            filtered = this.fallbackModelsList.filter(m => 
-                                m.name.toLowerCase().includes(query) || 
-                                m.id.toLowerCase().includes(query) ||
-                                m.id === this.fallbackModel
-                            );
-                        }
-                        filtered.forEach(m => {
-                            const isSelected = m.id === this.fallbackModel ? ' selected' : '';
-                            html += `<option value="${m.id}"${isSelected}>${m.name}</option>`;
-                        });
-                        return html;
-                    },
-
-                    async saveFallback() {
-                        if (this.isSavingFallback) return;
-                        this.isSavingFallback = true;
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.save-fallback") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    fallback_provider: this.fallbackProvider,
-                                    fallback_model: this.fallbackModel,
-                                    fallback_api_key: this.fallbackApiKey,
-                                    fallback_base_url: this.fallbackBaseUrl
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (data.status === 'success') {
-                                alert('✓ Pengaturan AI Fallback berhasil disimpan');
-                                if (data.data.fallback_api_key) {
-                                    this.fallbackApiKey = '••••••••••••••••';
-                                }
-                            } else {
-                                alert('Error: ' + (data.message || 'Gagal menyimpan AI Fallback'));
-                            }
-                        } catch (err) {
-                            console.error(err);
-                            alert('Gagal menyimpan AI Fallback. Silakan coba lagi.');
-                        } finally {
-                            this.isSavingFallback = false;
-                        }
-                    },
-
-                    async toggleAI() {
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.toggle") }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                }
-                            });
-
-                            const data = await response.json();
-
-                            if (data.status === 'success') {
-                                this.isEnabled = data.is_enabled;
-                            }
-                        } catch (error) {
-                            console.error('Error toggling AI:', error);
-                        }
-                    },
-
-                    async refreshStats() {
-                        try {
-                            const response = await fetch('{{ route("dashboard.ai-settings.statistics") }}');
-                            this.stats = await response.json();
-                        } catch (err) {
-                            console.error(err);
-                        }
-                    },
-
-                    getProgressBarWidth(remaining, limit) {
-                        if (remaining === undefined || limit === undefined || remaining === null || limit === null) return '0%';
-                        const remStr = String(remaining).toLowerCase();
-                        const limStr = String(limit).toLowerCase();
-
-                        // If rate limited or blocked, progress should be 0%
-                        if (remStr.includes('limit') || remStr.includes('block') || remStr.includes('exceed') || remStr.includes('rate') || remStr === '0') {
-                            return '0%';
-                        }
-
-                        const remNum = parseFloat(remStr.replace(/,/g, ''));
-                        const limNum = parseFloat(limStr.replace(/,/g, ''));
-                        if (isNaN(remNum) || isNaN(limNum) || limNum <= 0) {
-                            return '100%';
-                        }
-                        return Math.min(100, Math.max(0, (remNum / limNum) * 100)) + '%';
-                    },
-
-                    // Chat Simulator Logics
-                    sendMessage() {
-                        if (!this.chatInput.trim() || this.isGeneratingResponse) return;
-
-                        const userText = this.chatInput;
-                        const now = new Date();
-                        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-                        this.chatMessages.push({
-                            role: 'user',
-                            content: userText,
-                            time: timeStr
-                        });
-
-                        this.chatInput = '';
-                        this.isGeneratingResponse = true;
-
-                        this.$nextTick(() => {
-                            this.scrollToBottom();
-                        });
-
-                        fetch('{{ route("dashboard.ai-settings.test-chat") }}', {
+                async loadProviderModels(providerId) {
+                    if (!this.connections[providerId]) return;
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.fetch-models") }}', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
                                 'Accept': 'application/json',
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
                             },
-                            body: JSON.stringify({ 
-                                message: userText,
-                                system_prompt: this.systemPrompt,
-                                priority_mode: this.priorityMode,
-                                knowledge_source: this.knowledgeSource
-                            })
-                        })
-                            .then(res => res.json())
-                            .then(data => {
-                                this.isGeneratingResponse = false;
-                                if (data.status === 'success') {
-                                    const aiNow = new Date();
-                                    const aiTime = aiNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                                    this.chatMessages.push({
-                                        role: 'assistant',
-                                        content: data.response,
-                                        time: aiTime,
-                                        meta: `${data.model} (${data.response_time}ms)`
-                                    });
-                                    this.refreshStats();
+                            body: JSON.stringify({ provider: providerId })
+                        });
+                        const data = await response.json();
+                        if (data.status === 'success' && data.models && data.models.length > 0) {
+                            this.providerModels[providerId] = data.models;
+                        }
+                    } catch (err) {
+                        console.error('Error fetching models for provider:', providerId, err);
+                    }
+                },
 
-                                    // If all checklist steps are complete, redirect to celebration after a short delay
-                                    // so the user sees the bot reply first
-                                    if (data.celebration_redirect) {
-                                        setTimeout(() => {
-                                            window.location.href = data.celebration_redirect;
-                                        }, 1800);
-                                    }
-                                } else {
-                                    this.chatMessages.push({
-                                        role: 'assistant',
-                                        content: 'Error: ' + (data.message || 'Unable to contact AI provider.'),
-                                        time: timeStr
-                                    });
-                                }
-                                this.$nextTick(() => {
-                                    this.scrollToBottom();
-                                });
+                filteredModels() {
+                    if (!this.selectedProvider) return [];
+                    let models = this.providerModels[this.selectedProvider] && this.providerModels[this.selectedProvider].length > 0
+                        ? this.providerModels[this.selectedProvider]
+                        : this.modelCatalog.filter(m => m.provider === this.selectedProvider);
+
+                    if (this.activeFilter !== 'all') {
+                        models = models.filter(m => !m.filters || m.filters.includes(this.activeFilter));
+                    }
+
+                    // Filter by search query
+                    const query = this.modelSearch ? this.modelSearch.trim().toLowerCase() : '';
+                    if (query) {
+                        models = models.filter(m =>
+                            m.name.toLowerCase().includes(query) ||
+                            m.id.toLowerCase().includes(query)
+                        );
+                    }
+
+                    // Sort: Active model first, then Recommended model first
+                    return [...models].sort((a, b) => {
+                        const aActive = this.isActiveModel(a.id);
+                        const bActive = this.isActiveModel(b.id);
+                        if (aActive && !bActive) return -1;
+                        if (!aActive && bActive) return 1;
+
+                        const aRec = a.recommended ? 1 : 0;
+                        const bRec = b.recommended ? 1 : 0;
+                        if (aRec !== bRec) return bRec - aRec;
+
+                        return 0;
+                    });
+                },
+
+                isActiveModel(modelId) {
+                    const conn = this.connections[this.selectedProvider];
+                    return conn && conn.selected_model === modelId;
+                },
+
+                getActiveModelLabel() {
+                    if (!this.selectedProvider || !this.connections[this.selectedProvider]) {
+                        return 'No provider selected';
+                    }
+                    const activeModelId = this.connections[this.selectedProvider].selected_model;
+                    if (!activeModelId) return 'No model selected';
+
+                    // Try dynamically loaded models first
+                    const dynModels = this.providerModels[this.selectedProvider] || [];
+                    const dynModel = dynModels.find(m => m.id === activeModelId);
+                    if (dynModel) return dynModel.name;
+
+                    // Fallback to static catalog
+                    const modelObj = this.modelCatalog.find(m => m.id === activeModelId);
+                    return modelObj ? modelObj.name : activeModelId;
+                },
+
+                async validateApiKey() {
+                    if (!this.apiKey && this.selectedProvider !== 'ollama') return;
+
+                    this.validationStatus = 'validating';
+
+                    // If the user hasn't changed the masked password, we cannot revalidate without a real key.
+                    if (this.apiKey === '••••••••••••••••') {
+                        this.validationStatus = 'invalid_key';
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                provider: this.selectedProvider,
+                                api_key: this.apiKey,
+                                custom_url: this.customUrl
                             })
-                            .catch(err => {
-                                this.isGeneratingResponse = false;
+                        });
+
+                        const data = await response.json();
+                        this.validationStatus = data.status;
+                        if (data.models && data.models.length) {
+                            this.providerModels[this.selectedProvider] = data.models;
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        this.validationStatus = 'network_error';
+                    }
+                },
+
+                async saveConnection() {
+                    if (!this.apiKey && this.selectedProvider !== 'ollama') return;
+
+                    this.validationStatus = 'validating';
+
+                    try {
+                        const payload = {
+                            provider: this.selectedProvider,
+                            api_key: this.apiKey === '••••••••••••••••' ? null : this.apiKey,
+                            custom_url: this.customUrl
+                        };
+
+                        const response = await fetch('{{ route("dashboard.ai-settings.connection") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.connections[this.selectedProvider] = data.connection;
+                            this.validationStatus = 'connected';
+                            if (data.models && data.models.length) {
+                                this.providerModels[this.selectedProvider] = data.models;
+                            }
+
+                            // Trigger select first model by default if not set
+                            const availableModels = this.filteredModels();
+                            if (availableModels.length > 0 && !data.connection.selected_model) {
+                                this.selectModel(availableModels[0].id);
+                            } else {
+                                // Refresh stats
+                                this.refreshStats();
+                            }
+
+                            alert('✓ Provider saved and active');
+                        } else {
+                            alert('Error: ' + (data.message || 'Failed to save provider connection'));
+                            this.validationStatus = 'invalid_key';
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Connection failure error occurred');
+                        this.validationStatus = 'network_error';
+                    }
+                },
+
+                async deleteConnection() {
+                    if (!confirm('Apakah Anda yakin ingin menghapus koneksi provider ini?')) return;
+
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.connection.delete") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                provider: this.selectedProvider
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            delete this.connections[this.selectedProvider];
+                            this.apiKey = '';
+                            this.customUrl = '';
+                            this.validationStatus = '';
+                            this.refreshStats();
+
+                            // Reinitialize icons if needed
+                            if (typeof lucide !== 'undefined') {
+                                setTimeout(() => lucide.createIcons(), 50);
+                            }
+
+                            alert('✓ Koneksi berhasil dihapus');
+                        } else {
+                            alert('Error: ' + (data.message || 'Gagal menghapus koneksi'));
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Gagal menghubungi server.');
+                    }
+                },
+
+                async selectModel(modelId) {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.select-model") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                provider: this.selectedProvider,
+                                model: modelId
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.connections[this.selectedProvider] = data.connection;
+                            this.refreshStats();
+                        } else {
+                            alert(data.message || 'Error selecting model');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+
+                async saveConfig() {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.config") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                bot_name: this.botName,
+                                language: this.language,
+                                system_prompt: this.systemPrompt,
+                                fallback_message: this.fallbackMessage,
+                                temperature: this.temperature,
+                                max_tokens: this.maxTokens,
+                                auto_reply_delay: this.autoReplyDelay,
+                                knowledge_source: this.knowledgeSource,
+                                priority_mode: this.priorityMode,
+                                is_enabled: this.isEnabled,
+                                context_limit: this.contextLimit
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            alert('Pengaturan Data Bisnis Berhasil Disimpan');
+                        } else {
+                            alert(data.message || 'Error saving configuration');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+
+                onFallbackProviderChange() {
+                    this.fallbackValidationStatus = '';
+                    this.fallbackModelsList = [];
+                    this.fallbackModelSearch = '';
+                    if (this.fallbackProvider) {
+                        const savedProvider = @json($aiSetting->fallback_provider ?? '');
+                        if (this.fallbackProvider === savedProvider) {
+                            this.fallbackModel = @json($aiSetting->fallback_model ?? '');
+                            this.fallbackApiKey = @json($aiSetting->fallback_api_key ? '••••••••••••••••' : '');
+                            this.fallbackBaseUrl = @json($aiSetting->fallback_base_url ?? '');
+                            if (this.fallbackApiKey) {
+                                this.validateFallbackKey();
+                            }
+                        } else {
+                            this.fallbackModel = '';
+                            this.fallbackApiKey = '';
+                            this.fallbackBaseUrl = '';
+                        }
+                    } else {
+                        this.fallbackModel = '';
+                        this.fallbackApiKey = '';
+                        this.fallbackBaseUrl = '';
+                    }
+                },
+
+                async validateFallbackKey() {
+                    if (!this.fallbackProvider) return;
+                    if (!this.fallbackApiKey && this.fallbackProvider !== 'ollama') return;
+
+                    this.fallbackValidationStatus = 'validating';
+
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                provider: this.fallbackProvider,
+                                api_key: this.fallbackApiKey,
+                                custom_url: this.fallbackBaseUrl,
+                                is_fallback: true
+                            })
+                        });
+
+                        const data = await response.json();
+                        this.fallbackValidationStatus = data.status;
+                        if (data.status === 'connected' && data.models && data.models.length) {
+                            this.fallbackModelsList = data.models;
+                        } else {
+                            // Fallback to static catalog models
+                            this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        this.fallbackValidationStatus = 'network_error';
+                        // Fallback to static catalog models
+                        this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                    }
+                    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+                },
+
+                getFallbackModelsOptionsHtml() {
+                    let html = '<option value="">-- Pilih Model Cadangan --</option>';
+                    const query = this.fallbackModelSearch ? this.fallbackModelSearch.trim().toLowerCase() : '';
+                    let filtered = this.fallbackModelsList;
+                    if (query) {
+                        filtered = this.fallbackModelsList.filter(m =>
+                            m.name.toLowerCase().includes(query) ||
+                            m.id.toLowerCase().includes(query) ||
+                            m.id === this.fallbackModel
+                        );
+                    }
+                    filtered.forEach(m => {
+                        const isSelected = m.id === this.fallbackModel ? ' selected' : '';
+                        html += `<option value="${m.id}"${isSelected}>${m.name}</option>`;
+                    });
+                    return html;
+                },
+
+                async saveFallback() {
+                    if (this.isSavingFallback) return;
+                    this.isSavingFallback = true;
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.save-fallback") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                fallback_provider: this.fallbackProvider,
+                                fallback_model: this.fallbackModel,
+                                fallback_api_key: this.fallbackApiKey,
+                                fallback_base_url: this.fallbackBaseUrl
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            alert('✓ Pengaturan AI Fallback berhasil disimpan');
+                            if (data.data.fallback_api_key) {
+                                this.fallbackApiKey = '••••••••••••••••';
+                            }
+                        } else {
+                            alert('Error: ' + (data.message || 'Gagal menyimpan AI Fallback'));
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Gagal menyimpan AI Fallback. Silakan coba lagi.');
+                    } finally {
+                        this.isSavingFallback = false;
+                    }
+                },
+
+                async toggleAI() {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.toggle") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.isEnabled = data.is_enabled;
+                        }
+                    } catch (error) {
+                        console.error('Error toggling AI:', error);
+                    }
+                },
+
+                async refreshStats() {
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.statistics") }}');
+                        this.stats = await response.json();
+                    } catch (err) {
+                        console.error(err);
+                    }
+                },
+
+                getProgressBarWidth(remaining, limit) {
+                    if (remaining === undefined || limit === undefined || remaining === null || limit === null) return '0%';
+                    const remStr = String(remaining).toLowerCase();
+                    const limStr = String(limit).toLowerCase();
+
+                    // If rate limited or blocked, progress should be 0%
+                    if (remStr.includes('limit') || remStr.includes('block') || remStr.includes('exceed') || remStr.includes('rate') || remStr === '0') {
+                        return '0%';
+                    }
+
+                    const remNum = parseFloat(remStr.replace(/,/g, ''));
+                    const limNum = parseFloat(limStr.replace(/,/g, ''));
+                    if (isNaN(remNum) || isNaN(limNum) || limNum <= 0) {
+                        return '100%';
+                    }
+                    return Math.min(100, Math.max(0, (remNum / limNum) * 100)) + '%';
+                },
+
+                // Chat Simulator Logics
+                sendMessage() {
+                    if (!this.chatInput.trim() || this.isGeneratingResponse) return;
+
+                    const userText = this.chatInput;
+                    const now = new Date();
+                    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    this.chatMessages.push({
+                        role: 'user',
+                        content: userText,
+                        time: timeStr
+                    });
+
+                    this.chatInput = '';
+                    this.isGeneratingResponse = true;
+
+                    this.$nextTick(() => {
+                        this.scrollToaBottom();
+                    });
+
+                    fetch('{{ route("dashboard.ai-settings.test-chat") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({
+                            message: userText,
+                            system_prompt: this.systemPrompt,
+                            priority_mode: this.priorityMode,
+                            knowledge_source: this.knowledgeSource
+                        })
+                    })
+                        .then(res => res.json())
+                        .then(data => {
+                            this.isGeneratingResponse = false;
+                            if (data.status === 'success') {
+                                const aiNow = new Date();
+                                const aiTime = aiNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                                 this.chatMessages.push({
                                     role: 'assistant',
-                                    content: 'Error: Connection error. Please verify key credentials and endpoint URLs.',
+                                    content: data.response,
+                                    time: aiTime,
+                                    meta: `${data.model} (${data.response_time}ms)`
+                                });
+                                this.refreshStats();
+
+                                // If all checklist steps are complete, redirect to celebration after a short delay
+                                // so the user sees the bot reply first
+                                if (data.celebration_redirect) {
+                                    setTimeout(() => {
+                                        window.location.href = data.celebration_redirect;
+                                    }, 1800);
+                                }
+                            } else {
+                                this.chatMessages.push({
+                                    role: 'assistant',
+                                    content: 'Error: ' + (data.message || 'Unable to contact AI provider.'),
                                     time: timeStr
                                 });
-                                this.$nextTick(() => {
-                                    this.scrollToBottom();
-                                });
+                            }
+                            this.$nextTick(() => {
+                                this.scrollToBottom();
                             });
-                    },
+                        })
+                        .catch(err => {
+                            this.isGeneratingResponse = false;
+                            this.chatMessages.push({
+                                role: 'assistant',
+                                content: 'Error: Connection error. Please verify key credentials and endpoint URLs.',
+                                time: timeStr
+                            });
+                            this.$nextTick(() => {
+                                this.scrollToBottom();
+                            });
+                        });
+                },
 
-                    clearChat() {
-                        this.chatMessages = [];
-                    },
+                clearChat() {
+                    this.chatMessages = [];
+                },
 
-                    scrollToBottom() {
-                        const chatWindow = document.getElementById('chatWindow');
-                        if (chatWindow) {
-                            chatWindow.scrollTop = chatWindow.scrollHeight;
-                        }
+                scrollToBottom() {
+                    const chatWindow = document.getElementById('chatWindow');
+                    if (chatWindow) {
+                        chatWindow.scrollTop = chatWindow.scrollHeight;
                     }
-                };
-            }
-        </script>
+                }
+            };
+        }
+    </script>
 
-        <style>
-            .scrollbar::-webkit-scrollbar {
-                width: 4px;
-            }
+    <style>
+        .scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
 
-            .scrollbar::-webkit-scrollbar-track {
-                background: transparent;
-            }
+        .scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
 
-            .scrollbar::-webkit-scrollbar-thumb {
-                background: #334155;
-                border-radius: 4px;
-            }
+        .scrollbar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
 
-            .scrollbar::-webkit-scrollbar-thumb:hover {
-                background: #475569;
-            }
-        </style>
+        .scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
 @endsection

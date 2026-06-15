@@ -193,9 +193,9 @@
                     class="inline-flex items-center rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition active:scale-[0.97]">
                     Login
                 </a>
-                <a href="{{ url('/blog') }}"
-                    class="inline-flex items-center gap-1 rounded-full bg-green-50 px-3.5 py-2 text-xs font-bold text-green-700 border border-green-200/30 transition hover:bg-green-100/80 active:scale-[0.97]">
-                    <span>Artikel</span>
+                <a href="{{ route('register') }}"
+                    class="inline-flex items-center gap-1 rounded-full bg-green-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-green-700 active:scale-[0.97]">
+                    <span>Mulai Sekarang</span>
                 </a>
             </div>
         @endauth
@@ -223,9 +223,9 @@
                     class="text-sm font-semibold text-slate-700 px-4 py-2.5 rounded-full border border-slate-200 hover:bg-slate-50 transition hover:scale-[1.02] active:scale-[0.98]">
                     Login
                 </a>
-                <a href="https://wa.me/628123456789" target="_blank"
+                <a href="{{ route('register') }}"
                     class="inline-flex items-center gap-2 rounded-full bg-green-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-green-600/10 transition duration-300 hover:bg-green-700 hover:scale-[1.02] active:scale-[0.98]">
-                    Chat WhatsApp
+                    Mulai Sekarang
                 </a>
             </div>
         @endauth

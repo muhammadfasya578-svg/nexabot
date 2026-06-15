@@ -25,7 +25,7 @@ class FollowUpTemplateSeeder extends Seeder
             [
                 'name' => 'Sales Assistant',
                 'description' => 'Asisten penjualan yang membantu menjelaskan produk, menangani keberatan, dan mendorong keputusan pembelian.',
-                'prompt' => "You are a sales assistant for this business.\n\nYour goals:\n- Help customers understand products and services\n- Answer questions about pricing, availability, and features\n- Guide customers toward making a purchase decision\n- Handle objections positively and professionally",
+                'prompt' => "Lakukan follow up kepada calon pelanggan sebagai asisten penjualan bisnis ini. Bantu jelaskan detail produk, tangani pertanyaan harga/ketersediaan, dan bantu mereka mengambil keputusan pembelian.",
                 'category' => 'Sales',
                 'badge' => 'Basic',
                 'color' => 'green',

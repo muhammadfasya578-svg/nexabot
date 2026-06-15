@@ -30,6 +30,7 @@ class AISetting extends Model
         'fallback_model',
         'fallback_api_key',
         'fallback_base_url',
+        'context_limit',
     ];
 
     protected $casts = [
@@ -37,6 +38,7 @@ class AISetting extends Model
         'temperature' => 'float',
         'max_tokens' => 'integer',
         'auto_reply_delay' => 'integer',
+        'context_limit' => 'integer',
     ];
 
     /**

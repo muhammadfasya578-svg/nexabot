@@ -101,7 +101,26 @@ class FollowUpController extends Controller
 
         $templates = [];
         if (\Illuminate\Support\Facades\Schema::hasTable('follow_up_templates')) {
-            $templates = \App\Models\FollowUpTemplate::all();
+            $templates = \App\Models\FollowUpTemplate::all()->map(function($t) use ($limits) {
+                $t->prompt_length = strlen($t->prompt);
+                
+                $badgeLower = strtolower($t->badge);
+                $tplType = 'basic';
+                if ($badgeLower === 'pro') {
+                    $tplType = 'pro';
+                } elseif ($badgeLower === 'business' || $badgeLower === 'smart-admission') {
+                    $tplType = 'business';
+                }
+                
+                $levels = ['basic' => 1, 'pro' => 2, 'business' => 3, 'smart-admission' => 4];
+                $userPackage = Auth::user()->activeSubscription()?->package?->slug ?? 'basic';
+                $userLevel = $levels[$userPackage] ?? 1;
+                $tplLevel = $levels[$tplType] ?? 1;
+                
+                $t->is_accessible = ($userLevel >= $tplLevel) && ($limits['prompt_max'] === 999999 || $t->prompt_length <= $limits['prompt_max']);
+                $t->package_type = $tplType;
+                return $t;
+            });
         }
 
         return view('dashboard.follow-up.create', compact('limits', 'packageSlug', 'templates'));
@@ -208,7 +227,26 @@ class FollowUpController extends Controller
 
         $templates = [];
         if (\Illuminate\Support\Facades\Schema::hasTable('follow_up_templates')) {
-            $templates = \App\Models\FollowUpTemplate::all();
+            $templates = \App\Models\FollowUpTemplate::all()->map(function($t) use ($limits) {
+                $t->prompt_length = strlen($t->prompt);
+                
+                $badgeLower = strtolower($t->badge);
+                $tplType = 'basic';
+                if ($badgeLower === 'pro') {
+                    $tplType = 'pro';
+                } elseif ($badgeLower === 'business' || $badgeLower === 'smart-admission') {
+                    $tplType = 'business';
+                }
+                
+                $levels = ['basic' => 1, 'pro' => 2, 'business' => 3, 'smart-admission' => 4];
+                $userPackage = Auth::user()->activeSubscription()?->package?->slug ?? 'basic';
+                $userLevel = $levels[$userPackage] ?? 1;
+                $tplLevel = $levels[$tplType] ?? 1;
+                
+                $t->is_accessible = ($userLevel >= $tplLevel) && ($limits['prompt_max'] === 999999 || $t->prompt_length <= $limits['prompt_max']);
+                $t->package_type = $tplType;
+                return $t;
+            });
         }
 
         return view('dashboard.follow-up.edit', compact('campaign', 'limits', 'packageSlug', 'templates'));
