@@ -216,6 +216,10 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
         Route::get('/automation/mock-sheets/{sheet}/export', [\App\Http\Controllers\AutomationController::class, 'sheetsExport'])->name('dashboard.automation.sheets.export');
     });
 
+    // Analytics & Live Monitor
+    Route::get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
+    Route::get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
+
     }); // end active.subscription group
 
     // FTUE Onboarding Routes

@@ -77,6 +77,31 @@
 
             {{-- Nav Links --}}
             <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-7">
+                @php
+                    // Compute package level once for the whole sidebar
+                    $sidebarSub    = auth()->user()->activeSubscription();
+                    $sidebarAllSub = auth()->user()->subscription()->first(); // latest sub regardless of status
+                    $sidebarExpired = $sidebarAllSub && !$sidebarSub; // has a sub history but none active
+                    $sidebarPkg    = $sidebarSub?->package?->slug ?? null;
+                    // Levels: 0 = expired/no plan, basic = 1, pro/smart-admission = 2, business = 3
+                    $sidebarLevel  = match ($sidebarPkg) {
+                        'business'                  => 3,
+                        'pro', 'smart-admission'    => 2,
+                        'basic'                     => 1,
+                        default                     => 0,
+                    };
+                    // Feature minimum levels
+                    $lvlCore      = 1; // basic+
+                    $lvlKB        = 1; // basic+
+                    $lvlBroadcast = 1; // basic+
+                    $lvlAuto      = 1; // basic+
+
+                    // Helper: when expired all SaaS links are non-clickable
+                    $saasCls = $sidebarExpired
+                        ? 'flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm text-slate-300 cursor-not-allowed opacity-60 mt-1 select-none'
+                        : null;
+                @endphp
+
                 {{-- Main Menus --}}
                 <div>
                     <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Menu
@@ -89,23 +114,55 @@
                             <span>Dashboard</span>
                         </a>
 
+                        {{-- Analytics Dashboard --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i><span>Analytics</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-350 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.analytics') }}" data-tour="analytics"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.analytics') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+                                    <span>Analytics</span>
+                                </div>
+                            </a>
+                        @endif
+
+                        {{-- Live Monitor --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="activity" class="w-4 h-4 shrink-0"></i><span>Live Monitor</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-350 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.live-monitor') }}" data-tour="live-monitor"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.live-monitor') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
+                                    <span>Live Monitor</span>
+                                </div>
+                            </a>
+                        @endif
+
                         {{-- Subscription --}}
                         <a href="{{ route('dashboard.subscription') }}" data-tour="subscription"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.subscription') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.subscription') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                             <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
                             <span>Subscription</span>
                         </a>
 
                         {{-- Billing & Invoice --}}
                         <a href="{{ route('dashboard.billing') }}" data-tour="billing"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.billing') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.billing') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                             <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
                             <span>Billing & Invoice</span>
                         </a>
 
                         {{-- Profile --}}
                         <a href="{{ route('dashboard.profile') }}" data-tour="profile"
-                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.profile') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.profile') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
                             <i data-lucide="user" class="w-4 h-4 shrink-0"></i>
                             <span>Profile</span>
                         </a>
@@ -116,33 +173,6 @@
                 <div>
                     <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS
                         (Staging)</span>
-
-                    @php
-                        // Compute package level once for the whole sidebar
-                        $sidebarSub    = auth()->user()->activeSubscription();
-                        $sidebarAllSub = auth()->user()->subscription()->first(); // latest sub regardless of status
-                        $sidebarExpired = $sidebarAllSub && !$sidebarSub; // has a sub history but none active
-                        $sidebarPkg    = $sidebarSub?->package?->slug ?? null;
-                        // Levels: 0 = expired/no plan, basic = 1, pro/smart-admission = 2, business = 3
-                        $sidebarLevel  = match ($sidebarPkg) {
-                            'business'                  => 3,
-                            'pro', 'smart-admission'    => 2,
-                            'basic'                     => 1,
-                            default                     => 0,
-                        };
-                        // Feature minimum levels
-                        $lvlCore      = 1; // basic+
-                        $lvlKB        = 1; // basic+
-                        $lvlBroadcast = 1; // basic+
-                        $lvlAuto      = 1; // basic+
-                    @endphp
-
-                    @php
-                        // Helper: when expired all SaaS links are non-clickable
-                        $saasCls = $sidebarExpired
-                            ? 'flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm text-slate-300 cursor-not-allowed opacity-60 mt-1 select-none'
-                            : null;
-                    @endphp
 
                     <div class="space-y-1">
                         {{-- WhatsApp Devices --}}
