@@ -1044,7 +1044,7 @@ class AIResponseService
             }
 
             // Skip pure checklist questions like "Is it friendly? Yes." or "Use emojis (1-2)."
-            if (preg_match('/^(?:Does it|Is it|Has it|Is there|Apakah|Sesuai|Friendly|Use|Avoid|Goal:).*?\??\s*(?:Yes|No|Tentu|Benar|Sesuai|Tentu)?\.?$/i', $trimmedLine)) {
+            if (preg_match('/^(?:Does it|Is it|Has it|Is there|Apakah|Sesuai|Friendly|Use|Avoid|Goal:|Ada yang|Bisa saya|Mau|Ingin|Perlu).*?\??\s*(?:Yes|No|Tentu|Benar|Sesuai|Tentu)?\.?$/i', $trimmedLine)) {
                 continue;
             }
 

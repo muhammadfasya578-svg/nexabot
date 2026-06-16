@@ -993,19 +993,20 @@ class AutomationController extends Controller
 
         // 6. Dispatch AI reply jika tidak ada workflow yang match
         // FIX #7: AI jalan untuk semua tipe pesan (gambar, teks, dll) asalkan enabled & tidak ada workflow
-        if ($aiSetting && $aiSetting->is_enabled && !$hasActiveWorkflow) {
-            Log::info('Webhook: dispatching AI auto reply', [
-                'message_id' => $message->id,
-                'message_type' => $messageType,
-                'image_message' => $isImageMessage,
-            ]);
-            \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
-        } elseif (!$aiSetting || !$aiSetting->is_enabled) {
-            Log::warning('Webhook: AI auto reply SKIPPED — ai_setting not configured or disabled', [
-                'user_id' => $user->id,
-                'ai_setting_exists' => !is_null($aiSetting),
-            ]);
-        }
+        // Dispatch AI reply regardless of workflow as long as AI is enabled
+if ($aiSetting && $aiSetting->is_enabled) {
+    Log::info('Webhook: dispatching AI auto reply (workflow ignored)', [
+        'message_id' => $message->id,
+        'message_type' => $messageType,
+        'image_message' => $isImageMessage,
+    ]);
+    \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
+} elseif (!$aiSetting || !$aiSetting->is_enabled) {
+    Log::warning('Webhook: AI auto reply SKIPPED — ai_setting not configured or disabled', [
+        'user_id' => $user->id,
+        'ai_setting_exists' => !is_null($aiSetting),
+    ]);
+}
 
         // 7. Execute matched workflows
         if ($hasActiveWorkflow) {
@@ -1033,7 +1034,7 @@ class AutomationController extends Controller
         return response()->json([
             'success' => true,
             'triggered_workflows' => $triggeredWorkflows,
-            'ai_triggered' => ($aiSetting && $aiSetting->is_enabled && !$hasActiveWorkflow),
+            'ai_triggered' => ($aiSetting && $aiSetting->is_enabled),
             // FIX #8: tambah debug info di response untuk memudahkan troubleshoot
             'debug' => [
                 'text_received' => substr($text, 0, 80),

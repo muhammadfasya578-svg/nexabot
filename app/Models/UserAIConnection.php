@@ -14,6 +14,7 @@ class UserAIConnection extends Model
     protected $fillable = [
         'user_id',
         'provider',
+        'api_key',
         'api_key_encrypted',
         'selected_model',
         'status',

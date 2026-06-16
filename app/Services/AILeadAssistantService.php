@@ -6,6 +6,7 @@ use App\Models\Contact;
 use App\Models\Message;
 use App\Models\AILeadAssistantSetting;
 use App\Services\AI\Providers\BYOKProviderManager;
+use App\Services\AI\Providers\GeminiProvider;
 use Illuminate\Support\Facades\Log;
 
 class AILeadAssistantService
@@ -15,7 +16,6 @@ class AILeadAssistantService
      */
     public function analyzeMessage(Contact $contact, Message $message, AILeadAssistantSetting $settings): void
     {
-        // Only analyze incoming messages (from customer)
         if ($message->direction === 'outbound' || $message->ai_reply) {
             return;
         }
@@ -29,12 +29,34 @@ class AILeadAssistantService
         $aiSetting = $user?->aiSetting;
         $connection = $aiSetting?->activeConnection;
 
-        // Fetch custom statuses for the user
+        if (!$connection && !empty($aiSetting?->id)) {
+            $connection = \App\Models\UserAIConnection::where('user_id', $aiSetting->user_id)->first();
+        }
+
+        Log::info('AI Lead Assistant analyzeMessage start', [
+            'contact_id' => $contact->id,
+            'contact_lead_status_id' => $contact->lead_status_id,
+            'message_id' => $message->id,
+            'message_direction' => $message->direction,
+            'message_ai_reply' => $message->ai_reply,
+            'message_text' => substr($text, 0, 80),
+            'lead_setting_enabled' => (bool) $settings->enabled,
+            'lead_setting_min_confidence' => $settings->min_confidence ?? 75,
+            'ai_setting_exists' => !is_null($aiSetting),
+            'ai_setting_is_enabled' => (bool) ($aiSetting->is_enabled ?? false),
+            'primary_connection_exists' => !is_null($connection),
+            'primary_connection_id' => $connection->id ?? null,
+            'primary_connection_provider' => $connection->provider ?? null,
+            'primary_connection_model' => $connection->selected_model ?? null,
+            'fallback_configured' => !empty($aiSetting->fallback_provider),
+            'fallback_provider' => $aiSetting->fallback_provider ?? null,
+            'fallback_model' => $aiSetting->fallback_model ?? null,
+        ]);
+
         $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
             ->orderBy('sort_order', 'asc')
             ->get();
 
-        // If no custom statuses exist, auto-initialize the default pipeline
         if ($statuses->isEmpty()) {
             \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
             $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
@@ -42,71 +64,237 @@ class AILeadAssistantService
                 ->get();
         }
 
-        // Check if settings is enabled
         if (!$settings->enabled) {
+            Log::info('AI Lead Assistant skipped: lead setting not enabled', ['contact_id' => $contact->id]);
             return;
         }
 
-        if ($aiSetting && $aiSetting->is_enabled && $connection) {
-            try {
-                $prompt = $this->buildClassificationPrompt($contact, $text, $statuses, $settings);
-                $driver = BYOKProviderManager::makeDriver($connection);
-                
-                $response = $driver->generateResponse(
-                    "Anda adalah AI CRM Pipeline Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
-                    [],
-                    $prompt,
-                    0.1, // low temperature for consistency
-                    500
-                );
+        if (!($aiSetting && $aiSetting->is_enabled)) {
+            Log::warning('AI Lead Assistant skipped: main AI setting disabled', [
+                'contact_id' => $contact->id,
+                'user_id' => $user->id,
+            ]);
+            return;
+        }
 
-                if (isset($response['content']) && !empty(trim($response['content']))) {
-                    $jsonStart = strpos($response['content'], '{');
-                    $jsonEnd = strrpos($response['content'], '}');
-                    
-                    if ($jsonStart !== false && $jsonEnd !== false) {
-                        $jsonStr = substr($response['content'], $jsonStart, $jsonEnd - $jsonStart + 1);
-                        $data = json_decode($jsonStr, true);
+        $driver = null;
+        $usedFallback = false;
 
-                        if (isset($data['recommended_status'])) {
-                            $recName = $data['recommended_status'];
-                            $confidence = intval($data['confidence'] ?? 80);
-                            $reason = $data['reason'] ?? 'Analisis kontekstual AI.';
+        try {
+            $prompt = $this->buildClassificationPrompt($contact, $text, $statuses, $settings);
 
-                            // Check minimum confidence requirement
-                            $minConfidence = $settings->min_confidence ?? 75;
-                            if ($confidence < $minConfidence) {
-                                Log::info("AI confidence score {$confidence}% is below the minimum confidence setting ({$minConfidence}%), skipping recommendation.", [
-                                    'contact_id' => $contact->id,
-                                    'recommended_status' => $recName
-                                ]);
-                                return;
-                            }
+            if ($connection) {
+                try {
+                    Log::info('AI Lead Assistant: trying primary connection', [
+                        'contact_id' => $contact->id,
+                        'provider' => $connection->provider,
+                        'model' => $connection->selected_model,
+                    ]);
 
-                            // Verify that the recommended status exists in the user's statuses
-                            $matchedStatus = null;
-                            foreach ($statuses as $st) {
-                                if (strtolower($st->name) === strtolower($recName)) {
-                                    $matchedStatus = $st;
-                                    break;
-                                }
-                            }
+                    $driver = BYOKProviderManager::makeDriver($connection);
+                    $response = $driver->generateResponse(
+                        "Anda adalah AI CRM Pipeline Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
+                        [],
+                        $prompt,
+                        0.1,
+                        500
+                    );
 
-                            if ($matchedStatus) {
-                                // Don't recommend if the lead is already in this status
-                                $currentStatusId = $contact->lead_status_id;
-                                if ($currentStatusId !== $matchedStatus->id) {
-                                    $this->saveRecommendation($contact, $matchedStatus->name, $confidence, $reason);
-                                    return;
-                                }
-                            }
+                    if (empty($response['content'])) {
+                        throw new \Exception('Primary connection returned empty content');
+                    }
+
+                    Log::info('AI Lead Assistant: primary connection succeeded', [
+                        'contact_id' => $contact->id,
+                        'provider' => $connection->provider,
+                    ]);
+                } catch (\Exception $primaryEx) {
+                    Log::warning('AI Lead Assistant: primary connection failed', [
+                        'contact_id' => $contact->id,
+                        'provider' => $connection->provider,
+                        'error' => $primaryEx->getMessage(),
+                    ]);
+                    $driver = null;
+                }
+            }
+
+            if (!$driver && !empty($aiSetting->fallback_provider)) {
+                try {
+                    Log::info('AI Lead Assistant: trying custom fallback', [
+                        'contact_id' => $contact->id,
+                        'fallback_provider' => $aiSetting->fallback_provider,
+                        'fallback_model' => $aiSetting->fallback_model,
+                        'fallback_api_key_encrypted' => !empty($aiSetting->fallback_api_key_encrypted) ? 'set' : 'empty',
+                        'fallback_api_key_raw' => substr((string) ($aiSetting->fallback_api_key ?? ''), 0, 20) . '...',
+                        'fallback_api_key_length' => strlen((string) ($aiSetting->fallback_api_key ?? '')),
+                    ]);
+
+                    $fallbackConnection = new \App\Models\UserAIConnection([
+                        'provider' => $aiSetting->fallback_provider,
+                        'selected_model' => $aiSetting->fallback_model,
+                        'custom_url' => $aiSetting->fallback_base_url,
+                        'api_key' => $aiSetting->fallback_api_key,
+                    ]);
+
+                    Log::info('AI Lead Assistant: fallback connection built', [
+                        'contact_id' => $contact->id,
+                        'fallback_connection_api_key_raw' => substr((string) ($fallbackConnection->api_key ?? ''), 0, 20) . '...',
+                        'fallback_connection_api_key_length' => strlen((string) ($fallbackConnection->api_key ?? '')),
+                    ]);
+
+                    $driver = BYOKProviderManager::makeDriver($fallbackConnection);
+                    $response = $driver->generateResponse(
+                        "Anda adalah AI CRM Pipeline Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
+                        [],
+                        $prompt,
+                        0.1,
+                        500
+                    );
+
+                    if (empty($response['content'])) {
+                        throw new \Exception('Custom fallback returned empty content');
+                    }
+
+                    Log::info('AI Lead Assistant: custom fallback succeeded', [
+                        'contact_id' => $contact->id,
+                        'provider' => $aiSetting->fallback_provider,
+                    ]);
+                    $usedFallback = true;
+                } catch (\Exception $fallbackEx) {
+                    Log::warning('AI Lead Assistant: custom fallback failed', [
+                        'contact_id' => $contact->id,
+                        'provider' => $aiSetting->fallback_provider,
+                        'error' => $fallbackEx->getMessage(),
+                    ]);
+                    $driver = null;
+                }
+            }
+
+            if (!$driver) {
+                try {
+                    Log::info('AI Lead Assistant: trying platform Gemini fallback', [
+                        'contact_id' => $contact->id,
+                    ]);
+
+                    $geminiProvider = GeminiProvider::forPlatformFallback();
+                    if (!$geminiProvider->isAvailable()) {
+                        Log::warning('AI Lead Assistant: platform Gemini not available', [
+                            'contact_id' => $contact->id,
+                        ]);
+                        throw new \Exception('Platform Gemini not available');
+                    }
+
+                    $geminiResponse = $geminiProvider->generateResponse(
+                        "Anda adalah AI CRM Pipeline Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
+                        [],
+                        $prompt,
+                        0.1,
+                        500
+                    );
+
+                    if (empty($geminiResponse['content'])) {
+                        throw new \Exception('Platform Gemini returned empty content');
+                    }
+
+                    Log::info('AI Lead Assistant: platform Gemini fallback succeeded', [
+                        'contact_id' => $contact->id,
+                    ]);
+
+                    $response = $geminiResponse;
+                    $usedFallback = true;
+                } catch (\Exception $geminiEx) {
+                    Log::error('AI Lead Assistant: all fallbacks exhausted', [
+                        'contact_id' => $contact->id,
+                        'error' => $geminiEx->getMessage(),
+                    ]);
+                    return;
+                }
+            }
+
+            if (empty($response['content'])) {
+                Log::warning('AI Lead Assistant: empty response from all providers', [
+                    'contact_id' => $contact->id,
+                ]);
+                return;
+            }
+
+            $jsonStart = strpos($response['content'], '{');
+            $jsonEnd = strrpos($response['content'], '}');
+
+            if ($jsonStart !== false && $jsonEnd !== false) {
+                $jsonStr = substr($response['content'], $jsonStart, $jsonEnd - $jsonStart + 1);
+                $data = json_decode($jsonStr, true);
+
+                if (isset($data['recommended_status'])) {
+                    $recName = trim($data['recommended_status']);
+                    $confidence = intval($data['confidence'] ?? 80);
+                    $reason = trim($data['reason'] ?? 'Analisis kontekstual AI.');
+
+                    Log::info('AI Lead confidence details', [
+                        'contact_id' => $contact->id,
+                        'recommended_status' => $recName,
+                        'confidence' => $confidence,
+                        'min_confidence' => $settings->min_confidence ?? 75,
+                        'provider_used' => $usedFallback ? 'fallback' : 'primary',
+                    ]);
+
+                    $minConfidence = $settings->min_confidence ?? 75;
+                    if ($confidence < $minConfidence) {
+                        Log::info('AI confidence below threshold, skipping recommendation', [
+                            'contact_id' => $contact->id,
+                            'confidence' => $confidence,
+                            'min_confidence' => $minConfidence,
+                            'recommended_status' => $recName,
+                        ]);
+                        return;
+                    }
+
+                    $matchedStatus = null;
+                    foreach ($statuses as $st) {
+                        if (strtolower(trim($st->name)) === strtolower(trim($recName))) {
+                            $matchedStatus = $st;
+                            break;
                         }
                     }
+
+                    if ($matchedStatus) {
+                        $this->saveRecommendation($contact, $matchedStatus->name, $confidence, $reason);
+                        Log::info('AI Lead Assistant recommendation saved via fallback chain', [
+                            'contact_id' => $contact->id,
+                            'status' => $matchedStatus->name,
+                            'confidence' => $confidence,
+                            'provider_used' => $usedFallback ? 'fallback' : 'primary',
+                        ]);
+                        return;
+                    }
+
+                    Log::warning('AI Lead Assistant: recommended status not found in pipeline', [
+                        'contact_id' => $contact->id,
+                        'recommended_status' => $recName,
+                        'available_statuses' => $statuses->pluck('name')->toArray(),
+                    ]);
+                } else {
+                    Log::warning('AI Lead Assistant: response missing recommended_status', [
+                        'contact_id' => $contact->id,
+                        'json_keys' => array_keys($data ?? []),
+                    ]);
                 }
-            } catch (\Exception $e) {
-                Log::error('AI Lead Assistant LLM analysis failed: ' . $e->getMessage());
+            } else {
+                Log::warning('AI Lead Assistant: no valid JSON found in response', [
+                    'contact_id' => $contact->id,
+                    'content' => substr($response['content'], 0, 500),
+                ]);
             }
+        } catch (\Exception $e) {
+            Log::error('AI Lead Assistant unexpected error: ' . $e->getMessage(), [
+                'contact_id' => $contact->id,
+                'trace' => $e->getTraceAsString(),
+            ]);
         }
+
+        Log::info('AI Lead Assistant: no valid recommendation produced', [
+            'contact_id' => $contact->id,
+        ]);
     }
 
     /**
@@ -156,10 +344,8 @@ class AILeadAssistantService
             $statusesList .= "\n";
         }
 
-        // 1. Analyze Chat History Setting
         $chatHistory = "";
         if ($settings->analyze_chat_history) {
-            // Get recent conversation history (last 10 messages)
             $messages = Message::where('contact_id', $contact->id)
                 ->orderBy('created_at', 'desc')
                 ->take(10)
@@ -174,13 +360,11 @@ class AILeadAssistantService
             $chatHistory = "Pesan Terakhir Customer: \"{$currentMessageText}\" (Riwayat percakapan tidak dianalisis berdasarkan pengaturan user.)\n";
         }
 
-        // 2. Analyze Latest Message Setting
         $latestMessagePrompt = "";
         if ($settings->analyze_latest_message) {
             $latestMessagePrompt = "PESAN TERBARU DARI CUSTOMER:\n\"{$currentMessageText}\"\n\nPerhatikan pesan terbaru ini secara khusus saat menganalisis status.";
         }
 
-        // 3. Analyze Customer Intent Setting
         $intentPrompt = "";
         if ($settings->analyze_customer_intent) {
             $intentPrompt = "ANALISIS INTENT CUSTOMER:\nAnalisis dengan cermat maksud/intent dari customer secara kontekstual berdasarkan percakapan di atas (contoh: apakah berminat, apakah membatalkan, apakah sedang bernegosiasi/bertanya berkas, dll) dan bukan hanya berdasarkan pencocokan kata secara harfiah.";
@@ -188,7 +372,6 @@ class AILeadAssistantService
             $intentPrompt = "ANALISIS INTENT CUSTOMER:\nLakukan klasifikasi pesan secara langsung berdasarkan teks literal saja.";
         }
 
-        // 4. Analyze Pipeline Status Setting
         $pipelineStatusSection = "";
         if ($settings->analyze_pipeline_status) {
             $pipelineStatusSection = <<<SECTION

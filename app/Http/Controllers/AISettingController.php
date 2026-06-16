@@ -423,12 +423,19 @@ class AISettingController extends Controller
             'temperature' => 'required|numeric|min:0|max:1',
             'max_tokens' => 'required|integer|min:50|max:2500',
             'auto_reply_delay' => 'required|integer|min:0|max:60',
+            'min_confidence' => 'required|integer|min:0|max:100',
             'fallback_message' => 'required|string|max:1000',
             'is_enabled' => 'boolean',
             'knowledge_source' => 'required|string|in:use_knowledge,ignore_knowledge',
             'priority_mode' => 'required|string|in:knowledge_first,balanced,ai_first',
             'context_limit' => 'required|integer|in:0,10,50',
         ]);
+
+        // Cap confidence to a sensible maximum (95%) and inform the user
+        if ($validated['min_confidence'] > 95) {
+            $validated['min_confidence'] = 95;
+            session()->flash('warning', 'Nilai Confidence terlalu tinggi; otomatis dipotong menjadi 95% agar AI dapat menghasilkan rekomendasi.');
+        }
 
         try {
             $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
@@ -680,7 +687,7 @@ class AISettingController extends Controller
             }
 
             // 2. Custom Premium AI Fallback (anti-down)
-            if (!$this->isValidAIResponse($response)) {
+            if (!\App\Services\AI\AIResponseService::isValidAIResponse($response)) {
                 if ($aiSetting->fallback_provider) {
                     try {
                         Log::info('testChat: Using custom AI Fallback (anti-down)', [
@@ -715,7 +722,7 @@ class AISettingController extends Controller
             }
 
             // 3. Platform Fallback
-            if (!$this->isValidAIResponse($response)) {
+            if (!\App\Services\AI\AIResponseService::isValidAIResponse($response)) {
                 $fallbackProvider = \App\Services\AI\Providers\GeminiProvider::forPlatformFallback();
                 if ($fallbackProvider->isAvailable()) {
                     Log::info('testChat: Using platform Gemini fallback', [
@@ -745,7 +752,7 @@ class AISettingController extends Controller
             }
 
             // 4. Default Fallback Message – only when all providers truly failed
-            if (!$this->isValidAIResponse($response)) {
+            if (!\App\Services\AI\AIResponseService::isValidAIResponse($response)) {
                 $response = [
                     'content' => $aiSetting->fallback_message ?? 'Maaf, sistem sedang sibuk, silakan coba beberapa saat lagi.',
                     'input_tokens' => 0,
@@ -760,7 +767,15 @@ class AISettingController extends Controller
                 $response['content'] = \App\Services\AI\AIResponseService::cleanResponseContent($response['content']);
             }
 
-            Log::info('testChat AI Response Resolved:', ['model' => $modelUsed, 'content' => $response['content']]);
+            Log::info('testChat AI Response Resolved:', [
+                'model' => $modelUsed,
+                'raw_content' => $response['content'] ?? null,
+                'cleaned_content' => isset($response['content']) ? \App\Services\AI\AIResponseService::cleanResponseContent($response['content']) : null,
+            ]);
+
+            if (isset($response['content'])) {
+                $response['content'] = \App\Services\AI\AIResponseService::cleanResponseContent($response['content']);
+            }
 
             $responseTime = round((microtime(true) - $startTime) * 1000);
 
