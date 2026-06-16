@@ -251,6 +251,7 @@
                                     <i data-lucide="users-2" class="w-4 h-4 shrink-0"></i>
                                     <span>Leads CRM</span>
                                 </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700 border border-amber-200">BETA</span>
                                 @if($sidebarLevel < $lvlCore)
                                     <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                 @endif
@@ -271,6 +272,7 @@
                                     <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
                                     <span>AI Lead Assistant</span>
                                 </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700 border border-amber-200">BETA</span>
                                 @if($sidebarLevel < $lvlCore)
                                     <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                 @endif
