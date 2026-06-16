@@ -4,7 +4,7 @@
 @section('page_title', 'Lead Management (CRM)')
 
 @section('content')
-    <div class="h-full flex flex-col" x-data="{ openDetail: false, activeLeadId: null }">
+    <div class="w-full flex flex-col" x-data="{ openDetail: false, activeLeadId: null }">
 
         <!-- Brand Header & General Value Stats -->
         <div
