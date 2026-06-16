@@ -25,26 +25,30 @@ class AILeadAssistantService
             return;
         }
 
-        // 1. Keyword-based Detection (Fast, Free, Highly Accurate)
-        $detected = $this->detectByKeywords($text, $settings);
-
-        if ($detected) {
-            $this->saveRecommendation($contact, $detected['status'], $detected['confidence'], $detected['reason']);
-            return;
-        }
-
-        // 2. LLM-based AI Classification (Fallback to LLM if keyword is not caught)
         $user = $contact->user;
         $aiSetting = $user?->aiSetting;
         $connection = $aiSetting?->activeConnection;
 
+        // Fetch custom statuses for the user
+        $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        // If no custom statuses exist, auto-initialize the default pipeline
+        if ($statuses->isEmpty()) {
+            \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
+            $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
+                ->orderBy('sort_order', 'asc')
+                ->get();
+        }
+
         if ($aiSetting && $aiSetting->is_enabled && $connection) {
             try {
-                $prompt = $this->buildClassificationPrompt($text, $settings);
+                $prompt = $this->buildClassificationPrompt($contact, $text, $statuses);
                 $driver = BYOKProviderManager::makeDriver($connection);
                 
                 $response = $driver->generateResponse(
-                    "Anda adalah AI Lead Classifier CRM yang bertugas mengklasifikasikan pesan pelanggan.",
+                    "Anda adalah AI CRM Lead Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
                     [],
                     $prompt,
                     0.1, // low temperature for consistency
@@ -59,21 +63,27 @@ class AILeadAssistantService
                         $jsonStr = substr($response['content'], $jsonStart, $jsonEnd - $jsonStart + 1);
                         $data = json_decode($jsonStr, true);
 
-                        if (isset($data['status']) && in_array($data['status'], ['prospect', 'negotiation', 'closing', 'lost'])) {
-                            $status = $data['status'];
+                        if (isset($data['recommended_status'])) {
+                            $recName = $data['recommended_status'];
                             $confidence = intval($data['confidence'] ?? 80);
                             $reason = $data['reason'] ?? 'Analisis kontekstual AI.';
 
-                            // Map status to setting enabled checks
-                            $isAllowed = false;
-                            if ($status === 'closing' && $settings->detect_closing) $isAllowed = true;
-                            if ($status === 'negotiation' && $settings->detect_negotiation) $isAllowed = true;
-                            if ($status === 'lost' && $settings->detect_cancelled) $isAllowed = true;
-                            if ($status === 'prospect' && $settings->detect_prospect) $isAllowed = true;
+                            // Verify that the recommended status exists in the user's statuses
+                            $matchedStatus = null;
+                            foreach ($statuses as $st) {
+                                if (strtolower($st->name) === strtolower($recName)) {
+                                    $matchedStatus = $st;
+                                    break;
+                                }
+                            }
 
-                            if ($isAllowed && $contact->lead_status !== $status) {
-                                $this->saveRecommendation($contact, $status, $confidence, $reason);
-                                return;
+                            if ($matchedStatus) {
+                                // Don't recommend if the lead is already in this status
+                                $currentStatusId = $contact->lead_status_id;
+                                if ($currentStatusId !== $matchedStatus->id) {
+                                    $this->saveRecommendation($contact, $matchedStatus->name, $confidence, $reason);
+                                    return;
+                                }
                             }
                         }
                     }
@@ -87,15 +97,10 @@ class AILeadAssistantService
     /**
      * Save recommendation to contact.
      */
-    protected function saveRecommendation(Contact $contact, string $status, int $confidence, string $reason): void
+    protected function saveRecommendation(Contact $contact, string $statusName, int $confidence, string $reason): void
     {
-        // Don't recommend if lead is already in this status
-        if ($contact->lead_status === $status) {
-            return;
-        }
-
         $contact->update([
-            'ai_recommended_status' => $status,
+            'ai_recommended_status' => $statusName,
             'ai_confidence' => $confidence,
             'ai_recommendation_reason' => $reason,
             'ai_recommendation_status' => 'pending'
@@ -103,108 +108,83 @@ class AILeadAssistantService
 
         Log::info('AI Lead Recommendation Saved:', [
             'contact_id' => $contact->id,
-            'status' => $status,
+            'status' => $statusName,
             'confidence' => $confidence,
             'reason' => $reason
         ]);
     }
 
     /**
-     * Keyword-based classification.
-     */
-    protected function detectByKeywords(string $text, AILeadAssistantSetting $settings): ?array
-    {
-        $textLower = strtolower($text);
-
-        // 1. Detect Closing (Closing)
-        if ($settings->detect_closing) {
-            $defaultClosing = ['transfer', 'bayar', 'checkout', 'booking', 'deal', 'lunas', 'bukti transfer', 'sudah kirim', 'trf', 'tf'];
-            $customClosing = array_filter(array_map('trim', explode(',', $settings->closing_keywords ?? '')));
-            $closingKeywords = array_merge($defaultClosing, $customClosing);
-
-            foreach ($closingKeywords as $kw) {
-                if (!empty($kw) && str_contains($textLower, strtolower($kw))) {
-                    return [
-                        'status' => 'closing',
-                        'confidence' => 95,
-                        'reason' => "Mendeteksi kata kunci pembelian/pembayaran '{$kw}' dalam pesan."
-                    ];
-                }
-            }
-        }
-
-        // 2. Detect Cancelled / Lost
-        if ($settings->detect_cancelled) {
-            $defaultCancelled = ['batal', 'tidak jadi', 'cancel', 'mahal', 'belum dulu', 'lain kali', 'tidak tertarik', 'kemahalan', 'kemahalan mas', 'batalin'];
-            $customCancelled = array_filter(array_map('trim', explode(',', $settings->cancelled_keywords ?? '')));
-            $cancelledKeywords = array_merge($defaultCancelled, $customCancelled);
-
-            foreach ($cancelledKeywords as $kw) {
-                if (!empty($kw) && str_contains($textLower, strtolower($kw))) {
-                    return [
-                        'status' => 'lost',
-                        'confidence' => 93,
-                        'reason' => "Mendeteksi kata penolakan/pembatalan '{$kw}' dalam pesan."
-                    ];
-                }
-            }
-        }
-
-        // 3. Detect Negotiation
-        if ($settings->detect_negotiation) {
-            $negotiationKeywords = ['diskon', 'kurang', 'nego', 'harga pas', 'potongan', 'cicilan', 'murah', 'bisa kurang', 'dapat kurang', 'kurangin'];
-            foreach ($negotiationKeywords as $kw) {
-                if (str_contains($textLower, $kw)) {
-                    return [
-                        'status' => 'negotiation',
-                        'confidence' => 88,
-                        'reason' => "Mendeteksi kata negosiasi atau potongan harga '{$kw}' dalam pesan."
-                    ];
-                }
-            }
-        }
-
-        // 4. Detect Prospect
-        if ($settings->detect_prospect) {
-            $prospectKeywords = ['cara', 'bagaimana', 'tanya', 'info', 'minat', 'tertarik', 'price list', 'brosur', 'harga', 'paket', 'biaya'];
-            foreach ($prospectKeywords as $kw) {
-                if (str_contains($textLower, $kw)) {
-                    return [
-                        'status' => 'prospect',
-                        'confidence' => 85,
-                        'reason' => "Mendeteksi ketertarikan/pertanyaan informasi produk '{$kw}'."
-                    ];
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Build prompt for LLM-based classification.
      */
-    protected function buildClassificationPrompt(string $text, AILeadAssistantSetting $settings): string
+    protected function buildClassificationPrompt(Contact $contact, string $currentMessageText, $statuses): string
     {
-        $stages = [];
-        if ($settings->detect_prospect) $stages[] = "- prospect: customer tertarik, bertanya detail, harga, cara kerja, atau info lebih lanjut.";
-        if ($settings->detect_negotiation) $stages[] = "- negotiation: customer menawar harga, diskon, opsi cicilan, atau menegosiasikan opsi pembayaran.";
-        if ($settings->detect_closing) $stages[] = "- closing: customer menyatakan setuju membeli, sudah mentransfer, sedang transfer, atau meminta detail nomor rekening.";
-        if ($settings->detect_cancelled) $stages[] = "- lost: customer membatalkan, tidak jadi, menolak, menyatakan tidak tertarik, atau meminta pembatalan.";
+        $currentStatusName = $contact->leadStatus?->name ?: $contact->lead_status ?: 'Tidak ada';
+        $currentStatusDesc = $contact->leadStatus?->description ?: '';
+        $currentStatusCond = $contact->leadStatus?->conditions ?: '';
 
-        $stagesList = implode("\n", $stages);
+        $statusesList = "";
+        foreach ($statuses as $status) {
+            $statusesList .= "- Status: {$status->name}\n";
+            if ($status->description) {
+                $statusesList .= "  Deskripsi: {$status->description}\n";
+            }
+            if ($status->conditions) {
+                $statusesList .= "  Contoh Kondisi:\n";
+                $lines = explode("\n", $status->conditions);
+                foreach ($lines as $line) {
+                    if (trim($line)) {
+                        $statusesList .= "  * " . trim($line) . "\n";
+                    }
+                }
+            }
+            $statusesList .= "\n";
+        }
+
+        // Get recent conversation history (last 10 messages)
+        $messages = Message::where('contact_id', $contact->id)
+            ->orderBy('created_at', 'desc')
+            ->take(10)
+            ->get()
+            ->reverse();
+
+        $chatHistory = "";
+        foreach ($messages as $msg) {
+            $sender = $msg->direction === 'inbound' ? 'Customer' : 'Agent/Bot';
+            $chatHistory .= "{$sender}: \"{$msg->message_text}\"\n";
+        }
 
         return <<<PROMPT
-Klasifikasikan pesan pelanggan WhatsApp berikut ke salah satu kategori status CRM ini:
-{$stagesList}
+Anda adalah AI CRM Lead Analyzer.
+Tugas Anda adalah menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.
 
-Pesan pelanggan: "{$text}"
+Aturan:
+- Baca seluruh status yang tersedia.
+- Baca deskripsi setiap status.
+- Baca contoh kondisi setiap status.
+- Analisis percakapan.
+- Pilih status yang paling sesuai.
+- Jika tidak yakin, pertahaman status saat ini.
+- Jangan membuat status baru.
+- Pilih hanya dari status yang diberikan.
 
-Balas HANYA dalam format JSON valid seperti berikut, jangan tambahkan markdown atau penjelasan lain di luar JSON:
+STATUS SAAT INI:
+Nama: {$currentStatusName}
+Deskripsi: {$currentStatusDesc}
+Contoh Kondisi: {$currentStatusCond}
+
+DAFTAR SELURUH STATUS YANG TERSEDIA:
+{$statusesList}
+
+RIWAYAT PERCAKAPAN:
+{$chatHistory}
+
+Output JSON saja.
+Format:
 {
-  "status": "prospect" | "negotiation" | "closing" | "lost" | null,
-  "confidence": 0-100,
-  "reason": "Alasan singkat dalam bahasa Indonesia mengapa memilih status tersebut."
+  "recommended_status": "Nama Status",
+  "confidence": 95,
+  "reason": "Alasan singkat"
 }
 PROMPT;
     }

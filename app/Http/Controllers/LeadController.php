@@ -45,6 +45,15 @@ class LeadController extends Controller
             );
         }
 
+        // Get custom lead statuses for the user
+        $customStatuses = \App\Models\LeadStatus::where('user_id', $user->id)->orderBy('sort_order', 'asc')->get();
+
+        // If no custom statuses exist, automatically create the default "Toko Online" template!
+        if ($customStatuses->isEmpty()) {
+            $this->applyPipelineTemplate($user->id, 'toko_online');
+            $customStatuses = \App\Models\LeadStatus::where('user_id', $user->id)->orderBy('sort_order', 'asc')->get();
+        }
+
         // Get query parameters
         $search = $request->query('search');
         $tagId = $request->query('tag');
@@ -52,7 +61,7 @@ class LeadController extends Controller
 
         // Build core query
         $query = Contact::where('user_id', $user->id)
-            ->with(['tags', 'device']);
+            ->with(['tags', 'device', 'leadStatus']);
 
         // Search filter
         if ($search) {
@@ -74,64 +83,47 @@ class LeadController extends Controller
 
         // Status filter
         if ($statusFilter) {
-            $query->where('lead_status', $statusFilter);
+            $query->where('lead_status_id', $statusFilter);
         }
 
         $allLeads = $query->orderBy('last_interaction', 'desc')->get();
 
-        // Stages structure
-        $stages = [
-            'new' => [
-                'label' => 'Lead Baru',
-                'color' => 'bg-blue-50 text-blue-700 border-blue-200',
-                'header_color' => 'border-blue-500',
-                'dot_color' => 'bg-blue-500',
+        // Stages structure dynamically loaded
+        $stages = [];
+        foreach ($customStatuses as $status) {
+            $styles = $this->getStageStyles($status->color);
+            $stages[$status->id] = [
+                'id' => $status->id,
+                'label' => $status->name,
+                'description' => $status->description,
+                'conditions' => $status->conditions,
+                'color_hex' => $status->color,
+                'color' => $styles['color'],
+                'header_color' => $styles['header_color'],
+                'dot_color' => $styles['dot_color'],
+                'bg_color' => $styles['bg_color'],
                 'leads' => collect()
-            ],
-            'prospect' => [
-                'label' => 'Prospek',
-                'color' => 'bg-purple-50 text-purple-700 border-purple-200',
-                'header_color' => 'border-purple-500',
-                'dot_color' => 'bg-purple-500',
-                'leads' => collect()
-            ],
-            'follow_up' => [
-                'label' => 'Follow Up',
-                'color' => 'bg-yellow-50 text-yellow-700 border-yellow-200',
-                'header_color' => 'border-yellow-500',
-                'dot_color' => 'bg-yellow-500',
-                'leads' => collect()
-            ],
-            'negotiation' => [
-                'label' => 'Negosiasi',
-                'color' => 'bg-orange-50 text-orange-700 border-orange-200',
-                'header_color' => 'border-orange-500',
-                'dot_color' => 'bg-orange-500',
-                'leads' => collect()
-            ],
-            'closing' => [
-                'label' => 'Closing',
-                'color' => 'bg-green-50 text-green-700 border-green-200',
-                'header_color' => 'border-green-500',
-                'dot_color' => 'bg-green-500',
-                'leads' => collect()
-            ],
-            'lost' => [
-                'label' => 'Tidak Jadi',
-                'color' => 'bg-red-50 text-red-700 border-red-200',
-                'header_color' => 'border-red-500',
-                'dot_color' => 'bg-red-500',
-                'leads' => collect()
-            ],
-        ];
+            ];
+        }
 
         // Populate stages
         foreach ($allLeads as $lead) {
-            $status = $lead->lead_status ?: 'new';
-            if (isset($stages[$status])) {
-                $stages[$status]['leads']->push($lead);
+            $statusId = $lead->lead_status_id;
+            if ($statusId && isset($stages[$statusId])) {
+                $stages[$statusId]['leads']->push($lead);
             } else {
-                $stages['new']['leads']->push($lead);
+                // If lead has a legacy status string or no status, find first status
+                $firstStatusId = array_key_first($stages);
+                if ($firstStatusId) {
+                    $stages[$firstStatusId]['leads']->push($lead);
+                    if (!$lead->lead_status_id) {
+                        /** @var \App\Models\Contact $lead */
+                        $lead->update([
+                            'lead_status_id' => $firstStatusId,
+                            'lead_status' => $stages[$firstStatusId]['label']
+                        ]);
+                    }
+                }
             }
         }
 
@@ -140,17 +132,14 @@ class LeadController extends Controller
         $totalPipelineValue = Contact::where('user_id', $user->id)->sum('lead_value');
 
         $stats = [];
-        foreach (array_keys($stages) as $key) {
-            $stats[$key] = Contact::where('user_id', $user->id)
-                ->where('lead_status', $key)
-                ->count();
-        }
-
-        // Value stats per stage
         $valueStats = [];
-        foreach (array_keys($stages) as $key) {
-            $valueStats[$key] = Contact::where('user_id', $user->id)
-                ->where('lead_status', $key)
+        foreach (array_keys($stages) as $id) {
+            $stats[$id] = Contact::where('user_id', $user->id)
+                ->where('lead_status_id', $id)
+                ->count();
+
+            $valueStats[$id] = Contact::where('user_id', $user->id)
+                ->where('lead_status_id', $id)
                 ->sum('lead_value');
         }
 
@@ -177,42 +166,38 @@ class LeadController extends Controller
      */
     public function updateStatus(Request $request)
     {
-        $stageLabels = [
-            'new' => 'Lead Baru',
-            'prospect' => 'Prospek',
-            'follow_up' => 'Follow Up',
-            'negotiation' => 'Negosiasi',
-            'closing' => 'Closing',
-            'lost' => 'Tidak Jadi',
-        ];
-
         $validated = $request->validate([
             'contact_id' => 'required|exists:contacts,id',
-            'status' => 'required|in:new,prospect,follow_up,negotiation,closing,lost'
+            'status' => 'required' // Now represents the lead_status_id
         ]);
 
         $contact = Contact::where('user_id', Auth::id())
             ->findOrFail($validated['contact_id']);
 
-        $oldStatus = $contact->lead_status ?: 'new';
-        $newStatus = $validated['status'];
+        $newStatus = \App\Models\LeadStatus::where('user_id', Auth::id())
+            ->findOrFail($validated['status']);
 
-        $contact->update(['lead_status' => $newStatus]);
+        $oldStatusName = $contact->leadStatus?->name ?: $contact->lead_status ?: 'Baru';
+
+        $contact->update([
+            'lead_status_id' => $newStatus->id,
+            'lead_status' => $newStatus->name,
+        ]);
 
         // Log activity
-        if ($oldStatus !== $newStatus) {
+        if ($oldStatusName !== $newStatus->name) {
             ContactActivity::create([
                 'contact_id' => $contact->id,
-                'user_id'    => Auth::id(),
+                'user_id' => Auth::id(),
                 'activity_type' => 'status_change',
-                'description' => "Lead dipindahkan dari **{$stageLabels[$oldStatus]}** ke **{$stageLabels[$newStatus]}**",
+                'description' => "Status diubah dari **{$oldStatusName}** ke **{$newStatus->name}**",
             ]);
         }
-
         return response()->json([
             'success' => true,
             'message' => 'Status lead berhasil diperbarui',
-            'lead_status' => $newStatus
+            'lead_status' => $newStatus->name,
+            'lead_status_id' => $newStatus->id,
         ]);
     }
 
@@ -343,10 +328,26 @@ class LeadController extends Controller
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
             'phone_number' => 'nullable|string|max:20',
-            'lead_status' => 'nullable|in:new,prospect,follow_up,negotiation,closing,lost',
+            'lead_status_id' => 'nullable|integer|exists:lead_statuses,id',
         ]);
 
-        $contact->update(array_filter($validated));
+        if (isset($validated['lead_status_id'])) {
+            $status = \App\Models\LeadStatus::where('user_id', Auth::id())
+                ->findOrFail($validated['lead_status_id']);
+            
+            $contact->update([
+                'lead_status_id' => $status->id,
+                'lead_status' => $status->name,
+            ]);
+        }
+
+        if (isset($validated['name'])) {
+            $contact->update(['name' => $validated['name']]);
+        }
+
+        if (isset($validated['phone_number'])) {
+            $contact->update(['phone_number' => $validated['phone_number']]);
+        }
 
         return response()->json([
             'success' => true,
@@ -618,38 +619,35 @@ class LeadController extends Controller
             ], 400);
         }
 
-        $stageLabels = [
-            'new' => 'Lead Baru',
-            'prospect' => 'Prospek',
-            'follow_up' => 'Follow Up',
-            'negotiation' => 'Negosiasi',
-            'closing' => 'Closing',
-            'lost' => 'Tidak Jadi',
-        ];
+        $oldStatusName = $contact->leadStatus?->name ?: $contact->lead_status ?: 'Baru';
+        $newStatusName = $contact->ai_recommended_status;
 
-        $oldStatus = $contact->lead_status ?: 'new';
-        $newStatus = $contact->ai_recommended_status;
+        // Find matching LeadStatus by name
+        $customStatus = \App\Models\LeadStatus::where('user_id', Auth::id())
+            ->where('name', $newStatusName)
+            ->first();
 
         // Update contact status
         $contact->update([
-            'lead_status' => $newStatus,
+            'lead_status_id' => $customStatus ? $customStatus->id : $contact->lead_status_id,
+            'lead_status' => $customStatus ? $customStatus->name : $newStatusName,
             'ai_recommendation_status' => 'approved'
         ]);
 
         // Log activity
-        if ($oldStatus !== $newStatus) {
+        if ($oldStatusName !== $newStatusName) {
             ContactActivity::create([
                 'contact_id' => $contact->id,
                 'user_id'    => Auth::id(),
                 'activity_type' => 'status_change',
-                'description' => "Lead dipindahkan ke **{$stageLabels[$newStatus]}** berdasarkan rekomendasi AI (Confidence: {$contact->ai_confidence}%)",
+                'description' => "Lead dipindahkan ke **{$newStatusName}** berdasarkan rekomendasi AI (Confidence: {$contact->ai_confidence}%)",
             ]);
         }
 
         return response()->json([
             'success' => true,
-            'message' => "Rekomendasi AI disetujui. Lead berhasil dipindahkan ke {$stageLabels[$newStatus]}.",
-            'lead_status' => $newStatus
+            'message' => "Rekomendasi AI disetujui. Lead berhasil dipindahkan ke {$newStatusName}.",
+            'lead_status' => $newStatusName
         ]);
     }
 
@@ -678,5 +676,333 @@ class LeadController extends Controller
             'success' => true,
             'message' => 'Rekomendasi AI diabaikan.'
         ]);
+    }
+
+    /**
+     * Manage Lead Pipeline custom page.
+     */
+    public function pipelineIndex(Request $request)
+    {
+        $user = Auth::user();
+        
+        $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        if ($statuses->isEmpty()) {
+            $this->applyPipelineTemplate($user->id, 'toko_online');
+            $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
+                ->orderBy('sort_order', 'asc')
+                ->get();
+        }
+
+        return view('dashboard.leads.pipeline', compact('statuses'));
+    }
+
+    /**
+     * Store new status.
+     */
+    public function pipelineStore(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'color' => 'required|string|max:7',
+            'description' => 'nullable|string',
+            'conditions' => 'nullable|string',
+        ]);
+
+        $user = Auth::user();
+
+        // Get max order
+        $maxOrder = \App\Models\LeadStatus::where('user_id', $user->id)->max('sort_order') ?? 0;
+
+        $status = \App\Models\LeadStatus::create([
+            'user_id' => $user->id,
+            'name' => $validated['name'],
+            'color' => $validated['color'],
+            'description' => $validated['description'] ?? null,
+            'conditions' => $validated['conditions'] ?? null,
+            'sort_order' => $maxOrder + 1,
+        ]);
+
+        return redirect()->back()->with('success', "Status '{$status->name}' berhasil ditambahkan.");
+    }
+
+    /**
+     * Update existing status.
+     */
+    public function pipelineUpdate(Request $request, $id)
+    {
+        $status = \App\Models\LeadStatus::where('user_id', Auth::id())->findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'color' => 'required|string|max:7',
+            'description' => 'nullable|string',
+            'conditions' => 'nullable|string',
+        ]);
+
+        $status->update([
+            'name' => $validated['name'],
+            'color' => $validated['color'],
+            'description' => $validated['description'] ?? null,
+            'conditions' => $validated['conditions'] ?? null,
+        ]);
+
+        // Also update the lead_status name in contacts that currently reference this status
+        Contact::where('lead_status_id', $status->id)->update([
+            'lead_status' => $status->name
+        ]);
+
+        return redirect()->back()->with('success', "Status '{$status->name}' berhasil diperbarui.");
+    }
+
+    /**
+     * Delete status.
+     */
+    public function pipelineDestroy(Request $request, $id)
+    {
+        $status = \App\Models\LeadStatus::where('user_id', Auth::id())->findOrFail($id);
+        
+        $user = Auth::user();
+        
+        // Count total statuses left. We cannot delete if it's the last status!
+        $totalLeft = \App\Models\LeadStatus::where('user_id', $user->id)->count();
+        if ($totalLeft <= 1) {
+            return redirect()->back()->with('error', "Anda harus memiliki minimal satu status dalam pipeline.");
+        }
+
+        // Before deleting, find the fallback status (first status in the list, or next available)
+        $fallbackStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+            ->where('id', '!=', $status->id)
+            ->orderBy('sort_order', 'asc')
+            ->first();
+
+        // Move all contacts referencing this status to the fallback status
+        if ($fallbackStatus) {
+            Contact::where('lead_status_id', $status->id)->update([
+                'lead_status_id' => $fallbackStatus->id,
+                'lead_status' => $fallbackStatus->name,
+            ]);
+        }
+
+        $status->delete();
+
+        // Reorder remaining statuses
+        $remaining = \App\Models\LeadStatus::where('user_id', $user->id)->orderBy('sort_order', 'asc')->get();
+        $order = 1;
+        foreach ($remaining as $r) {
+            $r->update(['sort_order' => $order++]);
+        }
+
+        return redirect()->back()->with('success', "Status '{$status->name}' berhasil dihapus.");
+    }
+
+    /**
+     * Apply industry template.
+     */
+    public function pipelineApplyTemplate(Request $request)
+    {
+        $validated = $request->validate([
+            'template' => 'required|in:toko_online,ppdb_sekolah,klinik,properti,travel,agency'
+        ]);
+
+        $this->applyPipelineTemplate(Auth::id(), $validated['template']);
+
+        return redirect()->back()->with('success', 'Template pipeline berhasil diterapkan.');
+    }
+
+    /**
+     * Reorder statuses.
+     */
+    public function pipelineReorder(Request $request)
+    {
+        $validated = $request->validate([
+            'orders' => 'required|array',
+            'orders.*' => 'required|integer|exists:lead_statuses,id'
+        ]);
+
+        $order = 1;
+        foreach ($validated['orders'] as $id) {
+            \App\Models\LeadStatus::where('user_id', Auth::id())
+                ->where('id', $id)
+                ->update(['sort_order' => $order++]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Urutan status berhasil diperbarui.'
+        ]);
+    }
+
+    /**
+     * Helper to apply industry template.
+     */
+    protected function applyPipelineTemplate($userId, $template)
+    {
+        $templates = [
+            'toko_online' => [
+                ['name' => 'Lead Baru', 'color' => '#3b82f6', 'description' => 'Prospek baru masuk dari chat', 'conditions' => "Baru pertama kali menyapa\nBertanya umum"],
+                ['name' => 'Prospek', 'color' => '#6366f1', 'description' => 'Calon pembeli menunjukkan ketertarikan', 'conditions' => "Tanya harga produk\nTanya ongkir"],
+                ['name' => 'Negosiasi', 'color' => '#f59e0b', 'description' => 'Tawar menawar harga atau metode pembayaran', 'conditions' => "Minta diskon\nTanya cicilan"],
+                ['name' => 'Closing', 'color' => '#10b981', 'description' => 'Pembayaran lunas dan transaksi selesai', 'conditions' => "Sudah transfer\nKirim bukti bayar"],
+                ['name' => 'Tidak Jadi', 'color' => '#ef4444', 'description' => 'Transaksi dibatalkan', 'conditions' => "Batal beli\nTidak merespon"],
+            ],
+            'ppdb_sekolah' => [
+                ['name' => 'Pendaftar Baru', 'color' => '#3b82f6', 'description' => 'Calon siswa baru menghubungi sekolah', 'conditions' => "Baru bertanya\nBaru mendaftar"],
+                ['name' => 'Konsultasi', 'color' => '#6366f1', 'description' => 'Calon siswa/orang tua berkonsultasi mengenai program sekolah', 'conditions' => "Tanya program belajar\nTanya biaya"],
+                ['name' => 'Kirim Berkas', 'color' => '#ec4899', 'description' => 'Calon siswa diminta mengirim dokumen pendaftaran', 'conditions' => "Sudah kirim KK\nSudah kirim Akta"],
+                ['name' => 'Verifikasi', 'color' => '#a855f7', 'description' => 'Petugas memverifikasi dokumen calon siswa', 'conditions' => "Dokumen sedang dicek\nData sedang dicocokkan"],
+                ['name' => 'Diterima', 'color' => '#10b981', 'description' => 'Calon siswa dinyatakan lolos dan diterima', 'conditions' => "Lolos seleksi\nBayar uang pangkal"],
+                ['name' => 'Tidak Jadi', 'color' => '#ef4444', 'description' => 'Calon siswa mengundurkan diri atau batal', 'conditions' => "Batal mendaftar\nTidak lulus berkas"],
+            ],
+            'klinik' => [
+                ['name' => 'Pasien Baru', 'color' => '#3b82f6', 'description' => 'Pasien baru pertama kali menghubungi klinik', 'conditions' => "Bertanya jadwal dokter\nKonsultasi awal"],
+                ['name' => 'Konsultasi', 'color' => '#6366f1', 'description' => 'Pasien berkonsultasi dengan tim medis', 'conditions' => "Tanya keluhan\nTanya layanan medis"],
+                ['name' => 'Booking', 'color' => '#f59e0b', 'description' => 'Pasien membuat janji temu/booking jadwal tindakan', 'conditions' => "Sudah booking jam\nReservasi jadwal"],
+                ['name' => 'Datang', 'color' => '#a855f7', 'description' => 'Pasien datang ke klinik sesuai janji', 'conditions' => "Pasien di klinik\nRegistrasi ulang"],
+                ['name' => 'Selesai', 'color' => '#10b981', 'description' => 'Tindakan medis selesai dan pembayaran lunas', 'conditions' => "Tindakan selesai\nLunas pembayaran"],
+                ['name' => 'Tidak Datang', 'color' => '#ef4444', 'description' => 'Pasien membatalkan janji temu', 'conditions' => "Cancel kedatangan\nNo show"],
+            ],
+            'properti' => [
+                ['name' => 'Leads Baru', 'color' => '#3b82f6', 'description' => 'Peminat baru menanyakan properti', 'conditions' => "Tanya lokasi\nTanya harga rumah"],
+                ['name' => 'Survei Lokasi', 'color' => '#6366f1', 'description' => 'Kunjungan ke lokasi properti', 'conditions' => "Ingin survei\nJadwal kunjungan"],
+                ['name' => 'NUP/Booking Fee', 'color' => '#f59e0b', 'description' => 'Mengisi NUP atau membayar booking fee', 'conditions' => "Bayar booking fee\nPilih unit"],
+                ['name' => 'Pengajuan KPR', 'color' => '#a855f7', 'description' => 'Proses pengajuan KPR ke bank', 'conditions' => "Kirim berkas KPR\nMenunggu persetujuan"],
+                ['name' => 'Akad/Handover', 'color' => '#10b981', 'description' => 'Akad kredit atau serah terima kunci properti', 'conditions' => "Tanda tangan akad\nSerah terima kunci"],
+                ['name' => 'Batal', 'color' => '#ef4444', 'description' => 'Batal membeli atau pengajuan KPR ditolak', 'conditions' => "KPR ditolak\nBatal beli"],
+            ],
+            'travel' => [
+                ['name' => 'Tanya Paket', 'color' => '#3b82f6', 'description' => 'Calon traveler menanyakan paket tour/trip', 'conditions' => "Tanya destinasi\nMinta itinerary"],
+                ['name' => 'Penawaran Harga', 'color' => '#6366f1', 'description' => 'Mengirimkan rincian biaya dan penawaran trip', 'conditions' => "Kirim invoice penawaran\nMinta diskon grup"],
+                ['name' => 'DP/Down Payment', 'color' => '#f59e0b', 'description' => 'Pembayaran DP untuk mengamankan seat/tiket', 'conditions' => "Bayar DP\nKirim slip DP"],
+                ['name' => 'Pelunasan', 'color' => '#a855f7', 'description' => 'Pembayaran sisa biaya trip sebelum keberangkatan', 'conditions' => "Tagihan lunas\nTiket terbit"],
+                ['name' => 'Selesai Trip', 'color' => '#10b981', 'description' => 'Perjalanan selesai dengan sukses', 'conditions' => "Trip selesai\nMemberi ulasan"],
+                ['name' => 'Batal/Refund', 'color' => '#ef4444', 'description' => 'Pembatalan perjalanan atau refund dana', 'conditions' => "Minta refund\nBatal berangkat"],
+            ],
+            'agency' => [
+                ['name' => 'Lead Masuk', 'color' => '#3b82f6', 'description' => 'Klien potensial mengirimkan inquiry proyek', 'conditions' => "Tanya jasa\nMinta proposal"],
+                ['name' => 'Discovery Call', 'color' => '#6366f1', 'description' => 'Melakukan panggilan konsultasi awal', 'conditions' => "Jadwal meeting awal\nTanya kebutuhan"],
+                ['name' => 'Proposal & Nego', 'color' => '#f59e0b', 'description' => 'Proposal penawaran proyek dan negosiasi biaya', 'conditions' => "Proposal terkirim\nNego rate"],
+                ['name' => 'Project Kickoff', 'color' => '#a855f7', 'description' => 'Klien membayar DP dan proyek dimulai', 'conditions' => "DP masuk\nProyek kickoff"],
+                ['name' => 'Project Selesai', 'color' => '#10b981', 'description' => 'Proyek diserahterimakan dan pelunasan selesai', 'conditions' => "Handover pekerjaan\nLunas tagihan"],
+                ['name' => 'Project Batal', 'color' => '#ef4444', 'description' => 'Proyek dibatalkan atau dicancel', 'conditions' => "Batal kontrak\nKlien cancel"],
+            ],
+        ];
+
+        if (!isset($templates[$template])) {
+            return;
+        }
+
+        // Delete existing custom statuses for this user
+        $existingStatuses = \App\Models\LeadStatus::where('user_id', $userId)->get();
+        
+        $firstStatus = null;
+        $order = 1;
+        $newStatuses = [];
+        foreach ($templates[$template] as $t) {
+            $status = \App\Models\LeadStatus::create([
+                'user_id' => $userId,
+                'name' => $t['name'],
+                'color' => $t['color'],
+                'description' => $t['description'],
+                'conditions' => $t['conditions'],
+                'sort_order' => $order++,
+            ]);
+            $newStatuses[$t['name']] = $status;
+            if (!$firstStatus) {
+                $firstStatus = $status;
+            }
+        }
+
+        // Migrate existing contacts to new statuses based on name mapping, or first status
+        $contacts = \App\Models\Contact::where('user_id', $userId)->get();
+        foreach ($contacts as $contact) {
+            $matched = null;
+            $oldStatusName = $contact->leadStatus?->name ?: $contact->lead_status;
+            if ($oldStatusName) {
+                foreach ($newStatuses as $name => $status) {
+                    if (strtolower($name) === strtolower($oldStatusName)) {
+                        $matched = $status;
+                        break;
+                    }
+                }
+            }
+
+            if (!$matched && $oldStatusName) {
+                // If it was a legacy status like 'new' or 'prospect', let's map them to the corresponding template name!
+                $legacyMap = [
+                    'new' => 'Lead Baru',
+                    'prospect' => 'Prospek',
+                    'follow_up' => 'Follow Up',
+                    'negotiation' => 'Negosiasi',
+                    'closing' => 'Closing',
+                    'lost' => 'Tidak Jadi',
+                ];
+                $mappedName = $legacyMap[strtolower($oldStatusName)] ?? null;
+                if ($mappedName) {
+                    foreach ($newStatuses as $name => $status) {
+                        if (strtolower($name) === strtolower($mappedName)) {
+                            $matched = $status;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!$matched) {
+                $matched = $firstStatus;
+            }
+
+            $contact->update([
+                'lead_status_id' => $matched?->id,
+                'lead_status' => $matched?->name,
+            ]);
+        }
+        
+        // Delete old statuses
+        if ($existingStatuses->isNotEmpty()) {
+            foreach ($existingStatuses as $es) {
+                $es->delete();
+            }
+        }
+    }
+
+    /**
+     * Helper to get nice CSS Tailwind mapping from hex or common color names.
+     */
+    protected function getStageStyles(string $color): array
+    {
+        $bg = 'bg-blue-50';
+        $text = 'text-blue-700';
+        $border = 'border-blue-200';
+        $header = 'border-blue-500';
+        $dot = 'bg-blue-500';
+
+        $color = strtolower($color);
+        if ($color === 'blue' || $color === '#3b82f6') {
+            $bg = 'bg-blue-50'; $text = 'text-blue-700'; $border = 'border-blue-200'; $header = 'border-blue-500'; $dot = 'bg-blue-500';
+        } elseif ($color === 'green' || $color === '#10b981') {
+            $bg = 'bg-emerald-50'; $text = 'text-emerald-700'; $border = 'border-emerald-200'; $header = 'border-emerald-500'; $dot = 'bg-emerald-500';
+        } elseif ($color === 'yellow' || $color === '#f59e0b') {
+            $bg = 'bg-amber-50'; $text = 'text-amber-700'; $border = 'border-amber-200'; $header = 'border-amber-500'; $dot = 'bg-amber-500';
+        } elseif ($color === 'purple' || $color === '#a855f7') {
+            $bg = 'bg-purple-50'; $text = 'text-purple-700'; $border = 'border-purple-200'; $header = 'border-purple-500'; $dot = 'bg-purple-500';
+        } elseif ($color === 'red' || $color === '#ef4444') {
+            $bg = 'bg-rose-50'; $text = 'text-rose-700'; $border = 'border-rose-200'; $header = 'border-rose-500'; $dot = 'bg-rose-500';
+        } elseif ($color === 'indigo' || $color === '#6366f1') {
+            $bg = 'bg-indigo-50'; $text = 'text-indigo-700'; $border = 'border-indigo-200'; $header = 'border-indigo-500'; $dot = 'bg-indigo-500';
+        } elseif ($color === 'orange' || $color === '#f97316' || $color === '#ec4899') {
+            $bg = 'bg-pink-50'; $text = 'text-pink-700'; $border = 'border-pink-200'; $header = 'border-pink-500'; $dot = 'bg-pink-500';
+        } else {
+            $bg = 'bg-slate-50'; $text = 'text-slate-700'; $border = 'border-slate-200'; $header = 'border-slate-500'; $dot = 'bg-slate-500';
+        }
+
+        return [
+            'color' => "{$bg} {$text} {$border}",
+            'header_color' => $header,
+            'dot_color' => $dot,
+            'bg_color' => $bg,
+        ];
     }
 }

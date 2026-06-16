@@ -20,6 +20,7 @@ class Contact extends Model
         'total_messages',
         'status',
         'lead_status',
+        'lead_status_id',
         'lead_value',
         'reset_ai_at',
         'ai_recommended_status',
@@ -34,6 +35,14 @@ class Contact extends Model
         'total_messages' => 'integer',
         'reset_ai_at' => 'datetime',
     ];
+
+    /**
+     * Get the custom lead status of this contact.
+     */
+    public function leadStatus(): BelongsTo
+    {
+        return $this->belongsTo(LeadStatus::class, 'lead_status_id');
+    }
 
     /**
      * Get the user that owns the contact.

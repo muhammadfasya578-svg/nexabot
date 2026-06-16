@@ -240,13 +240,30 @@ class ProcessFollowUps extends Command
                     'status' => 'scheduled',
                 ]);
 
-                $contact->update(['lead_status' => 'follow_up']);
+                // Find custom status matching "Follow Up"
+                $followUpStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                    ->where(function($q) {
+                        $q->where('name', 'like', '%follow%')
+                          ->orWhere('name', 'like', '%tindak lanjut%');
+                    })
+                    ->first();
 
+                $updateData = [];
+                if ($followUpStatus) {
+                    $updateData['lead_status_id'] = $followUpStatus->id;
+                    $updateData['lead_status'] = $followUpStatus->name;
+                } else {
+                    $updateData['lead_status'] = 'Follow Up';
+                }
+
+                $contact->update($updateData);
+
+                $statusName = $followUpStatus ? $followUpStatus->name : 'Follow Up';
                 \App\Models\ContactActivity::create([
                     'contact_id'    => $contact->id,
                     'user_id'       => $user->id,
                     'activity_type' => 'status_change',
-                    'description'   => 'Lead dipindahkan ke **Follow Up** secara otomatis (Masuk Campaign)',
+                    'description'   => "Lead dipindahkan ke **{$statusName}** secara otomatis (Masuk Campaign)",
                 ]);
 
                 $this->info("    => SUCCESS: Enrolled Contact #{$contact->id} ({$contact->phone_number}) into Campaign '{$campaign->name}'");

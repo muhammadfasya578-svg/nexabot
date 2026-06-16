@@ -118,17 +118,47 @@ class ProcessLeadReminders extends Command
 
             $delayLabel = "{$delayValue} " . ($delayUnit === 'minutes' ? 'menit' : ($delayUnit === 'hours' ? 'jam' : 'hari'));
 
+            // Find statuses to skip for quiet leads (final or already follow up statuses)
+            $skipStatusIds = \App\Models\LeadStatus::where('user_id', $user->id)
+                ->where(function($q) {
+                    $q->where('name', 'like', '%follow%')
+                      ->orWhere('name', 'like', '%tindak lanjut%')
+                      ->orWhere('name', 'like', '%closing%')
+                      ->orWhere('name', 'like', '%lost%')
+                      ->orWhere('name', 'like', '%batal%')
+                      ->orWhere('name', 'like', '%tidak jadi%')
+                      ->orWhere('name', 'like', '%selesai%')
+                      ->orWhere('name', 'like', '%diterima%')
+                      ->orWhere('name', 'like', '%tidak datang%');
+                })
+                ->pluck('id')
+                ->toArray();
+
             // Get contacts belonging to this user
             $contacts = \App\Models\Contact::where('user_id', $user->id)
                 ->where('is_blocked', false)
                 ->whereNotNull('device_id')
-                ->whereNotIn('lead_status', ['follow_up', 'closing', 'lost']) // not already followed up, closed, or cancelled
+                ->where(function($q) use ($skipStatusIds) {
+                    $q->whereNotIn('lead_status_id', $skipStatusIds)
+                      ->orWhereNull('lead_status_id');
+                })
+                ->whereNotIn('lead_status', ['follow_up', 'closing', 'lost']) // legacy fallback
                 ->where(function ($query) use ($threshold) {
                     $query->where('last_interaction', '<=', $threshold)
                           ->orWhereNull('last_interaction');
                 })
                 ->where('ai_recommendation_status', '!=', 'pending') // don't overwrite pending recommendations
                 ->get();
+
+            // Find custom status matching "Follow Up" to recommend
+            $followUpStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                ->where(function($q) {
+                    $q->where('name', 'like', '%follow%')
+                      ->orWhere('name', 'like', '%tindak lanjut%');
+                })
+                ->first();
+
+            $statusToRecommend = $followUpStatus ? $followUpStatus->name : 'Follow Up';
 
             foreach ($contacts as $contact) {
                 // Ensure there is at least one message in the thread
@@ -147,13 +177,13 @@ class ProcessLeadReminders extends Command
 
                 // If we got here, they have been quiet for more than X days/hours and our last message went unanswered!
                 $contact->update([
-                    'ai_recommended_status' => 'follow_up',
+                    'ai_recommended_status' => $statusToRecommend,
                     'ai_confidence' => 90,
                     'ai_recommendation_reason' => "Tidak ada balasan dari customer selama {$delayLabel}.",
                     'ai_recommendation_status' => 'pending'
                 ]);
 
-                \Illuminate\Support\Facades\Log::info("AI Lead Assistant recommended follow_up status for contact {$contact->id} (quiet for {$delayLabel})");
+                \Illuminate\Support\Facades\Log::info("AI Lead Assistant recommended {$statusToRecommend} status for contact {$contact->id} (quiet for {$delayLabel})");
                 $count++;
             }
         }

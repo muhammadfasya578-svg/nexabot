@@ -768,9 +768,25 @@ class AutomationController extends Controller
         try {
             $leadSetting = $user->getAiLeadAssistantSetting();
             if ($leadSetting && $leadSetting->enabled) {
-                // Auto create lead to 'new' if new chat matches setting
-                if ($leadSetting->auto_create_lead && $contact->wasRecentlyCreated && !$contact->lead_status) {
-                    $contact->update(['lead_status' => 'new']);
+                // Auto create lead to first pipeline status if new chat matches setting
+                if ($leadSetting->auto_create_lead && $contact->wasRecentlyCreated && !$contact->lead_status_id) {
+                    $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                        ->orderBy('sort_order', 'asc')
+                        ->first();
+                    
+                    if (!$firstStatus) {
+                        \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
+                        $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                            ->orderBy('sort_order', 'asc')
+                            ->first();
+                    }
+
+                    if ($firstStatus) {
+                        $contact->update([
+                            'lead_status_id' => $firstStatus->id,
+                            'lead_status' => $firstStatus->name,
+                        ]);
+                    }
                 }
 
                 if ($leadSetting->auto_analyze_chat) {

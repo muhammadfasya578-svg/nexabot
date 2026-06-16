@@ -175,6 +175,12 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
 
         // CRM Leads Management
         Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
+        Route::get('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineIndex'])->name('dashboard.leads.pipeline');
+        Route::post('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineStore'])->name('dashboard.leads.pipeline.store');
+        Route::put('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineUpdate'])->name('dashboard.leads.pipeline.update');
+        Route::delete('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineDestroy'])->name('dashboard.leads.pipeline.destroy');
+        Route::post('/leads/pipeline/template', [\App\Http\Controllers\LeadController::class, 'pipelineApplyTemplate'])->name('dashboard.leads.pipeline.template');
+        Route::post('/leads/pipeline/reorder', [\App\Http\Controllers\LeadController::class, 'pipelineReorder'])->name('dashboard.leads.pipeline.reorder');
         Route::post('/leads/update-status', [\App\Http\Controllers\LeadController::class, 'updateStatus'])->name('dashboard.leads.update-status');
         Route::get('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'aiLeadSettings'])->name('dashboard.leads.ai-settings');
         Route::post('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'updateAiLeadSettings'])->name('dashboard.leads.ai-settings.update');

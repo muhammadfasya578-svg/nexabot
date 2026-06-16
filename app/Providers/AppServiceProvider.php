@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Force HTTPS in production
-        if (str_starts_with(config('app.url'), 'https://')) {
+        if (str_starts_with(config('app.url'), 'https://') && !app()->isLocal()) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
