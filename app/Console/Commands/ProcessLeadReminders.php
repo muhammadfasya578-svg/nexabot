@@ -75,7 +75,6 @@ class ProcessLeadReminders extends Command
     {
         // Find users with AI Lead Assistant enabled
         $settings = \App\Models\AILeadAssistantSetting::where('enabled', true)
-            ->where('rec_lead_status', true)
             ->get();
 
         $count = 0;

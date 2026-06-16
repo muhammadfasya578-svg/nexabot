@@ -94,7 +94,8 @@ class WorkflowRunner
 
                 // Handle delay pause
                 if (($result['action'] ?? null) === 'pause') {
-                    $execution->update(['status' => 'running']);
+                    $executionStatus = ($node->node_type === 'wait_reply') ? 'paused' : 'running';
+                    $execution->update(['status' => $executionStatus]);
                     return; // Pause execution, delayed job will resume
                 }
 
@@ -687,6 +688,7 @@ class WorkflowRunner
                     'next_port' => 'output'
                 ];
 
+            case 'sheets':
             case 'sheets_write':
                 $sheetName = $config['sheet_name'] ?? 'Data Pelanggan';
                 
@@ -704,7 +706,14 @@ class WorkflowRunner
                     'status' => 'Baru',
                 ];
 
-                if (!empty($config['columns']) && is_array($config['columns'])) {
+                if (!empty($config['row_data'])) {
+                    $rowData = is_string($config['row_data']) ? json_decode($config['row_data'], true) : $config['row_data'];
+                    if (is_array($rowData)) {
+                        foreach ($rowData as $key => $valTemplate) {
+                            $newRow[$key] = $this->replaceVariables($valTemplate, $context, $contact);
+                        }
+                    }
+                } elseif (!empty($config['columns']) && is_array($config['columns'])) {
                     foreach ($config['columns'] as $col) {
                         $key = $col['key'] ?? '';
                         $valTemplate = $col['value'] ?? '';

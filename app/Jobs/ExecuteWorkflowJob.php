@@ -49,6 +49,9 @@ class ExecuteWorkflowJob implements ShouldQueue
         // Find or create execution track
         if ($this->executionId) {
             $execution = AutomationExecution::find($this->executionId);
+            if ($execution) {
+                $execution->update(['status' => 'running']);
+            }
         } else {
             $execution = AutomationExecution::create([
                 'automation_id' => $this->automation->id,

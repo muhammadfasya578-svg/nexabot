@@ -47,6 +47,7 @@ class WebhookAndAutoReplyTest extends TestCase
             'email' => 'john@nexabot.click',
             'google_id' => 'google_john_123',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         // Activate Business Subscription
@@ -218,7 +219,7 @@ class WebhookAndAutoReplyTest extends TestCase
             $mock->shouldReceive('generateResponse')
                 ->once()
                 ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
-                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === 'https://example.com/image-attachment.jpg';
+                    return $messageText === '[Customer mengirim gambar] Halo' && $imageUrl === 'https://example.com/image-attachment.jpg';
                 })
                 ->andReturn([
                     'status' => 'success',
@@ -328,7 +329,7 @@ class WebhookAndAutoReplyTest extends TestCase
             $mock->shouldReceive('generateResponse')
                 ->once()
                 ->withArgs(function ($user, $conversation, $messageText, $imageUrl) {
-                    return $messageText === '[Customer mengirim gambar]' && $imageUrl === 'https://example.com/image.jpg';
+                    return $messageText === '[Customer mengirim gambar] gambar' && $imageUrl === 'https://example.com/image.jpg';
                 })
                 ->andReturn([
                     'status' => 'success',

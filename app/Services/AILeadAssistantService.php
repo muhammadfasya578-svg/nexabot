@@ -42,13 +42,18 @@ class AILeadAssistantService
                 ->get();
         }
 
+        // Check if settings is enabled
+        if (!$settings->enabled) {
+            return;
+        }
+
         if ($aiSetting && $aiSetting->is_enabled && $connection) {
             try {
-                $prompt = $this->buildClassificationPrompt($contact, $text, $statuses);
+                $prompt = $this->buildClassificationPrompt($contact, $text, $statuses, $settings);
                 $driver = BYOKProviderManager::makeDriver($connection);
                 
                 $response = $driver->generateResponse(
-                    "Anda adalah AI CRM Lead Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
+                    "Anda adalah AI CRM Pipeline Analyzer yang bertugas menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.",
                     [],
                     $prompt,
                     0.1, // low temperature for consistency
@@ -67,6 +72,16 @@ class AILeadAssistantService
                             $recName = $data['recommended_status'];
                             $confidence = intval($data['confidence'] ?? 80);
                             $reason = $data['reason'] ?? 'Analisis kontekstual AI.';
+
+                            // Check minimum confidence requirement
+                            $minConfidence = $settings->min_confidence ?? 75;
+                            if ($confidence < $minConfidence) {
+                                Log::info("AI confidence score {$confidence}% is below the minimum confidence setting ({$minConfidence}%), skipping recommendation.", [
+                                    'contact_id' => $contact->id,
+                                    'recommended_status' => $recName
+                                ]);
+                                return;
+                            }
 
                             // Verify that the recommended status exists in the user's statuses
                             $matchedStatus = null;
@@ -117,7 +132,7 @@ class AILeadAssistantService
     /**
      * Build prompt for LLM-based classification.
      */
-    protected function buildClassificationPrompt(Contact $contact, string $currentMessageText, $statuses): string
+    protected function buildClassificationPrompt(Contact $contact, string $currentMessageText, $statuses, AILeadAssistantSetting $settings): string
     {
         $currentStatusName = $contact->leadStatus?->name ?: $contact->lead_status ?: 'Tidak ada';
         $currentStatusDesc = $contact->leadStatus?->description ?: '';
@@ -130,7 +145,7 @@ class AILeadAssistantService
                 $statusesList .= "  Deskripsi: {$status->description}\n";
             }
             if ($status->conditions) {
-                $statusesList .= "  Contoh Kondisi:\n";
+                $statusesList .= "  Contoh Percakapan/Pemicu:\n";
                 $lines = explode("\n", $status->conditions);
                 foreach ($lines as $line) {
                     if (trim($line)) {
@@ -141,40 +156,70 @@ class AILeadAssistantService
             $statusesList .= "\n";
         }
 
-        // Get recent conversation history (last 10 messages)
-        $messages = Message::where('contact_id', $contact->id)
-            ->orderBy('created_at', 'desc')
-            ->take(10)
-            ->get()
-            ->reverse();
-
+        // 1. Analyze Chat History Setting
         $chatHistory = "";
-        foreach ($messages as $msg) {
-            $sender = $msg->direction === 'inbound' ? 'Customer' : 'Agent/Bot';
-            $chatHistory .= "{$sender}: \"{$msg->message_text}\"\n";
+        if ($settings->analyze_chat_history) {
+            // Get recent conversation history (last 10 messages)
+            $messages = Message::where('contact_id', $contact->id)
+                ->orderBy('created_at', 'desc')
+                ->take(10)
+                ->get()
+                ->reverse();
+
+            foreach ($messages as $msg) {
+                $sender = $msg->direction === 'inbound' ? 'Customer' : 'Agent/Bot';
+                $chatHistory .= "{$sender}: \"{$msg->message_text}\"\n";
+            }
+        } else {
+            $chatHistory = "Pesan Terakhir Customer: \"{$currentMessageText}\" (Riwayat percakapan tidak dianalisis berdasarkan pengaturan user.)\n";
+        }
+
+        // 2. Analyze Latest Message Setting
+        $latestMessagePrompt = "";
+        if ($settings->analyze_latest_message) {
+            $latestMessagePrompt = "PESAN TERBARU DARI CUSTOMER:\n\"{$currentMessageText}\"\n\nPerhatikan pesan terbaru ini secara khusus saat menganalisis status.";
+        }
+
+        // 3. Analyze Customer Intent Setting
+        $intentPrompt = "";
+        if ($settings->analyze_customer_intent) {
+            $intentPrompt = "ANALISIS INTENT CUSTOMER:\nAnalisis dengan cermat maksud/intent dari customer secara kontekstual berdasarkan percakapan di atas (contoh: apakah berminat, apakah membatalkan, apakah sedang bernegosiasi/bertanya berkas, dll) dan bukan hanya berdasarkan pencocokan kata secara harfiah.";
+        } else {
+            $intentPrompt = "ANALISIS INTENT CUSTOMER:\nLakukan klasifikasi pesan secara langsung berdasarkan teks literal saja.";
+        }
+
+        // 4. Analyze Pipeline Status Setting
+        $pipelineStatusSection = "";
+        if ($settings->analyze_pipeline_status) {
+            $pipelineStatusSection = <<<SECTION
+STATUS PIPELINE SAAT INI:
+Nama: {$currentStatusName}
+Deskripsi: {$currentStatusDesc}
+Contoh Percakapan/Pemicu: {$currentStatusCond}
+SECTION;
+        } else {
+            $pipelineStatusSection = "STATUS PIPELINE SAAT INI:\n(Abaikan status saat ini dan lakukan pencocokan murni ke seluruh status yang tersedia.)\n";
         }
 
         return <<<PROMPT
-Anda adalah AI CRM Lead Analyzer.
-Tugas Anda adalah menganalisis percakapan pelanggan dan menentukan status lead yang paling sesuai.
+Anda adalah AI CRM Pipeline Analyzer yang fleksibel. Tugas Anda adalah menganalisis pesan percakapan pelanggan dan menentukan rekomendasi transisi status dari pipeline kustom yang didefinisikan oleh user.
 
-Aturan:
-- Baca seluruh status yang tersedia.
-- Baca deskripsi setiap status.
-- Baca contoh kondisi setiap status.
-- Analisis percakapan.
-- Pilih status yang paling sesuai.
-- Jika tidak yakin, pertahaman status saat ini.
-- Jangan membuat status baru.
-- Pilih hanya dari status yang diberikan.
+ATURAN:
+1. Pahami deskripsi dan contoh percakapan pada masing-masing status.
+2. Tentukan status mana yang paling tepat untuk mewakili kondisi customer saat ini.
+3. Berikan nilai keyakinan (confidence score) dari skala 0-100% untuk rekomendasi Anda.
+4. Jika tidak ada status baru yang terdeteksi atau tidak yakin, pertahankan status saat ini: "{$currentStatusName}".
+5. Jangan pernah merekomendasikan nama status yang tidak ada di daftar di bawah ini.
+6. Berikan alasan analisis kontekstual singkat.
 
-STATUS SAAT INI:
-Nama: {$currentStatusName}
-Deskripsi: {$currentStatusDesc}
-Contoh Kondisi: {$currentStatusCond}
+{$pipelineStatusSection}
 
-DAFTAR SELURUH STATUS YANG TERSEDIA:
+DAFTAR SELURUH STATUS PIPELINE YANG TERSEDIA:
 {$statusesList}
+
+{$latestMessagePrompt}
+
+{$intentPrompt}
 
 RIWAYAT PERCAKAPAN:
 {$chatHistory}
@@ -184,7 +229,7 @@ Format:
 {
   "recommended_status": "Nama Status",
   "confidence": 95,
-  "reason": "Alasan singkat"
+  "reason": "Alasan singkat mengapa status ini direkomendasikan"
 }
 PROMPT;
     }

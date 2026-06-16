@@ -20,6 +20,11 @@ class BYOKProviderManager
      */
     public static function makeDriver(UserAIConnection $connection): BYOKDriverInterface
     {
+        return app(self::class)->makeDriverInstance($connection);
+    }
+
+    public function makeDriverInstance(UserAIConnection $connection): BYOKDriverInterface
+    {
         $apiKey = $connection->api_key;
         $provider = $connection->provider;
         $model = $connection->selected_model ?: '';
@@ -43,6 +48,11 @@ class BYOKProviderManager
      * Get the master list of all available models.
      */
     public static function getModelCatalog(): array
+    {
+        return app(self::class)->getModelCatalogInstance();
+    }
+
+    public function getModelCatalogInstance(): array
     {
         return [
             // OpenRouter
@@ -253,7 +263,12 @@ class BYOKProviderManager
      */
     public static function getModelsByProvider(string $provider): array
     {
-        return array_filter(self::getModelCatalog(), function ($model) use ($provider) {
+        return app(self::class)->getModelsByProviderInstance($provider);
+    }
+
+    public function getModelsByProviderInstance(string $provider): array
+    {
+        return array_filter($this->getModelCatalogInstance(), function ($model) use ($provider) {
             return $model['provider'] === $provider;
         });
     }

@@ -60,6 +60,9 @@ class LeadManagementTest extends TestCase
             'status' => 'connected',
             'session_name' => 'session_crm_123',
         ]);
+
+        // Initialize Default Pipeline
+        \App\Models\LeadStatus::initializeDefaultPipeline($this->subscriber->id);
     }
 
     /**
@@ -105,6 +108,8 @@ class LeadManagementTest extends TestCase
      */
     public function test_can_update_lead_status_via_ajax(): void
     {
+        $status = \App\Models\LeadStatus::where('user_id', $this->subscriber->id)->where('name', 'Prospek')->first();
+
         $contact = Contact::create([
             'user_id' => $this->subscriber->id,
             'device_id' => $this->device->id,
@@ -117,16 +122,16 @@ class LeadManagementTest extends TestCase
         $response = $this->actingAs($this->subscriber)
             ->postJson(route('dashboard.leads.update-status'), [
                 'contact_id' => $contact->id,
-                'status' => 'prospect'
+                'status' => $status->id
             ]);
 
         $response->assertStatus(200);
         $response->assertJson([
             'success' => true,
-            'lead_status' => 'prospect'
+            'lead_status' => 'Prospek'
         ]);
 
-        $this->assertEquals('prospect', $contact->fresh()->lead_status);
+        $this->assertEquals('Prospek', $contact->fresh()->lead_status);
     }
 
     /**
@@ -401,17 +406,11 @@ class LeadManagementTest extends TestCase
         $responseSave = $this->actingAs($this->subscriber)
             ->post(route('dashboard.leads.ai-settings.update'), [
                 'enabled' => '1',
-                'auto_analyze_chat' => '1',
-                'rec_lead_status' => '1',
-                'detect_closing' => '1',
-                'detect_negotiation' => '1',
-                'detect_cancelled' => '1',
-                'detect_prospect' => '1',
-                'show_ai_confidence' => '1',
-                'auto_create_lead' => '1',
-                'closing_keywords' => 'transfer, bayar, lunas',
-                'cancelled_keywords' => 'batal, cancel',
-                'follow_up_days' => '3',
+                'min_confidence' => '85',
+                'analyze_chat_history' => '1',
+                'analyze_latest_message' => '1',
+                'analyze_customer_intent' => '1',
+                'analyze_pipeline_status' => '1',
             ]);
 
         $responseSave->assertRedirect();
@@ -419,8 +418,11 @@ class LeadManagementTest extends TestCase
 
         $settings = $this->subscriber->getAiLeadAssistantSetting();
         $this->assertTrue((bool)$settings->enabled);
-        $this->assertEquals('transfer, bayar, lunas', $settings->closing_keywords);
-        $this->assertEquals(3, $settings->follow_up_days);
+        $this->assertEquals(85, $settings->min_confidence);
+        $this->assertTrue((bool)$settings->analyze_chat_history);
+        $this->assertTrue((bool)$settings->analyze_latest_message);
+        $this->assertTrue((bool)$settings->analyze_customer_intent);
+        $this->assertTrue((bool)$settings->analyze_pipeline_status);
     }
 
     /**
@@ -437,14 +439,57 @@ class LeadManagementTest extends TestCase
             'lead_status' => 'new',
         ]);
 
-        // Configure setting to detect closing
+        // Configure setting
         $settings = $this->subscriber->getAiLeadAssistantSetting();
         $settings->update([
             'enabled' => true,
-            'auto_analyze_chat' => true,
-            'detect_closing' => true,
-            'closing_keywords' => 'transfer, bayar, lunas',
+            'min_confidence' => 75,
+            'analyze_chat_history' => true,
+            'analyze_latest_message' => true,
+            'analyze_customer_intent' => true,
+            'analyze_pipeline_status' => true,
         ]);
+
+        // Setup AI Setting and Connection to trigger the AI path
+        $connection = new \App\Models\UserAIConnection([
+            'user_id' => $this->subscriber->id,
+            'provider' => 'groq',
+            'selected_model' => 'llama-3.1-8b-instant',
+            'status' => 'active',
+        ]);
+        $connection->api_key = 'test-key';
+        $connection->save();
+
+        $aiSetting = \App\Models\AISetting::create([
+            'user_id' => $this->subscriber->id,
+            'active_connection_id' => $connection->id,
+            'bot_name' => 'NexaBot AI',
+            'language' => 'indonesian',
+            'system_prompt' => 'Be helpful.',
+            'temperature' => 0.7,
+            'max_tokens' => 300,
+            'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut.',
+            'is_enabled' => true,
+        ]);
+
+        // Mock the LLM Response
+        $driver = \Mockery::mock(\App\Services\AI\Providers\BYOK\BYOKDriverInterface::class);
+        $driver->shouldReceive('generateResponse')
+            ->andReturn([
+                'content' => json_encode([
+                    'recommended_status' => 'Closing',
+                    'confidence' => 95,
+                    'reason' => 'Customer mengirim bukti transfer'
+                ]),
+                'input_tokens' => 5,
+                'output_tokens' => 8,
+                'total_tokens' => 13,
+                'model' => 'llama-3.1-8b-instant',
+            ]);
+
+        $this->mock(\App\Services\AI\Providers\BYOKProviderManager::class, function ($mock) use ($driver) {
+            $mock->shouldReceive('makeDriverInstance')->andReturn($driver);
+        });
 
         // Send simulated webhook request with closing keyword
         $response = $this->postJson(route('api.whatsapp.webhook'), [
@@ -461,7 +506,7 @@ class LeadManagementTest extends TestCase
         // Assert recommendation was saved on the contact
         $contact = $contact->fresh();
         $this->assertEquals('pending', $contact->ai_recommendation_status);
-        $this->assertEquals('closing', $contact->ai_recommended_status);
+        $this->assertEquals('Closing', $contact->ai_recommended_status);
         $this->assertEquals(95, $contact->ai_confidence);
         $this->assertStringContainsString('transfer', $contact->ai_recommendation_reason);
     }
@@ -478,7 +523,7 @@ class LeadManagementTest extends TestCase
             'phone_number' => '6289988776665',
             'status' => 'active',
             'lead_status' => 'new',
-            'ai_recommended_status' => 'closing',
+            'ai_recommended_status' => 'Closing',
             'ai_confidence' => 95,
             'ai_recommendation_status' => 'pending',
         ]);
@@ -489,11 +534,11 @@ class LeadManagementTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'success' => true,
-            'lead_status' => 'closing',
+            'lead_status' => 'Closing',
         ]);
 
         $contact = $contact->fresh();
-        $this->assertEquals('closing', $contact->lead_status);
+        $this->assertEquals('Closing', $contact->lead_status);
         $this->assertEquals('approved', $contact->ai_recommendation_status);
 
         // Ensure activity was logged
@@ -515,7 +560,7 @@ class LeadManagementTest extends TestCase
             'phone_number' => '6289988776666',
             'status' => 'active',
             'lead_status' => 'new',
-            'ai_recommended_status' => 'lost',
+            'ai_recommended_status' => 'Tidak Jadi',
             'ai_confidence' => 93,
             'ai_recommendation_status' => 'pending',
         ]);
@@ -564,7 +609,6 @@ class LeadManagementTest extends TestCase
         $settings = $this->subscriber->getAiLeadAssistantSetting();
         $settings->update([
             'enabled' => true,
-            'rec_lead_status' => true,
         ]);
 
         // Create active follow-up campaign for the user
@@ -589,7 +633,7 @@ class LeadManagementTest extends TestCase
         // Verify recommendation
         $contact = $contact->fresh();
         $this->assertEquals('pending', $contact->ai_recommendation_status);
-        $this->assertEquals('follow_up', $contact->ai_recommended_status);
+        $this->assertEquals('Follow Up', $contact->ai_recommended_status);
         $this->assertEquals(90, $contact->ai_confidence);
         $this->assertStringContainsString('24 jam', $contact->ai_recommendation_reason);
     }

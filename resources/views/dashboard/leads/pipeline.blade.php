@@ -303,12 +303,12 @@
 
             <div>
                 <label class="text-[10px] font-bold text-slate-500 block mb-1.5 flex items-center justify-between">
-                    <span>Kondisi / Kata Kunci Pemicu AI</span>
+                    <span>Contoh Percakapan / Kata Kunci (AI Training)</span>
                     <span class="text-[9px] text-slate-400 font-bold">(Satu per baris)</span>
                 </label>
-                <textarea name="conditions" rows="3" placeholder="Tanya harga&#10;Tanya ongkir&#10;Berapa harganya"
+                <textarea name="conditions" rows="3" placeholder="Contoh:&#10;Saya mau kirim KK&#10;KK sudah saya upload&#10;Sudah kirim berkas"
                           class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-green-500 focus:outline-none transition resize-none"></textarea>
-                <span class="text-[9px] text-slate-400 font-medium leading-normal mt-1 block">Kata kunci atau frasa ini akan digunakan AI Assistant untuk mendeteksi kapan lead harus dipindahkan ke status ini.</span>
+                <span class="text-[9px] text-slate-400 font-medium leading-normal mt-1 block">Tuliskan contoh percakapan customer yang mencirikan status ini. AI Pipeline Analyzer akan mempelajari pola ini untuk memberikan rekomendasi.</span>
             </div>
 
             <div class="pt-2 flex items-center gap-3">
@@ -364,12 +364,12 @@
 
             <div>
                 <label class="text-[10px] font-bold text-slate-500 block mb-1.5 flex items-center justify-between">
-                    <span>Kondisi / Kata Kunci Pemicu AI</span>
+                    <span>Contoh Percakapan / Kata Kunci (AI Training)</span>
                     <span class="text-[9px] text-slate-400 font-bold">(Satu per baris)</span>
                 </label>
                 <textarea name="conditions" id="edit-input-conditions" rows="3"
                           class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-green-500 focus:outline-none transition resize-none"></textarea>
-                <span class="text-[9px] text-slate-400 font-medium leading-normal mt-1 block">Kata kunci atau frasa ini akan digunakan AI Assistant untuk mendeteksi kapan lead harus dipindahkan ke status ini.</span>
+                <span class="text-[9px] text-slate-400 font-medium leading-normal mt-1 block">Tuliskan contoh percakapan customer yang mencirikan status ini. AI Pipeline Analyzer akan mempelajari pola ini untuk memberikan rekomendasi.</span>
             </div>
 
             <div class="pt-2 flex items-center gap-3">

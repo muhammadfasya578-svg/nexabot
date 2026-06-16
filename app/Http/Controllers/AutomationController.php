@@ -768,8 +768,8 @@ class AutomationController extends Controller
         try {
             $leadSetting = $user->getAiLeadAssistantSetting();
             if ($leadSetting && $leadSetting->enabled) {
-                // Auto create lead to first pipeline status if new chat matches setting
-                if ($leadSetting->auto_create_lead && $contact->wasRecentlyCreated && !$contact->lead_status_id) {
+                // Auto create lead to first pipeline status if contact has no status assigned
+                if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
                     $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
                         ->orderBy('sort_order', 'asc')
                         ->first();
@@ -789,9 +789,7 @@ class AutomationController extends Controller
                     }
                 }
 
-                if ($leadSetting->auto_analyze_chat) {
-                    app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
-                }
+                app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
             }
         } catch (\Exception $e) {
             Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());
@@ -899,6 +897,7 @@ class AutomationController extends Controller
         if (in_array($packageSlug, ['basic', 'pro', 'business', 'smart-admission'])) {
             $messageTriggers = AutomationTrigger::where('trigger_type', 'message_received')
                 ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
+                ->with('automation')
                 ->get();
 
             Log::info('Webhook: checking triggers', [
@@ -963,6 +962,7 @@ class AutomationController extends Controller
             if ($contact->wasRecentlyCreated) {
                 $contactTriggers = AutomationTrigger::where('trigger_type', 'contact_created')
                     ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
+                    ->with('automation')
                     ->get();
             }
         }

@@ -316,17 +316,11 @@ class User extends Authenticatable
             ['user_id' => $this->id],
             [
                 'enabled' => false,
-                'auto_analyze_chat' => true,
-                'rec_lead_status' => true,
-                'detect_closing' => true,
-                'detect_negotiation' => true,
-                'detect_cancelled' => true,
-                'detect_prospect' => true,
-                'show_ai_confidence' => true,
-                'auto_create_lead' => false,
-                'closing_keywords' => 'transfer, bayar, checkout, booking, deal, lanjut, setuju',
-                'cancelled_keywords' => 'batal, tidak jadi, menolak, tidak tertarik, belum dulu, pilih yang lain',
-                'follow_up_days' => 3
+                'min_confidence' => 75,
+                'analyze_chat_history' => true,
+                'analyze_latest_message' => true,
+                'analyze_customer_intent' => true,
+                'analyze_pipeline_status' => true,
             ]
         );
     }

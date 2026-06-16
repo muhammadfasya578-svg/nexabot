@@ -1442,8 +1442,11 @@
                         this.loadProviderModels(this.selectedProvider);
                     }
 
+                    // On page load: if fallback is already configured, mark as connected
+                    // and pre-populate model list from static catalog — no network call needed.
                     if (this.fallbackProvider && this.fallbackApiKey) {
-                        this.validateFallbackKey();
+                        this.fallbackValidationStatus = 'connected';
+                        this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
                     }
                 },
 
@@ -1774,7 +1777,10 @@
                             this.fallbackApiKey = @json($aiSetting->fallback_api_key ? '••••••••••••••••' : '');
                             this.fallbackBaseUrl = @json($aiSetting->fallback_base_url ?? '');
                             if (this.fallbackApiKey) {
-                                this.validateFallbackKey();
+                                // Key sudah tersimpan sebelumnya, langsung mark connected
+                                // tanpa network call ke provider AI
+                                this.fallbackValidationStatus = 'connected';
+                                this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
                             }
                         } else {
                             this.fallbackModel = '';
@@ -1791,6 +1797,14 @@
                 async validateFallbackKey() {
                     if (!this.fallbackProvider) return;
                     if (!this.fallbackApiKey && this.fallbackProvider !== 'ollama') return;
+
+                    // If key is still masked (unchanged), we can't re-validate without the real key
+                    // Just mark as connected since it was saved previously
+                    if (this.fallbackApiKey === '••••••••••••••••') {
+                        this.fallbackValidationStatus = 'connected';
+                        this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        return;
+                    }
 
                     this.fallbackValidationStatus = 'validating';
 
@@ -1888,17 +1902,34 @@
                             method: 'POST',
                             headers: {
                                 'Accept': 'application/json',
+                                'Content-Type': 'application/json',
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
                             }
                         });
+
+                        // Handle non-JSON responses (CSRF expired, session timeout, redirect)
+                        const contentType = response.headers.get('content-type') || '';
+                        if (!contentType.includes('application/json')) {
+                            if (response.status === 419) {
+                                alert('Sesi Anda telah berakhir. Halaman akan di-refresh.');
+                                window.location.reload();
+                            } else {
+                                alert('Terjadi kesalahan. Halaman akan di-refresh.');
+                                window.location.reload();
+                            }
+                            return;
+                        }
 
                         const data = await response.json();
 
                         if (data.status === 'success') {
                             this.isEnabled = data.is_enabled;
+                        } else {
+                            alert('Gagal: ' + (data.message || data.error || 'Tidak dapat mengubah status AI.'));
                         }
                     } catch (error) {
                         console.error('Error toggling AI:', error);
+                        alert('Koneksi gagal. Pastikan koneksi internet Anda stabil, lalu coba lagi.');
                     }
                 },
 

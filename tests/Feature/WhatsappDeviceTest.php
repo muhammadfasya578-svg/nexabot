@@ -45,6 +45,7 @@ class WhatsappDeviceTest extends TestCase
             'email' => 'subscriber@nexabot.click',
             'google_id' => 'google_sub_123',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         $this->nonSubscriber = User::create([
@@ -52,6 +53,7 @@ class WhatsappDeviceTest extends TestCase
             'email' => 'nonsubscriber@nexabot.click',
             'google_id' => 'google_nonsub_123',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         // Activate Subscription for Subscriber
@@ -82,7 +84,7 @@ class WhatsappDeviceTest extends TestCase
             ->post(route('dashboard.devices.connect.initiate'));
 
         $response->assertStatus(200);
-        $response->assertViewIs('dashboard.feature_placeholder');
+        $response->assertViewIs('dashboard.subscription_expired');
     }
 
     /**

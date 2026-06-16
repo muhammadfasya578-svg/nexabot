@@ -110,8 +110,14 @@ class FollowUpContinuousModeTest extends TestCase
     }
 
     /**
-     * Test the full lifecycle of Continuous mode follow-up campaign:
-     * Enrollment -> Follow-Up 1 -> Follow-Up 2 -> Customer Reply -> Reset/Restart -> Follow-Up 1 again
+     * Test the full lifecycle of Continuous mode follow-up campaign.
+     *
+     * NOTE: The command runs enrollContacts() then sendScheduledFollowUps() in a
+     * single pass. Because next_follow_up_at is set to now() on enrollment, the
+     * first follow-up message is dispatched atomically in the same command run.
+     * So after the 1st call: enrolled + FU1 already sent (follow_up_count=1).
+     *
+     * Lifecycle: Enroll+FU1 → FU2 (max) → Reply → Cycle Restart + FU1 of cycle 2
      */
     public function test_continuous_mode_lifecycle(): void
     {
@@ -134,33 +140,24 @@ class FollowUpContinuousModeTest extends TestCase
             'created_at' => now()->subHours(2),
         ]);
 
-        // --- STEP 1: ENROLL ---
-        // Run the processor command to enroll the quiet contact
-        Artisan::call('nexabot:process-follow-ups');
-
-        $this->assertDatabaseHas('follow_up_customers', [
-            'campaign_id' => $this->campaign->id,
-            'contact_id' => $this->contact->id,
-            'follow_up_count' => 0,
-            'cycle_count' => 0,
-            'status' => 'scheduled',
-        ]);
-
-        // --- STEP 2: SEND FOLLOW-UP 1 ---
-        // Run processor again to process the scheduled item
+        // --- STEP 1: ENROLL + SEND FOLLOW-UP 1 (atomic in one command pass) ---
+        // enrollContacts() creates record with next_follow_up_at=now().
+        // sendScheduledFollowUps() in the same run picks it up immediately.
         Artisan::call('nexabot:process-follow-ups');
 
         $customer = FollowUpCustomer::where('campaign_id', $this->campaign->id)
             ->where('contact_id', $this->contact->id)
             ->first();
 
+        $this->assertNotNull($customer, 'Customer should be enrolled after first command run.');
         $this->assertEquals(1, $customer->follow_up_count);
+        $this->assertEquals(0, $customer->cycle_count);
         $this->assertEquals('waiting', $customer->status);
         $this->assertNotNull($customer->last_follow_up_at);
         $this->assertNotNull($customer->next_follow_up_at);
 
-        // --- STEP 3: SEND FOLLOW-UP 2 (Max Limit Reached) ---
-        // Manually travel next_follow_up_at to past to trigger follow-up 2
+        // --- STEP 2: SEND FOLLOW-UP 2 (Max follow_up limit reached for this cycle) ---
+        // Travel next_follow_up_at to the past so the processor picks it up.
         $customer->update([
             'next_follow_up_at' => now()->subMinutes(1),
         ]);
@@ -172,11 +169,13 @@ class FollowUpContinuousModeTest extends TestCase
         $customer->refresh();
 
         $this->assertEquals(2, $customer->follow_up_count);
-        $this->assertEquals('completed', $customer->status); // Reached max_follow_up (2x)
+        // In continuous mode, after max_follow_up is reached but cycles remain,
+        // status becomes 'waiting' (not 'completed') until customer replies.
+        $this->assertEquals('waiting', $customer->status);
 
-        // --- STEP 4: CUSTOMER REPLIES ---
-        // Simulate an inbound reply from the customer
-        $inboundMsg = Message::create([
+        // --- STEP 3: CUSTOMER REPLIES ---
+        // Set inbound reply timestamp to 30 minutes ago so STEP 4's outbound can be newer.
+        Message::create([
             'user_id' => $this->user->id,
             'conversation_id' => $conversation->id,
             'whatsapp_device_id' => $this->device->id,
@@ -184,15 +183,12 @@ class FollowUpContinuousModeTest extends TestCase
             'direction' => 'inbound',
             'message_text' => 'Maaf, apakah diskonnya masih berlaku?',
             'status' => 'delivered',
-            'created_at' => now()->subMinutes(5),
+            'created_at' => now()->subMinutes(30),
         ]);
 
-        // Run scheduler - it checks if there is any inbound message since the last follow up
-        // Since $inboundMsg is newer than last_follow_up_at, it should mark customer as 'replied'
+        // Advance next_follow_up_at so checkCustomerReplies picks it up.
         $customer->update([
             'next_follow_up_at' => now()->subMinutes(1),
-            // The check reads pending: 'waiting' or 'scheduled'
-            'status' => 'waiting',
         ]);
 
         Artisan::call('nexabot:process-follow-ups');
@@ -200,8 +196,11 @@ class FollowUpContinuousModeTest extends TestCase
 
         $this->assertEquals('replied', $customer->status);
 
-        // --- STEP 5: BUSINESS REPLIES AND GOES QUIET AGAIN ---
-        // Business answers the question
+        // --- STEP 4: BUSINESS GOES QUIET AGAIN → CYCLE RESTART + FU1 of Cycle 2 ---
+        // IMPORTANT: Outbound must be NEWER than inbound (30 min ago) so that
+        // enrollContacts() sees lastMessage->direction='outbound' and does NOT skip
+        // before reaching the $alreadyEnrolled cycle-restart block.
+        // The delay threshold (1h) is satisfied separately via contact->last_interaction.
         Message::create([
             'user_id' => $this->user->id,
             'conversation_id' => $conversation->id,
@@ -210,27 +209,23 @@ class FollowUpContinuousModeTest extends TestCase
             'direction' => 'outbound',
             'message_text' => 'Ya, diskon berlaku sampai besok Kak!',
             'status' => 'sent',
-            'created_at' => now()->subHours(2), // quiet again for 2 hours
+            'created_at' => now()->subMinutes(5), // newer than inbound (30 min ago)
         ]);
 
+        // last_interaction 2h ago satisfies 1-hour delay threshold for cycle restart.
         $this->contact->update([
             'last_interaction' => now()->subHours(2),
         ]);
 
-        // Run processor - this should trigger the restart/cycle logic:
-        // Already enrolled but status is 'replied' and mode is 'continuous' and cycle_count < max_cycles (0 < 2)
+        // enrollContacts(): status='replied' + continuous + cycle_count(0) < max_cycles(2)
+        //   → resets: cycle_count=1, follow_up_count=0, next_follow_up_at=now(), status='scheduled'
+        // sendScheduledFollowUps(): immediately picks up scheduled, sends FU1 of cycle 2
+        //   → follow_up_count=1, status='waiting'
         Artisan::call('nexabot:process-follow-ups');
         $customer->refresh();
 
-        $this->assertEquals('scheduled', $customer->status);
-        $this->assertEquals(1, $customer->cycle_count); // cycle count incremented
-        $this->assertEquals(0, $customer->follow_up_count); // reset_on_reply is true, so follow_up_count reset to 0
-
-        // --- STEP 6: SEND FOLLOW-UP 1 OF THE SECOND CYCLE ---
-        Artisan::call('nexabot:process-follow-ups');
-        $customer->refresh();
-
-        $this->assertEquals(1, $customer->follow_up_count);
-        $this->assertEquals('waiting', $customer->status);
+        $this->assertEquals(1, $customer->follow_up_count);  // FU1 of cycle 2 sent
+        $this->assertEquals(1, $customer->cycle_count);      // cycle incremented
+        $this->assertEquals('waiting', $customer->status);   // waiting for reply or next FU
     }
 }

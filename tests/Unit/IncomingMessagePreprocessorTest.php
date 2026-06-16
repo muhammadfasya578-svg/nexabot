@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class IncomingMessagePreprocessorTest extends TestCase
 {
-    public function test_visual_media_returns_placeholder_and_ignores_caption(): void
+    public function test_visual_media_returns_placeholder_with_caption(): void
     {
         $preprocessor = new IncomingMessagePreprocessor();
 
@@ -17,7 +17,7 @@ class IncomingMessagePreprocessorTest extends TestCase
             'file_url' => 'https://example.com/image.jpg',
         ]]);
 
-        $this->assertSame('[Customer mengirim gambar]', $result);
+        $this->assertSame('[Customer mengirim gambar] berapa harga ini?', $result);
     }
 
     public function test_text_message_is_forwarded_unchanged(): void

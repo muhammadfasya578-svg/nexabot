@@ -892,7 +892,7 @@ class AISettingController extends Controller
         $validated = $request->validate([
             'fallback_provider' => 'nullable|string|in:google,openrouter,openai,anthropic,groq,grok,deepseek,ollama,openai_compatible',
             'fallback_model' => 'nullable|string|max:255',
-            'fallback_api_key' => 'nullable|string|max:255',
+            'fallback_api_key' => 'nullable|string|max:1000',
             'fallback_base_url' => 'nullable|string|max:255',
         ]);
 

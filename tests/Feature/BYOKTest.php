@@ -46,6 +46,7 @@ class BYOKTest extends TestCase
             'email' => 'subscriber@nexabot.click',
             'google_id' => 'google_sub_123',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         $this->nonSubscriber = User::create([
@@ -53,6 +54,7 @@ class BYOKTest extends TestCase
             'email' => 'nonsubscriber@nexabot.click',
             'google_id' => 'google_nonsub_123',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         // Activate Subscription for Subscriber
@@ -82,8 +84,8 @@ class BYOKTest extends TestCase
         $response = $this->actingAs($this->nonSubscriber)
             ->get(route('dashboard.ai-settings'));
 
-        $response->assertRedirect(route('dashboard.subscription'));
-        $response->assertSessionHas('warning', 'Aktifkan subscription untuk menggunakan AI Settings');
+        $response->assertStatus(200);
+        $response->assertViewIs('dashboard.subscription_expired');
     }
 
     /**
@@ -185,6 +187,10 @@ class BYOKTest extends TestCase
                 'max_tokens' => 200,
                 'auto_reply_delay' => 5,
                 'is_enabled' => true,
+                'fallback_message' => 'Maaf, silakan hubungi admin.',
+                'knowledge_source' => 'use_knowledge',
+                'priority_mode' => 'balanced',
+                'context_limit' => 50,
             ]);
 
         $response->assertStatus(200);

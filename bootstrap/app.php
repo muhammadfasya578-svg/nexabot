@@ -13,6 +13,9 @@ return Application::configure(basePath: $basePath)
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust all proxies (Docker / Nginx reverse proxy)
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'active.subscription' => \App\Http\Middleware\ActiveSubscription::class,
             'check.feature' => \App\Http\Middleware\CheckFeature::class,

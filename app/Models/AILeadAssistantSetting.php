@@ -12,30 +12,20 @@ class AILeadAssistantSetting extends Model
     protected $fillable = [
         'user_id',
         'enabled',
-        'auto_analyze_chat',
-        'rec_lead_status',
-        'detect_closing',
-        'detect_negotiation',
-        'detect_cancelled',
-        'detect_prospect',
-        'show_ai_confidence',
-        'auto_create_lead',
-        'closing_keywords',
-        'cancelled_keywords',
-        'follow_up_days',
+        'min_confidence',
+        'analyze_chat_history',
+        'analyze_latest_message',
+        'analyze_customer_intent',
+        'analyze_pipeline_status',
     ];
 
     protected $casts = [
         'enabled' => 'boolean',
-        'auto_analyze_chat' => 'boolean',
-        'rec_lead_status' => 'boolean',
-        'detect_closing' => 'boolean',
-        'detect_negotiation' => 'boolean',
-        'detect_cancelled' => 'boolean',
-        'detect_prospect' => 'boolean',
-        'show_ai_confidence' => 'boolean',
-        'auto_create_lead' => 'boolean',
-        'follow_up_days' => 'integer',
+        'min_confidence' => 'integer',
+        'analyze_chat_history' => 'boolean',
+        'analyze_latest_message' => 'boolean',
+        'analyze_customer_intent' => 'boolean',
+        'analyze_pipeline_status' => 'boolean',
     ];
 
     /**

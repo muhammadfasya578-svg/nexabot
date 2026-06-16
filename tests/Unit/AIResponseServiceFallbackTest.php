@@ -196,7 +196,7 @@ class AIResponseServiceFallbackTest extends TestCase
             'last_message' => 'Halo',
         ]);
 
-        $driver = Mockery::mock();
+        $driver = Mockery::mock(\App\Services\AI\Providers\BYOK\BYOKDriverInterface::class);
         $driver->shouldReceive('generateResponse')
             ->once()
             ->andThrow(new \Exception('Quota Exceeded or rate limited'));
@@ -225,8 +225,9 @@ class AIResponseServiceFallbackTest extends TestCase
             }
         };
 
-        $byokManager = Mockery::mock('alias:' . BYOKProviderManager::class);
-        $byokManager->shouldReceive('makeDriver')->once()->andReturn($driver);
+        $this->mock(BYOKProviderManager::class, function ($mock) use ($driver) {
+            $mock->shouldReceive('makeDriverInstance')->once()->andReturn($driver);
+        });
 
         $service = new AIResponseService();
         $reflection = new \ReflectionClass($service);
@@ -382,14 +383,15 @@ class AIResponseServiceFallbackTest extends TestCase
         \Illuminate\Support\Carbon::setTestNow(now());
         \Illuminate\Support\Facades\Cache::flush();
 
-        $driver1 = Mockery::mock();
+        $driver1 = Mockery::mock(\App\Services\AI\Providers\BYOK\BYOKDriverInterface::class);
         $driver1->shouldReceive('generateResponse')->once()->andThrow(new \Exception('[rate_limit] Rate limit exceeded'));
 
-        $driver2 = Mockery::mock();
+        $driver2 = Mockery::mock(\App\Services\AI\Providers\BYOK\BYOKDriverInterface::class);
         $driver2->shouldReceive('generateResponse')->once()->andThrow(new \Exception('[infra_error] Gateway timeout'));
 
-        $byokManager = Mockery::mock('alias:' . BYOKProviderManager::class);
-        $byokManager->shouldReceive('makeDriver')->andReturn($driver1, $driver2);
+        $this->mock(BYOKProviderManager::class, function ($mock) use ($driver1, $driver2) {
+            $mock->shouldReceive('makeDriverInstance')->andReturn($driver1, $driver2);
+        });
 
         $service = new AIResponseService();
         $ref = new \ReflectionClass($service);

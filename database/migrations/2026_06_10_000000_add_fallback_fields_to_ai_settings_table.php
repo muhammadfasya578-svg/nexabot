@@ -16,6 +16,9 @@ return new class extends Migration
             $table->string('fallback_model')->nullable()->after('fallback_provider');
             $table->text('fallback_api_key')->nullable()->after('fallback_model');
             $table->string('fallback_base_url')->nullable()->after('fallback_api_key');
+            if (!Schema::hasColumn('ai_settings', 'context_limit')) {
+                $table->integer('context_limit')->default(50)->nullable();
+            }
         });
     }
 

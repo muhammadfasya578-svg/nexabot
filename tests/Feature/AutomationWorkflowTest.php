@@ -52,6 +52,7 @@ class AutomationWorkflowTest extends TestCase
             'name' => 'Jane Doe',
             'email' => 'jane@nexabot.click',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         // Activate Business Subscription
@@ -221,7 +222,11 @@ class AutomationWorkflowTest extends TestCase
             'status' => 'active',
         ]);
         // Add VIP tag to contact
-        $contact->tags()->create(['name' => 'VIP']);
+        $tag = \App\Models\ContactTag::create([
+            'user_id' => $this->user->id,
+            'name' => 'VIP',
+        ]);
+        $contact->tags()->attach($tag->id);
 
         $execution = AutomationExecution::create([
             'automation_id' => $this->automation->id,

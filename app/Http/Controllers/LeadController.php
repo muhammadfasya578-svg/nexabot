@@ -561,9 +561,6 @@ class LeadController extends Controller
         return view('dashboard.leads.ai_settings', compact('settings'));
     }
 
-    /**
-     * Update AI Lead Assistant Settings.
-     */
     public function updateAiLeadSettings(Request $request)
     {
         $user = Auth::user();
@@ -571,36 +568,25 @@ class LeadController extends Controller
 
         $validated = $request->validate([
             'enabled' => 'nullable|boolean',
-            'auto_analyze_chat' => 'nullable|boolean',
-            'rec_lead_status' => 'nullable|boolean',
-            'detect_closing' => 'nullable|boolean',
-            'detect_negotiation' => 'nullable|boolean',
-            'detect_cancelled' => 'nullable|boolean',
-            'detect_prospect' => 'nullable|boolean',
-            'show_ai_confidence' => 'nullable|boolean',
-            'auto_create_lead' => 'nullable|boolean',
-            'closing_keywords' => 'nullable|string',
-            'cancelled_keywords' => 'nullable|string',
+            'min_confidence' => 'required|integer|min:0|max:100',
+            'analyze_chat_history' => 'nullable|boolean',
+            'analyze_latest_message' => 'nullable|boolean',
+            'analyze_customer_intent' => 'nullable|boolean',
+            'analyze_pipeline_status' => 'nullable|boolean',
         ]);
 
-        // Map checkboxes (missing in request means false)
         $fields = [
             'enabled' => $request->has('enabled'),
-            'auto_analyze_chat' => $request->has('auto_analyze_chat'),
-            'rec_lead_status' => $request->has('rec_lead_status'),
-            'detect_closing' => $request->has('detect_closing'),
-            'detect_negotiation' => $request->has('detect_negotiation'),
-            'detect_cancelled' => $request->has('detect_cancelled'),
-            'detect_prospect' => $request->has('detect_prospect'),
-            'show_ai_confidence' => $request->has('show_ai_confidence'),
-            'auto_create_lead' => $request->has('auto_create_lead'),
-            'closing_keywords' => $validated['closing_keywords'] ?? '',
-            'cancelled_keywords' => $validated['cancelled_keywords'] ?? '',
+            'min_confidence' => intval($validated['min_confidence']),
+            'analyze_chat_history' => $request->has('analyze_chat_history'),
+            'analyze_latest_message' => $request->has('analyze_latest_message'),
+            'analyze_customer_intent' => $request->has('analyze_customer_intent'),
+            'analyze_pipeline_status' => $request->has('analyze_pipeline_status'),
         ];
 
         $settings->update($fields);
 
-        return redirect()->back()->with('success', 'Pengaturan AI Lead Assistant berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Pengaturan AI Pipeline Analyzer berhasil diperbarui.');
     }
 
     /**

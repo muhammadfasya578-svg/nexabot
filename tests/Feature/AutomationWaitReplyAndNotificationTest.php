@@ -14,7 +14,7 @@ use App\Models\Contact;
 use App\Models\WhatsappDevice;
 use App\Models\Notification;
 use App\Models\AutomationTrigger;
-use App\Models\AutomationSheet;
+use App\Models\AutomationMockSheet;
 use App\Services\Automation\WorkflowRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -51,6 +51,7 @@ class AutomationWaitReplyAndNotificationTest extends TestCase
             'name' => 'Jane Doe',
             'email' => 'jane@nexabot.click',
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         // Activate Business Subscription
@@ -178,13 +179,6 @@ class AutomationWaitReplyAndNotificationTest extends TestCase
             ->putJson(route('dashboard.automation.save', $this->automation->id), $payload);
         $response->assertStatus(200);
 
-        // Define a trigger for message_received
-        AutomationTrigger::create([
-            'automation_id' => $this->automation->id,
-            'node_id' => 'trigger_msg',
-            'trigger_type' => 'message_received',
-            'config' => json_encode(['keyword' => 'pesan sekarang, beli']),
-        ]);
 
         // Mock Contact
         $contact = Contact::create([
@@ -238,9 +232,9 @@ class AutomationWaitReplyAndNotificationTest extends TestCase
         $this->assertEquals('completed', $execution->status);
 
         // Verify that a row has been saved in sheets (Data Tersimpan)
-        $sheet = AutomationSheet::where('user_id', $this->user->id)->where('name', 'Pesanan Baru')->first();
+        $sheet = AutomationMockSheet::where('user_id', $this->user->id)->where('name', 'Pesanan Baru')->first();
         $this->assertNotNull($sheet);
-        $rows = $sheet->rows;
+        $rows = $sheet->data;
         $this->assertCount(1, $rows);
         $savedRow = $rows[0];
 
