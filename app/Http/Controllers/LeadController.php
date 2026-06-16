@@ -542,10 +542,141 @@ class LeadController extends Controller
         }
 
         $reminder->delete();
-
+ 
         return response()->json([
             'success' => true,
             'message' => 'Reminder berhasil dihapus',
+        ]);
+    }
+
+    /**
+     * Show AI Lead Assistant Settings page.
+     */
+    public function aiLeadSettings(Request $request)
+    {
+        $user = Auth::user();
+        $settings = $user->getAiLeadAssistantSetting();
+
+        return view('dashboard.leads.ai_settings', compact('settings'));
+    }
+
+    /**
+     * Update AI Lead Assistant Settings.
+     */
+    public function updateAiLeadSettings(Request $request)
+    {
+        $user = Auth::user();
+        $settings = $user->getAiLeadAssistantSetting();
+
+        $validated = $request->validate([
+            'enabled' => 'nullable|boolean',
+            'auto_analyze_chat' => 'nullable|boolean',
+            'rec_lead_status' => 'nullable|boolean',
+            'detect_closing' => 'nullable|boolean',
+            'detect_negotiation' => 'nullable|boolean',
+            'detect_cancelled' => 'nullable|boolean',
+            'detect_prospect' => 'nullable|boolean',
+            'show_ai_confidence' => 'nullable|boolean',
+            'auto_create_lead' => 'nullable|boolean',
+            'closing_keywords' => 'nullable|string',
+            'cancelled_keywords' => 'nullable|string',
+        ]);
+
+        // Map checkboxes (missing in request means false)
+        $fields = [
+            'enabled' => $request->has('enabled'),
+            'auto_analyze_chat' => $request->has('auto_analyze_chat'),
+            'rec_lead_status' => $request->has('rec_lead_status'),
+            'detect_closing' => $request->has('detect_closing'),
+            'detect_negotiation' => $request->has('detect_negotiation'),
+            'detect_cancelled' => $request->has('detect_cancelled'),
+            'detect_prospect' => $request->has('detect_prospect'),
+            'show_ai_confidence' => $request->has('show_ai_confidence'),
+            'auto_create_lead' => $request->has('auto_create_lead'),
+            'closing_keywords' => $validated['closing_keywords'] ?? '',
+            'cancelled_keywords' => $validated['cancelled_keywords'] ?? '',
+        ];
+
+        $settings->update($fields);
+
+        return redirect()->back()->with('success', 'Pengaturan AI Lead Assistant berhasil diperbarui.');
+    }
+
+    /**
+     * Approve AI Recommendation for a Lead.
+     */
+    public function approveAiRecommendation(Request $request, Contact $contact)
+    {
+        if ($contact->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        if ($contact->ai_recommendation_status !== 'pending' || !$contact->ai_recommended_status) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada rekomendasi AI aktif untuk lead ini.'
+            ], 400);
+        }
+
+        $stageLabels = [
+            'new' => 'Lead Baru',
+            'prospect' => 'Prospek',
+            'follow_up' => 'Follow Up',
+            'negotiation' => 'Negosiasi',
+            'closing' => 'Closing',
+            'lost' => 'Tidak Jadi',
+        ];
+
+        $oldStatus = $contact->lead_status ?: 'new';
+        $newStatus = $contact->ai_recommended_status;
+
+        // Update contact status
+        $contact->update([
+            'lead_status' => $newStatus,
+            'ai_recommendation_status' => 'approved'
+        ]);
+
+        // Log activity
+        if ($oldStatus !== $newStatus) {
+            ContactActivity::create([
+                'contact_id' => $contact->id,
+                'user_id'    => Auth::id(),
+                'activity_type' => 'status_change',
+                'description' => "Lead dipindahkan ke **{$stageLabels[$newStatus]}** berdasarkan rekomendasi AI (Confidence: {$contact->ai_confidence}%)",
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Rekomendasi AI disetujui. Lead berhasil dipindahkan ke {$stageLabels[$newStatus]}.",
+            'lead_status' => $newStatus
+        ]);
+    }
+
+    /**
+     * Dismiss AI Recommendation for a Lead.
+     */
+    public function dismissAiRecommendation(Request $request, Contact $contact)
+    {
+        if ($contact->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        if ($contact->ai_recommendation_status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada rekomendasi AI aktif untuk lead ini.'
+            ], 400);
+        }
+
+        // Update recommendation status to ignored
+        $contact->update([
+            'ai_recommendation_status' => 'ignored'
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rekomendasi AI diabaikan.'
         ]);
     }
 }

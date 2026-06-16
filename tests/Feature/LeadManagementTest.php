@@ -383,4 +383,214 @@ class LeadManagementTest extends TestCase
             ]
         ]);
     }
+
+    /**
+     * Test AI Lead Assistant Settings page loads and can be saved.
+     */
+    public function test_ai_lead_assistant_settings_lifecycle(): void
+    {
+        // View settings
+        $response = $this->actingAs($this->subscriber)
+            ->get(route('dashboard.leads.ai-settings'));
+        
+        $response->assertStatus(200);
+        $response->assertViewIs('dashboard.leads.ai_settings');
+        $response->assertViewHas('settings');
+
+        // Save settings
+        $responseSave = $this->actingAs($this->subscriber)
+            ->post(route('dashboard.leads.ai-settings.update'), [
+                'enabled' => '1',
+                'auto_analyze_chat' => '1',
+                'rec_lead_status' => '1',
+                'detect_closing' => '1',
+                'detect_negotiation' => '1',
+                'detect_cancelled' => '1',
+                'detect_prospect' => '1',
+                'show_ai_confidence' => '1',
+                'auto_create_lead' => '1',
+                'closing_keywords' => 'transfer, bayar, lunas',
+                'cancelled_keywords' => 'batal, cancel',
+                'follow_up_days' => '3',
+            ]);
+
+        $responseSave->assertRedirect();
+        $responseSave->assertSessionHas('success');
+
+        $settings = $this->subscriber->getAiLeadAssistantSetting();
+        $this->assertTrue((bool)$settings->enabled);
+        $this->assertEquals('transfer, bayar, lunas', $settings->closing_keywords);
+        $this->assertEquals(3, $settings->follow_up_days);
+    }
+
+    /**
+     * Test incoming message triggers AI Lead Assistant keyword detection and saves recommendation.
+     */
+    public function test_incoming_message_triggers_ai_lead_assistant_recommendation(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->subscriber->id,
+            'device_id' => $this->device->id,
+            'name' => 'Keyword Test User',
+            'phone_number' => '6289988776664',
+            'status' => 'active',
+            'lead_status' => 'new',
+        ]);
+
+        // Configure setting to detect closing
+        $settings = $this->subscriber->getAiLeadAssistantSetting();
+        $settings->update([
+            'enabled' => true,
+            'auto_analyze_chat' => true,
+            'detect_closing' => true,
+            'closing_keywords' => 'transfer, bayar, lunas',
+        ]);
+
+        // Send simulated webhook request with closing keyword
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => $this->device->session_name,
+            'senderPhone' => '6289988776664',
+            'senderName' => 'Keyword Test User',
+            'text' => 'Saya sudah transfer ya mas mohon dicek',
+            'messageType' => 'text',
+            'messageId' => 'msg_abc123',
+        ]);
+
+        $response->assertStatus(200);
+
+        // Assert recommendation was saved on the contact
+        $contact = $contact->fresh();
+        $this->assertEquals('pending', $contact->ai_recommendation_status);
+        $this->assertEquals('closing', $contact->ai_recommended_status);
+        $this->assertEquals(95, $contact->ai_confidence);
+        $this->assertStringContainsString('transfer', $contact->ai_recommendation_reason);
+    }
+
+    /**
+     * Test approving pending AI Recommendation changes lead status.
+     */
+    public function test_can_approve_ai_lead_recommendation(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->subscriber->id,
+            'device_id' => $this->device->id,
+            'name' => 'Approve Test User',
+            'phone_number' => '6289988776665',
+            'status' => 'active',
+            'lead_status' => 'new',
+            'ai_recommended_status' => 'closing',
+            'ai_confidence' => 95,
+            'ai_recommendation_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($this->subscriber)
+            ->postJson(route('dashboard.leads.approve-recommendation', $contact));
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'lead_status' => 'closing',
+        ]);
+
+        $contact = $contact->fresh();
+        $this->assertEquals('closing', $contact->lead_status);
+        $this->assertEquals('approved', $contact->ai_recommendation_status);
+
+        // Ensure activity was logged
+        $this->assertDatabaseHas('contact_activities', [
+            'contact_id' => $contact->id,
+            'activity_type' => 'status_change',
+        ]);
+    }
+
+    /**
+     * Test dismissing pending AI Recommendation ignores it.
+     */
+    public function test_can_dismiss_ai_lead_recommendation(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->subscriber->id,
+            'device_id' => $this->device->id,
+            'name' => 'Dismiss Test User',
+            'phone_number' => '6289988776666',
+            'status' => 'active',
+            'lead_status' => 'new',
+            'ai_recommended_status' => 'lost',
+            'ai_confidence' => 93,
+            'ai_recommendation_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($this->subscriber)
+            ->postJson(route('dashboard.leads.dismiss-recommendation', $contact));
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+        ]);
+
+        $contact = $contact->fresh();
+        $this->assertEquals('new', $contact->lead_status); // remains unchanged
+        $this->assertEquals('ignored', $contact->ai_recommendation_status);
+    }
+
+    /**
+     * Test quiet leads scan command recommends follow_up status.
+     */
+    public function test_quiet_leads_scan_recommends_follow_up(): void
+    {
+        // 1. Create a quiet contact
+        $contact = Contact::create([
+            'user_id' => $this->subscriber->id,
+            'device_id' => $this->device->id,
+            'name' => 'Quiet User',
+            'phone_number' => '6289988776667',
+            'status' => 'active',
+            'lead_status' => 'new',
+            'last_interaction' => now()->subDays(4),
+            'ai_recommendation_status' => 'none',
+        ]);
+
+        // Create an outbound message (meaning we sent a message and they didn't reply)
+        Message::create([
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'Halo Kak, ada yang bisa dibantu?',
+            'status' => 'sent',
+            'created_at' => now()->subDays(4),
+        ]);
+
+        // Enable settings
+        $settings = $this->subscriber->getAiLeadAssistantSetting();
+        $settings->update([
+            'enabled' => true,
+            'rec_lead_status' => true,
+        ]);
+
+        // Create active follow-up campaign for the user
+        \App\Models\FollowUpCampaign::create([
+            'user_id' => $this->subscriber->id,
+            'name' => 'Test Campaign',
+            'delay_value' => 3,
+            'delay_unit' => 'days',
+            'max_follow_up' => 3,
+            'run_condition' => 'no_reply',
+            'ai_instruction' => 'Test follow up prompt',
+            'follow_up_mode' => 'once',
+            'max_cycles' => 1,
+            'is_active' => true,
+        ]);
+
+        // Run the command
+        $this->artisan('nexabot:process-lead-reminders')
+            ->expectsOutput("Generated 1 AI follow-up recommendation(s).")
+            ->assertExitCode(0);
+
+        // Verify recommendation
+        $contact = $contact->fresh();
+        $this->assertEquals('pending', $contact->ai_recommendation_status);
+        $this->assertEquals('follow_up', $contact->ai_recommended_status);
+        $this->assertEquals(90, $contact->ai_confidence);
+        $this->assertStringContainsString('24 jam', $contact->ai_recommendation_reason);
+    }
 }

@@ -298,4 +298,36 @@ class User extends Authenticatable
     {
         return $this->notifications()->whereNull('read_at');
     }
+
+    /**
+     * Get the AI Lead Assistant settings for the user.
+     */
+    public function aiLeadAssistantSetting()
+    {
+        return $this->hasOne(AILeadAssistantSetting::class);
+    }
+
+    /**
+     * Get the AI Lead Assistant settings or create with default values.
+     */
+    public function getAiLeadAssistantSetting()
+    {
+        return $this->aiLeadAssistantSetting()->firstOrCreate(
+            ['user_id' => $this->id],
+            [
+                'enabled' => false,
+                'auto_analyze_chat' => true,
+                'rec_lead_status' => true,
+                'detect_closing' => true,
+                'detect_negotiation' => true,
+                'detect_cancelled' => true,
+                'detect_prospect' => true,
+                'show_ai_confidence' => true,
+                'auto_create_lead' => false,
+                'closing_keywords' => 'transfer, bayar, checkout, booking, deal, lanjut, setuju',
+                'cancelled_keywords' => 'batal, tidak jadi, menolak, tidak tertarik, belum dulu, pilih yang lain',
+                'follow_up_days' => 3
+            ]
+        );
+    }
 }

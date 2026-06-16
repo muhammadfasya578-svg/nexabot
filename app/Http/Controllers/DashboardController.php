@@ -214,6 +214,14 @@ class DashboardController extends Controller
         $connections = $user->aiConnections()->get()->keyBy('provider');
         $modelCatalog = \App\Services\AI\Providers\BYOKProviderManager::getModelCatalog();
 
+        $pendingRecommendationsCount = \App\Models\Contact::where('user_id', $user->id)
+            ->where('ai_recommendation_status', 'pending')
+            ->count();
+
+        $pendingRecommendations = \App\Models\Contact::where('user_id', $user->id)
+            ->where('ai_recommendation_status', 'pending')
+            ->get();
+
         return view('dashboard.index', compact(
             'user', 
             'subscription', 
@@ -229,7 +237,9 @@ class DashboardController extends Controller
             'showChecklist',
             'aiSetting',
             'connections',
-            'modelCatalog'
+            'modelCatalog',
+            'pendingRecommendationsCount',
+            'pendingRecommendations'
         ));
     }
 

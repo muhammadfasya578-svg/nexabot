@@ -176,6 +176,10 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
         // CRM Leads Management
         Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
         Route::post('/leads/update-status', [\App\Http\Controllers\LeadController::class, 'updateStatus'])->name('dashboard.leads.update-status');
+        Route::get('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'aiLeadSettings'])->name('dashboard.leads.ai-settings');
+        Route::post('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'updateAiLeadSettings'])->name('dashboard.leads.ai-settings.update');
+        Route::post('/leads/{contact}/ai-recommendation/approve', [\App\Http\Controllers\LeadController::class, 'approveAiRecommendation'])->name('dashboard.leads.approve-recommendation');
+        Route::post('/leads/{contact}/ai-recommendation/dismiss', [\App\Http\Controllers\LeadController::class, 'dismissAiRecommendation'])->name('dashboard.leads.dismiss-recommendation');
         Route::get('/leads/{contact}', [\App\Http\Controllers\LeadController::class, 'show'])->name('dashboard.leads.show');
         Route::post('/leads/{contact}/update-field', [\App\Http\Controllers\LeadController::class, 'updateField'])->name('dashboard.leads.update-field');
         Route::post('/leads/{contact}/notes', [\App\Http\Controllers\LeadController::class, 'addNote'])->name('dashboard.leads.add-note');

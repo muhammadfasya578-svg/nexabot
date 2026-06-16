@@ -257,6 +257,26 @@
                             </a>
                         @endif
 
+                        {{-- AI Lead Assistant --}}
+                        @if($sidebarExpired)
+                            <span class="{{ $saasCls }}">
+                                <span class="flex items-center gap-3"><i data-lucide="sparkles"
+                                        class="w-4 h-4 shrink-0"></i><span>AI Lead Assistant</span></span>
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
+                            </span>
+                        @else
+                            <a href="{{ route('dashboard.leads.ai-settings') }}" data-tour="ai-lead-assistant"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.leads.ai-settings') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                                    <span>AI Lead Assistant</span>
+                                </div>
+                                @if($sidebarLevel < $lvlCore)
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                @endif
+                            </a>
+                        @endif
+
                         {{-- AI Settings --}}
                         @if($sidebarExpired)
                             <span class="{{ $saasCls }}">

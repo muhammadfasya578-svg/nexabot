@@ -158,6 +158,58 @@
             </div>
         @endif
 
+        {{-- AI RECOMMENDATION WIDGET --}}
+        @if(isset($pendingRecommendationsCount) && $pendingRecommendationsCount > 0)
+            <div class="bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 border border-indigo-500/20 rounded-3xl p-6 md:p-8 shadow-xl text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <!-- Decorative Glow -->
+                <div class="absolute right-0 top-0 -mt-16 -mr-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute left-0 bottom-0 -mb-16 -ml-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="space-y-3 relative z-10">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 tracking-wider">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            AI Lead Assistant
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-550/25 text-amber-300 border border-amber-550/30 tracking-wider animate-pulse">
+                            <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-400"></i>
+                            {{ $pendingRecommendationsCount }} Rekomendasi Baru
+                        </span>
+                    </div>
+                    <h2 class="text-xl md:text-2xl font-extrabold tracking-tight">Deteksi Aktivitas Prospek AI</h2>
+                    <p class="text-xs text-slate-350 leading-relaxed max-w-xl font-medium">
+                        AI mendeteksi aktivitas percakapan prospek Anda:
+                        <span class="block mt-1 text-emerald-450 font-bold">
+                            @php
+                                $grouped = $pendingRecommendations->groupBy('ai_recommended_status');
+                                $summaryParts = [];
+                                $statusLabels = [
+                                    'new' => 'Lead Baru',
+                                    'prospect' => 'Prospek',
+                                    'follow_up' => 'Follow Up',
+                                    'negotiation' => 'Negosiasi',
+                                    'closing' => 'Closing',
+                                    'lost' => 'Tidak Jadi'
+                                ];
+                                foreach($grouped as $statusKey => $items) {
+                                    $label = $statusLabels[$statusKey] ?? ucfirst($statusKey);
+                                    $summaryParts[] = count($items) . ' Lead kemungkinan ' . $label;
+                                }
+                                echo implode(', ', $summaryParts);
+                            @endphp
+                        </span>
+                    </p>
+                </div>
+                <div class="relative z-10 shrink-0">
+                    <a href="{{ route('dashboard.leads.index') }}" 
+                       class="inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-lg shadow-emerald-500/20 hover:-translate-y-0.5 transform">
+                        <span>Lihat Semua</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+        @endif
+
         {{-- Stats Cards Grid --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             

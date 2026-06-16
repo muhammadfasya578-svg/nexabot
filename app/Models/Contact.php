@@ -22,6 +22,10 @@ class Contact extends Model
         'lead_status',
         'lead_value',
         'reset_ai_at',
+        'ai_recommended_status',
+        'ai_confidence',
+        'ai_recommendation_reason',
+        'ai_recommendation_status',
     ];
 
     protected $casts = [

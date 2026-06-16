@@ -189,6 +189,56 @@
                                         </div>
                                     @endif
 
+                                    <!-- AI Recommendation Status -->
+                                    @if($lead->ai_recommendation_status === 'pending' && $lead->ai_recommended_status)
+                                        @php
+                                            $recLabels = [
+                                                'new' => 'Lead Baru',
+                                                'prospect' => 'Prospek',
+                                                'follow_up' => 'Follow Up',
+                                                'negotiation' => 'Negosiasi',
+                                                'closing' => 'Closing',
+                                                'lost' => 'Tidak Jadi',
+                                            ];
+                                            $recColors = [
+                                                'new' => 'bg-blue-50 text-blue-800 border-blue-100',
+                                                'prospect' => 'bg-indigo-50 text-indigo-800 border-indigo-100',
+                                                'follow_up' => 'bg-yellow-50/70 text-yellow-800 border-yellow-100',
+                                                'negotiation' => 'bg-purple-50 text-purple-800 border-purple-100',
+                                                'closing' => 'bg-emerald-50 text-emerald-800 border-emerald-100',
+                                                'lost' => 'bg-rose-50 text-rose-800 border-rose-100',
+                                            ];
+                                            $recColor = $recColors[$lead->ai_recommended_status] ?? 'bg-slate-50 text-slate-800 border-slate-100';
+                                        @endphp
+                                        <div class="mt-3 p-2.5 rounded-xl border {{ $recColor }} text-[10px] space-y-2 relative z-30" onclick="event.stopPropagation()">
+                                            <div class="flex items-center justify-between font-extrabold uppercase tracking-wider text-[8px]">
+                                                <span class="flex items-center gap-1">
+                                                    <i data-lucide="sparkles" class="w-3 h-3 animate-pulse"></i>
+                                                    Rekomendasi AI
+                                                </span>
+                                                @if($lead->ai_confidence)
+                                                    <span>Confidence: {{ $lead->ai_confidence }}%</span>
+                                                @endif
+                                            </div>
+                                            <p class="font-bold leading-normal">
+                                                Status kemungkinan <strong class="underline">{{ $recLabels[$lead->ai_recommended_status] ?? ucfirst($lead->ai_recommended_status) }}</strong>.
+                                                @if($lead->ai_recommendation_reason)
+                                                    <span class="block mt-1 font-medium text-slate-500 italic">"{{ $lead->ai_recommendation_reason }}"</span>
+                                                @endif
+                                            </p>
+                                            <div class="flex items-center gap-1.5 pt-1">
+                                                <button onclick="approveRecommendation('{{ $lead->id }}')" 
+                                                        class="flex-1 py-1 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-extrabold text-[9px] transition-colors shadow-sm">
+                                                    Setujui
+                                                </button>
+                                                <button onclick="dismissRecommendation('{{ $lead->id }}')" 
+                                                        class="flex-1 py-1 px-2 bg-white hover:bg-slate-50 text-slate-700 rounded-lg font-extrabold text-[9px] transition-colors border border-slate-200">
+                                                    Abaikan
+                                                </button>
+                                            </div>
+                                        </div>
+                                    @endif
+
                                     <!-- Bottom Info -->
                                     <div
                                         class="flex items-center justify-between border-t border-slate-50 pt-2.5 mt-1 text-[9px] text-slate-400 font-bold">
@@ -978,6 +1028,47 @@
                     }
                 })
                 .catch(err => console.error("Error deleting reminder:", err));
+        }
+
+        // AJAX: Approve AI Recommendation
+        function approveRecommendation(contactId) {
+            if (!confirm("Setujui perubahan status yang direkomendasikan AI?")) return;
+            fetch(`/dashboard/leads/${contactId}/ai-recommendation/approve`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => console.error("Error approving recommendation:", err));
+        }
+
+        // AJAX: Dismiss AI Recommendation
+        function dismissRecommendation(contactId) {
+            fetch(`/dashboard/leads/${contactId}/ai-recommendation/dismiss`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => console.error("Error dismissing recommendation:", err));
         }
     </script>
 @endsection

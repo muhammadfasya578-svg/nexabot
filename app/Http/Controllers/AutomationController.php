@@ -764,6 +764,23 @@ class AutomationController extends Controller
 
         $message = $messageService->receiveMessage($device, $contact, $text, $messageType, $messageId);
 
+        // AI Lead Assistant CRM analysis
+        try {
+            $leadSetting = $user->getAiLeadAssistantSetting();
+            if ($leadSetting && $leadSetting->enabled) {
+                // Auto create lead to 'new' if new chat matches setting
+                if ($leadSetting->auto_create_lead && $contact->wasRecentlyCreated && !$contact->lead_status) {
+                    $contact->update(['lead_status' => 'new']);
+                }
+
+                if ($leadSetting->auto_analyze_chat) {
+                    app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());
+        }
+
         // 4a. Extract attachments (already done above)
 
         if (!empty($attachmentPayloads)) {
