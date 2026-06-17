@@ -423,13 +423,15 @@ class AISettingController extends Controller
             'temperature' => 'required|numeric|min:0|max:1',
             'max_tokens' => 'required|integer|min:50|max:2500',
             'auto_reply_delay' => 'required|integer|min:0|max:60',
-            'min_confidence' => 'required|integer|min:0|max:100',
+            'min_confidence' => 'nullable|integer|min:0|max:100',
             'fallback_message' => 'required|string|max:1000',
             'is_enabled' => 'boolean',
             'knowledge_source' => 'required|string|in:use_knowledge,ignore_knowledge',
             'priority_mode' => 'required|string|in:knowledge_first,balanced,ai_first',
             'context_limit' => 'required|integer|in:0,10,50',
         ]);
+
+        $validated['min_confidence'] = $validated['min_confidence'] ?? 75;
 
         // Cap confidence to a sensible maximum (95%) and inform the user
         if ($validated['min_confidence'] > 95) {

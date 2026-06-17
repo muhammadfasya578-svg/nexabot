@@ -61,11 +61,12 @@
                         {{ $settings->min_confidence ?? 75 }}%
                     </span>
                 </div>
+                <input type="hidden" name="min_confidence" id="confidence-hidden" value="{{ $settings->min_confidence ?? 75 }}">
                 <div class="relative pt-2">
-                    <input type="range" name="min_confidence" min="0" max="100" value="{{ $settings->min_confidence ?? 75 }}" 
+                    <input type="range" name="min_confidence_range" min="0" max="100" value="{{ $settings->min_confidence ?? 75 }}" 
                         class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600 focus:outline-none"
                         id="confidence-slider"
-                        oninput="document.getElementById('confidence-value').innerText = this.value + '%'">
+                        oninput="document.getElementById('confidence-value').innerText = this.value + '%'; document.getElementById('confidence-hidden').value = this.value;">
                     <div class="flex justify-between text-[10px] text-slate-400 font-semibold px-1 mt-1">
                         <span>Cepat (0%)</span>
                         <span>Seimbang (75%)</span>
