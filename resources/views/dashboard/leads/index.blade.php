@@ -412,29 +412,35 @@
 
                     <div class="grid gap-4 xl:grid-cols-2">
                         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Status History</h4>
-                            <div id="insights-status-history" class="relative ml-2 space-y-4 border-l-2 border-slate-100 pl-5"></div>
+                            <div class="mb-4 flex items-center justify-between gap-3">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Riwayat Status</h4>
+                                <span class="text-[10px] font-bold text-slate-400">Scroll untuk melihat semua</span>
+                            </div>
+                            <div id="insights-status-history" class="relative ml-2 max-h-[340px] space-y-4 overflow-y-auto border-l-2 border-slate-100 pl-5 pr-2"></div>
                         </div>
                         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Status Analytics</h4>
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Analitik Status</h4>
                             <div id="insights-status-analytics" class="space-y-3"></div>
                         </div>
                     </div>
 
                     <div class="grid gap-4 xl:grid-cols-2">
                         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Follow Up Insights</h4>
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Insight Follow Up</h4>
                             <div id="insights-followup" class="grid gap-3 sm:grid-cols-2"></div>
                         </div>
                         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Broadcast Insights</h4>
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Insight Broadcast</h4>
                             <div id="insights-broadcast" class="grid gap-3 sm:grid-cols-2"></div>
                         </div>
                     </div>
 
                     <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                        <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Lead Timeline</h4>
-                        <div id="insights-lead-timeline" class="relative ml-2 max-h-[460px] space-y-5 overflow-y-auto border-l-2 border-slate-100 pl-5 pr-2"></div>
+                        <div class="mb-4 flex items-center justify-between gap-3">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Timeline Aktivitas Lead</h4>
+                            <span class="text-[10px] font-bold text-slate-400">Scroll untuk melihat semua</span>
+                        </div>
+                        <div id="insights-lead-timeline" class="relative ml-2 max-h-[420px] space-y-5 overflow-y-auto border-l-2 border-slate-100 pl-5 pr-2"></div>
                     </div>
                 </div>
 
