@@ -4,7 +4,7 @@
         <h2 class="mt-3 text-3xl font-semibold tracking-tight text-[#0f172a]">Solusi lengkap untuk
             operasional chat WhatsApp dan automasi bisnis.</h2>
         <p class="mt-4 text-sm leading-7 text-slate-600">Dari auto reply, CRM, analytics, hingga live monitoring,
-            NexaBot AI menempatkan bisnis Anda dalam kontrol penuh.</p>
+            NexaBot AI menempatkan bisnis Anda dalam kontrol penuh dari satu dashboard mandiri.</p>
     </div>
     <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @php
@@ -21,8 +21,8 @@
                 ],
                 [
                     'icon' => 'workflow',
-                    'title' => 'Workflow Automation',
-                    'description' => 'Otomatisasi proses bisnis seperti follow up, notifikasi, pengelolaan lead, dan alur customer.'
+                    'title' => 'Smart Automation',
+                    'description' => 'Buat alur otomatis langsung dari dashboard NexaBot: trigger otomatis, follow up otomatis, workflow otomatis, CRM automation, dan broadcast automation. Tanpa coding. Tanpa tool tambahan.'
                 ],
                 [
                     'icon' => 'megaphone',
@@ -55,9 +55,9 @@
                     'description' => 'Pantau performa chat, jumlah lead masuk, aktivitas chatbot, dan perkembangan bisnis dalam satu dashboard.'
                 ],
                 [
-                    'icon' => 'sheet',
-                    'title' => 'Google Sheet Integration',
-                    'description' => 'Simpan data customer, lead, dan aktivitas chatbot secara otomatis ke Google Sheet.'
+                    'icon' => 'database',
+                    'title' => 'Centralized Data Management',
+                    'description' => 'Seluruh data pelanggan, lead, percakapan, follow up, dan statistik bisnis tersimpan langsung di dashboard NexaBot. Semua dalam satu tempat.'
                 ],
                 [
                     'icon' => 'users',

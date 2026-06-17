@@ -25,7 +25,7 @@
 
             <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
                 Lihat bagaimana WhatsApp Chatbot AI NexaBot membalas pelanggan secara otomatis, melakukan follow up,
-                mengelola lead, serta menyimpan data ke Google Sheets dalam satu alur kerja otomatis.
+                mengelola lead, memperbarui CRM, dan menampilkan insight penjualan dalam satu dashboard otomatis.
             </p>
             <div class="mt-6 flex flex-wrap gap-2">
                 <span class="rounded-full bg-[#effaf5] px-3 py-1 text-xs font-medium text-[#16a34a]">
@@ -112,7 +112,7 @@
                     </span>
                 </div>
 
-                <!-- n8n Workflow visualizer inside demo preview -->
+                <!-- NexaBot workflow visualizer inside demo preview -->
                 <div class="space-y-8 relative">
                     <!-- SVG lines linking nodes -->
                     <svg class="absolute inset-0 w-full h-full pointer-events-none hidden sm:block"
@@ -184,7 +184,7 @@
                             </div>
                             <div>
                                 <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 02</p>
-                                <p class="text-xs font-semibold text-white">GSheet Saved</p>
+                                <p class="text-xs font-semibold text-white">CRM Updated</p>
                             </div>
                         </div>
                     </div>
@@ -208,7 +208,7 @@
             </div>
             <div
                 class="absolute top-1/2 -right-6 h-9 w-9 rounded-full bg-[#107c41]/10 border border-[#107c41]/20 flex items-center justify-center shadow-lg animate-float-slow-2">
-                <i data-lucide="sheet" class="h-4 w-4 text-[#107c41]"></i>
+                <i data-lucide="kanban" class="h-4 w-4 text-[#107c41]"></i>
             </div>
         </div>
     </div>

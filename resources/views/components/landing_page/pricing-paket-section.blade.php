@@ -9,7 +9,7 @@
             <p class="mt-4 text-sm leading-7 text-slate-600">
                 Temukan jawaban seputar WhatsApp Chatbot AI, WhatsApp Automation,
                 AI Follow Up, WhatsApp Broadcast, Lead Management,
-                Google Sheets Integration, dan fitur NexaBot AI lainnya.
+                Centralized Data Management, Analytics, Live Monitoring, dan fitur NexaBot AI lainnya.
             </p>
         </div>
         <div class="rounded-3xl bg-[#f0fdf4] p-8 border border-[#16a34a]/10 shadow-[0_22px_60px_rgba(22,163,74,0.05)]">
@@ -29,7 +29,7 @@
                 <li class="flex items-center gap-3">
                     <span
                         class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#16a34a] text-white text-xs font-semibold">3</span>
-                    <span>Integrasi database & Google Sheet otomatis</span>
+                    <span>Database pelanggan, lead, dan aktivitas bisnis terpusat</span>
                 </li>
                 <li class="flex items-center gap-3">
                     <span
@@ -88,15 +88,15 @@
                 ],
 
                 [
-                    'question' => 'Bisakah NexaBot AI terintegrasi dengan Google Sheets?',
-                    'answer' => 'Bisa. Semua data customer, order, dan aktivitas chatbot dapat otomatis tersimpan ke Google Sheets
-                                sehingga lebih mudah dianalisis dan dipantau.',
+                    'question' => 'Apakah data pelanggan tersimpan langsung di NexaBot?',
+                    'answer' => 'Ya. Seluruh data pelanggan, lead, riwayat percakapan, follow up, dan statistik bisnis
+                                tersimpan langsung di dashboard NexaBot sehingga mudah dianalisis dan dipantau.',
                 ],
 
                 [
                     'question' => 'Apakah bisa membuat workflow automation custom?',
-                    'answer' => 'Tentu. Workflow dapat disesuaikan dengan kebutuhan bisnis seperti pendaftaran pelanggan, order
-                                produk, follow up otomatis, customer support, hingga sistem PMB sekolah.',
+                    'answer' => 'Tentu. Workflow dapat dibuat langsung dari dashboard NexaBot untuk kebutuhan pendaftaran pelanggan, order
+                                produk, follow up otomatis, customer support, hingga sistem PMB sekolah tanpa tool tambahan.',
                 ],
 
                 [

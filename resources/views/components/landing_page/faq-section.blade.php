@@ -17,7 +17,7 @@
             <strong>Lead Management</strong>,
             <strong>Customer Support Automation</strong>,
             <strong>AI Follow Up</strong>, dan
-            <strong>Google Sheets Integration</strong>
+            <strong>Centralized Data Management</strong>
             untuk membantu bisnis membalas pelanggan otomatis, mengelola prospek,
             meningkatkan closing penjualan, dan menghemat waktu operasional.
         </p>
@@ -33,7 +33,7 @@
             $plans = [
                 ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic', 'coming_soon' => false],
                 ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp49.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Order notification', 'Custom flow'], 'highlight' => true, 'url' => 'pro', 'coming_soon' => false],
-                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Pro', 'Dashboard monitoring', 'Multi admin', 'Database customer', 'Broadcast WhatsApp', 'Google Sheet integration'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
+                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Pro', 'Analytics dashboard', 'Live monitoring', 'Database customer', 'Broadcast WhatsApp', 'Centralized data management'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
                 ['slug' => 'smart-admission', 'name' => 'Smart Admission', 'price' => '', 'features' => ['Sistem PMB otomatis', 'Dashboard monitoring', 'Landing page pendaftaran', 'Follow up calon siswa', 'Broadcast informasi'], 'highlight' => false, 'url' => 'smart-admission', 'coming_soon' => true],
             ];
         @endphp

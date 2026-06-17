@@ -39,7 +39,7 @@
                             ['label' => 'WhatsApp Automation', 'icon' => 'message-square'],
                             ['label' => 'Workflow System', 'icon' => 'git-branch'],
                             ['label' => 'Real-time Monitoring', 'icon' => 'activity'],
-                            ['label' => 'Secure Integration', 'icon' => 'shield'],
+                            ['label' => 'Secure Platform', 'icon' => 'shield'],
                             ['label' => 'Smart Automation', 'icon' => 'zap']
                         ];
                     @endphp
@@ -140,14 +140,14 @@
                         </div>
                         <span
                             class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Platform
-                            Integrations</span>
+                            Platform</span>
                     </div>
                     <div class="mt-4">
                         <span
                             class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 font-sans counter-value"
                             data-target="10">0</span><span
                             class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600">+</span>
-                        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Terhubung ke seluruh saluran bisnis Anda.
+                        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Satu dashboard untuk seluruh operasional bisnis Anda.
                         </p>
                     </div>
                 </div>
@@ -203,7 +203,7 @@
             </div>
         </div>
 
-        <!-- RIGHT COLUMN: Futuristic Dashboard & n8n Workflow Preview -->
+        <!-- RIGHT COLUMN: Futuristic Dashboard & Workflow Preview -->
         <div class="relative flex flex-col items-center justify-center lg:mt-0">
             <!-- Micro Copy Overlay Label -->
             <div
@@ -246,12 +246,12 @@
                     </span>
                 </div>
 
-                <!-- n8n Workflow Visualizer Container -->
+                <!-- NexaBot Workflow Visualizer Container -->
                 <div class="space-y-8 relative">
                     <!-- SVG Animated Connecting Lines -->
                     <svg class="absolute inset-0 w-full h-full pointer-events-none hidden sm:block"
                         xmlns="http://www.w3.org/2000/svg">
-                        <!-- Webhook to AI Agent (Trigger line - double spark) -->
+                        <!-- WhatsApp trigger to AI Agent (Trigger line - double spark) -->
                         <path d="M 120,38 L 220,95" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2" />
                         <path d="M 120,38 L 220,95" fill="none" stroke="#10b981" stroke-width="2"
                             class="animate-svg-dash-fast" />
@@ -263,7 +263,7 @@
                         <path d="M 330,105 L 140,210" fill="none" stroke="#10b981" stroke-width="2"
                             class="animate-svg-dash" style="animation-delay: 1s" />
 
-                        <!-- AI Agent to Google Sheets -->
+                        <!-- AI Agent to CRM -->
                         <path d="M 330,120 L 370,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2" />
                         <path d="M 330,120 L 370,210" fill="none" stroke="#10b981" stroke-width="2"
                             class="animate-svg-dash-slow" style="animation-delay: 1.5s" />
@@ -278,8 +278,8 @@
                                 <i data-lucide="webhook" class="h-4.5 w-4.5"></i>
                             </div>
                             <div class="space-y-0.5">
-                                <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trigger Node</p>
-                                <p class="text-xs font-semibold text-white">WhatsApp Webhook</p>
+                                <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trigger</p>
+                                <p class="text-xs font-semibold text-white">Pesan WhatsApp Masuk</p>
                                 <span
                                     class="inline-flex items-center gap-1 text-[8.5px] font-bold text-emerald-400 font-mono">
                                     <span class="h-1 w-1 rounded-full bg-emerald-400 animate-ping"></span>
@@ -328,7 +328,7 @@
                             </div>
                         </div>
 
-                        <!-- Action B: Google Sheet Update -->
+                        <!-- Action B: CRM Update -->
                         <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-1"
                             style="animation-delay: 2s;">
                             <div
@@ -337,10 +337,10 @@
                             </div>
                             <div class="space-y-0.5">
                                 <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 02</p>
-                                <p class="text-xs font-semibold text-white">GSheet Logging</p>
+                                <p class="text-xs font-semibold text-white">CRM Updated</p>
                                 <span
                                     class="inline-flex items-center text-[8px] font-bold text-sky-400 font-mono bg-sky-500/10 px-1.5 py-0.5 rounded">
-                                    Live Sync
+                                    Saved
                                 </span>
                             </div>
                         </div>
@@ -368,7 +368,7 @@
                         </div>
                         <div class="flex items-center gap-2 text-slate-500">
                             <span class="text-slate-600">➔</span>
-                            <span>[07:06:14] Action: Auto reply sent & Google Sheet synced</span>
+                            <span>[07:06:14] Action: Auto reply sent & CRM updated</span>
                         </div>
                     </div>
                 </div>
@@ -392,7 +392,7 @@
                 </div>
             </div>
 
-            <!-- Orbiting Integration Floating Badges -->
+            <!-- Orbiting Dashboard Floating Badges -->
             <div
                 class="absolute -top-12 -left-12 h-11 w-11 rounded-full bg-[#0061ff]/10 border border-[#0061ff]/20 flex items-center justify-center shadow-lg animate-float-slow-1 z-0">
                 <i data-lucide="share-2" class="h-4.5 w-4.5 text-[#0061ff]"></i>
@@ -404,55 +404,55 @@
         </div>
     </div>
 
-    <!-- Integration Proof Section -->
+    <!-- Platform Modules Section -->
     <div class="mt-20 pt-10 border-t border-slate-200/60">
         <div class="flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-1 text-center md:text-left">
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Integration Ecosystem</p>
-                <p class="text-xs text-slate-500 leading-relaxed">Integrated with modern automation tools & powered by
-                    AI workflow engine</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">All-in-One Business Automation Platform</p>
+                <p class="text-xs text-slate-500 leading-relaxed">NexaBot menyediakan seluruh kebutuhan otomatisasi bisnis
+                    dalam satu dashboard tanpa memerlukan tool tambahan.</p>
             </div>
 
-            <!-- Monochrome Integration Icons Row -->
+            <!-- Monochrome Platform Modules Row -->
             <div class="flex flex-wrap justify-center items-center gap-6 sm:gap-8">
-                <!-- WhatsApp -->
+                <!-- AI Chatbot -->
                 <div
                     class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
-                    <i data-lucide="message-circle"
-                        class="h-5 w-5 text-slate-800 group-hover:text-[#25D366] transition-colors"></i>
-                    <span class="text-xs font-bold text-slate-800 tracking-wider">WhatsApp</span>
+                    <i data-lucide="bot"
+                        class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
+                    <span class="text-xs font-bold text-slate-800 tracking-wider">AI Chatbot</span>
                 </div>
 
-                <!-- Google Sheets -->
+                <!-- CRM -->
                 <div
                     class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
-                    <i data-lucide="sheet"
-                        class="h-5 w-5 text-slate-800 group-hover:text-[#107c41] transition-colors"></i>
-                    <span class="text-xs font-bold text-slate-800 tracking-wider">GSheets</span>
+                    <i data-lucide="kanban"
+                        class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
+                    <span class="text-xs font-bold text-slate-800 tracking-wider">CRM</span>
                 </div>
 
-                <!-- OpenAI -->
+                <!-- Analytics -->
                 <div
                     class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
-                    <i data-lucide="cpu"
-                        class="h-5 w-5 text-slate-800 group-hover:text-[#10a37f] transition-colors"></i>
-                    <span class="text-xs font-bold text-slate-800 tracking-wider">OpenAI</span>
+                    <i data-lucide="bar-chart-3"
+                        class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
+                    <span class="text-xs font-bold text-slate-800 tracking-wider">Analytics</span>
                 </div>
 
-                <!-- n8n -->
+                <!-- Automation -->
                 <div
                     class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
-                    <i data-lucide="git-merge"
-                        class="h-5 w-5 text-slate-800 group-hover:text-[#FF6C37] transition-colors"></i>
-                    <span class="text-xs font-bold text-slate-800 tracking-wider">n8n</span>
+                    <i data-lucide="workflow"
+                        class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
+                    <span class="text-xs font-bold text-slate-800 tracking-wider">Automation</span>
                 </div>
 
-                <!-- Gmail -->
+                <!-- Live Monitor -->
                 <div
                     class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
-                    <i data-lucide="mail"
-                        class="h-5 w-5 text-slate-800 group-hover:text-[#ea4335] transition-colors"></i>
-                    <span class="text-xs font-bold text-slate-800 tracking-wider">Gmail</span>
+                    <i data-lucide="activity"
+                        class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
+                    <span class="text-xs font-bold text-slate-800 tracking-wider">Live Monitor</span>
                 </div>
             </div>
         </div>

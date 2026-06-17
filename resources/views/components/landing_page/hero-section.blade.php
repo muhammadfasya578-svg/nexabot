@@ -1,11 +1,11 @@
 <section class="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-8">
     <div class="space-y-6 lg:max-w-2xl">
         <span
-            class="inline-flex rounded-full bg-[#ecfdf5] px-4 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-[#16a34a] shadow-[0_16px_40px_rgba(22,163,74,0.08)]">AI
-            Chat Automation</span>
-        <h1 class="text-4xl font-semibold tracking-tight text-[#0f172a] sm:text-5xl lg:text-6xl">Chatbot WhatsApp AI untuk Otomatisasi Bisnis</h1>
-        <p class="max-w-xl text-base leading-8 text-slate-600 sm:text-lg">Balas customer otomatis, tingkatkan
-            closing, dan hemat waktu operasional bisnis Anda dengan solusi WhatsApp AI yang terintegrasi penuh.
+            class="inline-flex rounded-full bg-[#ecfdf5] px-4 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-[#16a34a] shadow-[0_16px_40px_rgba(22,163,74,0.08)]">Platform AI WhatsApp Automation Terintegrasi</span>
+        <h1 class="text-4xl font-semibold tracking-tight text-[#0f172a] sm:text-5xl lg:text-6xl">Kelola Customer, Penjualan, dan AI dalam Satu Dashboard</h1>
+        <p class="max-w-xl text-base leading-8 text-slate-600 sm:text-lg">NexaBot membantu bisnis membalas chat otomatis,
+            mengelola prospek, menjalankan follow up, mengirim broadcast, dan memantau performa bisnis secara real-time
+            tanpa memerlukan tool tambahan.
         </p>
         <div
             class="inline-flex max-w-full flex-col gap-1 rounded-2xl border border-[#16a34a]/15 bg-white px-4 py-3 text-sm text-slate-600 shadow-[0_18px_45px_rgba(22,163,74,0.08)] sm:flex-row sm:items-center sm:gap-3">
@@ -29,8 +29,8 @@
             <div
                 class="group rounded-3xl bg-white border border-slate-200/80 p-5 shadow-[0_15px_45px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_25px_60px_rgba(22,163,74,0.08)] hover:border-[#16a34a]/20">
                 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#16a34a]">Workflow Pintar</p>
-                <p class="mt-2 text-sm leading-relaxed text-slate-600">Bangun alur otomatis untuk follow up,
-                    notifikasi, dan manajemen lead.</p>
+                <p class="mt-2 text-sm leading-relaxed text-slate-600">Bangun alur otomatis langsung dari dashboard
+                    NexaBot tanpa coding.</p>
             </div>
         </div>
     </div>

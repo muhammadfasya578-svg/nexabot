@@ -36,10 +36,10 @@
                 </span>
 
                 <p style="margin-bottom:20px; font-size:13.5px; line-height:1.8; color:#64748b;">
-                    WhatsApp Chatbot AI dan Automation Platform untuk membantu
+                    Platform AI WhatsApp Automation terintegrasi untuk membantu
                     bisnis membalas customer lebih cepat, melakukan follow up
                     otomatis, mengirim broadcast WhatsApp, serta mengelola lead
-                    dalam satu sistem yang terintegrasi.
+                    dan performa bisnis dalam satu dashboard mandiri.
                 </p>
 
                 <a href="{{ route('register') }}"

@@ -3,8 +3,8 @@
         <p class="text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a]">WhatsApp Chatbot AI Demo</p>
         <h2 class="text-3xl font-semibold tracking-tight text-[#0f172a] sm:text-4xl">WhatsApp Chatbot AI untuk Balas Chat & Follow Up Otomatis</h2>
         <p class="max-w-xl text-sm leading-7 text-slate-600">Rasakan pengalaman berinteraksi dengan AI Chatbot dan
-            WhatsApp Automation yang dirancang untuk meningkatkan respon pelanggan, efisiensi operasional, dan peluang
-            closing penjualan.</p>
+            WhatsApp Automation yang berjalan dari dashboard NexaBot untuk meningkatkan respon pelanggan, efisiensi
+            operasional, dan peluang closing penjualan.</p>
     </div>
     <div
         class="rounded-[2rem] bg-white p-6 shadow-[0_24px_80px_rgba(15,23,42,0.1)] ring-1 ring-slate-200/80 whatsapp-shadow">
@@ -21,8 +21,8 @@
                 untuk bisnis.
             </div>
             <div class="rounded-[2rem] bg-[#16a34a] px-5 py-4 text-sm text-white">Halo 👋
-                NexaBot AI dapat membantu membalas chat otomatis, melakukan follow up pelanggan, mengirim broadcast
-                WhatsApp, dan menyimpan data ke Google Sheets secara otomatis.
+                NexaBot AI dapat membantu membalas chat otomatis, mengelola lead, melakukan follow up, mengirim broadcast
+                WhatsApp, dan memantau performa bisnis dari satu dashboard.
             </div>
             <div class="rounded-3xl bg-white p-4 text-sm text-slate-700">Apakah bisa follow up otomatis?</div>
             <div class="rounded-[2rem] bg-[#16a34a] px-5 py-4 text-sm text-white">Tentu. NexaBot AI akan mengirim follow

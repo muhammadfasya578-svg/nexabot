@@ -64,5 +64,23 @@
                 @endforeach
             </div>
         </div>
+        <div class="mt-8 rounded-[1.5rem] border border-white/10 bg-white/[0.05] p-5">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-white">Satu Dashboard untuk Seluruh Operasional</p>
+                    <p class="mt-2 max-w-2xl text-sm leading-7 text-slate-300">
+                        Kelola AI Chatbot, CRM, Leads Management, AI Lead Assistant, Analytics, Live Monitoring,
+                        Follow Up, Broadcast, dan Automation dari satu dashboard terintegrasi.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs font-medium text-[#a8f7b2]">
+                    <span class="rounded-full bg-[#16a34a]/15 px-3 py-1.5">AI Chatbot</span>
+                    <span class="rounded-full bg-[#16a34a]/15 px-3 py-1.5">CRM</span>
+                    <span class="rounded-full bg-[#16a34a]/15 px-3 py-1.5">Analytics</span>
+                    <span class="rounded-full bg-[#16a34a]/15 px-3 py-1.5">Live Monitoring</span>
+                    <span class="rounded-full bg-[#16a34a]/15 px-3 py-1.5">Automation</span>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
