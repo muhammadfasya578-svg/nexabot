@@ -367,7 +367,6 @@
             chatbot: {
                 icon: 'bot',
                 label: 'AI Chatbot',
-                cardLabel: '🤖 AI Chatbot',
                 description: 'AI menjawab pertanyaan pelanggan secara otomatis melalui WhatsApp.',
                 stats: { chat: '128', leads: '36', automation: '12' },
                 messages: [
@@ -397,7 +396,6 @@
             followup: {
                 icon: 'refresh-cw',
                 label: 'AI Follow Up',
-                cardLabel: '🔄 AI Follow Up',
                 description: 'Sistem mengirim follow up otomatis sesuai jadwal ketika customer belum merespon.',
                 stats: { chat: '96', leads: '28', automation: '18' },
                 messages: [
@@ -427,7 +425,6 @@
             broadcast: {
                 icon: 'megaphone',
                 label: 'Broadcast WhatsApp',
-                cardLabel: '📢 Broadcast WhatsApp',
                 description: 'Kirim pesan massal ke pelanggan dan pantau progres pengiriman dari dashboard.',
                 stats: { chat: '214', leads: '42', automation: '24' },
                 messages: [
@@ -456,7 +453,6 @@
             crm: {
                 icon: 'target',
                 label: 'Leads CRM',
-                cardLabel: '🎯 Leads CRM',
                 description: 'Customer masuk, lead otomatis dibuat, lalu status bergerak di pipeline penjualan.',
                 stats: { chat: '142', leads: '51', automation: '16' },
                 messages: [
@@ -484,7 +480,6 @@
             assistant: {
                 icon: 'sparkles',
                 label: 'AI Lead Assistant',
-                cardLabel: '🧠 AI Lead Assistant',
                 description: 'AI menganalisis isi chat dan memberi rekomendasi status lead.',
                 stats: { chat: '118', leads: '39', automation: '15' },
                 messages: [
@@ -517,7 +512,6 @@
             analytics: {
                 icon: 'bar-chart-3',
                 label: 'Analytics Dashboard',
-                cardLabel: '📊 Analytics Dashboard',
                 description: 'Pantau performa bisnis dalam visual dashboard real-time.',
                 stats: { chat: '186', leads: '44', automation: '21' },
                 messages: [
@@ -551,7 +545,6 @@
             monitoring: {
                 icon: 'radio',
                 label: 'Live Monitoring',
-                cardLabel: '📡 Live Monitoring',
                 description: 'Pantau percakapan WhatsApp, status AI, dan status admin secara real-time.',
                 stats: { chat: '203', leads: '47', automation: '19' },
                 messages: [
@@ -608,7 +601,7 @@
                             <i data-lucide="${feature.icon}" class="h-5 w-5"></i>
                         </span>
                         <div>
-                            <p class="text-base font-semibold text-slate-900">${feature.cardLabel}</p>
+                            <p class="text-base font-semibold text-slate-900">${feature.label}</p>
                             <p class="mt-1 text-xs leading-5 text-slate-500">${feature.description}</p>
                         </div>
                     </div>
@@ -729,7 +722,7 @@
                     const line = document.createElement('div');
                     line.className = 'flex items-start gap-2 border-b border-slate-50 py-1';
                     line.innerHTML = `
-                        <span class="shrink-0 font-bold text-[#16a34a]">➔</span>
+                        <i data-lucide="chevron-right" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16a34a]"></i>
                         <span>${log}</span>
                     `;
                     feed.appendChild(line);
