@@ -221,6 +221,17 @@
                                             </div>
                                             <p class="font-bold leading-normal">
                                                 Status kemungkinan <strong class="underline">{{ $recommendedStage ? $recommendedStage['label'] : $lead->ai_recommended_status }}</strong>.
+                                                @if($lead->ai_recommended_status_sequence)
+                                                    <span class="mt-1 inline-flex items-center gap-1 rounded-lg bg-white/80 px-2 py-1 text-[9px] font-extrabold text-slate-700 ring-1 ring-white/70">
+                                                        <i data-lucide="history" class="w-3 h-3"></i>
+                                                        Jika disetujui: {{ $recommendedStage ? $recommendedStage['label'] : $lead->ai_recommended_status }} ke-{{ $lead->ai_recommended_status_sequence }} kali
+                                                    </span>
+                                                    @if($lead->ai_recommended_status_previous_count > 0)
+                                                        <span class="block mt-1 text-[9px] font-semibold text-slate-55/70">
+                                                            Pernah masuk status ini {{ $lead->ai_recommended_status_previous_count }}x sebelumnya.
+                                                        </span>
+                                                    @endif
+                                                @endif
                                                 @if($lead->ai_recommendation_reason)
                                                     <span class="block mt-1 font-medium text-slate-55/60 italic">"{{ $lead->ai_recommendation_reason }}"</span>
                                                 @endif

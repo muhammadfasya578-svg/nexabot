@@ -61,7 +61,7 @@ class LeadController extends Controller
 
         // Build core query
         $query = Contact::where('user_id', $user->id)
-            ->with(['tags', 'device', 'leadStatus']);
+            ->with(['tags', 'device', 'leadStatus', 'activities']);
 
         // Search filter
         if ($search) {
@@ -87,6 +87,26 @@ class LeadController extends Controller
         }
 
         $allLeads = $query->orderBy('last_interaction', 'desc')->get();
+
+        $allLeads->each(function (Contact $lead) {
+            if ($lead->ai_recommendation_status !== 'pending' || !$lead->ai_recommended_status) {
+                $lead->setAttribute('ai_recommended_status_previous_count', 0);
+                $lead->setAttribute('ai_recommended_status_sequence', null);
+                return;
+            }
+
+            $recommendedStatus = strtolower(trim($lead->ai_recommended_status));
+            $previousCount = $lead->activities
+                ->where('activity_type', 'status_change')
+                ->filter(function (ContactActivity $activity) use ($recommendedStatus) {
+                    $status = $this->extractStatusFromActivity($activity->description);
+                    return $status && strtolower(trim($status)) === $recommendedStatus;
+                })
+                ->count();
+
+            $lead->setAttribute('ai_recommended_status_previous_count', $previousCount);
+            $lead->setAttribute('ai_recommended_status_sequence', $previousCount + 1);
+        });
 
         // Stages structure dynamically loaded
         $stages = [];
