@@ -211,7 +211,7 @@ class LeadController extends Controller
         }
 
         // Load relationships
-        $contact->load(['tags', 'device']);
+        $contact->load(['tags', 'device', 'leadStatus']);
         $notes = $contact->notes()->with('user')->get();
 
         // Load recent messages
@@ -227,6 +227,8 @@ class LeadController extends Controller
             ->orderBy('reminder_at', 'asc')
             ->get();
 
+        $insights = $this->buildLeadInsights($contact);
+
         return response()->json([
             'success' => true,
             'contact' => [
@@ -234,9 +236,13 @@ class LeadController extends Controller
                 'name' => $contact->name ?: $contact->phone_number,
                 'phone_number' => $contact->phone_number,
                 'lead_status' => $contact->lead_status ?: 'new',
+                'lead_status_id' => $contact->lead_status_id,
                 'lead_value' => $contact->lead_value ?? 0,
                 'created_at' => $contact->created_at->format('d M Y H:i'),
+                'first_seen' => $contact->created_at->format('d M Y H:i'),
                 'last_active' => $contact->last_interaction ? $contact->last_interaction->diffForHumans() : 'Tidak aktif',
+                'last_activity' => $contact->last_interaction ? $contact->last_interaction->format('d M Y H:i') : '-',
+                'assigned_user' => null,
                 'total_messages' => $contact->messages()->count(),
                 'profile_picture' => $contact->profile_picture,
             ],
@@ -283,7 +289,298 @@ class LeadController extends Controller
                     'is_overdue' => $r->reminder_at->isPast(),
                 ];
             }),
+            'insights' => $insights,
         ]);
+    }
+
+    /**
+     * Build CRM insights for a lead from existing CRM, WhatsApp, follow-up, broadcast, and AI data.
+     */
+    private function buildLeadInsights(Contact $contact): array
+    {
+        $messages = $contact->messages()->orderBy('created_at', 'asc')->get();
+        $activities = ContactActivity::where('contact_id', $contact->id)->orderBy('created_at', 'asc')->get();
+        $followUpLogs = $contact->followUpLogs()->orderBy('sent_at', 'asc')->get();
+        $followUpCustomers = $contact->followUpCustomers()->orderBy('next_follow_up_at', 'asc')->get();
+        $broadcastLogs = $contact->broadcastLogs()->orderBy('sent_at', 'asc')->get();
+        $statuses = \App\Models\LeadStatus::where('user_id', $contact->user_id)
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        $totalChat = $messages->count();
+        $inboundCount = $messages->where('direction', 'inbound')->count();
+        $outboundCount = $messages->where('direction', 'outbound')->count();
+        $aiInteractions = $messages->where('ai_reply', true)->count();
+        $statusChangeActivities = $activities->where('activity_type', 'status_change')->values();
+        $totalFollowUp = $followUpLogs->count();
+        $totalBroadcast = $broadcastLogs->count();
+
+        $statusHistory = collect();
+        if ($contact->lead_status || $contact->leadStatus) {
+            $statusHistory->push([
+                'date' => $contact->created_at->format('d M Y'),
+                'time' => $contact->created_at->format('H:i'),
+                'status' => 'Lead Baru',
+                'description' => 'Lead pertama kali masuk ke CRM.',
+            ]);
+        }
+
+        foreach ($statusChangeActivities as $activity) {
+            $status = $this->extractStatusFromActivity($activity->description) ?: 'Status diperbarui';
+            $statusHistory->push([
+                'date' => $activity->created_at->format('d M Y'),
+                'time' => $activity->created_at->format('H:i'),
+                'status' => $status,
+                'description' => strip_tags(str_replace('**', '', $activity->description)),
+            ]);
+        }
+
+        if ($statusHistory->isEmpty()) {
+            $statusHistory->push([
+                'date' => $contact->created_at->format('d M Y'),
+                'time' => $contact->created_at->format('H:i'),
+                'status' => $contact->leadStatus?->name ?: $contact->lead_status ?: 'Lead Baru',
+                'description' => 'Status awal lead.',
+            ]);
+        }
+
+        $statusAnalytics = [];
+        foreach ($statuses as $status) {
+            $statusAnalytics[$status->name] = 0;
+        }
+        foreach ($statusHistory as $entry) {
+            $statusAnalytics[$entry['status']] = ($statusAnalytics[$entry['status']] ?? 0) + 1;
+        }
+        $currentStatusName = $contact->leadStatus?->name ?: $contact->lead_status ?: 'Lead Baru';
+        if (!array_key_exists($currentStatusName, $statusAnalytics)) {
+            $statusAnalytics[$currentStatusName] = 1;
+        }
+
+        $lastFollowUp = $followUpLogs->whereNotNull('sent_at')->last();
+        $nextFollowUp = $followUpCustomers->first(function ($customer) {
+            return $customer->next_follow_up_at && $customer->next_follow_up_at->isFuture();
+        });
+        $followUpReplies = $lastFollowUp
+            ? $messages->where('direction', 'inbound')->where('created_at', '>', $lastFollowUp->sent_at)->count()
+            : 0;
+        $followUpReplies = min($followUpReplies, $totalFollowUp);
+        $followUpResponseRate = $totalFollowUp > 0 ? round(($followUpReplies / $totalFollowUp) * 100) : 0;
+
+        $broadcastRead = $broadcastLogs->filter(fn ($log) => !is_null($log->read_at))->count();
+        $firstBroadcastAt = optional($broadcastLogs->first())->sent_at;
+        $broadcastReplies = $firstBroadcastAt
+            ? $messages->where('direction', 'inbound')->where('created_at', '>', $firstBroadcastAt)->count()
+            : 0;
+        $broadcastReplies = min($broadcastReplies, $totalBroadcast);
+        $broadcastEngagementRate = $totalBroadcast > 0 ? round(($broadcastReplies / $totalBroadcast) * 100) : 0;
+
+        $leadScore = $this->calculateLeadScore(
+            $contact,
+            $totalChat,
+            $inboundCount,
+            $totalFollowUp,
+            $totalBroadcast,
+            $aiInteractions,
+            $statusChangeActivities->count()
+        );
+        $leadTemperature = $leadScore >= 75 ? 'Hot' : ($leadScore >= 45 ? 'Warm' : 'Cold');
+        $closingProbability = $contact->ai_confidence
+            ? (int) $contact->ai_confidence
+            : min(95, max(8, $leadScore + ($currentStatusName && stripos($currentStatusName, 'closing') !== false ? 8 : 0)));
+
+        $timeline = collect();
+        $timeline->push([
+            'time' => $contact->created_at->format('d M Y H:i'),
+            'type' => 'Lead dibuat',
+            'description' => 'Lead pertama kali tercatat di CRM NexaBot.',
+            'icon' => 'user-plus',
+        ]);
+
+        foreach ($messages->take(80) as $message) {
+            $timeline->push([
+                'time' => $message->created_at->format('d M Y H:i'),
+                'type' => $message->direction === 'inbound' ? 'Customer mengirim pesan' : ($message->ai_reply ? 'AI membalas pesan' : 'Pesan dikirim'),
+                'description' => \Str::limit($message->message_text ?: 'Pesan WhatsApp', 120),
+                'icon' => $message->ai_reply ? 'bot' : 'message-square',
+            ]);
+        }
+
+        foreach ($activities as $activity) {
+            $timeline->push([
+                'time' => $activity->created_at->format('d M Y H:i'),
+                'type' => $activity->activity_type === 'status_change' ? 'Status CRM berubah' : 'Aktivitas CRM',
+                'description' => str_replace('**', '', $activity->description),
+                'icon' => $activity->getIcon(),
+            ]);
+        }
+
+        foreach ($followUpLogs as $log) {
+            $timeline->push([
+                'time' => optional($log->sent_at ?? $log->created_at)->format('d M Y H:i'),
+                'type' => 'Follow Up dikirim',
+                'description' => \Str::limit($log->message_text ?: 'Follow up WhatsApp dikirim.', 120),
+                'icon' => 'send',
+            ]);
+        }
+
+        foreach ($broadcastLogs as $log) {
+            $timeline->push([
+                'time' => optional($log->sent_at ?? $log->created_at)->format('d M Y H:i'),
+                'type' => 'Broadcast dikirim',
+                'description' => \Str::limit($log->personalized_content ?: 'Broadcast WhatsApp dikirim ke lead.', 120),
+                'icon' => 'megaphone',
+            ]);
+        }
+
+        $timeline = $timeline
+            ->filter(fn ($item) => !empty($item['time']))
+            ->sortByDesc('time')
+            ->take(80)
+            ->values();
+
+        $aiSummary = $this->buildAiSummary($leadTemperature, $currentStatusName, $totalChat, $totalFollowUp, $totalBroadcast);
+        $aiRecommendations = $this->buildAiRecommendations($leadTemperature, $currentStatusName, $followUpResponseRate, $broadcastEngagementRate);
+
+        return [
+            'overview' => [
+                'name' => $contact->name ?: $contact->phone_number,
+                'phone_number' => $contact->phone_number,
+                'first_seen' => $contact->created_at->format('d M Y H:i'),
+                'current_status' => $currentStatusName,
+                'last_activity' => $contact->last_interaction ? $contact->last_interaction->format('d M Y H:i') : '-',
+                'assigned_user' => null,
+            ],
+            'summary' => [
+                'total_chat' => $totalChat,
+                'total_follow_up' => $totalFollowUp,
+                'total_broadcast' => $totalBroadcast,
+                'status_changes' => $statusChangeActivities->count(),
+                'lead_score' => $leadScore,
+                'closing_probability' => $closingProbability,
+                'lead_temperature' => $leadTemperature,
+            ],
+            'statistics' => [
+                'total_chat' => ['value' => $totalChat, 'description' => 'Total percakapan yang pernah terjadi dengan lead.'],
+                'total_follow_up' => ['value' => $totalFollowUp, 'description' => 'Jumlah follow up yang pernah dikirim.'],
+                'total_broadcast' => ['value' => $totalBroadcast, 'description' => 'Jumlah broadcast yang pernah diterima lead.'],
+                'total_status_changes' => ['value' => $statusChangeActivities->count(), 'description' => 'Jumlah perpindahan status CRM yang pernah terjadi.'],
+                'ai_interactions' => ['value' => $aiInteractions, 'description' => 'Jumlah interaksi yang ditangani AI.'],
+            ],
+            'status_history' => $statusHistory->values(),
+            'status_analytics' => collect($statusAnalytics)->map(fn ($count, $name) => [
+                'status' => $name,
+                'count' => $count,
+            ])->values(),
+            'timeline' => $timeline,
+            'ai' => [
+                'closing_probability' => $closingProbability,
+                'lead_temperature' => $leadTemperature,
+                'summary' => $contact->ai_recommendation_reason ?: $aiSummary,
+                'recommendations' => $aiRecommendations,
+            ],
+            'follow_up' => [
+                'sent' => $totalFollowUp,
+                'replied' => $followUpReplies,
+                'last_follow_up' => $lastFollowUp?->sent_at?->format('d M Y H:i') ?: '-',
+                'next_follow_up' => $nextFollowUp?->next_follow_up_at?->format('d M Y H:i') ?: '-',
+                'response_rate' => $followUpResponseRate,
+            ],
+            'broadcast' => [
+                'sent' => $totalBroadcast,
+                'read' => $broadcastRead,
+                'replied' => $broadcastReplies,
+                'engagement_rate' => $broadcastEngagementRate,
+            ],
+            'score' => [
+                'value' => $leadScore,
+                'category' => $leadTemperature . ' Lead',
+            ],
+        ];
+    }
+
+    private function extractStatusFromActivity(string $description): ?string
+    {
+        if (preg_match('/ke \*\*(.*?)\*\*/i', $description, $matches)) {
+            return trim($matches[1]);
+        }
+
+        if (preg_match('/ke ([^\.]+)$/i', strip_tags(str_replace('**', '', $description)), $matches)) {
+            return trim($matches[1]);
+        }
+
+        return null;
+    }
+
+    private function calculateLeadScore(Contact $contact, int $totalChat, int $inboundCount, int $totalFollowUp, int $totalBroadcast, int $aiInteractions, int $statusChanges): int
+    {
+        $score = 10;
+        $score += min(25, $totalChat * 1.5);
+        $score += min(15, $inboundCount * 2);
+        $score += min(12, $totalFollowUp * 2);
+        $score += min(8, $totalBroadcast);
+        $score += min(12, $aiInteractions * 1.5);
+        $score += min(8, $statusChanges * 2);
+
+        if ($contact->last_interaction && $contact->last_interaction->greaterThanOrEqualTo(now()->subDays(3))) {
+            $score += 10;
+        }
+
+        $statusName = strtolower($contact->leadStatus?->name ?: $contact->lead_status ?: '');
+        if (str_contains($statusName, 'closing')) {
+            $score += 12;
+        } elseif (str_contains($statusName, 'negosiasi')) {
+            $score += 9;
+        } elseif (str_contains($statusName, 'prospek')) {
+            $score += 6;
+        } elseif (str_contains($statusName, 'tidak')) {
+            $score -= 15;
+        }
+
+        if ($contact->ai_confidence) {
+            $score = round(($score * 0.7) + (((int) $contact->ai_confidence) * 0.3));
+        }
+
+        return (int) max(0, min(100, round($score)));
+    }
+
+    private function buildAiSummary(string $temperature, string $statusName, int $totalChat, int $totalFollowUp, int $totalBroadcast): string
+    {
+        if ($temperature === 'Hot') {
+            return "Lead menunjukkan minat tinggi dan aktif berinteraksi. Status saat ini {$statusName}, dengan {$totalChat} percakapan, {$totalFollowUp} follow up, dan {$totalBroadcast} broadcast tercatat. Peluang closing cukup tinggi.";
+        }
+
+        if ($temperature === 'Warm') {
+            return "Lead memiliki aktivitas cukup baik dan masih perlu dipelihara. Pantau respon terbaru dan lakukan follow up yang relevan agar peluang closing meningkat.";
+        }
+
+        return "Lead masih berada pada fase awal atau aktivitasnya rendah. Perlu pendekatan ringan, edukasi produk, dan follow up berkala sebelum diarahkan ke penawaran utama.";
+    }
+
+    private function buildAiRecommendations(string $temperature, string $statusName, int $followUpRate, int $broadcastRate): array
+    {
+        $recommendations = [];
+
+        if ($temperature === 'Hot') {
+            $recommendations[] = 'Follow up dalam 1 hari.';
+            $recommendations[] = 'Kirim penawaran premium atau paket paling relevan.';
+            $recommendations[] = 'Prioritaskan lead ini untuk closing.';
+        } elseif ($temperature === 'Warm') {
+            $recommendations[] = 'Kirim follow up edukatif dalam 2-3 hari.';
+            $recommendations[] = 'Tambahkan ke campaign promo yang sesuai.';
+        } else {
+            $recommendations[] = 'Mulai dengan broadcast edukasi produk.';
+            $recommendations[] = 'Pantau respon sebelum menaikkan prioritas lead.';
+        }
+
+        if ($followUpRate < 50) {
+            $recommendations[] = 'Uji template follow up baru untuk meningkatkan response rate.';
+        }
+
+        if ($broadcastRate > 0 && $broadcastRate < 40) {
+            $recommendations[] = 'Segmentasikan broadcast agar pesan lebih relevan.';
+        }
+
+        return array_values(array_unique($recommendations));
     }
 
     /**
@@ -334,11 +631,21 @@ class LeadController extends Controller
         if (isset($validated['lead_status_id'])) {
             $status = \App\Models\LeadStatus::where('user_id', Auth::id())
                 ->findOrFail($validated['lead_status_id']);
+            $oldStatusName = $contact->leadStatus?->name ?: $contact->lead_status ?: 'Baru';
             
             $contact->update([
                 'lead_status_id' => $status->id,
                 'lead_status' => $status->name,
             ]);
+
+            if ($oldStatusName !== $status->name) {
+                ContactActivity::create([
+                    'contact_id' => $contact->id,
+                    'user_id' => Auth::id(),
+                    'activity_type' => 'status_change',
+                    'description' => "Status diubah dari **{$oldStatusName}** ke **{$status->name}**",
+                ]);
+            }
         }
 
         if (isset($validated['name'])) {

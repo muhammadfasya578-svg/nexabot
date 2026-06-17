@@ -308,7 +308,7 @@
             onclick="closeLeadDrawer()"></div>
 
         <div id="lead-drawer"
-            class="fixed top-0 right-0 h-full w-full max-w-xl bg-white shadow-2xl z-[9991] transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+            class="fixed top-0 right-0 h-full w-full max-w-5xl bg-white shadow-2xl z-[9991] transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
             <!-- Drawer Header -->
             <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
                 <div class="flex items-center gap-3">
@@ -331,25 +331,104 @@
             </div>
 
             <!-- Tab Selector -->
-            <div class="flex border-b border-slate-100 px-6 bg-slate-50 shrink-0">
+            <div class="flex border-b border-slate-100 px-6 bg-slate-50 shrink-0 overflow-x-auto">
+                <button id="drawer-tab-insights" onclick="switchDrawerTab('insights')"
+                    class="px-4 py-3 text-xs font-bold border-b-2 border-green-600 text-green-600 transition whitespace-nowrap">
+                    Lead Insights
+                </button>
                 <button id="drawer-tab-info" onclick="switchDrawerTab('info')"
-                    class="px-4 py-3 text-xs font-bold border-b-2 border-green-600 text-green-600 transition">
+                    class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">
                     Detail Lead
                 </button>
                 <button id="drawer-tab-activity" onclick="switchDrawerTab('activity')"
-                    class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition">
+                    class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">
                     Timeline Aktivitas
                 </button>
                 <button id="drawer-tab-chat" onclick="switchDrawerTab('chat')"
-                    class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition">
+                    class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">
                     Riwayat Chat
                 </button>
             </div>
 
             <!-- Drawer Content Body -->
             <div class="flex-1 overflow-y-auto">
+                <!-- TAB 0: LEAD INSIGHTS -->
+                <div id="drawer-content-insights" class="p-6 space-y-6">
+                    <div id="insights-summary-grid" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+
+                    <div class="grid gap-4 xl:grid-cols-[1fr_0.9fr]">
+                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Customer Overview</h4>
+                                <i data-lucide="user-round" class="w-4 h-4 text-green-600"></i>
+                            </div>
+                            <div id="insights-overview" class="grid gap-3 sm:grid-cols-2 text-xs"></div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-green-600 to-emerald-600 rounded-2xl p-5 text-white shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-green-50">Lead Score</h4>
+                                <i data-lucide="gauge" class="w-4 h-4 text-green-100"></i>
+                            </div>
+                            <div class="flex items-end justify-between gap-4">
+                                <div>
+                                    <p id="insights-score-value" class="text-5xl font-black">0</p>
+                                    <p id="insights-score-category" class="mt-1 text-sm font-bold text-green-50">-</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-green-100">Closing Probability</p>
+                                    <p id="insights-closing-probability" class="text-3xl font-black">0%</p>
+                                    <p id="insights-temperature" class="mt-1 text-xs font-bold text-green-50">-</p>
+                                </div>
+                            </div>
+                            <div class="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
+                                <div id="insights-score-bar" class="h-full rounded-full bg-white transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 xl:grid-cols-5">
+                        <div class="xl:col-span-3 bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Lead Statistics</h4>
+                            <div id="insights-statistics" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
+                        </div>
+                        <div class="xl:col-span-2 bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">AI Lead Insights</h4>
+                            <p id="insights-ai-summary" class="text-xs leading-6 text-slate-600"></p>
+                            <div id="insights-ai-recommendations" class="mt-4 space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 xl:grid-cols-2">
+                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Status History</h4>
+                            <div id="insights-status-history" class="relative ml-2 space-y-4 border-l-2 border-slate-100 pl-5"></div>
+                        </div>
+                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Status Analytics</h4>
+                            <div id="insights-status-analytics" class="space-y-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 xl:grid-cols-2">
+                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Follow Up Insights</h4>
+                            <div id="insights-followup" class="grid gap-3 sm:grid-cols-2"></div>
+                        </div>
+                        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Broadcast Insights</h4>
+                            <div id="insights-broadcast" class="grid gap-3 sm:grid-cols-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                        <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Lead Timeline</h4>
+                        <div id="insights-lead-timeline" class="relative ml-2 max-h-[460px] space-y-5 overflow-y-auto border-l-2 border-slate-100 pl-5 pr-2"></div>
+                    </div>
+                </div>
+
                 <!-- TAB 1: INFO -->
-                <div id="drawer-content-info" class="p-6 space-y-6">
+                <div id="drawer-content-info" class="p-6 space-y-6 hidden">
                     <!-- Status & Lead Value Card -->
                     <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         <div>
@@ -573,28 +652,39 @@
 
         // Drawer tabs
         function switchDrawerTab(tab) {
+            const btnInsights = document.getElementById('drawer-tab-insights');
             const btnInfo = document.getElementById('drawer-tab-info');
             const btnActivity = document.getElementById('drawer-tab-activity');
             const btnChat = document.getElementById('drawer-tab-chat');
 
+            const contentInsights = document.getElementById('drawer-content-insights');
             const contentInfo = document.getElementById('drawer-content-info');
             const contentActivity = document.getElementById('drawer-content-activity');
             const contentChat = document.getElementById('drawer-content-chat');
 
-            btnInfo.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'info' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition";
-            btnActivity.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'activity' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition";
-            btnChat.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'chat' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition";
+            btnInsights.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'insights' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition whitespace-nowrap";
+            btnInfo.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'info' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition whitespace-nowrap";
+            btnActivity.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'activity' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition whitespace-nowrap";
+            btnChat.className = "px-4 py-3 text-xs font-bold border-b-2 " + (tab === 'chat' ? 'border-green-600 text-green-600' : 'border-transparent text-slate-500 hover:text-slate-700') + " transition whitespace-nowrap";
 
-            if (tab === 'info') {
+            if (tab === 'insights') {
+                contentInsights.classList.remove('hidden');
+                contentInfo.classList.add('hidden');
+                contentActivity.classList.add('hidden');
+                contentChat.classList.add('hidden');
+            } else if (tab === 'info') {
+                contentInsights.classList.add('hidden');
                 contentInfo.classList.remove('hidden');
                 contentActivity.classList.add('hidden');
                 contentChat.classList.add('hidden');
             } else if (tab === 'activity') {
+                contentInsights.classList.add('hidden');
                 contentInfo.classList.add('hidden');
                 contentActivity.classList.remove('hidden');
                 contentChat.classList.add('hidden');
                 loadLeadActivities();
             } else {
+                contentInsights.classList.add('hidden');
                 contentInfo.classList.add('hidden');
                 contentActivity.classList.add('hidden');
                 contentChat.classList.remove('hidden');
@@ -609,7 +699,7 @@
         function openLeadDrawer(contactId) {
             document.getElementById('drawer-backdrop').classList.remove('hidden');
             document.getElementById('lead-drawer').classList.remove('translate-x-full');
-            switchDrawerTab('info');
+            switchDrawerTab('insights');
 
             fetch(`/dashboard/leads/${contactId}`)
                 .then(res => res.json())
@@ -658,6 +748,8 @@
             document.getElementById('drawer-info-chats').innerText = c.total_messages + ' Pesan';
             document.getElementById('drawer-info-active').innerText = c.last_active;
             document.getElementById('drawer-input-name').value = c.name;
+
+            populateLeadInsights(data.insights);
 
             // Tags List
             const tagsContainer = document.getElementById('drawer-tags-container');
@@ -734,7 +826,7 @@
                     }
 
                     const aiIndicator = msg.ai_reply
-                        ? '<span class="inline-flex items-center gap-0.5 px-1 bg-green-150 text-[8px] font-extrabold text-green-700 rounded mr-1">🤖 AI</span>'
+                        ? '<span class="inline-flex items-center gap-0.5 px-1 bg-green-150 text-[8px] font-extrabold text-green-700 rounded mr-1">AI</span>'
                         : '';
 
                     bubble.innerHTML = `
@@ -752,6 +844,148 @@
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
+        }
+
+        function populateLeadInsights(insights) {
+            if (!insights) return;
+
+            const summaryGrid = document.getElementById('insights-summary-grid');
+            const summaryItems = [
+                ['Total Chat', insights.summary.total_chat, 'message-square'],
+                ['Total Follow Up', insights.summary.total_follow_up, 'send'],
+                ['Total Broadcast', insights.summary.total_broadcast, 'megaphone'],
+                ['Status Changes', insights.summary.status_changes, 'git-commit'],
+                ['Lead Score', insights.summary.lead_score, 'gauge'],
+                ['Closing Probability', insights.summary.closing_probability + '%', 'percent'],
+                ['Temperature', insights.summary.lead_temperature, 'thermometer'],
+            ];
+            summaryGrid.innerHTML = summaryItems.map(([label, value, icon]) => `
+                <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">${label}</span>
+                        <i data-lucide="${icon}" class="w-4 h-4 text-green-600"></i>
+                    </div>
+                    <p class="mt-2 text-xl font-black text-slate-800">${value}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('insights-score-value').innerText = insights.score.value;
+            document.getElementById('insights-score-category').innerText = insights.score.category;
+            document.getElementById('insights-closing-probability').innerText = insights.ai.closing_probability + '%';
+            document.getElementById('insights-temperature').innerText = 'Lead Temperature: ' + insights.ai.lead_temperature;
+            document.getElementById('insights-score-bar').style.width = insights.score.value + '%';
+
+            const overviewRows = [
+                ['Nama Lead', insights.overview.name],
+                ['Nomor WhatsApp', insights.overview.phone_number],
+                ['Tanggal Pertama Masuk', insights.overview.first_seen],
+                ['Status Saat Ini', insights.overview.current_status],
+                ['Last Activity', insights.overview.last_activity],
+                ['Assigned User', insights.overview.assigned_user || 'Belum di-assign'],
+            ];
+            document.getElementById('insights-overview').innerHTML = overviewRows.map(([label, value]) => `
+                <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                    <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">${label}</p>
+                    <p class="mt-1 text-xs font-bold text-slate-800 break-words">${escapeHtml(value || '-')}</p>
+                </div>
+            `).join('');
+
+            const stats = insights.statistics;
+            const statRows = [
+                ['Total Chat', stats.total_chat],
+                ['Total Follow Up', stats.total_follow_up],
+                ['Total Broadcast', stats.total_broadcast],
+                ['Total Status Changes', stats.total_status_changes],
+                ['AI Interactions', stats.ai_interactions],
+            ];
+            document.getElementById('insights-statistics').innerHTML = statRows.map(([label, item]) => `
+                <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                    <p class="text-2xl font-black text-slate-800">${item.value}</p>
+                    <p class="mt-1 text-xs font-extrabold text-slate-700">${label}</p>
+                    <p class="mt-2 text-[10px] leading-5 text-slate-500">${item.description}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('insights-ai-summary').innerText = insights.ai.summary || '-';
+            document.getElementById('insights-ai-recommendations').innerHTML = (insights.ai.recommendations || []).map((item) => `
+                <div class="flex items-start gap-2 rounded-xl bg-green-50 border border-green-100 p-3">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600 shrink-0 mt-0.5"></i>
+                    <span class="text-xs font-semibold text-green-800">${escapeHtml(item)}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('insights-status-history').innerHTML = (insights.status_history || []).map((item) => `
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-green-600 border-4 border-white shadow"></span>
+                    <p class="text-[10px] font-bold text-slate-400">${escapeHtml(item.date)} ${escapeHtml(item.time)}</p>
+                    <p class="text-sm font-extrabold text-slate-800">${escapeHtml(item.status)}</p>
+                    <p class="mt-1 text-xs text-slate-500">${escapeHtml(item.description || '')}</p>
+                </div>
+            `).join('');
+
+            const maxStatusCount = Math.max(1, ...(insights.status_analytics || []).map(item => item.count));
+            document.getElementById('insights-status-analytics').innerHTML = (insights.status_analytics || []).map((item) => {
+                const width = Math.max(6, Math.round((item.count / maxStatusCount) * 100));
+                return `
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+                            <span>${escapeHtml(item.status)}</span>
+                            <span>${item.count}x</span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="h-full rounded-full bg-green-600" style="width:${width}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('insights-followup').innerHTML = [
+                ['Follow Up Dikirim', insights.follow_up.sent],
+                ['Dibalas', insights.follow_up.replied],
+                ['Response Rate', insights.follow_up.response_rate + '%'],
+                ['Follow Up Terakhir', insights.follow_up.last_follow_up],
+                ['Follow Up Berikutnya', insights.follow_up.next_follow_up],
+            ].map(([label, value]) => insightMiniCard(label, value)).join('');
+
+            document.getElementById('insights-broadcast').innerHTML = [
+                ['Broadcast Dikirim', insights.broadcast.sent],
+                ['Broadcast Dibaca', insights.broadcast.read],
+                ['Broadcast Dibalas', insights.broadcast.replied],
+                ['Engagement Rate', insights.broadcast.engagement_rate + '%'],
+            ].map(([label, value]) => insightMiniCard(label, value)).join('');
+
+            document.getElementById('insights-lead-timeline').innerHTML = (insights.timeline || []).map((item) => `
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-7 h-7 rounded-full bg-white border border-green-100 text-green-600 flex items-center justify-center shadow-sm">
+                        <i data-lucide="${item.icon || 'circle'}" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <p class="text-[10px] font-bold text-slate-400">${escapeHtml(item.time)}</p>
+                    <p class="text-xs font-extrabold text-slate-800">${escapeHtml(item.type)}</p>
+                    <p class="mt-1 text-xs leading-5 text-slate-500">${escapeHtml(item.description || '')}</p>
+                </div>
+            `).join('');
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        function insightMiniCard(label, value) {
+            return `
+                <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                    <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">${label}</p>
+                    <p class="mt-1 text-sm font-black text-slate-800">${escapeHtml(value || '-')}</p>
+                </div>
+            `;
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
         // Render Reminders List helper
