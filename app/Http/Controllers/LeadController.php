@@ -31,8 +31,8 @@ class LeadController extends Controller
 
         // Ensure CRM default tags exist
         $crmTags = [
-            ['name' => 'Lead Panas', 'color' => '#ef4444'],
-            ['name' => 'Lead Dingin', 'color' => '#3b82f6'],
+            ['name' => 'Prioritas Tinggi', 'color' => '#ef4444'],
+            ['name' => 'Prioritas Rendah', 'color' => '#3b82f6'],
             ['name' => 'Bisnis', 'color' => '#6366f1'],
             ['name' => 'UMKM', 'color' => '#f59e0b'],
             ['name' => 'Pelanggan Lama', 'color' => '#10b981'],
@@ -48,9 +48,9 @@ class LeadController extends Controller
         // Get custom lead statuses for the user
         $customStatuses = \App\Models\LeadStatus::where('user_id', $user->id)->orderBy('sort_order', 'asc')->get();
 
-        // If no custom statuses exist, automatically create the default "Toko Online" template!
+        // If no custom statuses exist, automatically create a neutral default pipeline.
         if ($customStatuses->isEmpty()) {
-            $this->applyPipelineTemplate($user->id, 'toko_online');
+            $this->applyPipelineTemplate($user->id, 'umum');
             $customStatuses = \App\Models\LeadStatus::where('user_id', $user->id)->orderBy('sort_order', 'asc')->get();
         }
 
@@ -401,12 +401,13 @@ class LeadController extends Controller
             $totalFollowUp,
             $totalBroadcast,
             $aiInteractions,
-            $statusChangeActivities->count()
+            $statusChangeActivities->count(),
+            $statuses
         );
-        $leadTemperature = $leadScore >= 75 ? 'Panas' : ($leadScore >= 45 ? 'Hangat' : 'Dingin');
-        $closingProbability = $contact->ai_confidence
-            ? (int) $contact->ai_confidence
-            : min(95, max(8, $leadScore + ($currentStatusName && stripos($currentStatusName, 'closing') !== false ? 8 : 0)));
+        $engagementLevel = $leadScore >= 75 ? 'Tinggi' : ($leadScore >= 45 ? 'Sedang' : 'Rendah');
+        $pipelineProgress = $this->calculatePipelineProgress($contact, $statuses);
+        $recommendedNextStatus = $this->resolveRecommendedNextStatus($contact, $statuses);
+        $recommendationConfidence = $contact->ai_confidence ?: min(95, max(10, round(($leadScore * 0.65) + ($pipelineProgress * 0.35))));
 
         $timeline = collect();
         $timeline->push([
@@ -458,8 +459,8 @@ class LeadController extends Controller
             ->take(80)
             ->values();
 
-        $aiSummary = $this->buildAiSummary($leadTemperature, $currentStatusName, $totalChat, $totalFollowUp, $totalBroadcast);
-        $aiRecommendations = $this->buildAiRecommendations($leadTemperature, $currentStatusName, $followUpResponseRate, $broadcastEngagementRate);
+        $aiSummary = $this->buildAiSummary($engagementLevel, $currentStatusName, $totalChat, $totalFollowUp, $totalBroadcast);
+        $aiRecommendations = $this->buildAiRecommendations($engagementLevel, $currentStatusName, $followUpResponseRate, $broadcastEngagementRate, $recommendedNextStatus['status']);
 
         return [
             'overview' => [
@@ -476,8 +477,8 @@ class LeadController extends Controller
                 'total_broadcast' => $totalBroadcast,
                 'status_changes' => $statusChangeActivities->count(),
                 'lead_score' => $leadScore,
-                'closing_probability' => $closingProbability,
-                'lead_temperature' => $leadTemperature,
+                'pipeline_progress' => $pipelineProgress,
+                'engagement_level' => $engagementLevel,
             ],
             'statistics' => [
                 'total_chat' => ['value' => $totalChat, 'description' => 'Total percakapan yang pernah terjadi dengan lead.'],
@@ -493,8 +494,12 @@ class LeadController extends Controller
             ])->values(),
             'timeline' => $timeline,
             'ai' => [
-                'closing_probability' => $closingProbability,
-                'lead_temperature' => $leadTemperature,
+                'pipeline_progress' => $pipelineProgress,
+                'engagement_level' => $engagementLevel,
+                'current_status' => $currentStatusName,
+                'recommended_next_status' => $recommendedNextStatus['status'],
+                'recommendation_confidence' => $recommendationConfidence,
+                'recommendation_reason' => $contact->ai_recommendation_reason ?: $recommendedNextStatus['reason'],
                 'summary' => $contact->ai_recommendation_reason ?: $aiSummary,
                 'recommendations' => $aiRecommendations,
             ],
@@ -513,7 +518,7 @@ class LeadController extends Controller
             ],
             'score' => [
                 'value' => $leadScore,
-                'category' => 'Lead ' . $leadTemperature,
+                'category' => 'Engagement ' . $engagementLevel,
             ],
         ];
     }
@@ -531,7 +536,7 @@ class LeadController extends Controller
         return null;
     }
 
-    private function calculateLeadScore(Contact $contact, int $totalChat, int $inboundCount, int $totalFollowUp, int $totalBroadcast, int $aiInteractions, int $statusChanges): int
+    private function calculateLeadScore(Contact $contact, int $totalChat, int $inboundCount, int $totalFollowUp, int $totalBroadcast, int $aiInteractions, int $statusChanges, $statuses): int
     {
         $score = 10;
         $score += min(25, $totalChat * 1.5);
@@ -545,16 +550,7 @@ class LeadController extends Controller
             $score += 10;
         }
 
-        $statusName = strtolower($contact->leadStatus?->name ?: $contact->lead_status ?: '');
-        if (str_contains($statusName, 'closing')) {
-            $score += 12;
-        } elseif (str_contains($statusName, 'negosiasi')) {
-            $score += 9;
-        } elseif (str_contains($statusName, 'prospek')) {
-            $score += 6;
-        } elseif (str_contains($statusName, 'tidak')) {
-            $score -= 15;
-        }
+        $score += min(10, round($this->calculatePipelineProgress($contact, $statuses) / 10));
 
         if ($contact->ai_confidence) {
             $score = round(($score * 0.7) + (((int) $contact->ai_confidence) * 0.3));
@@ -563,32 +559,89 @@ class LeadController extends Controller
         return (int) max(0, min(100, round($score)));
     }
 
-    private function buildAiSummary(string $temperature, string $statusName, int $totalChat, int $totalFollowUp, int $totalBroadcast): string
+    private function calculatePipelineProgress(Contact $contact, $statuses): int
     {
-        if ($temperature === 'Panas') {
-            return "Lead menunjukkan minat tinggi dan aktif berinteraksi. Status saat ini {$statusName}, dengan {$totalChat} percakapan, {$totalFollowUp} follow up, dan {$totalBroadcast} broadcast tercatat. Peluang closing cukup tinggi.";
+        $totalStatuses = $statuses->count();
+        if ($totalStatuses === 0) {
+            return 0;
         }
 
-        if ($temperature === 'Hangat') {
-            return "Lead memiliki aktivitas cukup baik dan masih perlu dipelihara. Pantau respon terbaru dan lakukan follow up yang relevan agar peluang closing meningkat.";
+        $statusIds = $statuses->pluck('id')->values();
+        $position = $statusIds->search($contact->lead_status_id);
+
+        if ($position === false) {
+            $currentName = strtolower($contact->leadStatus?->name ?: $contact->lead_status ?: '');
+            $position = $statuses->search(fn ($status) => strtolower($status->name) === $currentName);
         }
 
-        return "Lead masih berada pada fase awal atau aktivitasnya rendah. Perlu pendekatan ringan, edukasi produk, dan follow up berkala sebelum diarahkan ke penawaran utama.";
+        if ($position === false) {
+            $position = 0;
+        }
+
+        return (int) min(100, max(0, round((($position + 1) / $totalStatuses) * 100)));
     }
 
-    private function buildAiRecommendations(string $temperature, string $statusName, int $followUpRate, int $broadcastRate): array
+    private function resolveRecommendedNextStatus(Contact $contact, $statuses): array
+    {
+        if ($contact->ai_recommended_status) {
+            return [
+                'status' => $contact->ai_recommended_status,
+                'reason' => $contact->ai_recommendation_reason ?: 'AI merekomendasikan status ini berdasarkan isi percakapan dan aktivitas lead.',
+            ];
+        }
+
+        if ($statuses->isEmpty()) {
+            return [
+                'status' => '-',
+                'reason' => 'Belum ada status pipeline yang tersedia.',
+            ];
+        }
+
+        $statusIds = $statuses->pluck('id')->values();
+        $position = $statusIds->search($contact->lead_status_id);
+
+        if ($position === false) {
+            $position = 0;
+        }
+
+        $next = $statuses->values()->get(min($position + 1, $statuses->count() - 1));
+
+        return [
+            'status' => $next?->name ?: '-',
+            'reason' => $next
+                ? 'Rekomendasi mengikuti urutan pipeline yang Anda buat dan aktivitas terbaru lead.'
+                : 'Lead sudah berada pada status terakhir di pipeline.',
+        ];
+    }
+
+    private function buildAiSummary(string $engagementLevel, string $statusName, int $totalChat, int $totalFollowUp, int $totalBroadcast): string
+    {
+        if ($engagementLevel === 'Tinggi') {
+            return "Lead memiliki engagement tinggi dan aktif berinteraksi. Status saat ini {$statusName}, dengan {$totalChat} percakapan, {$totalFollowUp} follow up, dan {$totalBroadcast} broadcast tercatat.";
+        }
+
+        if ($engagementLevel === 'Sedang') {
+            return "Lead memiliki aktivitas cukup baik dan masih perlu dipelihara. Pantau respon terbaru dan lakukan follow up yang relevan agar progress pipeline meningkat.";
+        }
+
+        return "Lead masih berada pada fase awal atau aktivitasnya rendah. Perlu pendekatan ringan, edukasi, dan follow up berkala sebelum diarahkan ke tahap berikutnya.";
+    }
+
+    private function buildAiRecommendations(string $engagementLevel, string $statusName, int $followUpRate, int $broadcastRate, ?string $nextStatus): array
     {
         $recommendations = [];
 
-        if ($temperature === 'Panas') {
+        if ($engagementLevel === 'Tinggi') {
             $recommendations[] = 'Follow up dalam 1 hari.';
-            $recommendations[] = 'Kirim penawaran premium atau paket paling relevan.';
-            $recommendations[] = 'Prioritaskan lead ini untuk closing.';
-        } elseif ($temperature === 'Hangat') {
+            $recommendations[] = 'Siapkan informasi atau tindakan yang relevan untuk tahap berikutnya.';
+            if ($nextStatus && $nextStatus !== '-') {
+                $recommendations[] = "Pertimbangkan pindahkan lead ke status {$nextStatus} jika syaratnya sudah terpenuhi.";
+            }
+        } elseif ($engagementLevel === 'Sedang') {
             $recommendations[] = 'Kirim follow up edukatif dalam 2-3 hari.';
-            $recommendations[] = 'Tambahkan ke campaign promo yang sesuai.';
+            $recommendations[] = 'Tambahkan ke campaign yang sesuai dengan kebutuhan lead.';
         } else {
-            $recommendations[] = 'Mulai dengan broadcast edukasi produk.';
+            $recommendations[] = 'Mulai dengan pesan edukasi atau informasi dasar.';
             $recommendations[] = 'Pantau respon sebelum menaikkan prioritas lead.';
         }
 
@@ -1003,7 +1056,7 @@ class LeadController extends Controller
             ->get();
 
         if ($statuses->isEmpty()) {
-            $this->applyPipelineTemplate($user->id, 'toko_online');
+            $this->applyPipelineTemplate($user->id, 'umum');
             $statuses = \App\Models\LeadStatus::where('user_id', $user->id)
                 ->orderBy('sort_order', 'asc')
                 ->get();
@@ -1117,7 +1170,7 @@ class LeadController extends Controller
     public function pipelineApplyTemplate(Request $request)
     {
         $validated = $request->validate([
-            'template' => 'required|in:toko_online,ppdb_sekolah,klinik,properti,travel,agency'
+            'template' => 'required|in:umum,toko_online,ppdb_sekolah,klinik,properti,travel,agency'
         ]);
 
         $this->applyPipelineTemplate(Auth::id(), $validated['template']);
@@ -1154,11 +1207,18 @@ class LeadController extends Controller
     protected function applyPipelineTemplate($userId, $template)
     {
         $templates = [
+            'umum' => [
+                ['name' => 'Masuk Baru', 'color' => '#3b82f6', 'description' => 'Data baru masuk ke CRM', 'conditions' => "Baru menghubungi\nData baru dibuat"],
+                ['name' => 'Diproses', 'color' => '#6366f1', 'description' => 'Sedang ditindaklanjuti oleh tim', 'conditions' => "Sedang dibalas\nSedang dikonfirmasi"],
+                ['name' => 'Butuh Tindak Lanjut', 'color' => '#f59e0b', 'description' => 'Perlu follow up atau kelengkapan informasi', 'conditions' => "Belum merespon\nPerlu dokumen/info tambahan"],
+                ['name' => 'Selesai', 'color' => '#10b981', 'description' => 'Proses sudah selesai sesuai tujuan pipeline', 'conditions' => "Sudah selesai\nSudah terpenuhi"],
+                ['name' => 'Tidak Lanjut', 'color' => '#ef4444', 'description' => 'Tidak dilanjutkan atau berhenti di proses ini', 'conditions' => "Tidak merespon\nBatal melanjutkan"],
+            ],
             'toko_online' => [
                 ['name' => 'Lead Baru', 'color' => '#3b82f6', 'description' => 'Prospek baru masuk dari chat', 'conditions' => "Baru pertama kali menyapa\nBertanya umum"],
                 ['name' => 'Prospek', 'color' => '#6366f1', 'description' => 'Calon pembeli menunjukkan ketertarikan', 'conditions' => "Tanya harga produk\nTanya ongkir"],
                 ['name' => 'Negosiasi', 'color' => '#f59e0b', 'description' => 'Tawar menawar harga atau metode pembayaran', 'conditions' => "Minta diskon\nTanya cicilan"],
-                ['name' => 'Closing', 'color' => '#10b981', 'description' => 'Pembayaran lunas dan transaksi selesai', 'conditions' => "Sudah transfer\nKirim bukti bayar"],
+                ['name' => 'Selesai', 'color' => '#10b981', 'description' => 'Pembayaran lunas dan transaksi selesai', 'conditions' => "Sudah transfer\nKirim bukti bayar"],
                 ['name' => 'Tidak Jadi', 'color' => '#ef4444', 'description' => 'Transaksi dibatalkan', 'conditions' => "Batal beli\nTidak merespon"],
             ],
             'ppdb_sekolah' => [
@@ -1249,7 +1309,6 @@ class LeadController extends Controller
                     'prospect' => 'Prospek',
                     'follow_up' => 'Follow Up',
                     'negotiation' => 'Negosiasi',
-                    'closing' => 'Closing',
                     'lost' => 'Tidak Jadi',
                 ];
                 $mappedName = $legacyMap[strtolower($oldStatusName)] ?? null;

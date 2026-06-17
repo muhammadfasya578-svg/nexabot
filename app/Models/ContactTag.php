@@ -37,12 +37,12 @@ class ContactTag extends Model
     public static function getPredefinedTags(): array
     {
         return [
-            ['name' => 'Customer', 'color' => '#10b981'],
+            ['name' => 'Pelanggan', 'color' => '#10b981'],
             ['name' => 'Lead', 'color' => '#f59e0b'],
-            ['name' => 'Hot Lead', 'color' => '#ef4444'],
+            ['name' => 'Prioritas Tinggi', 'color' => '#ef4444'],
             ['name' => 'VIP', 'color' => '#8b5cf6'],
-            ['name' => 'School', 'color' => '#3b82f6'],
-            ['name' => 'Business', 'color' => '#6366f1'],
+            ['name' => 'Sekolah', 'color' => '#3b82f6'],
+            ['name' => 'Bisnis', 'color' => '#6366f1'],
         ];
     }
 }

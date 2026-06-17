@@ -387,9 +387,9 @@
                                     <p id="insights-score-category" class="mt-1 text-sm font-bold text-green-50">-</p>
                                 </div>
                                 <div class="text-right">
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-green-100">Peluang Closing</p>
-                                    <p id="insights-closing-probability" class="text-3xl font-black">0%</p>
-                                    <p id="insights-temperature" class="mt-1 text-xs font-bold text-green-50">-</p>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-green-100">Progress Pipeline</p>
+                                    <p id="insights-pipeline-progress" class="text-3xl font-black">0%</p>
+                                    <p id="insights-engagement-level" class="mt-1 text-xs font-bold text-green-50">-</p>
                                 </div>
                             </div>
                             <div class="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
@@ -867,8 +867,8 @@
                 ['Total Broadcast', insights.summary.total_broadcast, 'megaphone'],
                 ['Perubahan Status', insights.summary.status_changes, 'git-commit'],
                 ['Skor Lead', insights.summary.lead_score, 'gauge'],
-                ['Peluang Closing', insights.summary.closing_probability + '%', 'percent'],
-                ['Suhu Lead', insights.summary.lead_temperature, 'thermometer'],
+                ['Progress Pipeline', insights.summary.pipeline_progress + '%', 'percent'],
+                ['Tingkat Engagement', insights.summary.engagement_level, 'activity'],
             ];
             summaryGrid.innerHTML = summaryItems.map(([label, value, icon]) => `
                 <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
@@ -882,8 +882,8 @@
 
             document.getElementById('insights-score-value').innerText = insights.score.value;
             document.getElementById('insights-score-category').innerText = insights.score.category;
-            document.getElementById('insights-closing-probability').innerText = insights.ai.closing_probability + '%';
-            document.getElementById('insights-temperature').innerText = 'Suhu Lead: ' + insights.ai.lead_temperature;
+            document.getElementById('insights-pipeline-progress').innerText = insights.ai.pipeline_progress + '%';
+            document.getElementById('insights-engagement-level').innerText = 'Tingkat Engagement: ' + insights.ai.engagement_level;
             document.getElementById('insights-score-bar').style.width = insights.score.value + '%';
 
             const overviewRows = [
@@ -918,7 +918,18 @@
             `).join('');
 
             document.getElementById('insights-ai-summary').innerText = insights.ai.summary || '-';
-            document.getElementById('insights-ai-recommendations').innerHTML = (insights.ai.recommendations || []).map((item) => `
+            const aiRecommendationHeader = `
+                <div class="mb-4 grid gap-3 sm:grid-cols-3">
+                    ${insightMiniCard('Status Saat Ini', insights.ai.current_status || '-')}
+                    ${insightMiniCard('Status Berikutnya yang Direkomendasikan', insights.ai.recommended_next_status || '-')}
+                    ${insightMiniCard('Tingkat Keyakinan', (insights.ai.recommendation_confidence || 0) + '%')}
+                </div>
+                <div class="mb-4 rounded-xl bg-slate-50 border border-slate-100 p-3">
+                    <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Alasan Rekomendasi</p>
+                    <p class="mt-1 text-xs leading-5 text-slate-600">${escapeHtml(insights.ai.recommendation_reason || '-')}</p>
+                </div>
+            `;
+            document.getElementById('insights-ai-recommendations').innerHTML = aiRecommendationHeader + (insights.ai.recommendations || []).map((item) => `
                 <div class="flex items-start gap-2 rounded-xl bg-green-50 border border-green-100 p-3">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600 shrink-0 mt-0.5"></i>
                     <span class="text-xs font-semibold text-green-800">${escapeHtml(item)}</span>

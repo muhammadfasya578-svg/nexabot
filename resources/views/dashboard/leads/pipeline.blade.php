@@ -155,11 +155,19 @@
                 <form action="{{ route('dashboard.leads.pipeline.template') }}" method="POST" class="space-y-3">
                     @csrf
                     <div class="grid grid-cols-1 gap-2.5">
+                        <label class="relative border border-green-200 hover:border-green-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-green-50/60 hover:bg-white">
+                            <input type="radio" name="template" value="umum" class="mt-1 accent-green-600" checked>
+                            <div class="text-left">
+                                <span class="text-xs font-bold text-slate-800 block">Umum / Fleksibel</span>
+                                <span class="text-[9px] text-slate-500 font-medium">Masuk Baru -> Diproses -> Butuh Tindak Lanjut -> Selesai -> Tidak Lanjut</span>
+                            </div>
+                        </label>
+
                         <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
-                            <input type="radio" name="template" value="toko_online" class="mt-1 accent-green-600" checked>
+                            <input type="radio" name="template" value="toko_online" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Toko Online / Retail</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Baru -> Prospek -> Negosiasi -> Closing -> Batal</span>
+                                <span class="text-[9px] text-slate-500 font-medium">Baru -> Prospek -> Negosiasi -> Selesai -> Batal</span>
                             </div>
                         </label>
 
