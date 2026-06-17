@@ -7,6 +7,12 @@
         <p class="max-w-xl text-base leading-8 text-slate-600 sm:text-lg">Balas customer otomatis, tingkatkan
             closing, dan hemat waktu operasional bisnis Anda dengan solusi WhatsApp AI yang terintegrasi penuh.
         </p>
+        <div
+            class="inline-flex max-w-full flex-col gap-1 rounded-2xl border border-[#16a34a]/15 bg-white px-4 py-3 text-sm text-slate-600 shadow-[0_18px_45px_rgba(22,163,74,0.08)] sm:flex-row sm:items-center sm:gap-3">
+            <span class="text-xs font-bold uppercase tracking-[0.18em] text-[#16a34a]">✨ NEW FEATURES AVAILABLE</span>
+            <span class="hidden h-4 w-px bg-slate-200 sm:block"></span>
+            <span class="font-medium">Analytics • Live Monitoring • Leads CRM • AI Lead Assistant</span>
+        </div>
         <div class="flex flex-col gap-4 sm:flex-row">
             <a href="{{ route('register') }}"
                 class="inline-flex items-center justify-center rounded-full bg-[#16a34a] px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.2)] transition hover:bg-[#22c55e]">Mulai Sekarang</a>

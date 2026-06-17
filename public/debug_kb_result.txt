@@ -6,7 +6,7 @@ AI Priority Mode: knowledge_first
 KB ID: 37
 KB Total Chunks: 1
 KB Total Docs in DB: 1
-  - Doc ID: 18 | File: kak-rara-data-ai-harga.txt | Status: completed | Chunks: 1 | Err: None
+  - Doc ID: 19 | File: kak-rara-data-ai-harga.txt | Status: completed | Chunks: 1 | Err: None
     Actual chunks in database: 1
 Search 'Pegadaian' results count: 0
 Pending Jobs in DB: 0

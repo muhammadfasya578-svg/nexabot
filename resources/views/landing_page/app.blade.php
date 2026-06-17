@@ -295,6 +295,9 @@
         <!-- Features Section -->
         @include('components.landing_page.features-section')
 
+        <!-- AI Sales & CRM Automation Section -->
+        @include('components.landing_page.ai-sales-crm-section')
+
         <!-- Workflow Automation Section -->
         @include('components.landing_page.workflow-automation-section')
 

@@ -29,23 +29,19 @@
             </p>
             <div class="mt-6 flex flex-wrap gap-2">
                 <span class="rounded-full bg-[#effaf5] px-3 py-1 text-xs font-medium text-[#16a34a]">
-                    ✓ WhatsApp Chatbot AI
+                    ✓ Pantau seluruh aktivitas WhatsApp secara real-time
                 </span>
 
                 <span class="rounded-full bg-[#effaf5] px-3 py-1 text-xs font-medium text-[#16a34a]">
-                    ✓ Follow Up Otomatis
+                    ✓ Kelola prospek pelanggan dalam CRM terintegrasi
                 </span>
 
                 <span class="rounded-full bg-[#effaf5] px-3 py-1 text-xs font-medium text-[#16a34a]">
-                    ✓ WhatsApp Broadcast
+                    ✓ AI membantu mengidentifikasi peluang closing
                 </span>
 
                 <span class="rounded-full bg-[#effaf5] px-3 py-1 text-xs font-medium text-[#16a34a]">
-                    ✓ Lead Management
-                </span>
-
-                <span class="rounded-full bg-[#effaf5] px-3 py-1 text-xs font-medium text-[#16a34a]">
-                    ✓ Google Sheets Integration
+                    ✓ Dashboard analytics untuk pengambilan keputusan lebih cepat
                 </span>
             </div>
 
