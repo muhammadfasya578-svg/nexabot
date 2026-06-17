@@ -358,8 +358,66 @@
         </section>
     </main>
 
-    <footer class="border-t border-slate-200/60 py-10 text-center text-xs text-slate-500">
-        <p>&copy; 2026 NexaBot AI. All-in-One Business Automation Platform.</p>
+    <footer class="mt-16 border-t border-slate-200/70 bg-white/85 backdrop-blur-xl">
+        <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-[1.25fr_0.9fr_0.9fr_1fr]">
+            <div>
+                <a href="/" class="inline-flex items-center gap-3">
+                    <span
+                        class="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#16a34a] shadow-[0_10px_30px_rgba(22,163,74,0.18)]">
+                        <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot AI"
+                            class="h-6 w-auto brightness-0 invert" />
+                    </span>
+                    <span class="font-poppins text-lg font-bold text-slate-900">NexaBot AI</span>
+                </a>
+                <p class="mt-4 max-w-sm text-sm leading-7 text-slate-600">
+                    Platform AI WhatsApp Automation untuk mengelola chatbot, CRM, follow up, broadcast, analytics, dan
+                    live monitoring dalam satu dashboard.
+                </p>
+            </div>
+
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Fitur</p>
+                <div class="mt-4 space-y-3 text-sm text-slate-600">
+                    <p>AI Chatbot</p>
+                    <p>Leads CRM</p>
+                    <p>AI Lead Assistant</p>
+                    <p>Live Monitoring</p>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Platform</p>
+                <div class="mt-4 space-y-3 text-sm text-slate-600">
+                    <p>WhatsApp Automation</p>
+                    <p>AI Follow Up</p>
+                    <p>Broadcast WhatsApp</p>
+                    <p>Analytics Dashboard</p>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Mulai</p>
+                <p class="mt-4 text-sm leading-7 text-slate-600">
+                    Siap melihat NexaBot bekerja untuk bisnis Anda?
+                </p>
+                <div class="mt-5 flex flex-col gap-3">
+                    <a href="{{ route('register') }}"
+                        class="inline-flex items-center justify-center gap-2 rounded-full bg-[#16a34a] px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-[#22c55e]">
+                        <i data-lucide="zap" class="h-4 w-4"></i>
+                        <span>Mulai Sekarang</span>
+                    </a>
+                    <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20-%20Saya%20ingin%20menjadwalkan%20demo"
+                        target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700 transition hover:border-[#16a34a]/40 hover:text-[#16a34a]">
+                        <i data-lucide="message-circle" class="h-4 w-4"></i>
+                        <span>Jadwalkan Demo</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="border-t border-slate-200/70 px-6 py-5 text-center text-xs text-slate-500">
+            <p>&copy; 2026 NexaBot AI. All-in-One Business Automation Platform.</p>
+        </div>
     </footer>
 
     <script>
