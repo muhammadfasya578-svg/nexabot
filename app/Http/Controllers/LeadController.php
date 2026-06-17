@@ -31,12 +31,12 @@ class LeadController extends Controller
 
         // Ensure CRM default tags exist
         $crmTags = [
-            ['name' => 'Hot Lead', 'color' => '#ef4444'],
-            ['name' => 'Cold Lead', 'color' => '#3b82f6'],
-            ['name' => 'Business', 'color' => '#6366f1'],
+            ['name' => 'Lead Panas', 'color' => '#ef4444'],
+            ['name' => 'Lead Dingin', 'color' => '#3b82f6'],
+            ['name' => 'Bisnis', 'color' => '#6366f1'],
             ['name' => 'UMKM', 'color' => '#f59e0b'],
-            ['name' => 'Customer Lama', 'color' => '#10b981'],
-            ['name' => 'Customer Baru', 'color' => '#ec4899'],
+            ['name' => 'Pelanggan Lama', 'color' => '#10b981'],
+            ['name' => 'Pelanggan Baru', 'color' => '#ec4899'],
         ];
         foreach ($crmTags as $t) {
             ContactTag::firstOrCreate(
@@ -403,7 +403,7 @@ class LeadController extends Controller
             $aiInteractions,
             $statusChangeActivities->count()
         );
-        $leadTemperature = $leadScore >= 75 ? 'Hot' : ($leadScore >= 45 ? 'Warm' : 'Cold');
+        $leadTemperature = $leadScore >= 75 ? 'Panas' : ($leadScore >= 45 ? 'Hangat' : 'Dingin');
         $closingProbability = $contact->ai_confidence
             ? (int) $contact->ai_confidence
             : min(95, max(8, $leadScore + ($currentStatusName && stripos($currentStatusName, 'closing') !== false ? 8 : 0)));
@@ -513,7 +513,7 @@ class LeadController extends Controller
             ],
             'score' => [
                 'value' => $leadScore,
-                'category' => $leadTemperature . ' Lead',
+                'category' => 'Lead ' . $leadTemperature,
             ],
         ];
     }
@@ -565,11 +565,11 @@ class LeadController extends Controller
 
     private function buildAiSummary(string $temperature, string $statusName, int $totalChat, int $totalFollowUp, int $totalBroadcast): string
     {
-        if ($temperature === 'Hot') {
+        if ($temperature === 'Panas') {
             return "Lead menunjukkan minat tinggi dan aktif berinteraksi. Status saat ini {$statusName}, dengan {$totalChat} percakapan, {$totalFollowUp} follow up, dan {$totalBroadcast} broadcast tercatat. Peluang closing cukup tinggi.";
         }
 
-        if ($temperature === 'Warm') {
+        if ($temperature === 'Hangat') {
             return "Lead memiliki aktivitas cukup baik dan masih perlu dipelihara. Pantau respon terbaru dan lakukan follow up yang relevan agar peluang closing meningkat.";
         }
 
@@ -580,11 +580,11 @@ class LeadController extends Controller
     {
         $recommendations = [];
 
-        if ($temperature === 'Hot') {
+        if ($temperature === 'Panas') {
             $recommendations[] = 'Follow up dalam 1 hari.';
             $recommendations[] = 'Kirim penawaran premium atau paket paling relevan.';
             $recommendations[] = 'Prioritaskan lead ini untuk closing.';
-        } elseif ($temperature === 'Warm') {
+        } elseif ($temperature === 'Hangat') {
             $recommendations[] = 'Kirim follow up edukatif dalam 2-3 hari.';
             $recommendations[] = 'Tambahkan ke campaign promo yang sesuai.';
         } else {

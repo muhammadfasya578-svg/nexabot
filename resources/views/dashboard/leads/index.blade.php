@@ -345,7 +345,7 @@
             <div class="flex border-b border-slate-100 px-6 bg-slate-50 shrink-0 overflow-x-auto">
                 <button id="drawer-tab-insights" onclick="switchDrawerTab('insights')"
                     class="px-4 py-3 text-xs font-bold border-b-2 border-green-600 text-green-600 transition whitespace-nowrap">
-                    Lead Insights
+                    Insight Lead
                 </button>
                 <button id="drawer-tab-info" onclick="switchDrawerTab('info')"
                     class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">
@@ -357,7 +357,7 @@
                 </button>
                 <button id="drawer-tab-chat" onclick="switchDrawerTab('chat')"
                     class="px-4 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">
-                    Riwayat Chat
+                    Riwayat Percakapan
                 </button>
             </div>
 
@@ -370,7 +370,7 @@
                     <div class="grid gap-4 xl:grid-cols-[1fr_0.9fr]">
                         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
                             <div class="flex items-center justify-between mb-4">
-                                <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Customer Overview</h4>
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Ringkasan Pelanggan</h4>
                                 <i data-lucide="user-round" class="w-4 h-4 text-green-600"></i>
                             </div>
                             <div id="insights-overview" class="grid gap-3 sm:grid-cols-2 text-xs"></div>
@@ -378,7 +378,7 @@
 
                         <div class="bg-gradient-to-br from-green-600 to-emerald-600 rounded-2xl p-5 text-white shadow-sm">
                             <div class="flex items-center justify-between mb-4">
-                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-green-50">Lead Score</h4>
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-green-50">Skor Lead</h4>
                                 <i data-lucide="gauge" class="w-4 h-4 text-green-100"></i>
                             </div>
                             <div class="flex items-end justify-between gap-4">
@@ -387,7 +387,7 @@
                                     <p id="insights-score-category" class="mt-1 text-sm font-bold text-green-50">-</p>
                                 </div>
                                 <div class="text-right">
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-green-100">Closing Probability</p>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-green-100">Peluang Closing</p>
                                     <p id="insights-closing-probability" class="text-3xl font-black">0%</p>
                                     <p id="insights-temperature" class="mt-1 text-xs font-bold text-green-50">-</p>
                                 </div>
@@ -400,11 +400,11 @@
 
                     <div class="grid gap-4 xl:grid-cols-5">
                         <div class="xl:col-span-3 bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Lead Statistics</h4>
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Statistik Lead</h4>
                             <div id="insights-statistics" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"></div>
                         </div>
                         <div class="xl:col-span-2 bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">AI Lead Insights</h4>
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Insight AI Lead</h4>
                             <p id="insights-ai-summary" class="text-xs leading-6 text-slate-600"></p>
                             <div id="insights-ai-recommendations" class="mt-4 space-y-2"></div>
                         </div>
@@ -862,13 +862,13 @@
 
             const summaryGrid = document.getElementById('insights-summary-grid');
             const summaryItems = [
-                ['Total Chat', insights.summary.total_chat, 'message-square'],
+                ['Total Percakapan', insights.summary.total_chat, 'message-square'],
                 ['Total Follow Up', insights.summary.total_follow_up, 'send'],
                 ['Total Broadcast', insights.summary.total_broadcast, 'megaphone'],
-                ['Status Changes', insights.summary.status_changes, 'git-commit'],
-                ['Lead Score', insights.summary.lead_score, 'gauge'],
-                ['Closing Probability', insights.summary.closing_probability + '%', 'percent'],
-                ['Temperature', insights.summary.lead_temperature, 'thermometer'],
+                ['Perubahan Status', insights.summary.status_changes, 'git-commit'],
+                ['Skor Lead', insights.summary.lead_score, 'gauge'],
+                ['Peluang Closing', insights.summary.closing_probability + '%', 'percent'],
+                ['Suhu Lead', insights.summary.lead_temperature, 'thermometer'],
             ];
             summaryGrid.innerHTML = summaryItems.map(([label, value, icon]) => `
                 <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
@@ -883,7 +883,7 @@
             document.getElementById('insights-score-value').innerText = insights.score.value;
             document.getElementById('insights-score-category').innerText = insights.score.category;
             document.getElementById('insights-closing-probability').innerText = insights.ai.closing_probability + '%';
-            document.getElementById('insights-temperature').innerText = 'Lead Temperature: ' + insights.ai.lead_temperature;
+            document.getElementById('insights-temperature').innerText = 'Suhu Lead: ' + insights.ai.lead_temperature;
             document.getElementById('insights-score-bar').style.width = insights.score.value + '%';
 
             const overviewRows = [
@@ -891,8 +891,8 @@
                 ['Nomor WhatsApp', insights.overview.phone_number],
                 ['Tanggal Pertama Masuk', insights.overview.first_seen],
                 ['Status Saat Ini', insights.overview.current_status],
-                ['Last Activity', insights.overview.last_activity],
-                ['Assigned User', insights.overview.assigned_user || 'Belum di-assign'],
+                ['Aktivitas Terakhir', insights.overview.last_activity],
+                ['Penanggung Jawab', insights.overview.assigned_user || 'Belum ditugaskan'],
             ];
             document.getElementById('insights-overview').innerHTML = overviewRows.map(([label, value]) => `
                 <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
@@ -903,11 +903,11 @@
 
             const stats = insights.statistics;
             const statRows = [
-                ['Total Chat', stats.total_chat],
+                ['Total Percakapan', stats.total_chat],
                 ['Total Follow Up', stats.total_follow_up],
                 ['Total Broadcast', stats.total_broadcast],
-                ['Total Status Changes', stats.total_status_changes],
-                ['AI Interactions', stats.ai_interactions],
+                ['Total Perubahan Status', stats.total_status_changes],
+                ['Interaksi AI', stats.ai_interactions],
             ];
             document.getElementById('insights-statistics').innerHTML = statRows.map(([label, item]) => `
                 <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
