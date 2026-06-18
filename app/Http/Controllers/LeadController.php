@@ -92,6 +92,10 @@ class LeadController extends Controller
             if ($lead->ai_recommendation_status !== 'pending' || !$lead->ai_recommended_status) {
                 $lead->setAttribute('ai_recommended_status_previous_count', 0);
                 $lead->setAttribute('ai_recommended_status_sequence', null);
+                $lead->syncOriginalAttributes([
+                    'ai_recommended_status_previous_count',
+                    'ai_recommended_status_sequence',
+                ]);
                 return;
             }
 
@@ -106,6 +110,10 @@ class LeadController extends Controller
 
             $lead->setAttribute('ai_recommended_status_previous_count', $previousCount);
             $lead->setAttribute('ai_recommended_status_sequence', $previousCount + 1);
+            $lead->syncOriginalAttributes([
+                'ai_recommended_status_previous_count',
+                'ai_recommended_status_sequence',
+            ]);
         });
 
         // Stages structure dynamically loaded

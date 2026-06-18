@@ -927,7 +927,7 @@
             const aiRecommendationHeader = `
                 <div class="mb-4 grid gap-3 sm:grid-cols-3">
                     ${insightMiniCard('Status Saat Ini', insights.ai.current_status || '-')}
-                    ${insightMiniCard('Status Berikutnya yang Direkomendasikan', insights.ai.recommended_next_status || '-')}
+                    ${insightMiniCard('Status Rekomendasi', insights.ai.recommended_next_status || '-')}
                     ${insightMiniCard('Tingkat Keyakinan', (insights.ai.recommendation_confidence || 0) + '%')}
                 </div>
                 <div class="mb-4 rounded-xl bg-slate-50 border border-slate-100 p-3">
@@ -1000,9 +1000,9 @@
 
         function insightMiniCard(label, value) {
             return `
-                <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                    <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">${label}</p>
-                    <p class="mt-1 text-sm font-black text-slate-800">${escapeHtml(value || '-')}</p>
+                <div class="min-w-0 rounded-xl bg-slate-50 border border-slate-100 p-3">
+                    <p class="max-w-full break-words text-[9px] font-extrabold uppercase leading-4 tracking-wide text-slate-400">${escapeHtml(label)}</p>
+                    <p class="mt-1 max-w-full break-words text-sm font-black leading-5 text-slate-800">${escapeHtml(value || '-')}</p>
                 </div>
             `;
         }
