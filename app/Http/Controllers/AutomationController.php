@@ -851,8 +851,13 @@ class AutomationController extends Controller
         
         // AI Lead Assistant CRM analysis
         try {
-            $leadSetting = $user->getAiLeadAssistantSetting();
-            if ($leadSetting && $leadSetting->enabled) {
+            $subscription = $user->activeSubscription();
+            $packageSlug = $subscription?->package?->slug ?? 'basic';
+            $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
+
+            if ($enabled) {
+                $leadSetting = $user->getAiLeadAssistantSetting();
+                if ($leadSetting && $leadSetting->enabled) {
                 // Auto create lead to first pipeline status if contact has no status assigned
                 if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
                     $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
@@ -877,6 +882,7 @@ class AutomationController extends Controller
                 // Refresh message model to make sure we have the latest message_text and attachments loaded
                 $message->refresh();
                 app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
+                }
             }
         } catch (\Exception $e) {
             Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());

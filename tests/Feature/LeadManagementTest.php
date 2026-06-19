@@ -394,6 +394,30 @@ class LeadManagementTest extends TestCase
      */
     public function test_ai_lead_assistant_settings_lifecycle(): void
     {
+        // First, check basic subscriber gets locked
+        $responseLocked = $this->actingAs($this->subscriber)
+            ->get(route('dashboard.leads.ai-settings'));
+        $responseLocked->assertStatus(200);
+        $responseLocked->assertViewIs('dashboard.settings.ai-locked');
+
+        // Create a Pro package and subscribe the user to it
+        $proPackage = Package::create([
+            'name' => 'Pro',
+            'slug' => 'pro',
+            'description' => 'Pro package',
+            'price' => 200000,
+            'features' => json_encode(['whatsapp_limit' => 5]),
+        ]);
+
+        $this->subscriber->subscription()->delete(); // remove old active sub
+        Subscription::create([
+            'user_id' => $this->subscriber->id,
+            'package_id' => $proPackage->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
         // View settings
         $response = $this->actingAs($this->subscriber)
             ->get(route('dashboard.leads.ai-settings'));
@@ -430,6 +454,24 @@ class LeadManagementTest extends TestCase
      */
     public function test_incoming_message_triggers_ai_lead_assistant_recommendation(): void
     {
+        // Upgrade to Pro Package for this test
+        $proPackage = Package::create([
+            'name' => 'Pro',
+            'slug' => 'pro',
+            'description' => 'Pro package',
+            'price' => 200000,
+            'features' => json_encode(['whatsapp_limit' => 5]),
+        ]);
+
+        $this->subscriber->subscription()->delete();
+        Subscription::create([
+            'user_id' => $this->subscriber->id,
+            'package_id' => $proPackage->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
         $contact = Contact::create([
             'user_id' => $this->subscriber->id,
             'device_id' => $this->device->id,
@@ -583,6 +625,24 @@ class LeadManagementTest extends TestCase
      */
     public function test_quiet_leads_scan_recommends_follow_up(): void
     {
+        // Upgrade to Pro Package for this test
+        $proPackage = Package::create([
+            'name' => 'Pro',
+            'slug' => 'pro',
+            'description' => 'Pro package',
+            'price' => 200000,
+            'features' => json_encode(['whatsapp_limit' => 5]),
+        ]);
+
+        $this->subscriber->subscription()->delete();
+        Subscription::create([
+            'user_id' => $this->subscriber->id,
+            'package_id' => $proPackage->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
         // 1. Create a quiet contact
         $contact = Contact::create([
             'user_id' => $this->subscriber->id,
@@ -615,8 +675,8 @@ class LeadManagementTest extends TestCase
         \App\Models\FollowUpCampaign::create([
             'user_id' => $this->subscriber->id,
             'name' => 'Test Campaign',
-            'delay_value' => 3,
-            'delay_unit' => 'days',
+            'delay_value' => 24,
+            'delay_unit' => 'hours',
             'max_follow_up' => 3,
             'run_condition' => 'no_reply',
             'ai_instruction' => 'Test follow up prompt',

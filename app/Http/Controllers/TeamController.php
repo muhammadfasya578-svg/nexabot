@@ -27,9 +27,8 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug === 'basic') {
-            return redirect()->route('dashboard.subscription')
-                ->with('error', 'Paket Basic Anda tidak mendukung fitur Team Management. Silakan upgrade ke paket Pro atau Business.');
+        if ($packageSlug !== 'business') {
+            return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 
         $members = WorkspaceMember::where('workspace_id', $workspace->id)->get();
@@ -73,13 +72,8 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug === 'basic') {
-            return redirect()->route('dashboard.subscription')->with('error', 'Fitur tidak tersedia untuk paket Basic.');
-        }
-
-        $membersCount = WorkspaceMember::where('workspace_id', $workspace->id)->count();
-        if ($packageSlug === 'pro' && $membersCount >= 3) {
-            return redirect()->back()->with('error', 'Batas maksimal anggota tim (3 user) untuk Paket Pro telah tercapai. Silakan upgrade ke paket Business untuk menambahkan anggota tim tanpa batas.');
+        if ($packageSlug !== 'business') {
+            return redirect()->route('dashboard.subscription')->with('error', 'Fitur ini hanya tersedia untuk paket Business.');
         }
 
         $validated = $request->validate([
@@ -272,10 +266,8 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        // Restriction: Business package only
         if ($packageSlug !== 'business') {
-            return redirect()->route('dashboard.subscription')
-                ->with('error', 'Fitur Audit Log hanya tersedia untuk paket Business. Silakan tingkatkan paket Anda.');
+            return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 
         // Fetch logs for this workspace owner

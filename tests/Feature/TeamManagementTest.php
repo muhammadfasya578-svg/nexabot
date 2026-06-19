@@ -201,4 +201,53 @@ class TeamManagementTest extends TestCase
         $this->assertTrue($hasLayoutPerm('inbox'));
         $this->assertFalse($hasLayoutPerm('contacts'));
     }
+
+    /**
+     * Test team member cannot log in if the workspace owner does not have Business package subscription.
+     */
+    public function test_team_member_cannot_login_without_business_package(): void
+    {
+        // Change owner's subscription to Pro
+        Subscription::where('user_id', $this->owner->id)->update([
+            'package_id' => $this->proPackage->id,
+        ]);
+
+        $member = WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox', 'contacts'],
+        ]);
+
+        // 1. Check initTeamLogin
+        $response = $this->post(route('login.team.submit'), [
+            'workspace_slug' => $this->workspace->slug,
+            'email' => 'charlie@nexabot.click',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+
+        // 2. Check WorkspaceContextMiddleware block
+        $memberUser = User::create([
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'google_id' => 'google_charlie_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $response = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->get(route('dashboard'));
+
+        // Middleware should redirect to dashboard (after resetting session to their personal workspace)
+        $response->assertRedirect(route('dashboard'));
+        $response->assertSessionHas('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
+    }
 }

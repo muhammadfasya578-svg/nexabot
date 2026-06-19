@@ -62,6 +62,44 @@ class WorkspaceContextMiddleware
         $originalUserId = session('original_user_id') ?? $user->id;
         $ownerId = session('active_workspace_owner_id') ?? $user->id;
 
+        // If accessing a team workspace (owned by someone else)
+        if ($ownerId !== $originalUserId) {
+            $owner = User::find($ownerId);
+            $activeSub = $owner ? $owner->activeSubscription() : null;
+            $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+
+            if ($packageSlug !== 'business') {
+                // Find or create user's personal workspace
+                $originalUser = User::find($originalUserId);
+                $personalWorkspace = Workspace::where('owner_id', $originalUserId)->first();
+                if (!$personalWorkspace && $originalUser) {
+                    $slug = Str::slug($originalUser->name);
+                    if (empty($slug)) {
+                        $slug = 'workspace-' . $originalUserId;
+                    }
+                    $baseSlug = $slug;
+                    $counter = 1;
+                    while (Workspace::where('slug', $slug)->exists()) {
+                        $slug = $baseSlug . '-' . $counter++;
+                    }
+                    $personalWorkspace = Workspace::create([
+                        'owner_id' => $originalUserId,
+                        'name' => $originalUser->name . "'s Workspace",
+                        'slug' => $slug,
+                    ]);
+                }
+
+                // Reset session to personal workspace
+                session([
+                    'active_workspace_id' => $personalWorkspace->id ?? null,
+                    'active_workspace_owner_id' => $originalUserId,
+                    'original_user_id' => $originalUserId,
+                ]);
+
+                return redirect()->route('dashboard')->with('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
+            }
+        }
+
         $request->attributes->set('original_user_id', $originalUserId);
 
         if ($originalUserId !== $user->id) {

@@ -63,11 +63,11 @@ class AuthController extends Controller
 
         // Check package constraints of workspace owner
         $owner = $workspace->owner;
-        $activeSub = $owner->activeSubscription();
+        $activeSub = $owner ? $owner->activeSubscription() : null;
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug === 'basic') {
-            return redirect()->route('login')->with('error', 'Workspace ini menggunakan paket Basic yang tidak mendukung fitur anggota tim.');
+        if ($packageSlug !== 'business') {
+            return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
         }
 
         // Store details in session for callback validation
@@ -121,6 +121,15 @@ class AuthController extends Controller
 
             if (!$member) {
                 return redirect()->route('login')->with('error', 'Akses ditolak. Keanggotaan tim Anda tidak aktif.');
+            }
+
+            // Verify owner has Business subscription
+            $owner = $workspace->owner;
+            $activeSub = $owner ? $owner->activeSubscription() : null;
+            $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+
+            if ($packageSlug !== 'business') {
+                return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
             }
 
             // Find or create local user
@@ -266,6 +275,17 @@ class AuthController extends Controller
             abort(403, 'Akses ke workspace ini ditolak.');
         }
 
+        // Enforce active Business subscription for team workspace
+        if (!$isOwner) {
+            $owner = $workspace->owner;
+            $activeSub = $owner ? $owner->activeSubscription() : null;
+            $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+
+            if ($packageSlug !== 'business') {
+                return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+            }
+        }
+
         // Set session workspace variables
         session([
             'active_workspace_id' => $workspace->id,
@@ -279,19 +299,35 @@ class AuthController extends Controller
     /**
      * Staging bypass login method for automated testing.
      */
-    public function localBypass()
+    public function localBypass(Request $request)
     {
         if (env('APP_DEBUG') === true || app()->environment('local', 'staging')) {
-            $user = User::firstOrCreate(
-                ['email' => 'testuser@nexabot.click'],
-                [
+            $email = $request->query('email', 'testuser@nexabot.click');
+            $user = User::where('email', $email)->first();
+            if (!$user) {
+                $user = User::create([
+                    'email' => $email,
                     'name' => 'Muhammad Fasya (Staging Test)',
-                    'google_id' => '1234567890',
+                    'google_id' => '1234567890_' . rand(1, 1000),
                     'avatar' => 'https://avatars.githubusercontent.com/u/10101010?v=4',
                     'status' => 'active'
-                ]
-            );
+                ]);
+            }
             Auth::login($user, true);
+            
+            // Set session workspace variables
+            $workspace = Workspace::where('owner_id', $user->id)->first();
+            if ($workspace) {
+                session([
+                    'active_workspace_id' => $workspace->id,
+                    'active_workspace_owner_id' => $workspace->owner_id,
+                    'original_user_id' => $user->id,
+                ]);
+            }
+            
+            if ($request->has('email')) {
+                return redirect()->route('dashboard');
+            }
             return redirect()->route('dashboard.subscription');
         }
         abort(404);

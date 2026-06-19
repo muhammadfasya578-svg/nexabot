@@ -39,6 +39,8 @@ return [
         'follow_up_modes'              => ['once'],
         'follow_up_max_cycles'         => 1,
         'follow_up_adaptive_ai'        => false,
+        'crm_leads_max'                => 50,
+        'ai_lead_assistant_enabled'    => false,
     ],
 
     'pro' => [
@@ -70,6 +72,8 @@ return [
         'follow_up_modes'              => ['once', 'periodic'],
         'follow_up_max_cycles'         => 3,
         'follow_up_adaptive_ai'        => false,
+        'crm_leads_max'                => 500,
+        'ai_lead_assistant_enabled'    => true,
     ],
 
     // smart-admission maps to pro
@@ -102,6 +106,8 @@ return [
         'follow_up_modes'              => ['once', 'periodic'],
         'follow_up_max_cycles'         => 3,
         'follow_up_adaptive_ai'        => false,
+        'crm_leads_max'                => 500,
+        'ai_lead_assistant_enabled'    => true,
     ],
 
     'business' => [
@@ -133,6 +139,8 @@ return [
         'follow_up_modes'              => ['once', 'periodic', 'continuous'],
         'follow_up_max_cycles'         => 999999,
         'follow_up_adaptive_ai'        => true,
+        'crm_leads_max'                => 999999,
+        'ai_lead_assistant_enabled'    => true,
     ],
 
     // Fallback for users with no subscription
@@ -165,5 +173,7 @@ return [
         'follow_up_modes'              => ['once'],
         'follow_up_max_cycles'         => 0,
         'follow_up_adaptive_ai'        => false,
+        'crm_leads_max'                => 0,
+        'ai_lead_assistant_enabled'    => false,
     ],
 ];

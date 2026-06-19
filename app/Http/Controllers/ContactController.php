@@ -91,6 +91,23 @@ class ContactController extends Controller
             'tags' => 'array|exists:contact_tags,id',
         ]);
 
+        $subscription = $user->activeSubscription();
+        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $maxLeads = config("package_features.{$packageSlug}.crm_leads_max", 0);
+
+        // Check if the contact already exists
+        $exists = Contact::where('user_id', $user->id)
+            ->where('phone_number', $validated['phone_number'])
+            ->exists();
+
+        if (!$exists) {
+            $currentLeads = Contact::where('user_id', $user->id)->count();
+            if ($currentLeads >= $maxLeads) {
+                return redirect()->route('dashboard.subscription')
+                    ->with('error', "Limit kontak/lead paket Anda ({$maxLeads}) telah tercapai. Silakan tingkatkan paket Anda.");
+            }
+        }
+
         $device = $user->whatsappDevices()->findOrFail($validated['device_id']);
 
         $contact = $this->contactService->createOrUpdate(

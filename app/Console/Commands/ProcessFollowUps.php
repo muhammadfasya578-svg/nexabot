@@ -314,6 +314,19 @@ class ProcessFollowUps extends Command
                 continue;
             }
 
+            // Gating: check if campaign exceeds package limit
+            $campaignLimit = config("package_features.{$packageSlug}.follow_up_campaigns_max", 0);
+            $userCampaigns = FollowUpCampaign::where('user_id', $user->id)
+                ->where('is_active', true)
+                ->orderBy('created_at', 'asc')
+                ->pluck('id')
+                ->toArray();
+
+            if (array_search($campaign->id, $userCampaigns) >= $campaignLimit) {
+                $this->warn("    -> Campaign #{$campaign->id} exceeds subscription limit ({$campaignLimit}) for package '{$packageSlug}'. Skipping execution.");
+                continue;
+            }
+
             if (!$campaign->is_active) {
                 $this->warn("    -> Campaign is paused/inactive. Skipping.");
                 continue;

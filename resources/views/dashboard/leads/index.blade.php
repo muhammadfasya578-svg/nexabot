@@ -23,8 +23,8 @@
                 </div>
                 <div class="w-px h-8 bg-white/20"></div>
                 <div class="text-left">
-                    <span class="text-[10px] font-bold text-green-250 uppercase block tracking-wider">Total Prospek</span>
-                    <span class="text-lg font-black">{{ $totalLeads }} Leads</span>
+                    <span class="text-[10px] font-bold text-green-250 uppercase block tracking-wider">Limit CRM</span>
+                    <span class="text-lg font-black">{{ $totalLeads }} / {{ $maxLeads >= 999999 ? '🛡️ Unlimited' : $maxLeads }} Leads</span>
                 </div>
             </div>
         </div>

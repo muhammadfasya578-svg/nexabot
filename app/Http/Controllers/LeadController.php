@@ -183,9 +183,13 @@ class LeadController extends Controller
             ->orderBy('reminder_at', 'asc')
             ->get();
 
+        $subscription = $user->activeSubscription();
+        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $maxLeads = config("package_features.{$packageSlug}.crm_leads_max", 0);
+
         return view('dashboard.leads.index', compact(
             'stages', 'stats', 'totalLeads', 'totalPipelineValue', 'valueStats',
-            'tags', 'search', 'tagId', 'statusFilter', 'upcomingReminders'
+            'tags', 'search', 'tagId', 'statusFilter', 'upcomingReminders', 'maxLeads'
         ));
     }
 
@@ -944,6 +948,16 @@ class LeadController extends Controller
     public function aiLeadSettings(Request $request)
     {
         $user = Auth::user();
+        $subscription = $user->activeSubscription();
+        $packageSlug = $subscription?->package?->slug ?? 'basic';
+        $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
+
+        if (!$enabled) {
+            $workspaceId = session('active_workspace_id');
+            $workspace = \App\Models\Workspace::find($workspaceId);
+            return view('dashboard.settings.ai-locked', compact('workspace', 'packageSlug'));
+        }
+
         $settings = $user->getAiLeadAssistantSetting();
 
         return view('dashboard.leads.ai_settings', compact('settings'));
@@ -952,6 +966,15 @@ class LeadController extends Controller
     public function updateAiLeadSettings(Request $request)
     {
         $user = Auth::user();
+        $subscription = $user->activeSubscription();
+        $packageSlug = $subscription?->package?->slug ?? 'basic';
+        $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
+
+        if (!$enabled) {
+            return redirect()->route('dashboard.subscription')
+                ->with('error', 'Fitur AI Lead Assistant tidak tersedia di paket Anda.');
+        }
+
         $settings = $user->getAiLeadAssistantSetting();
 
         $validated = $request->validate([

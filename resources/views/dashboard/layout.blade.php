@@ -290,7 +290,7 @@
                                         <i data-lucide="users-2" class="w-4 h-4 shrink-0"></i>
                                         <span>Leads CRM</span>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700 border border-amber-200">BETA</span>
+
                                     @if($sidebarLevel < $lvlCore)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
@@ -313,8 +313,8 @@
                                         <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
                                         <span>AI Lead Assistant</span>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700 border border-amber-200">BETA</span>
-                                    @if($sidebarLevel < $lvlCore)
+
+                                    @if($sidebarLevel < 2)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -469,25 +469,39 @@
                 </div>
 
                 {{-- Team Settings --}}
-                @if($hasLayoutPerm('team_management') && $sidebarLevel >= 2)
+                @if($hasLayoutPerm('team_management') && $sidebarLevel >= 1)
                     <div>
                         <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Manajemen Tim</span>
                         <div class="space-y-1">
                             {{-- Team Management --}}
                             <a href="{{ route('dashboard.team.index') }}"
-                                class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.team.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
-                                <span>Anggota Tim</span>
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.team.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                                    <span>Anggota Tim</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
+                                    @if($sidebarLevel < 3)
+                                        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    @endif
+                                </div>
                             </a>
 
                             {{-- Audit Logs --}}
-                            @if($sidebarLevel === 3)
-                                <a href="{{ route('dashboard.audit-logs.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.audit-logs.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                            <a href="{{ route('dashboard.audit-logs.index') }}"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.audit-logs.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
                                     <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
                                     <span>Audit Log Aktivitas</span>
-                                </a>
-                            @endif
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
+                                    @if($sidebarLevel < 3)
+                                        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    @endif
+                                </div>
+                            </a>
                         </div>
                     </div>
                 @endif
