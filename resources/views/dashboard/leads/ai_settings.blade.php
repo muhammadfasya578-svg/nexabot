@@ -6,17 +6,17 @@
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6 animate-fadeIn pb-12">
     <!-- Header Card with Dynamic Vibrant Gradient -->
-    <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden transition-all duration-300 hover:shadow-indigo-500/20">
+    <div class="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden transition-all duration-300 hover:shadow-emerald-500/20">
         <div class="absolute right-0 top-0 -mt-16 -mr-16 w-64 h-64 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute left-0 bottom-0 -mb-16 -ml-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute left-0 bottom-0 -mb-16 -ml-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
         
         <div class="relative z-10 space-y-3">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white/10 text-pink-200 border border-white/10 tracking-wider">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-pink-300"></i>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white/10 text-emerald-100 border border-white/10 tracking-wider">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-300"></i>
                 AI Pipeline Analyzer
             </span>
             <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Konfigurasi AI Pipeline Analyzer</h1>
-            <p class="text-sm text-indigo-100 max-w-2xl font-medium leading-relaxed">
+            <p class="text-sm text-emerald-50 max-w-2xl font-medium leading-relaxed">
                 Asisten AI nexabot tidak lagi terpaku pada status Closing/Negosiasi statis. Sistem baru ini akan menganalisis percakapan secara cerdas mengikuti status dan contoh percakapan (AI Training) pada alur pipeline bisnis Anda.
             </p>
         </div>
@@ -46,7 +46,7 @@
                 <input type="hidden" name="enabled" value="0">
                 <label class="relative inline-flex items-center cursor-pointer">
                     <input type="checkbox" name="enabled" value="1" class="sr-only peer" {{ $settings->enabled ? 'checked' : '' }}>
-                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
                 </label>
             </div>
 
@@ -57,14 +57,14 @@
                         <h3 class="text-sm font-extrabold text-slate-800">Confidence Minimum</h3>
                         <p class="text-[11px] text-slate-400 font-medium">AI hanya akan merekomendasikan transisi status jika tingkat keyakinan analisis berada di atas nilai ini.</p>
                     </div>
-                    <span id="confidence-value" class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-xl text-xs font-extrabold border border-indigo-100">
+                    <span id="confidence-value" class="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-extrabold border border-emerald-100">
                         {{ $settings->min_confidence ?? 75 }}%
                     </span>
                 </div>
                 <input type="hidden" name="min_confidence" id="confidence-hidden" value="{{ $settings->min_confidence ?? 75 }}">
                 <div class="relative pt-2">
                     <input type="range" name="min_confidence_range" min="0" max="100" value="{{ $settings->min_confidence ?? 75 }}" 
-                        class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600 focus:outline-none"
+                        class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-emerald-600 focus:outline-none"
                         id="confidence-slider"
                         oninput="document.getElementById('confidence-value').innerText = this.value + '%'; document.getElementById('confidence-hidden').value = this.value;">
                     <div class="flex justify-between text-[10px] text-slate-400 font-semibold px-1 mt-1">
@@ -82,37 +82,37 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Chat History -->
                     <div class="flex items-start gap-3 p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl transition duration-200 border border-slate-100/50">
-                        <input type="checkbox" id="analyze_chat_history" name="analyze_chat_history" value="1" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500" {{ $settings->analyze_chat_history ? 'checked' : '' }}>
+                        <input type="checkbox" id="analyze_chat_history" name="analyze_chat_history" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_chat_history ? 'checked' : '' }}>
                         <label for="analyze_chat_history" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Histori Chat</span>
-                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Membaca hingga 10 riwayat pesan sebelumnya untuk memahami konteks percakapan secara menyeluruh.</span>
+                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Membaca hingga 10 riwayat pesan sebelumnya untuk memahami konteks percakapan secara menyeluruh.</span>
                         </label>
                     </div>
 
                     <!-- Latest Message -->
                     <div class="flex items-start gap-3 p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl transition duration-200 border border-slate-100/50">
-                        <input type="checkbox" id="analyze_latest_message" name="analyze_latest_message" value="1" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500" {{ $settings->analyze_latest_message ? 'checked' : '' }}>
+                        <input type="checkbox" id="analyze_latest_message" name="analyze_latest_message" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_latest_message ? 'checked' : '' }}>
                         <label for="analyze_latest_message" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Pesan Terbaru</span>
-                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Memfokuskan deteksi pada isi pesan masuk terakhir dari calon pelanggan.</span>
+                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Memfokuskan deteksi pada isi pesan masuk terakhir dari calon pelanggan.</span>
                         </label>
                     </div>
 
                     <!-- Customer Intent -->
                     <div class="flex items-start gap-3 p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl transition duration-200 border border-slate-100/50">
-                        <input type="checkbox" id="analyze_customer_intent" name="analyze_customer_intent" value="1" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500" {{ $settings->analyze_customer_intent ? 'checked' : '' }}>
+                        <input type="checkbox" id="analyze_customer_intent" name="analyze_customer_intent" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_customer_intent ? 'checked' : '' }}>
                         <label for="analyze_customer_intent" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Intent Customer</span>
-                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Menganalisis niat dan maksud percakapan secara semantik, bukan hanya pencocokan kata mentah.</span>
+                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Menganalisis niat dan maksud percakapan secara semantik, bukan hanya pencocokan kata mentah.</span>
                         </label>
                     </div>
 
                     <!-- Pipeline Status -->
                     <div class="flex items-start gap-3 p-4 bg-slate-50/50 hover:bg-slate-50 rounded-2xl transition duration-200 border border-slate-100/50">
-                        <input type="checkbox" id="analyze_pipeline_status" name="analyze_pipeline_status" value="1" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500" {{ $settings->analyze_pipeline_status ? 'checked' : '' }}>
+                        <input type="checkbox" id="analyze_pipeline_status" name="analyze_pipeline_status" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_pipeline_status ? 'checked' : '' }}>
                         <label for="analyze_pipeline_status" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Status Pipeline</span>
-                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Menilai posisi status saat ini untuk memastikan transisi langkah berikutnya berjalan logis.</span>
+                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Menilai posisi status saat ini untuk memastikan transisi langkah berikutnya berjalan logis.</span>
                         </label>
                     </div>
                 </div>
@@ -120,9 +120,9 @@
         </div>
 
         <!-- Concept & Training Alert Card -->
-        <div class="bg-indigo-50/40 border border-indigo-100/50 rounded-3xl p-6 md:p-8 space-y-4">
+        <div class="bg-emerald-50/40 border border-emerald-100/50 rounded-3xl p-6 md:p-8 space-y-4">
             <div class="flex items-start gap-3.5">
-                <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                     <i data-lucide="graduation-cap" class="w-5.5 h-5.5"></i>
                 </div>
                 <div>
@@ -160,7 +160,7 @@
             </div>
 
             <div class="pt-2 flex justify-start">
-                <a href="{{ route('dashboard.leads.index') }}" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-600 hover:text-indigo-800 transition">
+                <a href="{{ route('dashboard.leads.index') }}" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600 hover:text-emerald-800 transition">
                     Kelola Status & AI Training di Pipeline Board
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </a>
@@ -172,7 +172,7 @@
             <a href="{{ route('dashboard.leads.index') }}" class="px-6 py-3 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-2xl font-extrabold text-xs transition duration-200">
                 Kembali ke Board CRM
             </a>
-            <button type="submit" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-indigo-600/10">
+            <button type="submit" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-600/10">
                 Simpan Konfigurasi
             </button>
         </div>

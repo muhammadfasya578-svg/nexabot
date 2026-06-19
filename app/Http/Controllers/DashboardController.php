@@ -218,9 +218,12 @@ class DashboardController extends Controller
             ->where('ai_recommendation_status', 'pending')
             ->count();
 
-        $pendingRecommendations = \App\Models\Contact::where('user_id', $user->id)
+        $pendingRecommendationsGrouped = \App\Models\Contact::where('user_id', $user->id)
             ->where('ai_recommendation_status', 'pending')
-            ->get();
+            ->selectRaw('ai_recommended_status, count(*) as total')
+            ->groupBy('ai_recommended_status')
+            ->pluck('total', 'ai_recommended_status')
+            ->toArray();
 
         return view('dashboard.index', compact(
             'user', 
@@ -239,7 +242,7 @@ class DashboardController extends Controller
             'connections',
             'modelCatalog',
             'pendingRecommendationsCount',
-            'pendingRecommendations'
+            'pendingRecommendationsGrouped'
         ));
     }
 

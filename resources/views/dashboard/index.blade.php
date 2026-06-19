@@ -160,29 +160,27 @@
 
         {{-- AI RECOMMENDATION WIDGET --}}
         @if(isset($pendingRecommendationsCount) && $pendingRecommendationsCount > 0)
-            <div class="bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 border border-indigo-500/20 rounded-3xl p-6 md:p-8 shadow-xl text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950 border border-emerald-500/20 rounded-3xl p-6 md:p-8 shadow-xl text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <!-- Decorative Glow -->
-                <div class="absolute right-0 top-0 -mt-16 -mr-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute right-0 top-0 -mt-16 -mr-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute left-0 bottom-0 -mb-16 -ml-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
                 <div class="space-y-3 relative z-10">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 tracking-wider">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 tracking-wider">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
                             AI Lead Assistant
                         </span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-550/25 text-amber-300 border border-amber-550/30 tracking-wider animate-pulse">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/25 text-amber-300 border border-amber-500/30 tracking-wider animate-pulse">
                             <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-400"></i>
                             {{ $pendingRecommendationsCount }} Rekomendasi Baru
                         </span>
                     </div>
                     <h2 class="text-xl md:text-2xl font-extrabold tracking-tight">Deteksi Aktivitas Prospek AI</h2>
-                    <p class="text-xs text-slate-350 leading-relaxed max-w-xl font-medium">
+                    <p class="text-xs text-slate-300 leading-relaxed max-w-xl font-medium">
                         AI mendeteksi aktivitas percakapan prospek Anda:
-                        <span class="block mt-1 text-emerald-450 font-bold">
+                        <span class="block mt-1 text-emerald-400 font-bold">
                             @php
-                                $grouped = $pendingRecommendations->groupBy('ai_recommended_status');
-                                $summaryParts = [];
                                 $statusLabels = [
                                     'new' => 'Lead Baru',
                                     'prospect' => 'Prospek',
@@ -191,11 +189,16 @@
                                     'closing' => 'Closing',
                                     'lost' => 'Tidak Jadi'
                                 ];
-                                foreach($grouped as $statusKey => $items) {
+                                $summaryParts = [];
+                                foreach($pendingRecommendationsGrouped as $statusKey => $total) {
                                     $label = $statusLabels[$statusKey] ?? ucfirst($statusKey);
-                                    $summaryParts[] = count($items) . ' Lead kemungkinan ' . $label;
+                                    $summaryParts[] = $total . ' Lead kemungkinan ' . $label;
                                 }
-                                echo implode(', ', $summaryParts);
+                                if ($pendingRecommendationsCount > 100) {
+                                    echo 'Terdeteksi ' . $pendingRecommendationsCount . ' aktivitas (' . implode(', ', array_slice($summaryParts, 0, 3)) . ', dan status lainnya).';
+                                } else {
+                                    echo implode(', ', $summaryParts);
+                                }
                             @endphp
                         </span>
                     </p>

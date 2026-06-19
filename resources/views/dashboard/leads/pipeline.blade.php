@@ -101,7 +101,7 @@
                                     @endif
 
                                     @if($status->conditions)
-                                        <div class="bg-white/60 rounded-xl p-2.5 border border-slate-150 mt-1">
+                                        <div class="bg-white/60 rounded-xl p-2.5 border border-slate-155 mt-1">
                                             <span class="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block mb-1">Pemicu Kondisi AI:</span>
                                             <div class="flex flex-wrap gap-1">
                                                 @foreach(explode("\n", $status->conditions) as $cond)
@@ -147,7 +147,7 @@
             <!-- Apply Industry Template Card -->
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <h2 class="text-sm font-extrabold text-slate-850 flex items-center gap-2 mb-1">
-                    <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-650"></i>
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i>
                     Template Industri
                 </h2>
                 <p class="text-[10px] text-slate-450 font-bold mb-4">Pilih dan terapkan pipeline template yang paling sesuai dengan model bisnis Anda.</p>
@@ -163,7 +163,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="toko_online" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Toko Online / Retail</span>
@@ -171,7 +171,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="ppdb_sekolah" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">PPDB / Pendidikan</span>
@@ -179,7 +179,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="klinik" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Klinik / Kesehatan</span>
@@ -187,7 +187,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="properti" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Properti / Real Estate</span>
@@ -195,7 +195,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="travel" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Tour & Travel</span>
@@ -203,7 +203,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="agency" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Agency / Jasa Proyek</span>
@@ -213,7 +213,7 @@
                     </div>
 
                     <button type="submit" 
-                            class="w-full mt-2 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm"
+                            class="w-full mt-2 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm"
                             onclick="return confirm('Menerapkan template baru akan menghapus tahapan pipeline Anda saat ini dan memindahkan lead yang ada ke tahapan template baru secara otomatis. Lanjutkan?')">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                         Terapkan Template Terpilih
@@ -222,7 +222,7 @@
             </div>
 
             <!-- AI Lead Assistant Hero Card -->
-            <div style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 35%, #a855f7 60%, #ec4899 100%); border-radius: 1rem; padding: 1.5rem; position: relative; overflow: hidden; box-shadow: 0 20px 40px rgba(139,92,246,0.35);">
+            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 35%, #047857 70%, #064e3b 100%); border-radius: 1rem; padding: 1.5rem; position: relative; overflow: hidden; box-shadow: 0 20px 40px rgba(16,185,129,0.2);">
                 <!-- Decorative blobs -->
                 <div style="position:absolute; top:-30px; right:-30px; width:120px; height:120px; background:rgba(255,255,255,0.08); border-radius:50%; pointer-events:none;"></div>
                 <div style="position:absolute; bottom:-40px; left:-20px; width:100px; height:100px; background:rgba(255,255,255,0.06); border-radius:50%; pointer-events:none;"></div>
@@ -237,7 +237,7 @@
                 <h2 style="font-size:1.1rem; font-weight:800; color:#fff; margin:0 0 8px 0; position:relative; z-index:1; line-height:1.2;">AI Lead Assistant</h2>
 
                 <!-- Description -->
-                <p style="font-size:11px; color:rgba(255,255,255,0.88); font-weight:500; line-height:1.6; margin:0 0 18px 0; position:relative; z-index:1;">
+                <p style="font-size:11px; color:rgba(255,255,255,0.92); font-weight:500; line-height:1.6; margin:0 0 18px 0; position:relative; z-index:1;">
                     Ubah CRM Anda menjadi mesin penjualan pintar. AI akan menganalisis percakapan WhatsApp pelanggan Anda secara otomatis dan memberikan rekomendasi status secara real-time.
                 </p>
 
@@ -338,7 +338,7 @@
     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-100 flex flex-col transform translate-y-4 transition-transform duration-300">
         <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-                <i data-lucide="edit" class="w-4 h-4 text-indigo-600"></i>
+                <i data-lucide="edit" class="w-4 h-4 text-emerald-600"></i>
                 Ubah Status
             </h3>
             <button onclick="closeEditModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition">
@@ -386,7 +386,7 @@
                     Batal
                 </button>
                 <button type="submit" 
-                        class="flex-1 py-2.5 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                        class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                     Simpan Perubahan
                 </button>
             </div>
@@ -410,20 +410,20 @@
             e.preventDefault();
         }
         if (dragSrcEl && dragSrcEl !== el) {
-            el.classList.add('border-indigo-500', 'bg-indigo-50/30', 'scale-[1.01]');
+            el.classList.add('border-emerald-500', 'bg-emerald-50/30', 'scale-[1.01]');
         }
         e.dataTransfer.dropEffect = 'move';
         return false;
     }
 
     function handleDragLeave(e, el) {
-        el.classList.remove('border-indigo-500', 'bg-indigo-50/30', 'scale-[1.01]');
+        el.classList.remove('border-emerald-500', 'bg-emerald-50/30', 'scale-[1.01]');
     }
 
     function handleDrop(e, el) {
         e.preventDefault();
         e.stopPropagation();
-        el.classList.remove('border-indigo-500', 'bg-indigo-50/30', 'scale-[1.01]');
+        el.classList.remove('border-emerald-500', 'bg-emerald-50/30', 'scale-[1.01]');
         
         if (dragSrcEl && dragSrcEl !== el) {
             // Find both element ids
@@ -455,7 +455,7 @@
         const items = document.querySelectorAll('.pipeline-item');
         items.forEach(item => {
             item.style.opacity = '1';
-            item.classList.remove('border-indigo-500', 'bg-indigo-50/30', 'scale-[1.01]');
+            item.classList.remove('border-emerald-500', 'bg-emerald-50/30', 'scale-[1.01]');
         });
     }
 
@@ -527,6 +527,7 @@
         }, 50);
     }
 
+    // Close Edit Modal
     function closeEditModal() {
         const modal = document.getElementById('edit-modal');
         modal.querySelector('.bg-white').classList.add('translate-y-4');
