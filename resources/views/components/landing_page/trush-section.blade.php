@@ -454,6 +454,14 @@
                         class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
                     <span class="text-xs font-bold text-slate-800 tracking-wider">Live Monitor</span>
                 </div>
+
+                <!-- Team Management -->
+                <div
+                    class="group flex items-center gap-1.5 opacity-40 hover:opacity-100 transition-opacity duration-300 cursor-default">
+                    <i data-lucide="users"
+                        class="h-5 w-5 text-slate-800 group-hover:text-[#16a34a] transition-colors"></i>
+                    <span class="text-xs font-bold text-slate-800 tracking-wider">Team Management</span>
+                </div>
             </div>
         </div>
     </div>

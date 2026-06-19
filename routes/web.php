@@ -27,6 +27,10 @@ Route::get('/ppdb-online', function () {
     return view('solutions.ppdb-online');
 })->name('solutions.ppdb-online');
 
+Route::get('/team-management', function () {
+    return view('solutions.team-management');
+})->name('solutions.team-management');
+
 // Demo & Landing
 Route::get('/demo', function () {
     return view('demo');
@@ -53,12 +57,21 @@ Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallbac
 Route::get('/auth/bypass', [AuthController::class, 'localBypass'])->name('auth.bypass');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Team Login Submission
+Route::post('/login/team', [AuthController::class, 'initTeamLogin'])->name('login.team.submit');
+
+// Workspace Selector
+Route::middleware(['auth'])->group(function () {
+    Route::get('/workspace/select', [AuthController::class, 'showWorkspaceSelector'])->name('workspace.select');
+    Route::post('/workspace/select', [AuthController::class, 'selectWorkspace'])->name('workspace.select.submit');
+});
+
 // Customer Dashboard
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BillingController;
 
-Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(function () {
+Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('dashboard')->group(function () {
     // Overview (Accessible even without active subscription in Phase 3)
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -243,6 +256,17 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
         Route::get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
         Route::get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
 
+        // Team Management (Settings -> Team Management)
+        Route::middleware(['permission:team_management'])->group(function () {
+            Route::get('/settings/team', [\App\Http\Controllers\TeamController::class, 'index'])->name('dashboard.team.index');
+            Route::post('/settings/team/invite', [\App\Http\Controllers\TeamController::class, 'invite'])->name('dashboard.team.invite');
+            Route::put('/settings/team/{member}', [\App\Http\Controllers\TeamController::class, 'update'])->name('dashboard.team.update');
+            Route::delete('/settings/team/{member}', [\App\Http\Controllers\TeamController::class, 'destroy'])->name('dashboard.team.destroy');
+            Route::post('/settings/team/{member}/resend', [\App\Http\Controllers\TeamController::class, 'resend'])->name('dashboard.team.resend');
+            Route::get('/settings/audit-logs', [\App\Http\Controllers\TeamController::class, 'auditLogs'])->name('dashboard.audit-logs.index');
+            Route::put('/settings/workspace', [\App\Http\Controllers\TeamController::class, 'updateWorkspace'])->name('dashboard.workspace.update');
+        });
+
     }); // end active.subscription group
 
     // FTUE Onboarding Routes
@@ -256,6 +280,9 @@ Route::middleware(['auth', 'check.onboarding'])->prefix('dashboard')->group(func
     Route::get('/onboarding/celebration', [DashboardController::class, 'celebration'])->name('dashboard.onboarding.celebration');
     Route::post('/onboarding/complete-checklist', [DashboardController::class, 'completeChecklist'])->name('dashboard.onboarding.complete-checklist');
 });
+
+// Public Invite Acceptance Route
+Route::get('/workspace/invite/accept/{id}', [\App\Http\Controllers\TeamController::class, 'acceptInvite'])->name('workspace.invite.accept');
 
 // Checkout & Payment Status pages
 use App\Http\Controllers\CheckoutController;

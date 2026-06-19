@@ -61,8 +61,8 @@
                 ],
                 [
                     'icon' => 'users',
-                    'title' => 'Multi Admin',
-                    'description' => 'Kelola percakapan customer bersama tim tanpa batasan satu admin saja.'
+                    'title' => 'Manajemen Tim & Hak Akses',
+                    'description' => 'Undang anggota tim ke workspace Anda dengan kontrol hak akses (permission control) granular untuk masing-masing CS, admin, maupun manajer.'
                 ],
                 [
                     'icon' => 'refresh-cw',

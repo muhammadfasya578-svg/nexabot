@@ -31,7 +31,11 @@ class CheckOnboarding
             $this->checkSubscriptionWarning($user);
         }
 
-        if ($user && !$user->onboarding_completed) {
+        $originalUserId = session('original_user_id') ?? ($user ? $user->id : null);
+        $ownerId = session('active_workspace_owner_id') ?? ($user ? $user->id : null);
+        $isTeamMember = $originalUserId && $ownerId && ($originalUserId !== $ownerId);
+
+        if ($user && !$user->onboarding_completed && !$isTeamMember) {
             // Check if route is allowed during onboarding
             $allowedRoutes = [
                 'dashboard',

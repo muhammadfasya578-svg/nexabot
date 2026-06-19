@@ -129,7 +129,7 @@ class FollowUpContinuousModeTest extends TestCase
         ]);
 
         // Last message must be outbound (business sent it, customer is quiet)
-        Message::create([
+        $m1 = new Message([
             'user_id' => $this->user->id,
             'conversation_id' => $conversation->id,
             'whatsapp_device_id' => $this->device->id,
@@ -137,8 +137,10 @@ class FollowUpContinuousModeTest extends TestCase
             'direction' => 'outbound',
             'message_text' => 'Halo Kak, ini link pembayaran Anda.',
             'status' => 'sent',
-            'created_at' => now()->subHours(2),
         ]);
+        $m1->timestamps = false;
+        $m1->created_at = now()->subHours(2);
+        $m1->save();
 
         // --- STEP 1: ENROLL + SEND FOLLOW-UP 1 (atomic in one command pass) ---
         // enrollContacts() creates record with next_follow_up_at=now().
@@ -173,9 +175,14 @@ class FollowUpContinuousModeTest extends TestCase
         // status becomes 'waiting' (not 'completed') until customer replies.
         $this->assertEquals('waiting', $customer->status);
 
+        // Adjust last_follow_up_at so that the inbound reply (created 30 mins ago) is newer.
+        $customer->update([
+            'last_follow_up_at' => now()->subHour(),
+        ]);
+
         // --- STEP 3: CUSTOMER REPLIES ---
         // Set inbound reply timestamp to 30 minutes ago so STEP 4's outbound can be newer.
-        Message::create([
+        $m2 = new Message([
             'user_id' => $this->user->id,
             'conversation_id' => $conversation->id,
             'whatsapp_device_id' => $this->device->id,
@@ -183,8 +190,10 @@ class FollowUpContinuousModeTest extends TestCase
             'direction' => 'inbound',
             'message_text' => 'Maaf, apakah diskonnya masih berlaku?',
             'status' => 'delivered',
-            'created_at' => now()->subMinutes(30),
         ]);
+        $m2->timestamps = false;
+        $m2->created_at = now()->subMinutes(30);
+        $m2->save();
 
         // Advance next_follow_up_at so checkCustomerReplies picks it up.
         $customer->update([
@@ -201,7 +210,7 @@ class FollowUpContinuousModeTest extends TestCase
         // enrollContacts() sees lastMessage->direction='outbound' and does NOT skip
         // before reaching the $alreadyEnrolled cycle-restart block.
         // The delay threshold (1h) is satisfied separately via contact->last_interaction.
-        Message::create([
+        $m3 = new Message([
             'user_id' => $this->user->id,
             'conversation_id' => $conversation->id,
             'whatsapp_device_id' => $this->device->id,
@@ -209,8 +218,10 @@ class FollowUpContinuousModeTest extends TestCase
             'direction' => 'outbound',
             'message_text' => 'Ya, diskon berlaku sampai besok Kak!',
             'status' => 'sent',
-            'created_at' => now()->subMinutes(5), // newer than inbound (30 min ago)
         ]);
+        $m3->timestamps = false;
+        $m3->created_at = now()->subMinutes(5);
+        $m3->save();
 
         // last_interaction 2h ago satisfies 1-hour delay threshold for cycle restart.
         $this->contact->update([

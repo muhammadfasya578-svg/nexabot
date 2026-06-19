@@ -138,6 +138,32 @@
                                 </p>
                             </div>
                         </a>
+
+                        <!-- Manajemen Kolaborasi Tim -->
+                        <a href="{{ url('/team-management') }}"
+                            class="group/item flex items-start gap-4 p-3 rounded-xl hover:bg-slate-50/80 transition-all duration-200">
+                            <div
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 group-hover/item:bg-green-600 group-hover/item:text-white transition-all duration-300 shadow-sm">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span
+                                        class="text-sm font-semibold text-slate-800 group-hover/item:text-green-700 transition-colors duration-200">
+                                        Manajemen Kolaborasi Tim
+                                    </span>
+                                    <span
+                                        class="inline-flex items-center rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700 border border-blue-100 uppercase tracking-wide">
+                                        Baru
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 font-light mt-0.5 leading-relaxed">
+                                    Undang CS, admin, & manajer dengan kontrol hak akses granular.
+                                </p>
+                            </div>
+                        </a>
                     </div>
 
                     <!-- Footer inside dropdown -->

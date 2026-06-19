@@ -20,6 +20,8 @@ return Application::configure(basePath: $basePath)
             'active.subscription' => \App\Http\Middleware\ActiveSubscription::class,
             'check.feature' => \App\Http\Middleware\CheckFeature::class,
             'check.onboarding' => \App\Http\Middleware\CheckOnboarding::class,
+            'workspace.context' => \App\Http\Middleware\WorkspaceContextMiddleware::class,
+            'permission' => \App\Http\Middleware\PermissionMiddleware::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/tripay/callback',

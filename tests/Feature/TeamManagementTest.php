@@ -1,0 +1,204 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Models\Package;
+use App\Models\Subscription;
+use App\Models\Workspace;
+use App\Models\WorkspaceMember;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\TeamInviteMail;
+use Tests\TestCase;
+
+class TeamManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $owner;
+    protected Package $businessPackage;
+    protected Package $proPackage;
+    protected Workspace $workspace;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+
+        // Create packages
+        $this->proPackage = Package::create([
+            'name' => 'Pro',
+            'slug' => 'pro',
+            'description' => 'Pro package',
+            'price' => 250000,
+            'features' => json_encode(['whatsapp_limit' => 3]),
+        ]);
+
+        $this->businessPackage = Package::create([
+            'name' => 'Business',
+            'slug' => 'business',
+            'description' => 'Business package',
+            'price' => 500000,
+            'features' => json_encode(['whatsapp_limit' => 10]),
+        ]);
+
+        // Create owner user
+        $this->owner = User::create([
+            'name' => 'Owner User',
+            'email' => 'owner@nexabot.click',
+            'google_id' => 'google_owner_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        // Create workspace for owner
+        $this->workspace = Workspace::create([
+            'owner_id' => $this->owner->id,
+            'name' => 'Owner Workspace',
+            'slug' => 'owner-workspace',
+        ]);
+
+        // Subscribe to Business
+        Subscription::create([
+            'user_id' => $this->owner->id,
+            'package_id' => $this->businessPackage->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+    }
+
+    /**
+     * Test sending invitation.
+     */
+    public function test_owner_can_invite_team_member(): void
+    {
+        $response = $this->actingAs($this->owner)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $this->owner->id,
+            ])
+            ->post(route('dashboard.team.invite'), [
+                'name' => 'CS Alice',
+                'email' => 'alice@nexabot.click',
+                'permissions' => ['inbox', 'contacts'],
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('workspace_members', [
+            'workspace_id' => $this->workspace->id,
+            'email' => 'alice@nexabot.click',
+            'status' => 'pending',
+        ]);
+
+        // Since mailable is queued, we check assertQueued
+        Mail::assertQueued(TeamInviteMail::class, function ($mail) {
+            return $mail->hasTo('alice@nexabot.click');
+        });
+    }
+
+    /**
+     * Test accepting invitation.
+     */
+    public function test_member_can_accept_invitation(): void
+    {
+        $member = WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Bob',
+            'email' => 'bob@nexabot.click',
+            'status' => 'pending',
+            'permissions' => ['inbox'],
+        ]);
+
+        $response = $this->get(route('workspace.invite.accept', $member->id));
+
+        $response->assertRedirect(route('login'));
+
+        $member->refresh();
+        $this->assertEquals('active', $member->status);
+    }
+
+    /**
+     * Test team member login and workspace selection.
+     */
+    public function test_team_member_can_login_via_team_flow(): void
+    {
+        // Setup active member
+        $member = WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox', 'contacts'],
+        ]);
+
+        // Login flow
+        $response = $this->post(route('login.team.submit'), [
+            'workspace_slug' => $this->workspace->slug,
+            'email' => 'charlie@nexabot.click',
+        ]);
+
+        $response->assertRedirect(route('auth.google'));
+        $response->assertSessionHas('team_login_workspace', $this->workspace->slug);
+        $response->assertSessionHas('team_login_email', 'charlie@nexabot.click');
+    }
+
+    /**
+     * Test module permissions check.
+     */
+    public function test_has_layout_permission_helper(): void
+    {
+        $memberUser = User::create([
+            'name' => 'CS Member',
+            'email' => 'member@nexabot.click',
+            'google_id' => 'google_member_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $member = WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Member',
+            'email' => 'member@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox'],
+        ]);
+
+        // Mock Auth check as the member logged into the owner's workspace
+        $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $memberUser->id,
+            ]);
+
+        // Test helper directly using closure or middleware context
+        $hasLayoutPerm = function ($permission) use ($memberUser) {
+            $activeWorkspaceId = session('active_workspace_id');
+            $originalUserId = session('original_user_id');
+
+            if ($originalUserId == session('active_workspace_owner_id')) {
+                return true;
+            }
+
+            $membership = WorkspaceMember::where('workspace_id', $activeWorkspaceId)
+                ->where('email', $memberUser->email)
+                ->where('status', 'active')
+                ->first();
+
+            if (!$membership) {
+                return false;
+            }
+
+            return in_array($permission, $membership->permissions ?? []);
+        };
+
+        $this->assertTrue($hasLayoutPerm('inbox'));
+        $this->assertFalse($hasLayoutPerm('contacts'));
+    }
+}

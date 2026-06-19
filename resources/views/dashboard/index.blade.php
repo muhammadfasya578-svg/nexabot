@@ -5,12 +5,16 @@
 
 @section('content')
 
-@if(!$user->onboarding_completed)
+@php
+    $originalUserId = session('original_user_id') ?? auth()->id();
+    $ownerId = session('active_workspace_owner_id') ?? auth()->id();
+    $isTeamMember = ($originalUserId !== $ownerId);
+@endphp
+
+@if(!$user->onboarding_completed && !$isTeamMember)
     @include('dashboard.onboarding.splash')
     @include('dashboard.onboarding.wizard')
     @include('dashboard.onboarding.scripts')
-
-
 @else
 
     {{-- NORMAL DASHBOARD OVERVIEW (ONBOARDING COMPLETED) --}}

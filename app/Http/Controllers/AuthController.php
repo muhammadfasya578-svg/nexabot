@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceMember;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -29,6 +32,54 @@ class AuthController extends Controller
     }
 
     /**
+     * Initialize Team Login request.
+     */
+    public function initTeamLogin(Request $request)
+    {
+        $validated = $request->validate([
+            'workspace_slug' => 'required|string',
+            'email' => 'required|email',
+        ]);
+
+        $slug = Str::slug($validated['workspace_slug']);
+        $workspace = Workspace::where('slug', $slug)->first();
+
+        if (!$workspace) {
+            return redirect()->route('login')->with('error', 'Workspace tidak ditemukan.');
+        }
+
+        // Verify team member status
+        $member = WorkspaceMember::where('workspace_id', $workspace->id)
+            ->where('email', $validated['email'])
+            ->first();
+
+        if (!$member) {
+            return redirect()->route('login')->with('error', 'Anda belum diundang ke workspace ini.');
+        }
+
+        if ($member->status !== 'active') {
+            return redirect()->route('login')->with('error', 'Undangan tim Anda belum aktif. Silakan hubungi pemilik workspace.');
+        }
+
+        // Check package constraints of workspace owner
+        $owner = $workspace->owner;
+        $activeSub = $owner->activeSubscription();
+        $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+
+        if ($packageSlug === 'basic') {
+            return redirect()->route('login')->with('error', 'Workspace ini menggunakan paket Basic yang tidak mendukung fitur anggota tim.');
+        }
+
+        // Store details in session for callback validation
+        session([
+            'team_login_workspace' => $slug,
+            'team_login_email' => $validated['email'],
+        ]);
+
+        return redirect()->route('auth.google');
+    }
+
+    /**
      * Handle the Google OAuth callback.
      */
     public function handleGoogleCallback()
@@ -44,28 +95,87 @@ class AuthController extends Controller
             return redirect()->route('login')->with('error', 'Gagal masuk menggunakan akun Google. Silakan coba lagi.');
         }
 
-        // Search for user by email
-        $user = User::where('email', $googleUser->getEmail())->first();
+        $email = $googleUser->getEmail();
+
+        // Case A: Team Login Flow
+        if (session()->has('team_login_workspace') && session()->has('team_login_email')) {
+            $expectedEmail = session('team_login_email');
+            $workspaceSlug = session('team_login_workspace');
+
+            // Clear credentials immediately from session
+            session()->forget(['team_login_workspace', 'team_login_email']);
+
+            if (strtolower($email) !== strtolower($expectedEmail)) {
+                return redirect()->route('login')->with('error', 'Email Google Anda (' . $email . ') tidak cocok dengan email tim yang dimasukkan (' . $expectedEmail . ').');
+            }
+
+            $workspace = Workspace::where('slug', $workspaceSlug)->first();
+            if (!$workspace) {
+                return redirect()->route('login')->with('error', 'Workspace tidak ditemukan.');
+            }
+
+            $member = WorkspaceMember::where('workspace_id', $workspace->id)
+                ->where('email', $email)
+                ->where('status', 'active')
+                ->first();
+
+            if (!$member) {
+                return redirect()->route('login')->with('error', 'Akses ditolak. Keanggotaan tim Anda tidak aktif.');
+            }
+
+            // Find or create local user
+            $user = User::where('email', $email)->first();
+            if (!$user) {
+                $user = User::create([
+                    'name' => $googleUser->getName(),
+                    'email' => $email,
+                    'google_id' => $googleUser->getId(),
+                    'avatar' => $googleUser->getAvatar(),
+                    'status' => 'active',
+                    'password' => null,
+                ]);
+            } else {
+                $user->update([
+                    'google_id' => $googleUser->getId(),
+                    'avatar' => $googleUser->getAvatar(),
+                ]);
+            }
+
+            // Log the user in
+            Auth::login($user, true);
+
+            // Record login
+            $member->update(['last_login_at' => now()]);
+
+            // Set session workspace variables
+            session([
+                'active_workspace_id' => $workspace->id,
+                'active_workspace_owner_id' => $workspace->owner_id,
+                'original_user_id' => $user->id,
+            ]);
+
+            return redirect()->route('dashboard');
+        }
+
+        // Case B: Normal Login Flow
+        $user = User::where('email', $email)->first();
 
         if (!$user) {
-            // Create a new user if it does not exist
             $user = User::create([
                 'name' => $googleUser->getName(),
-                'email' => $googleUser->getEmail(),
+                'email' => $email,
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
                 'status' => 'active',
-                'password' => null, // Password is null since they login with Google
+                'password' => null,
             ]);
         } else {
-            // Update Google-related fields if they are different or missing
             $user->update([
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
             ]);
         }
 
-        // Check if user status is suspended
         if ($user->status === 'suspended') {
             return redirect()->route('login')->with('error', 'Akun Anda ditangguhkan. Silakan hubungi admin.');
         }
@@ -73,7 +183,97 @@ class AuthController extends Controller
         // Log the user in
         Auth::login($user, true);
 
-        return redirect()->intended('/dashboard');
+        // Find or create personal workspace
+        $ownedWorkspace = Workspace::where('owner_id', $user->id)->first();
+        if (!$ownedWorkspace) {
+            $slug = Str::slug($user->name);
+            if (empty($slug)) {
+                $slug = 'workspace-' . $user->id;
+            }
+            $baseSlug = $slug;
+            $counter = 1;
+            while (Workspace::where('slug', $slug)->exists()) {
+                $slug = $baseSlug . '-' . $counter++;
+            }
+
+            $ownedWorkspace = Workspace::create([
+                'owner_id' => $user->id,
+                'name' => $user->name . "'s Workspace",
+                'slug' => $slug,
+            ]);
+        }
+
+        // Fetch team memberships
+        $teamWorkspaces = Workspace::whereIn('id', function($query) use ($email) {
+            $query->select('workspace_id')
+                ->from('workspace_members')
+                ->where('email', $email)
+                ->where('status', 'active');
+        })->get();
+
+        // If user has no other team workspaces, log directly into personal workspace
+        if ($teamWorkspaces->isEmpty()) {
+            session([
+                'active_workspace_id' => $ownedWorkspace->id,
+                'active_workspace_owner_id' => $user->id,
+                'original_user_id' => $user->id,
+            ]);
+            return redirect()->intended('/dashboard');
+        }
+
+        // Otherwise, redirect to workspace selector
+        return redirect()->route('workspace.select');
+    }
+
+    /**
+     * Show Workspace Selector page.
+     */
+    public function showWorkspaceSelector()
+    {
+        $user = Auth::user();
+        $ownedWorkspace = Workspace::where('owner_id', $user->id)->first();
+        
+        $teamWorkspaces = Workspace::whereIn('id', function($query) use ($user) {
+            $query->select('workspace_id')
+                ->from('workspace_members')
+                ->where('email', $user->email)
+                ->where('status', 'active');
+        })->get();
+
+        return view('auth.workspace-select', compact('ownedWorkspace', 'teamWorkspaces'));
+    }
+
+    /**
+     * Handle workspace selection submission.
+     */
+    public function selectWorkspace(Request $request)
+    {
+        $validated = $request->validate([
+            'workspace_id' => 'required|integer',
+        ]);
+
+        $user = Auth::user();
+        $workspace = Workspace::findOrFail($validated['workspace_id']);
+
+        // Authorize access
+        $isOwner = $workspace->owner_id === $user->id;
+        $isMember = WorkspaceMember::where('workspace_id', $workspace->id)
+            ->where('email', $user->email)
+            ->where('status', 'active')
+            ->exists();
+
+        if (!$isOwner && !$isMember) {
+            abort(403, 'Akses ke workspace ini ditolak.');
+        }
+
+        // Set session workspace variables
+        session([
+            'active_workspace_id' => $workspace->id,
+            'active_workspace_owner_id' => $workspace->owner_id,
+            'original_user_id' => $user->id,
+        ]);
+
+        return redirect()->route('dashboard');
     }
 
     /**
