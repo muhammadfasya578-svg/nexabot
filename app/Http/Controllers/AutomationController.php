@@ -764,36 +764,6 @@ class AutomationController extends Controller
 
         $message = $messageService->receiveMessage($device, $contact, $text, $messageType, $messageId);
 
-        // AI Lead Assistant CRM analysis
-        try {
-            $leadSetting = $user->getAiLeadAssistantSetting();
-            if ($leadSetting && $leadSetting->enabled) {
-                // Auto create lead to first pipeline status if contact has no status assigned
-                if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
-                    $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
-                        ->orderBy('sort_order', 'asc')
-                        ->first();
-                    
-                    if (!$firstStatus) {
-                        \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
-                        $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
-                            ->orderBy('sort_order', 'asc')
-                            ->first();
-                    }
-
-                    if ($firstStatus) {
-                        $contact->update([
-                            'lead_status_id' => $firstStatus->id,
-                            'lead_status' => $firstStatus->name,
-                        ]);
-                    }
-                }
-
-                app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
-            }
-        } catch (\Exception $e) {
-            Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());
-        }
 
         // 4a. Extract attachments (already done above)
 
@@ -861,7 +831,39 @@ class AutomationController extends Controller
             ]);
 
             $safeText = mb_substr(strip_tags($text), 0, 10000);
-            $message->update(['message_text' => $safeText]);
+        }
+        
+        // AI Lead Assistant CRM analysis
+        try {
+            $leadSetting = $user->getAiLeadAssistantSetting();
+            if ($leadSetting && $leadSetting->enabled) {
+                // Auto create lead to first pipeline status if contact has no status assigned
+                if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
+                    $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                        ->orderBy('sort_order', 'asc')
+                        ->first();
+                    
+                    if (!$firstStatus) {
+                        \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
+                        $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                            ->orderBy('sort_order', 'asc')
+                            ->first();
+                    }
+
+                    if ($firstStatus) {
+                        $contact->update([
+                            'lead_status_id' => $firstStatus->id,
+                            'lead_status' => $firstStatus->name,
+                        ]);
+                    }
+                }
+
+                // Refresh message model to make sure we have the latest message_text and attachments loaded
+                $message->refresh();
+                app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
+            }
+        } catch (\Exception $e) {
+            Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());
         }
 
         // 4.5 Resume wait_reply

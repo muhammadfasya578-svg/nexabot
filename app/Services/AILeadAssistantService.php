@@ -21,8 +21,56 @@ class AILeadAssistantService
         }
 
         $text = trim($message->message_text ?? '');
-        if (empty($text)) {
+        
+        // Detect image from message file_url or attachments
+        $imageUrl = null;
+        if (!empty($message->file_url)) {
+            $imageUrl = $message->file_url;
+        } else {
+            $firstAttachment = $message->attachments()->first();
+            if ($firstAttachment && (
+                in_array($firstAttachment->attachment_type, ['image', 'png', 'jpg', 'jpeg', 'gif', 'webp']) ||
+                str_starts_with(strtolower((string) $firstAttachment->mime_type), 'image/')
+            )) {
+                $imageUrl = $firstAttachment->file_url;
+            }
+        }
+
+        if (empty($text) && empty($imageUrl)) {
             return;
+        }
+
+        // Perform OCR on image if detected
+        $ocrText = null;
+        if ($imageUrl) {
+            try {
+                Log::info('AI Lead Assistant: image detected, performing OCR', [
+                    'contact_id' => $contact->id,
+                    'message_id' => $message->id,
+                    'image_url' => $imageUrl,
+                ]);
+                $ocrService = app(\App\Services\ImageToTextService::class);
+                $ocrText = $ocrService->extractTextFromUrl($imageUrl);
+                if (!empty($ocrText)) {
+                    Log::info('AI Lead Assistant OCR extracted text successfully', [
+                        'contact_id' => $contact->id,
+                        'text' => substr($ocrText, 0, 150),
+                    ]);
+                }
+            } catch (\Exception $e) {
+                Log::warning('AI Lead Assistant OCR failed: ' . $e->getMessage());
+            }
+        }
+
+        // Append OCR text to the message text for analysis
+        if (!empty($ocrText)) {
+            if (empty($text) || $text === '[Customer mengirim gambar]') {
+                $text = "[Gambar dengan teks: {$ocrText}]";
+            } else {
+                $text .= "\n[Teks Terdeteksi di Gambar: {$ocrText}]";
+            }
+        } elseif ($imageUrl && empty($text)) {
+            $text = "[Customer mengirim gambar]";
         }
 
         $user = $contact->user;
@@ -39,7 +87,9 @@ class AILeadAssistantService
             'message_id' => $message->id,
             'message_direction' => $message->direction,
             'message_ai_reply' => $message->ai_reply,
-            'message_text' => substr($text, 0, 80),
+            'message_text' => substr($text, 0, 150),
+            'image_url' => $imageUrl,
+            'ocr_text_length' => strlen($ocrText ?? ''),
             'lead_setting_enabled' => (bool) $settings->enabled,
             'lead_setting_min_confidence' => $settings->min_confidence ?? 75,
             'ai_setting_exists' => !is_null($aiSetting),
@@ -97,7 +147,8 @@ class AILeadAssistantService
                         [],
                         $prompt,
                         0.1,
-                        500
+                        500,
+                        $imageUrl
                     );
 
                     if (empty($response['content'])) {
@@ -148,7 +199,8 @@ class AILeadAssistantService
                         [],
                         $prompt,
                         0.1,
-                        500
+                        500,
+                        $imageUrl
                     );
 
                     if (empty($response['content'])) {
@@ -189,7 +241,8 @@ class AILeadAssistantService
                         [],
                         $prompt,
                         0.1,
-                        500
+                        500,
+                        $imageUrl
                     );
 
                     if (empty($geminiResponse['content'])) {
