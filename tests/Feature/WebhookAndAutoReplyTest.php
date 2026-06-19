@@ -460,4 +460,103 @@ class WebhookAndAutoReplyTest extends TestCase
             'status' => 'sent',
         ]);
     }
+
+    public function test_webhook_ignores_outbound_messages_with_from_me_true(): void
+    {
+        $payloads = [
+            ['fromMe' => true],
+            ['isFromMe' => true],
+            ['from_me' => true],
+            ['is_from_me' => true],
+            ['key' => ['fromMe' => true]],
+            ['data' => ['key' => ['fromMe' => true]]],
+            ['data' => ['message' => ['key' => ['fromMe' => true]]]],
+            ['message' => ['key' => ['fromMe' => true]]],
+            ['data' => ['fromMe' => true]],
+            ['data' => ['message' => ['fromMe' => true]]],
+        ];
+
+        foreach ($payloads as $fromMePayload) {
+            $requestData = array_merge([
+                'sessionId' => 'session_test_123',
+                'senderPhone' => '628999999999',
+                'senderName' => 'Customer User',
+                'text' => 'Hello Bot!',
+                'messageType' => 'text',
+            ], $fromMePayload);
+
+            $response = $this->postJson(route('api.whatsapp.webhook'), $requestData);
+
+            $response->assertStatus(200);
+            $response->assertJsonPath('success', true);
+            $response->assertJsonPath('skipped', 'self_message');
+        }
+
+        // Verify NO messages were saved in DB as inbound from this request
+        $this->assertDatabaseMissing('messages', [
+            'message_text' => 'Hello Bot!',
+        ]);
+    }
+
+    public function test_webhook_skips_ai_reply_when_active_broadcast_is_running(): void
+    {
+        Queue::fake();
+
+        // Create an active broadcast
+        \App\Models\Broadcast::create([
+            'user_id' => $this->user->id,
+            'campaign_name' => 'Running Broadcast Campaign',
+            'message_content' => 'Hello this is broadcast message',
+            'status' => 'sending', // active status
+            'device_id' => $this->device->id,
+        ]);
+
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '628999999999',
+            'senderName' => 'Customer User',
+            'text' => 'Hello Bot!',
+            'messageType' => 'text',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+
+        // Verify that ProcessAIAutoReplyJob was NOT dispatched
+        Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
+    }
+
+    public function test_webhook_skips_ai_reply_when_workflow_matches(): void
+    {
+        Queue::fake();
+
+        // Create automation
+        $automation = \App\Models\Automation::create([
+            'user_id' => $this->user->id,
+            'name' => 'Keyword Automation Test',
+            'status' => 'active',
+        ]);
+
+        // Create trigger
+        \App\Models\AutomationTrigger::create([
+            'automation_id' => $automation->id,
+            'node_id' => 'node_trigger',
+            'trigger_type' => 'message_received',
+            'configuration' => [],
+        ]);
+
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '628999999999',
+            'senderName' => 'Customer User',
+            'text' => 'Hello Bot!',
+            'messageType' => 'text',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+
+        // Verify that ProcessAIAutoReplyJob was NOT dispatched
+        Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
+    }
 }

@@ -11,18 +11,32 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('lead_statuses', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('user_id');
-            $table->string('name');
-            $table->text('description')->nullable();
-            $table->text('conditions')->nullable();
-            $table->string('color')->default('#3b82f6'); // default blue
-            $table->integer('sort_order')->default(0);
-            $table->timestamps();
-
-            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-        });
+        if (!Schema::hasTable('lead_statuses')) {
+            Schema::create('lead_statuses', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('user_id');
+                $table->string('name');
+                $table->text('description')->nullable();
+                $table->text('conditions')->nullable();
+                $table->string('color')->default('#3b82f6'); // default blue
+                $table->integer('sort_order')->default(0);
+                $table->timestamps();
+    
+                $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            });
+        } else {
+            Schema::table('lead_statuses', function (Blueprint $table) {
+                if (!Schema::hasColumn('lead_statuses', 'conditions')) {
+                    $table->text('conditions')->nullable();
+                }
+                if (!Schema::hasColumn('lead_statuses', 'color')) {
+                    $table->string('color')->default('#3b82f6');
+                }
+                if (!Schema::hasColumn('lead_statuses', 'sort_order')) {
+                    $table->integer('sort_order')->default(0);
+                }
+            });
+        }
 
         Schema::table('contacts', function (Blueprint $table) {
             $table->unsignedBigInteger('lead_status_id')->nullable()->after('lead_status');

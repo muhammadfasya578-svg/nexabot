@@ -657,12 +657,28 @@ class AutomationController extends Controller
             || $request->boolean('isFromMe')
             || $request->boolean('from_me')
             || $request->boolean('is_from_me')
-            || ($request->has('key') && (
-                $request->input('key.fromMe') === true || 
-                $request->input('key.fromMe') === 'true' || 
-                $request->input('data.key.fromMe') === true || 
-                $request->input('data.key.fromMe') === 'true'
-            ));
+            || $request->input('key.fromMe') === true
+            || $request->input('key.fromMe') === 'true'
+            || $request->input('data.key.fromMe') === true
+            || $request->input('data.key.fromMe') === 'true'
+            || $request->input('data.message.key.fromMe') === true
+            || $request->input('data.message.key.fromMe') === 'true'
+            || $request->input('message.key.fromMe') === true
+            || $request->input('message.key.fromMe') === 'true'
+            || $request->input('data.fromMe') === true
+            || $request->input('data.fromMe') === 'true'
+            || $request->input('data.message.fromMe') === true
+            || $request->input('data.message.fromMe') === 'true';
+
+        Log::info('Webhook fromMe check details', [
+            'fromMe_final' => $fromMe,
+            'fromMe_param' => $request->input('fromMe'),
+            'data_key_fromMe' => $request->input('data.key.fromMe'),
+            'key_fromMe' => $request->input('key.fromMe'),
+            'senderPhone' => $senderPhone,
+            'devicePhone' => $device ? $device->phone_number : null,
+        ]);
+
 
         // Pengaman tambahan: Jika nomor pengirim adalah nomor bot/perangkat itu sendiri
         if ($device && !empty($device->phone_number)) {
@@ -996,19 +1012,37 @@ class AutomationController extends Controller
         // 6. Dispatch AI reply jika tidak ada workflow yang match
         // FIX #7: AI jalan untuk semua tipe pesan (gambar, teks, dll) asalkan enabled & tidak ada workflow
         // Dispatch AI reply regardless of workflow as long as AI is enabled
-if ($aiSetting && $aiSetting->is_enabled) {
-    Log::info('Webhook: dispatching AI auto reply (workflow ignored)', [
-        'message_id' => $message->id,
-        'message_type' => $messageType,
-        'image_message' => $isImageMessage,
-    ]);
-    \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
-} elseif (!$aiSetting || !$aiSetting->is_enabled) {
-    Log::warning('Webhook: AI auto reply SKIPPED — ai_setting not configured or disabled', [
-        'user_id' => $user->id,
-        'ai_setting_exists' => !is_null($aiSetting),
-    ]);
-}
+        $activeBroadcastExists = false;
+        if ($device) {
+            $activeBroadcastExists = \App\Models\Broadcast::where('device_id', $device->id)
+                ->whereIn('status', ['queued', 'sending'])
+                ->exists();
+        }
+
+        if ($aiSetting && $aiSetting->is_enabled) {
+            if ($activeBroadcastExists) {
+                Log::info('Webhook: AI auto reply SKIPPED — active broadcast is running on this device', [
+                    'device_id' => $device->id,
+                    'message_id' => $message->id,
+                ]);
+            } elseif ($hasActiveWorkflow) {
+                Log::info('Webhook: AI auto reply SKIPPED — matched active workflow is running', [
+                    'message_id' => $message->id,
+                ]);
+            } else {
+                Log::info('Webhook: dispatching AI auto reply', [
+                    'message_id' => $message->id,
+                    'message_type' => $messageType,
+                    'image_message' => $isImageMessage,
+                ]);
+                \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
+            }
+        } elseif (!$aiSetting || !$aiSetting->is_enabled) {
+            Log::warning('Webhook: AI auto reply SKIPPED — ai_setting not configured or disabled', [
+                'user_id' => $user->id,
+                'ai_setting_exists' => !is_null($aiSetting),
+            ]);
+        }
 
         // 7. Execute matched workflows
         if ($hasActiveWorkflow) {
