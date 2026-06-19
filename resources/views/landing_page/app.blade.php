@@ -8,6 +8,26 @@
     <meta name="google-site-verification" content="tC84irlrN-pP3Hc7be00RWq8VPBDGeWJwpobq6zTpfA" />
     <meta name="description"
         content="NexaBot AI membantu bisnis otomatis merespon chat WhatsApp, meningkatkan closing, dan mengelola workflow dengan dashboard premium." />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{ url()->current() }}" />
+    <meta property="og:title" content="NexaBot AI — Automasi Bisnis Modern dengan AI Chatbot" />
+    <meta property="og:description" content="NexaBot AI membantu bisnis otomatis merespon chat WhatsApp, meningkatkan closing, dan mengelola workflow dengan dashboard premium." />
+    <meta property="og:image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="{{ url()->current() }}" />
+    <meta property="twitter:title" content="NexaBot AI — Automasi Bisnis Modern dengan AI Chatbot" />
+    <meta property="twitter:description" content="NexaBot AI membantu bisnis otomatis merespon chat WhatsApp, meningkatkan closing, dan mengelola workflow dengan dashboard premium." />
+    <meta property="twitter:image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
+
+    <!-- Search Engine Schema -->
+    <link rel="image_src" href="{{ asset('landing_page/image/logo/logo.png') }}" />
+    <meta itemprop="image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

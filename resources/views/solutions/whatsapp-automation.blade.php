@@ -7,8 +7,30 @@
     <meta name="description" content="WhatsApp Automation NexaBot - Otomatisasi workflow bisnis, trigger marketing campaigns, dan kelola customer lifecycle secara otomatis.">
     <meta name="keywords" content="whatsapp automation, workflow automation, marketing automation, business automation">
     
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{ url()->current() }}" />
+    <meta property="og:title" content="WhatsApp Automation - Otomasi Workflow Bisnis | NexaBot" />
+    <meta property="og:description" content="WhatsApp Automation NexaBot - Otomatisasi workflow bisnis, trigger marketing campaigns, dan kelola customer lifecycle secara otomatis." />
+    <meta property="og:image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="{{ url()->current() }}" />
+    <meta property="twitter:title" content="WhatsApp Automation - Otomasi Workflow Bisnis | NexaBot" />
+    <meta property="twitter:description" content="WhatsApp Automation NexaBot - Otomatisasi workflow bisnis, trigger marketing campaigns, dan kelola customer lifecycle secara otomatis." />
+    <meta property="twitter:image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
+
+    <!-- Search Engine Schema -->
+    <link rel="image_src" href="{{ asset('landing_page/image/logo/logo.png') }}" />
+    <meta itemprop="image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
+
     @vite(['resources/css/app.css'])
     <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
 </head>
 <body class="bg-gradient-to-br from-slate-50 to-slate-100">
     @include('components.navbar')

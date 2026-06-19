@@ -13,9 +13,16 @@ class LeadStatus extends Model
     protected static function booted()
     {
         static::creating(function ($leadStatus) {
-            if (empty($leadStatus->order)) {
-                $maxOrder = static::where('user_id', $leadStatus->user_id)->max('order') ?? 0;
-                $leadStatus->order = $maxOrder + 1;
+            if (\Schema::hasColumn('lead_statuses', 'order')) {
+                if (empty($leadStatus->order)) {
+                    $maxOrder = static::where('user_id', $leadStatus->user_id)->max('order') ?? 0;
+                    $leadStatus->order = $maxOrder + 1;
+                }
+            } else {
+                if (empty($leadStatus->sort_order)) {
+                    $maxOrder = static::where('user_id', $leadStatus->user_id)->max('sort_order') ?? 0;
+                    $leadStatus->sort_order = $maxOrder + 1;
+                }
             }
         });
     }
