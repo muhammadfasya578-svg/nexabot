@@ -209,10 +209,58 @@
                 </table>
             </div>
             
-            {{-- Pagination Links --}}
+            {{-- Custom Pagination --}}
             @if($transactions->hasPages())
-                <div class="px-6 py-4 border-t border-slate-50 bg-slate-50/30">
-                    {{ $transactions->links() }}
+                <div class="px-6 py-4 border-t border-slate-50 bg-slate-50/30 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <span class="text-xs text-slate-400 font-bold">
+                        Menampilkan <span class="text-slate-700 font-extrabold">{{ $transactions->firstItem() ?? 0 }}</span> - <span class="text-slate-700 font-extrabold">{{ $transactions->lastItem() ?? 0 }}</span> dari <span class="text-slate-700 font-extrabold">{{ $transactions->total() }}</span> data
+                    </span>
+                    
+                    <nav role="navigation" aria-label="Pagination Navigation" class="flex items-center gap-1.5">
+                        {{-- Previous Page Link --}}
+                        @if($transactions->onFirstPage())
+                            <span class="flex items-center justify-center w-8 h-8 rounded-xl border border-slate-100 text-slate-300 cursor-not-allowed">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </span>
+                        @else
+                            <a href="{{ $transactions->previousPageUrl() }}" 
+                               class="flex items-center justify-center w-8 h-8 rounded-xl border border-slate-100 bg-white text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-all duration-200">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </a>
+                        @endif
+
+                        {{-- Pagination Elements --}}
+                        @foreach ($transactions->getUrlRange(1, $transactions->lastPage()) as $page => $url)
+                            @if ($page == $transactions->currentPage())
+                                <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow-md shadow-emerald-600/10">
+                                    {{ $page }}
+                                </span>
+                            @else
+                                <a href="{{ $url }}" 
+                                   class="flex items-center justify-center w-8 h-8 rounded-xl border border-slate-100 bg-white text-slate-600 text-xs font-bold hover:border-emerald-100 hover:bg-emerald-50/30 hover:text-emerald-600 transition-all duration-200">
+                                    {{ $page }}
+                                </a>
+                            @endif
+                        @endforeach
+
+                        {{-- Next Page Link --}}
+                        @if($transactions->hasMorePages())
+                            <a href="{{ $transactions->nextPageUrl() }}" 
+                               class="flex items-center justify-center w-8 h-8 rounded-xl border border-slate-100 bg-white text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-all duration-200">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </a>
+                        @else
+                            <span class="flex items-center justify-center w-8 h-8 rounded-xl border border-slate-100 text-slate-300 cursor-not-allowed">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </span>
+                        @endif
+                    </nav>
+                </div>
+            @else
+                <div class="px-6 py-4 border-t border-slate-50 bg-slate-50/30 flex justify-between items-center">
+                    <span class="text-xs text-slate-400 font-bold">
+                        Menampilkan <span class="text-slate-700 font-extrabold">{{ $transactions->firstItem() ?? 0 }}</span> - <span class="text-slate-700 font-extrabold">{{ $transactions->lastItem() ?? 0 }}</span> dari <span class="text-slate-700 font-extrabold">{{ $transactions->total() }}</span> data
+                    </span>
                 </div>
             @endif
         @else

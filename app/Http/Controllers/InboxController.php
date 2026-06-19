@@ -92,6 +92,9 @@ class InboxController extends Controller
         // Get contact with notes and tags
         $contact = $conversation->contact()->with(['notes', 'tags'])->first();
 
+        // Log audit trail
+        \App\Services\AuditLogger::log('Membuka chat dengan ' . ($contact->name ?? $contact->phone_number ?? 'Kontak'), 'inbox', ['conversation_id' => $conversation->id]);
+
         // Get conversations for the left sidebar
         $user = Auth::user();
         $deviceId = $request->query('device');
@@ -244,6 +247,10 @@ class InboxController extends Controller
 
             if (isset($result['success']) && $result['success']) {
                 $this->messageService->markAsSent($message, $result['waMessageId'] ?? null);
+                \App\Services\AuditLogger::log('Membalas chat', 'inbox', [
+                    'to' => $conversation->contact->name ?? $conversation->contact->phone_number,
+                    'message' => \Illuminate\Support\Str::limit($messageText, 100),
+                ]);
             } else {
                 $errorMessage = $result['error'] ?? 'Unknown error';
                 Log::error('Evolution API Send Message Failed', [
@@ -365,6 +372,8 @@ class InboxController extends Controller
     public function delete(Conversation $conversation)
     {
         $this->authorize('view', $conversation);
+
+        \App\Services\AuditLogger::log('Menghapus chat', 'inbox', ['with' => $conversation->contact->name ?? $conversation->contact->phone_number]);
 
         $conversation->delete();
 

@@ -125,6 +125,11 @@ class TeamController extends Controller
             'action' => sprintf('[Owner - %s] mengirim undangan tim ke %s', $actorEmail, $member->email),
         ]);
 
+        \App\Services\AuditLogger::log('Mengundang anggota tim baru', 'team', [
+            'email' => $member->email,
+            'name' => $member->name,
+        ]);
+
         return redirect()->back()->with('success', 'Undangan tim berhasil dikirim ke ' . $member->email);
     }
 
@@ -166,6 +171,11 @@ class TeamController extends Controller
             'action' => sprintf('[%s - %s] mengubah detail anggota tim %s', $actorRole, $actor->email, $member->email),
         ]);
 
+        \App\Services\AuditLogger::log('Mengubah detail anggota tim', 'team', [
+            'email' => $member->email,
+            'name' => $member->name,
+        ]);
+
         return redirect()->back()->with('success', 'Detail anggota tim berhasil diperbarui.');
     }
 
@@ -191,6 +201,10 @@ class TeamController extends Controller
         ActivityLog::create([
             'user_id' => $owner->id,
             'action' => sprintf('[%s - %s] menghapus anggota tim %s', $actorRole, $actor->email, $email),
+        ]);
+
+        \App\Services\AuditLogger::log('Menghapus anggota tim', 'team', [
+            'email' => $email,
         ]);
 
         return redirect()->back()->with('success', 'Anggota tim ' . $email . ' berhasil dihapus.');
@@ -257,7 +271,7 @@ class TeamController extends Controller
     /**
      * View Audit Logs (Business Package Only).
      */
-    public function auditLogs()
+    public function auditLogs(Request $request)
     {
         $workspaceId = session('active_workspace_id');
         $workspace = Workspace::findOrFail($workspaceId);
@@ -270,12 +284,132 @@ class TeamController extends Controller
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 
-        // Fetch logs for this workspace owner
-        $logs = ActivityLog::where('user_id', $owner->id)
-            ->orderBy('created_at', 'desc')
-            ->paginate(50);
+        // Load members of this workspace for the filter dropdown
+        $members = \App\Models\WorkspaceMember::where('workspace_id', $workspace->id)
+            ->where('status', 'active')
+            ->get();
+        
+        // Also add the owner to the users filter list
+        $users = collect([$owner]);
+        foreach ($members as $member) {
+            $userObj = \App\Models\User::where('email', $member->email)->first();
+            if ($userObj) {
+                $users->push($userObj);
+            }
+        }
+        $users = $users->unique('id');
 
-        return view('dashboard.settings.audit-logs', compact('workspace', 'logs'));
+        // Query audit logs
+        $query = \App\Models\AuditLog::with('user')
+            ->where('workspace_id', $workspace->id);
+
+        // Filter by user
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        // Filter by category
+        if ($request->filled('category')) {
+            $query->where('category', $request->category);
+        }
+
+        // Filter by date range
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
+
+        // Search query
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('activity', 'like', "%{$search}%")
+                  ->orWhere('detail', 'like', "%{$search}%")
+                  ->orWhere('ip_address', 'like', "%{$search}%")
+                  ->orWhere('device', 'like', "%{$search}%")
+                  ->orWhereHas('user', function($qu) use ($search) {
+                      $qu->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // Fetch logs for this workspace owner
+        $logs = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+
+        // 1. Workspace Activity aggregates
+        $activityTrend = [];
+        $activityTrendLabels = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i)->format('Y-m-d');
+            $activityTrendLabels[] = now()->subDays($i)->format('d M');
+            $activityTrend[] = \App\Models\AuditLog::where('workspace_id', $workspace->id)
+                ->whereDate('created_at', $date)
+                ->count();
+        }
+
+        $categoryCounts = \App\Models\AuditLog::where('workspace_id', $workspace->id)
+            ->select('category', \DB::raw('count(*) as total'))
+            ->groupBy('category')
+            ->pluck('total', 'category')
+            ->toArray();
+
+        // Ensure all categories exist in the array with at least 0
+        $categories = ['auth', 'inbox', 'crm', 'broadcast', 'follow_up', 'ai', 'team', 'billing'];
+        $categoryData = [];
+        foreach ($categories as $cat) {
+            $categoryData[$cat] = $categoryCounts[$cat] ?? 0;
+        }
+
+        // 2. Team Performance aggregates
+        $leaderboard = \App\Models\AuditLog::where('workspace_id', $workspace->id)
+            ->select('user_id', \DB::raw('count(*) as total'))
+            ->whereNotNull('user_id')
+            ->with('user')
+            ->groupBy('user_id')
+            ->orderBy('total', 'desc')
+            ->get();
+
+        $userBreakdown = [];
+        foreach ($users as $u) {
+            $breakdown = \App\Models\AuditLog::where('workspace_id', $workspace->id)
+                ->where('user_id', $u->id)
+                ->select('category', \DB::raw('count(*) as total'))
+                ->groupBy('category')
+                ->pluck('total', 'category')
+                ->toArray();
+            
+            $formattedBreakdown = [];
+            foreach ($categories as $cat) {
+                $formattedBreakdown[$cat] = $breakdown[$cat] ?? 0;
+            }
+
+            $userBreakdown[$u->id] = [
+                'name' => $u->name,
+                'email' => $u->email,
+                'avatar' => $u->avatar,
+                'total' => array_sum($breakdown),
+                'breakdown' => $formattedBreakdown
+            ];
+        }
+        
+        // Sort by total desc
+        uasort($userBreakdown, function($a, $b) {
+            return $b['total'] <=> $a['total'];
+        });
+
+        return view('dashboard.settings.audit-logs', compact(
+            'workspace', 
+            'logs', 
+            'users',
+            'activityTrend',
+            'activityTrendLabels',
+            'categoryData',
+            'leaderboard',
+            'userBreakdown'
+        ));
     }
 
     /**

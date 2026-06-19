@@ -79,6 +79,11 @@ class CheckoutController extends Controller
                 'status' => 'active',
             ]);
 
+            \App\Services\AuditLogger::log('Mengaktifkan paket free: ' . $package->name, 'billing', [
+                'package' => $package->name,
+                'invoice' => $transaction->invoice_number,
+            ]);
+
             // Fire events (for both success email/web notification, and subscription activation)
             event(new \App\Events\PaymentSuccess($transaction));
             event(new \App\Events\SubscriptionActivated($subscription));

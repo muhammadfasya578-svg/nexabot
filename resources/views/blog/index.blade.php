@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/favicon-192.png?v=3') }}" />
     <title>Blog WhatsApp Chatbot AI Indonesia | NexaBot</title>
     <meta name="description"
         content="Artikel seputar WhatsApp Chatbot AI, WhatsApp Automation, AI Customer Service, PPDB Online, dan solusi otomatisasi bisnis dari NexaBot." />

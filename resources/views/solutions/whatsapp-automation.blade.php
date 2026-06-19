@@ -28,9 +28,9 @@
     <meta itemprop="image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
 
     @vite(['resources/css/app.css'])
-    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/favicon-192.png?v=3') }}" />
+    <link rel="shortcut icon" href="{{ asset('favicon.ico?v=3') }}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('landing_page/image/logo/logo.png') }}" />
 </head>
 <body class="bg-gradient-to-br from-slate-50 to-slate-100">
     @include('components.navbar')

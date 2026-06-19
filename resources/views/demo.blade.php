@@ -13,7 +13,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
-    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/favicon-192.png?v=3') }}" />
 
     @vite(['resources/css/app.css'])
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -118,7 +118,7 @@
             <a href="/" class="flex items-center gap-3 group">
                 <div
                     class="flex h-9 w-9 items-center justify-center rounded-full border border-[#dcfce7] bg-[#f0fdf4] transition group-hover:border-[#16a34a]/40">
-                    <img src="{{ asset('landing_page/image/logo/logo_title.png') }}" alt="NexaBot Logo"
+                    <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot Logo"
                         class="h-6 w-auto" />
                 </div>
                 <span class="font-poppins text-lg font-bold tracking-tight text-[#0f172a]">NexaBot <span

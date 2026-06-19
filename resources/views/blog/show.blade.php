@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/logo_title.png') }}" />
+    <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/favicon-192.png?v=3') }}" />
     <title>{{ $post->meta_title ?? $post->title . ' | NexaBot' }}</title>
     <meta name="description" content="{{ $post->meta_description ?? $post->excerpt }}" />
     <link rel="canonical" href="{{ url()->current() }}" />

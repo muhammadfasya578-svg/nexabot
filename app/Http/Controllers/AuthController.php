@@ -163,6 +163,8 @@ class AuthController extends Controller
                 'original_user_id' => $user->id,
             ]);
 
+            \App\Services\AuditLogger::log('Login ke workspace tim', 'auth', ['workspace' => $workspace->name], $user->id, $workspace->id);
+
             return redirect()->route('dashboard');
         }
 
@@ -227,6 +229,7 @@ class AuthController extends Controller
                 'active_workspace_owner_id' => $user->id,
                 'original_user_id' => $user->id,
             ]);
+            \App\Services\AuditLogger::log('Login ke aplikasi', 'auth', null, $user->id, $ownedWorkspace->id);
             return redirect()->intended('/dashboard');
         }
 
@@ -293,6 +296,8 @@ class AuthController extends Controller
             'original_user_id' => $user->id,
         ]);
 
+        \App\Services\AuditLogger::log('Memilih workspace: ' . $workspace->name, 'auth', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
+
         return redirect()->route('dashboard');
     }
 
@@ -323,6 +328,7 @@ class AuthController extends Controller
                     'active_workspace_owner_id' => $workspace->owner_id,
                     'original_user_id' => $user->id,
                 ]);
+                \App\Services\AuditLogger::log('Login via local bypass', 'auth', null, $user->id, $workspace->id);
             }
             
             if ($request->has('email')) {
@@ -338,6 +344,10 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
+        if (Auth::check()) {
+            \App\Services\AuditLogger::log('Logout dari aplikasi', 'auth');
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

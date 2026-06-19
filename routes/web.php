@@ -76,9 +76,11 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Subscription, Billing, & Profile
-    Route::get('/subscription', [DashboardController::class, 'subscription'])->name('dashboard.subscription');
-    Route::post('/subscription/activate', [DashboardController::class, 'activateSubscription'])->name('dashboard.subscription.activate');
-    Route::get('/billing', [BillingController::class, 'index'])->name('dashboard.billing');
+    Route::middleware(['permission:subscription'])->group(function () {
+        Route::get('/subscription', [DashboardController::class, 'subscription'])->name('dashboard.subscription');
+        Route::post('/subscription/activate', [DashboardController::class, 'activateSubscription'])->name('dashboard.subscription.activate');
+    });
+    Route::middleware(['permission:billing'])->get('/billing', [BillingController::class, 'index'])->name('dashboard.billing');
     Route::get('/profile', [ProfileController::class, 'index'])->name('dashboard.profile');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
     Route::post('/notifications/read-all', [DashboardController::class, 'readAllNotifications'])->name('dashboard.notifications.read-all');
@@ -90,145 +92,164 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
     Route::middleware(['active.subscription'])->group(function () {
 
         // WhatsApp Broadcast (Phase 4)
-        Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
-        Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
-        Route::post('/broadcast/ai-generate', [\App\Http\Controllers\BroadcastController::class, 'aiGenerate'])->name('dashboard.broadcast.ai-generate');
-        Route::post('/broadcast/upload-media', [\App\Http\Controllers\BroadcastController::class, 'uploadMedia'])->name('dashboard.broadcast.upload-media');
-        Route::post('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'store'])->name('dashboard.broadcast.store');
-        Route::get('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'show'])->name('dashboard.broadcast.show');
-        Route::get('/broadcast/{broadcast}/edit', [\App\Http\Controllers\BroadcastController::class, 'edit'])->name('dashboard.broadcast.edit');
-        Route::put('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'update'])->name('dashboard.broadcast.update');
-        Route::delete('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'destroy'])->name('dashboard.broadcast.destroy');
-        Route::post('/broadcast/{broadcast}/duplicate', [\App\Http\Controllers\BroadcastController::class, 'duplicate'])->name('dashboard.broadcast.duplicate');
-        Route::post('/broadcast/{broadcast}/cancel', [\App\Http\Controllers\BroadcastController::class, 'cancel'])->name('dashboard.broadcast.cancel');
-        Route::post('/broadcast/{broadcast}/resend-failed', [\App\Http\Controllers\BroadcastController::class, 'resendFailed'])->name('dashboard.broadcast.resend-failed');
-        Route::get('/broadcast/{broadcast}/export', [\App\Http\Controllers\BroadcastController::class, 'export'])->name('dashboard.broadcast.export');
+        Route::middleware(['permission:broadcast'])->group(function () {
+            Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
+            Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
+            Route::post('/broadcast/ai-generate', [\App\Http\Controllers\BroadcastController::class, 'aiGenerate'])->name('dashboard.broadcast.ai-generate');
+            Route::post('/broadcast/upload-media', [\App\Http\Controllers\BroadcastController::class, 'uploadMedia'])->name('dashboard.broadcast.upload-media');
+            Route::post('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'store'])->name('dashboard.broadcast.store');
+            Route::get('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'show'])->name('dashboard.broadcast.show');
+            Route::get('/broadcast/{broadcast}/edit', [\App\Http\Controllers\BroadcastController::class, 'edit'])->name('dashboard.broadcast.edit');
+            Route::put('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'update'])->name('dashboard.broadcast.update');
+            Route::delete('/broadcast/{broadcast}', [\App\Http\Controllers\BroadcastController::class, 'destroy'])->name('dashboard.broadcast.destroy');
+            Route::post('/broadcast/{broadcast}/duplicate', [\App\Http\Controllers\BroadcastController::class, 'duplicate'])->name('dashboard.broadcast.duplicate');
+            Route::post('/broadcast/{broadcast}/cancel', [\App\Http\Controllers\BroadcastController::class, 'cancel'])->name('dashboard.broadcast.cancel');
+            Route::post('/broadcast/{broadcast}/resend-failed', [\App\Http\Controllers\BroadcastController::class, 'resendFailed'])->name('dashboard.broadcast.resend-failed');
+            Route::get('/broadcast/{broadcast}/export', [\App\Http\Controllers\BroadcastController::class, 'export'])->name('dashboard.broadcast.export');
+        });
 
         // ─── Data AI (Sistem Catatan Informasi Bisnis) ─────────────────────────────
-        Route::get('/knowledge-base', [\App\Http\Controllers\DataAIController::class, 'index'])->name('dashboard.knowledge-base');
-        Route::post('/knowledge-base/data-ai', [\App\Http\Controllers\DataAIController::class, 'store'])->name('dashboard.data-ai.store');
-        Route::get('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'show'])->name('dashboard.data-ai.show');
-        Route::put('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'update'])->name('dashboard.data-ai.update');
-        Route::delete('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'destroy'])->name('dashboard.data-ai.destroy');
-        Route::get('/knowledge-base/data-ai-categories', [\App\Http\Controllers\DataAIController::class, 'categories'])->name('dashboard.data-ai.categories');
+        Route::middleware(['permission:knowledge_base'])->group(function () {
+            Route::get('/knowledge-base', [\App\Http\Controllers\DataAIController::class, 'index'])->name('dashboard.knowledge-base');
+            Route::post('/knowledge-base/data-ai', [\App\Http\Controllers\DataAIController::class, 'store'])->name('dashboard.data-ai.store');
+            Route::get('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'show'])->name('dashboard.data-ai.show');
+            Route::put('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'update'])->name('dashboard.data-ai.update');
+            Route::delete('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'destroy'])->name('dashboard.data-ai.destroy');
+            Route::get('/knowledge-base/data-ai-categories', [\App\Http\Controllers\DataAIController::class, 'categories'])->name('dashboard.data-ai.categories');
 
-        // Legacy: Documents (still accessible via direct URL if needed)
-        Route::get('/knowledge-base/statistics', [\App\Http\Controllers\KnowledgeBaseController::class, 'getStatistics'])->name('dashboard.knowledge-base.statistics');
-        Route::get('/knowledge-base/documents', [\App\Http\Controllers\DocumentController::class, 'index'])->name('dashboard.knowledge-base.documents');
-        Route::post('/knowledge-base/documents/upload', [\App\Http\Controllers\DocumentController::class, 'upload'])->name('dashboard.knowledge-base.documents.upload');
-        Route::delete('/knowledge-base/documents/{document}', [\App\Http\Controllers\DocumentController::class, 'delete'])->name('dashboard.knowledge-base.documents.delete');
-        Route::get('/knowledge-base/documents/{document}/status', [\App\Http\Controllers\DocumentController::class, 'status'])->name('dashboard.knowledge-base.documents.status');
-        Route::post('/knowledge-base/documents/{document}/reindex', [\App\Http\Controllers\DocumentController::class, 'reindex'])->name('dashboard.knowledge-base.documents.reindex');
+            // Legacy: Documents (still accessible via direct URL if needed)
+            Route::get('/knowledge-base/statistics', [\App\Http\Controllers\KnowledgeBaseController::class, 'getStatistics'])->name('dashboard.knowledge-base.statistics');
+            Route::get('/knowledge-base/documents', [\App\Http\Controllers\DocumentController::class, 'index'])->name('dashboard.knowledge-base.documents');
+            Route::post('/knowledge-base/documents/upload', [\App\Http\Controllers\DocumentController::class, 'upload'])->name('dashboard.knowledge-base.documents.upload');
+            Route::delete('/knowledge-base/documents/{document}', [\App\Http\Controllers\DocumentController::class, 'delete'])->name('dashboard.knowledge-base.documents.delete');
+            Route::get('/knowledge-base/documents/{document}/status', [\App\Http\Controllers\DocumentController::class, 'status'])->name('dashboard.knowledge-base.documents.status');
+            Route::post('/knowledge-base/documents/{document}/reindex', [\App\Http\Controllers\DocumentController::class, 'reindex'])->name('dashboard.knowledge-base.documents.reindex');
 
-        // Legacy: FAQ Management
-        Route::get('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'index'])->name('dashboard.knowledge-base.faq');
-        Route::post('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'store'])->name('dashboard.knowledge-base.faq.store');
-        Route::put('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'update'])->name('dashboard.knowledge-base.faq.update');
-        Route::delete('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'delete'])->name('dashboard.knowledge-base.faq.delete');
-        Route::get('/knowledge-base/faq/categories', [\App\Http\Controllers\FAQController::class, 'getCategories'])->name('dashboard.knowledge-base.faq.categories');
+            // Legacy: FAQ Management
+            Route::get('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'index'])->name('dashboard.knowledge-base.faq');
+            Route::post('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'store'])->name('dashboard.knowledge-base.faq.store');
+            Route::put('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'update'])->name('dashboard.knowledge-base.faq.update');
+            Route::delete('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'delete'])->name('dashboard.knowledge-base.faq.delete');
+            Route::get('/knowledge-base/faq/categories', [\App\Http\Controllers\FAQController::class, 'getCategories'])->name('dashboard.knowledge-base.faq.categories');
 
-        // Legacy: Knowledge Search / Test
-        Route::get('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'index'])->name('dashboard.knowledge-base.search');
-        Route::post('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'search'])->name('dashboard.knowledge-base.search.query');
-        Route::post('/knowledge-base/search/test', [\App\Http\Controllers\KnowledgeSearchController::class, 'testResponse'])->name('dashboard.knowledge-base.search.test');
+            // Legacy: Knowledge Search / Test
+            Route::get('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'index'])->name('dashboard.knowledge-base.search');
+            Route::post('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'search'])->name('dashboard.knowledge-base.search.query');
+            Route::post('/knowledge-base/search/test', [\App\Http\Controllers\KnowledgeSearchController::class, 'testResponse'])->name('dashboard.knowledge-base.search.test');
+        });
 
         // AI Settings & Auto Reply (Phase 6)
-        Route::get('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'index'])->name('dashboard.ai-settings');
-        Route::post('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'update'])->name('dashboard.ai-settings.update');
-        Route::post('/ai-settings/toggle', [\App\Http\Controllers\AISettingController::class, 'toggle'])->name('dashboard.ai-settings.toggle');
-        Route::get('/ai-settings/get', [\App\Http\Controllers\AISettingController::class, 'getSettings'])->name('dashboard.ai-settings.get');
-        Route::get('/ai-settings/statistics', [\App\Http\Controllers\AISettingController::class, 'getStatistics'])->name('dashboard.ai-settings.statistics');
-        Route::post('/ai-settings/validate', [\App\Http\Controllers\AISettingController::class, 'validateKey'])->name('dashboard.ai-settings.validate');
-        Route::post('/ai-settings/connection', [\App\Http\Controllers\AISettingController::class, 'saveConnection'])->name('dashboard.ai-settings.connection');
-        Route::post('/ai-settings/connection/delete', [\App\Http\Controllers\AISettingController::class, 'deleteConnection'])->name('dashboard.ai-settings.connection.delete');
-        Route::post('/ai-settings/select-model', [\App\Http\Controllers\AISettingController::class, 'selectModel'])->name('dashboard.ai-settings.select-model');
-        Route::post('/ai-settings/fetch-models', [\App\Http\Controllers\AISettingController::class, 'fetchModels'])->name('dashboard.ai-settings.fetch-models');
-        Route::post('/ai-settings/config', [\App\Http\Controllers\AISettingController::class, 'updateConfig'])->name('dashboard.ai-settings.config');
-        Route::post('/ai-settings/fallback', [\App\Http\Controllers\AISettingController::class, 'saveFallback'])->name('dashboard.ai-settings.save-fallback');
-        Route::post('/ai-settings/test-chat', [\App\Http\Controllers\AISettingController::class, 'testChat'])->name('dashboard.ai-settings.test-chat');
-        Route::post('/ai-settings/apply-template', [\App\Http\Controllers\AISettingController::class, 'applyTemplate'])->name('dashboard.ai-settings.apply-template');
-
+        Route::middleware(['permission:ai_settings'])->group(function () {
+            Route::get('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'index'])->name('dashboard.ai-settings');
+            Route::post('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'update'])->name('dashboard.ai-settings.update');
+            Route::post('/ai-settings/toggle', [\App\Http\Controllers\AISettingController::class, 'toggle'])->name('dashboard.ai-settings.toggle');
+            Route::get('/ai-settings/get', [\App\Http\Controllers\AISettingController::class, 'getSettings'])->name('dashboard.ai-settings.get');
+            Route::get('/ai-settings/statistics', [\App\Http\Controllers\AISettingController::class, 'getStatistics'])->name('dashboard.ai-settings.statistics');
+            Route::post('/ai-settings/validate', [\App\Http\Controllers\AISettingController::class, 'validateKey'])->name('dashboard.ai-settings.validate');
+            Route::post('/ai-settings/connection', [\App\Http\Controllers\AISettingController::class, 'saveConnection'])->name('dashboard.ai-settings.connection');
+            Route::post('/ai-settings/connection/delete', [\App\Http\Controllers\AISettingController::class, 'deleteConnection'])->name('dashboard.ai-settings.connection.delete');
+            Route::post('/ai-settings/select-model', [\App\Http\Controllers\AISettingController::class, 'selectModel'])->name('dashboard.ai-settings.select-model');
+            Route::post('/ai-settings/fetch-models', [\App\Http\Controllers\AISettingController::class, 'fetchModels'])->name('dashboard.ai-settings.fetch-models');
+            Route::post('/ai-settings/config', [\App\Http\Controllers\AISettingController::class, 'updateConfig'])->name('dashboard.ai-settings.config');
+            Route::post('/ai-settings/fallback', [\App\Http\Controllers\AISettingController::class, 'saveFallback'])->name('dashboard.ai-settings.save-fallback');
+            Route::post('/ai-settings/test-chat', [\App\Http\Controllers\AISettingController::class, 'testChat'])->name('dashboard.ai-settings.test-chat');
+            Route::post('/ai-settings/apply-template', [\App\Http\Controllers\AISettingController::class, 'applyTemplate'])->name('dashboard.ai-settings.apply-template');
+        });
 
         // AI Follow Up
-        Route::get('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'index'])->name('dashboard.follow-up.index');
-        Route::get('/follow-up/create', [\App\Http\Controllers\FollowUpController::class, 'create'])->name('dashboard.follow-up.create');
-        Route::post('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'store'])->name('dashboard.follow-up.store');
-        Route::get('/follow-up/history', [\App\Http\Controllers\FollowUpController::class, 'history'])->name('dashboard.follow-up.history');
-        Route::post('/follow-up/preview', [\App\Http\Controllers\FollowUpController::class, 'preview'])->name('dashboard.follow-up.preview');
-        Route::get('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'show'])->name('dashboard.follow-up.show');
-        Route::get('/follow-up/{campaign}/edit', [\App\Http\Controllers\FollowUpController::class, 'edit'])->name('dashboard.follow-up.edit');
-        Route::put('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'update'])->name('dashboard.follow-up.update');
-        Route::delete('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'destroy'])->name('dashboard.follow-up.destroy');
-        Route::post('/follow-up/{campaign}/toggle', [\App\Http\Controllers\FollowUpController::class, 'toggle'])->name('dashboard.follow-up.toggle');
-        Route::get('/follow-up/customer/{customer}', [\App\Http\Controllers\FollowUpController::class, 'customerDetail'])->name('dashboard.follow-up.customer');
-        Route::post('/follow-up/customer/{customer}/stop', [\App\Http\Controllers\FollowUpController::class, 'stopCustomer'])->name('dashboard.follow-up.customer.stop');
+        Route::middleware(['permission:ai_follow_up'])->group(function () {
+            Route::get('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'index'])->name('dashboard.follow-up.index');
+            Route::get('/follow-up/create', [\App\Http\Controllers\FollowUpController::class, 'create'])->name('dashboard.follow-up.create');
+            Route::post('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'store'])->name('dashboard.follow-up.store');
+            Route::get('/follow-up/history', [\App\Http\Controllers\FollowUpController::class, 'history'])->name('dashboard.follow-up.history');
+            Route::post('/follow-up/preview', [\App\Http\Controllers\FollowUpController::class, 'preview'])->name('dashboard.follow-up.preview');
+            Route::get('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'show'])->name('dashboard.follow-up.show');
+            Route::get('/follow-up/{campaign}/edit', [\App\Http\Controllers\FollowUpController::class, 'edit'])->name('dashboard.follow-up.edit');
+            Route::put('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'update'])->name('dashboard.follow-up.update');
+            Route::delete('/follow-up/{campaign}', [\App\Http\Controllers\FollowUpController::class, 'destroy'])->name('dashboard.follow-up.destroy');
+            Route::post('/follow-up/{campaign}/toggle', [\App\Http\Controllers\FollowUpController::class, 'toggle'])->name('dashboard.follow-up.toggle');
+            Route::get('/follow-up/customer/{customer}', [\App\Http\Controllers\FollowUpController::class, 'customerDetail'])->name('dashboard.follow-up.customer');
+            Route::post('/follow-up/customer/{customer}/stop', [\App\Http\Controllers\FollowUpController::class, 'stopCustomer'])->name('dashboard.follow-up.customer.stop');
+        });
 
         // WhatsApp Devices Management (Phase 4)
-        Route::get('/devices', [\App\Http\Controllers\DeviceController::class, 'index'])->name('dashboard.devices.index');
-        Route::post('/devices/connect', [\App\Http\Controllers\DeviceController::class, 'connect'])->name('dashboard.devices.connect.initiate');
-        Route::get('/devices/connect/{id}', [\App\Http\Controllers\DeviceController::class, 'connectPage'])->name('dashboard.devices.connect');
-        Route::get('/devices/connect/{id}/status', [\App\Http\Controllers\DeviceController::class, 'checkStatusAjax'])->name('dashboard.devices.connect.status');
-        Route::get('/devices/connect/{id}/qr', [\App\Http\Controllers\DeviceController::class, 'qrStatusAjax'])->name('dashboard.devices.connect.qr');
-        Route::post('/devices/connect/{id}/pairing-code', [\App\Http\Controllers\DeviceController::class, 'requestPairingCodeAjax'])->name('dashboard.devices.connect.pairing-code');
-        Route::get('/devices/{id}', [\App\Http\Controllers\DeviceController::class, 'show'])->name('dashboard.devices.show');
-        Route::post('/devices/{id}/disconnect', [\App\Http\Controllers\DeviceController::class, 'disconnect'])->name('dashboard.devices.disconnect');
-        Route::delete('/devices/{id}/delete', [\App\Http\Controllers\DeviceController::class, 'delete'])->name('dashboard.devices.delete');
+        Route::middleware(['permission:whatsapp_devices'])->group(function () {
+            Route::get('/devices', [\App\Http\Controllers\DeviceController::class, 'index'])->name('dashboard.devices.index');
+            Route::post('/devices/connect', [\App\Http\Controllers\DeviceController::class, 'connect'])->name('dashboard.devices.connect.initiate');
+            Route::get('/devices/connect/{id}', [\App\Http\Controllers\DeviceController::class, 'connectPage'])->name('dashboard.devices.connect');
+            Route::get('/devices/connect/{id}/status', [\App\Http\Controllers\DeviceController::class, 'checkStatusAjax'])->name('dashboard.devices.connect.status');
+            Route::get('/devices/connect/{id}/qr', [\App\Http\Controllers\DeviceController::class, 'qrStatusAjax'])->name('dashboard.devices.connect.qr');
+            Route::post('/devices/connect/{id}/pairing-code', [\App\Http\Controllers\DeviceController::class, 'requestPairingCodeAjax'])->name('dashboard.devices.connect.pairing-code');
+            Route::get('/devices/{id}', [\App\Http\Controllers\DeviceController::class, 'show'])->name('dashboard.devices.show');
+            Route::post('/devices/{id}/disconnect', [\App\Http\Controllers\DeviceController::class, 'disconnect'])->name('dashboard.devices.disconnect');
+            Route::delete('/devices/{id}/delete', [\App\Http\Controllers\DeviceController::class, 'delete'])->name('dashboard.devices.delete');
+        });
 
         // Inbox & Conversations (Phase 5)
-        Route::get('/inbox', [\App\Http\Controllers\InboxController::class, 'index'])->name('dashboard.inbox');
-        Route::get('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'show'])->name('dashboard.inbox.show');
-        Route::post('/inbox/{conversation}/send', [\App\Http\Controllers\InboxController::class, 'sendMessage'])->name('dashboard.inbox.send');
-        Route::post('/inbox/{conversation}/pin', [\App\Http\Controllers\InboxController::class, 'togglePin'])->name('dashboard.inbox.toggle-pin');
-        Route::post('/inbox/{conversation}/mute', [\App\Http\Controllers\InboxController::class, 'toggleMute'])->name('dashboard.inbox.toggle-mute');
-        Route::post('/inbox/{conversation}/archive', [\App\Http\Controllers\InboxController::class, 'archive'])->name('dashboard.inbox.archive');
-        Route::post('/inbox/{conversation}/unarchive', [\App\Http\Controllers\InboxController::class, 'unarchive'])->name('dashboard.inbox.unarchive');
-        Route::post('/inbox/{conversation}/mark-read', [\App\Http\Controllers\InboxController::class, 'markAsRead'])->name('dashboard.inbox.mark-read');
-        Route::post('/inbox/{conversation}/reset-ai', [\App\Http\Controllers\InboxController::class, 'resetAI'])->name('dashboard.inbox.reset-ai');
-        Route::delete('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'delete'])->name('dashboard.inbox.delete');
+        Route::middleware(['permission:inbox'])->group(function () {
+            Route::get('/inbox', [\App\Http\Controllers\InboxController::class, 'index'])->name('dashboard.inbox');
+            Route::get('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'show'])->name('dashboard.inbox.show');
+            Route::post('/inbox/{conversation}/send', [\App\Http\Controllers\InboxController::class, 'sendMessage'])->name('dashboard.inbox.send');
+            Route::post('/inbox/{conversation}/pin', [\App\Http\Controllers\InboxController::class, 'togglePin'])->name('dashboard.inbox.toggle-pin');
+            Route::post('/inbox/{conversation}/mute', [\App\Http\Controllers\InboxController::class, 'toggleMute'])->name('dashboard.inbox.toggle-mute');
+            Route::post('/inbox/{conversation}/archive', [\App\Http\Controllers\InboxController::class, 'archive'])->name('dashboard.inbox.archive');
+            Route::post('/inbox/{conversation}/unarchive', [\App\Http\Controllers\InboxController::class, 'unarchive'])->name('dashboard.inbox.unarchive');
+            Route::post('/inbox/{conversation}/mark-read', [\App\Http\Controllers\InboxController::class, 'markAsRead'])->name('dashboard.inbox.mark-read');
+            Route::post('/inbox/{conversation}/reset-ai', [\App\Http\Controllers\InboxController::class, 'resetAI'])->name('dashboard.inbox.reset-ai');
+            Route::delete('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'delete'])->name('dashboard.inbox.delete');
+        });
+
+        // AI Lead Assistant
+        Route::middleware(['permission:ai_lead_assistant'])->group(function () {
+            Route::get('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'aiLeadSettings'])->name('dashboard.leads.ai-settings');
+            Route::post('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'updateAiLeadSettings'])->name('dashboard.leads.ai-settings.update');
+        });
 
         // CRM Leads Management
-        Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
-        Route::get('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineIndex'])->name('dashboard.leads.pipeline');
-        Route::post('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineStore'])->name('dashboard.leads.pipeline.store');
-        Route::put('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineUpdate'])->name('dashboard.leads.pipeline.update');
-        Route::delete('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineDestroy'])->name('dashboard.leads.pipeline.destroy');
-        Route::post('/leads/pipeline/template', [\App\Http\Controllers\LeadController::class, 'pipelineApplyTemplate'])->name('dashboard.leads.pipeline.template');
-        Route::post('/leads/pipeline/reorder', [\App\Http\Controllers\LeadController::class, 'pipelineReorder'])->name('dashboard.leads.pipeline.reorder');
-        Route::post('/leads/update-status', [\App\Http\Controllers\LeadController::class, 'updateStatus'])->name('dashboard.leads.update-status');
-        Route::get('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'aiLeadSettings'])->name('dashboard.leads.ai-settings');
-        Route::post('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'updateAiLeadSettings'])->name('dashboard.leads.ai-settings.update');
-        Route::post('/leads/{contact}/ai-recommendation/approve', [\App\Http\Controllers\LeadController::class, 'approveAiRecommendation'])->name('dashboard.leads.approve-recommendation');
-        Route::post('/leads/{contact}/ai-recommendation/dismiss', [\App\Http\Controllers\LeadController::class, 'dismissAiRecommendation'])->name('dashboard.leads.dismiss-recommendation');
-        Route::get('/leads/{contact}', [\App\Http\Controllers\LeadController::class, 'show'])->name('dashboard.leads.show');
-        Route::post('/leads/{contact}/update-field', [\App\Http\Controllers\LeadController::class, 'updateField'])->name('dashboard.leads.update-field');
-        Route::post('/leads/{contact}/notes', [\App\Http\Controllers\LeadController::class, 'addNote'])->name('dashboard.leads.add-note');
-        Route::post('/leads/{contact}/tags', [\App\Http\Controllers\LeadController::class, 'addTag'])->name('dashboard.leads.add-tag');
-        Route::delete('/leads/{contact}/tags', [\App\Http\Controllers\LeadController::class, 'removeTag'])->name('dashboard.leads.remove-tag');
-        Route::post('/leads/{contact}/update-value', [\App\Http\Controllers\LeadController::class, 'updateValue'])->name('dashboard.leads.update-value');
-        Route::get('/leads/{contact}/activities', [\App\Http\Controllers\LeadController::class, 'activities'])->name('dashboard.leads.activities');
-        Route::post('/leads/{contact}/reminders', [\App\Http\Controllers\LeadController::class, 'addReminder'])->name('dashboard.leads.add-reminder');
-        Route::delete('/leads/reminders/{reminder}', [\App\Http\Controllers\LeadController::class, 'deleteReminder'])->name('dashboard.leads.delete-reminder');
+        Route::middleware(['permission:leads_crm'])->group(function () {
+            Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
+            Route::get('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineIndex'])->name('dashboard.leads.pipeline');
+            Route::post('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineStore'])->name('dashboard.leads.pipeline.store');
+            Route::put('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineUpdate'])->name('dashboard.leads.pipeline.update');
+            Route::delete('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineDestroy'])->name('dashboard.leads.pipeline.destroy');
+            Route::post('/leads/pipeline/template', [\App\Http\Controllers\LeadController::class, 'pipelineApplyTemplate'])->name('dashboard.leads.pipeline.template');
+            Route::post('/leads/pipeline/reorder', [\App\Http\Controllers\LeadController::class, 'pipelineReorder'])->name('dashboard.leads.pipeline.reorder');
+            Route::post('/leads/update-status', [\App\Http\Controllers\LeadController::class, 'updateStatus'])->name('dashboard.leads.update-status');
+            Route::post('/leads/{contact}/ai-recommendation/approve', [\App\Http\Controllers\LeadController::class, 'approveAiRecommendation'])->name('dashboard.leads.approve-recommendation');
+            Route::post('/leads/{contact}/ai-recommendation/dismiss', [\App\Http\Controllers\LeadController::class, 'dismissAiRecommendation'])->name('dashboard.leads.dismiss-recommendation');
+            Route::get('/leads/{contact}', [\App\Http\Controllers\LeadController::class, 'show'])->name('dashboard.leads.show');
+            Route::post('/leads/{contact}/update-field', [\App\Http\Controllers\LeadController::class, 'updateField'])->name('dashboard.leads.update-field');
+            Route::post('/leads/{contact}/notes', [\App\Http\Controllers\LeadController::class, 'addNote'])->name('dashboard.leads.add-note');
+            Route::post('/leads/{contact}/tags', [\App\Http\Controllers\LeadController::class, 'addTag'])->name('dashboard.leads.add-tag');
+            Route::delete('/leads/{contact}/tags', [\App\Http\Controllers\LeadController::class, 'removeTag'])->name('dashboard.leads.remove-tag');
+            Route::post('/leads/{contact}/update-value', [\App\Http\Controllers\LeadController::class, 'updateValue'])->name('dashboard.leads.update-value');
+            Route::get('/leads/{contact}/activities', [\App\Http\Controllers\LeadController::class, 'activities'])->name('dashboard.leads.activities');
+            Route::post('/leads/{contact}/reminders', [\App\Http\Controllers\LeadController::class, 'addReminder'])->name('dashboard.leads.add-reminder');
+            Route::delete('/leads/reminders/{reminder}', [\App\Http\Controllers\LeadController::class, 'deleteReminder'])->name('dashboard.leads.delete-reminder');
+        });
 
         // Contacts (Phase 5)
-        Route::get('/contacts', [\App\Http\Controllers\ContactController::class, 'index'])->name('dashboard.contacts');
-        Route::get('/contacts/create', [\App\Http\Controllers\ContactController::class, 'create'])->name('dashboard.contacts.create');
-        Route::post('/contacts', [\App\Http\Controllers\ContactController::class, 'store'])->name('dashboard.contacts.store');
-        Route::get('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'show'])->name('dashboard.contacts.show');
-        Route::get('/contacts/{contact}/edit', [\App\Http\Controllers\ContactController::class, 'edit'])->name('dashboard.contacts.edit');
-        Route::post('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'update'])->name('dashboard.contacts.update');
-        Route::delete('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'delete'])->name('dashboard.contacts.delete');
-        Route::post('/contacts/{contact}/block', [\App\Http\Controllers\ContactController::class, 'block'])->name('dashboard.contacts.block');
-        Route::post('/contacts/{contact}/unblock', [\App\Http\Controllers\ContactController::class, 'unblock'])->name('dashboard.contacts.unblock');
-        Route::post('/contacts/{contact}/reset-ai', [\App\Http\Controllers\ContactController::class, 'resetAI'])->name('dashboard.contacts.reset-ai');
-        Route::post('/contacts/{contact}/notes', [\App\Http\Controllers\ContactController::class, 'addNote'])->name('dashboard.contacts.add-note');
-        Route::post('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'updateNote'])->name('dashboard.contacts.update-note');
-        Route::delete('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'deleteNote'])->name('dashboard.contacts.delete-note');
-        Route::post('/contacts/notes/{note}/pin', [\App\Http\Controllers\ContactController::class, 'toggleNotePin'])->name('dashboard.contacts.toggle-note-pin');
-        Route::post('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'addTag'])->name('dashboard.contacts.add-tag');
-        Route::delete('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'removeTag'])->name('dashboard.contacts.remove-tag');
+        Route::middleware(['permission:contacts'])->group(function () {
+            Route::get('/contacts', [\App\Http\Controllers\ContactController::class, 'index'])->name('dashboard.contacts');
+            Route::get('/contacts/create', [\App\Http\Controllers\ContactController::class, 'create'])->name('dashboard.contacts.create');
+            Route::post('/contacts', [\App\Http\Controllers\ContactController::class, 'store'])->name('dashboard.contacts.store');
+            Route::get('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'show'])->name('dashboard.contacts.show');
+            Route::get('/contacts/{contact}/edit', [\App\Http\Controllers\ContactController::class, 'edit'])->name('dashboard.contacts.edit');
+            Route::post('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'update'])->name('dashboard.contacts.update');
+            Route::delete('/contacts/{contact}', [\App\Http\Controllers\ContactController::class, 'delete'])->name('dashboard.contacts.delete');
+            Route::post('/contacts/{contact}/block', [\App\Http\Controllers\ContactController::class, 'block'])->name('dashboard.contacts.block');
+            Route::post('/contacts/{contact}/unblock', [\App\Http\Controllers\ContactController::class, 'unblock'])->name('dashboard.contacts.unblock');
+            Route::post('/contacts/{contact}/reset-ai', [\App\Http\Controllers\ContactController::class, 'resetAI'])->name('dashboard.contacts.reset-ai');
+            Route::post('/contacts/{contact}/notes', [\App\Http\Controllers\ContactController::class, 'addNote'])->name('dashboard.contacts.add-note');
+            Route::post('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'updateNote'])->name('dashboard.contacts.update-note');
+            Route::delete('/contacts/notes/{note}', [\App\Http\Controllers\ContactController::class, 'deleteNote'])->name('dashboard.contacts.delete-note');
+            Route::post('/contacts/notes/{note}/pin', [\App\Http\Controllers\ContactController::class, 'toggleNotePin'])->name('dashboard.contacts.toggle-note-pin');
+            Route::post('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'addTag'])->name('dashboard.contacts.add-tag');
+            Route::delete('/contacts/{contact}/tags', [\App\Http\Controllers\ContactController::class, 'removeTag'])->name('dashboard.contacts.remove-tag');
+        });
 
         // Automation Builder (Phase 5 - Business Package Only)
-        Route::middleware(['check.feature:automation'])->group(function () {
+        Route::middleware(['permission:automation', 'check.feature:automation'])->group(function () {
             Route::get('/automation', [\App\Http\Controllers\AutomationController::class, 'index'])->name('dashboard.automation.index');
             Route::get('/automation/create', [\App\Http\Controllers\AutomationController::class, 'create'])->name('dashboard.automation.create');
             Route::post('/automation', [\App\Http\Controllers\AutomationController::class, 'store'])->name('dashboard.automation.store');
@@ -253,8 +274,8 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
         });
 
         // Analytics & Live Monitor
-        Route::get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
-        Route::get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
+        Route::middleware(['permission:analytics_dashboard'])->get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
+        Route::middleware(['permission:live_monitoring'])->get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
 
         // Team Management (Settings -> Team Management)
         Route::middleware(['permission:team_management'])->group(function () {

@@ -122,6 +122,22 @@ class WebhookController extends Controller
                         }
                     }
 
+                    // Retrieve user's workspace
+                    $workspaceId = \App\Models\Workspace::where('owner_id', $user->id)->value('id');
+                    if ($workspaceId) {
+                        \App\Services\AuditLogger::log(
+                            'Pembayaran berhasil & Subscription Aktif: ' . $package->name,
+                            'billing',
+                            [
+                                'package' => $package->name,
+                                'invoice' => $lockedTransaction->invoice_number,
+                                'amount' => $lockedTransaction->amount,
+                            ],
+                            $user->id,
+                            $workspaceId
+                        );
+                    }
+
                     // Dispatch Phase 3 events
                     event(new \App\Events\PaymentSuccess($lockedTransaction));
                     event(new \App\Events\SubscriptionActivated($subscription));

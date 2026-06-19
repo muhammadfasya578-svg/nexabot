@@ -150,6 +150,11 @@ class ContactController extends Controller
             }
         }
 
+        \App\Services\AuditLogger::log('Membuat lead baru', 'crm', [
+            'name' => $contact->name,
+            'phone' => $contact->phone_number,
+        ]);
+
         return redirect()->route('dashboard.contacts.show', $contact)
             ->with('success', 'Kontak berhasil dibuat');
     }
@@ -191,6 +196,11 @@ class ContactController extends Controller
             $contact->tags()->detach();
         }
 
+        \App\Services\AuditLogger::log('Mengubah lead', 'crm', [
+            'name' => $contact->name,
+            'phone' => $contact->phone_number,
+        ]);
+
         return redirect()->route('dashboard.contacts.show', $contact)
             ->with('success', 'Kontak berhasil diperbarui');
     }
@@ -201,6 +211,11 @@ class ContactController extends Controller
     public function delete(Contact $contact)
     {
         $this->authorize('delete', $contact);
+
+        \App\Services\AuditLogger::log('Menghapus lead', 'crm', [
+            'name' => $contact->name,
+            'phone' => $contact->phone_number,
+        ]);
 
         $this->contactService->delete($contact);
 

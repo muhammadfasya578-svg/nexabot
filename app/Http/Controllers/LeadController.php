@@ -224,6 +224,10 @@ class LeadController extends Controller
                 'activity_type' => 'status_change',
                 'description' => "Status diubah dari **{$oldStatusName}** ke **{$newStatus->name}**",
             ]);
+            \App\Services\AuditLogger::log('Mengubah Status Lead', 'crm', [
+                'lead' => $contact->name ?: $contact->phone_number,
+                'detail' => "{$oldStatusName} → {$newStatus->name}",
+            ]);
         }
         return response()->json([
             'success' => true,
@@ -1122,6 +1126,11 @@ class LeadController extends Controller
             'sort_order' => $maxOrder + 1,
         ]);
 
+        \App\Services\AuditLogger::log("Menambahkan tahapan CRM baru: '{$status->name}'", 'crm', [
+            'name' => $status->name,
+            'color' => $status->color,
+        ]);
+
         return redirect()->back()->with('success', "Status '{$status->name}' berhasil ditambahkan.");
     }
 
@@ -1139,6 +1148,8 @@ class LeadController extends Controller
             'conditions' => 'nullable|string',
         ]);
 
+        $oldName = $status->name;
+
         $status->update([
             'name' => $validated['name'],
             'color' => $validated['color'],
@@ -1149,6 +1160,12 @@ class LeadController extends Controller
         // Also update the lead_status name in contacts that currently reference this status
         Contact::where('lead_status_id', $status->id)->update([
             'lead_status' => $status->name
+        ]);
+
+        \App\Services\AuditLogger::log("Mengubah tahapan CRM: '{$oldName}' → '{$status->name}'", 'crm', [
+            'old_name' => $oldName,
+            'new_name' => $status->name,
+            'color' => $status->color,
         ]);
 
         return redirect()->back()->with('success', "Status '{$status->name}' berhasil diperbarui.");
@@ -1183,6 +1200,7 @@ class LeadController extends Controller
             ]);
         }
 
+        $statusName = $status->name;
         $status->delete();
 
         // Reorder remaining statuses
@@ -1192,7 +1210,11 @@ class LeadController extends Controller
             $r->update(['sort_order' => $order++]);
         }
 
-        return redirect()->back()->with('success', "Status '{$status->name}' berhasil dihapus.");
+        \App\Services\AuditLogger::log("Menghapus tahapan CRM: '{$statusName}'", 'crm', [
+            'name' => $statusName,
+        ]);
+
+        return redirect()->back()->with('success', "Status '{$statusName}' berhasil dihapus.");
     }
 
     /**
@@ -1205,6 +1227,10 @@ class LeadController extends Controller
         ]);
 
         $this->applyPipelineTemplate(Auth::id(), $validated['template']);
+
+        \App\Services\AuditLogger::log("Menerapkan template pipeline CRM: '{$validated['template']}'", 'crm', [
+            'template' => $validated['template'],
+        ]);
 
         return redirect()->back()->with('success', 'Template pipeline berhasil diterapkan.');
     }

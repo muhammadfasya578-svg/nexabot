@@ -463,6 +463,12 @@ class AISettingController extends Controller
             $aiSetting->is_enabled = $request->boolean('is_enabled');
             $aiSetting->save();
 
+            \App\Services\AuditLogger::log('Mengubah AI Settings', 'ai', [
+                'bot_name' => $validated['bot_name'],
+                'priority_mode' => $validated['priority_mode'],
+                'knowledge_source' => $validated['knowledge_source'],
+            ]);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Assistant configuration saved successfully',
@@ -529,6 +535,11 @@ class AISettingController extends Controller
                 'user_id' => $user->id,
                 'template_id' => $template->id,
                 'applied_at' => now(),
+            ]);
+
+            \App\Services\AuditLogger::log('Menerapkan Template AI: ' . $template->name, 'ai', [
+                'template_id' => $template->id,
+                'template_name' => $template->name,
             ]);
 
             return response()->json([
@@ -881,6 +892,11 @@ class AISettingController extends Controller
 
         $aiSetting->is_enabled = !$aiSetting->is_enabled;
         $aiSetting->save();
+
+        \App\Services\AuditLogger::log(
+            $aiSetting->is_enabled ? 'Mengaktifkan AI Auto-Reply' : 'Menonaktifkan AI Auto-Reply',
+            'ai'
+        );
 
         return response()->json([
             'status' => 'success',

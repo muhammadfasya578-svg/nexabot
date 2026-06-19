@@ -250,4 +250,59 @@ class TeamManagementTest extends TestCase
         $response->assertRedirect(route('dashboard'));
         $response->assertSessionHas('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
     }
+
+    /**
+     * Test team member route access control via direct URL.
+     */
+    public function test_team_member_cannot_access_unauthorized_routes_via_direct_url(): void
+    {
+        $memberUser = User::create([
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'google_id' => 'google_charlie_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox'], // Only has 'inbox' permission
+        ]);
+
+        // 1. Accessing Inbox (should be permitted)
+        $responseInbox = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->get(route('dashboard.inbox'));
+
+        $responseInbox->assertStatus(200);
+
+        // 2. Accessing Contacts (should be blocked)
+        $responseContacts = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->get(route('dashboard.contacts'));
+
+        $responseContacts->assertStatus(403);
+
+        // 3. Accessing AI Settings (should be blocked)
+        $responseAiSettings = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->get(route('dashboard.ai-settings'));
+
+        $responseAiSettings->assertStatus(403);
+    }
 }

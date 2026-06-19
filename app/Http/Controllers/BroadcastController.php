@@ -175,6 +175,10 @@ class BroadcastController extends Controller
             $isDraft = !$request->has('send_now');
 
             if ($isDraft) {
+                \App\Services\AuditLogger::log('Membuat broadcast draf: ' . $broadcast->campaign_name, 'broadcast', [
+                    'campaign' => $broadcast->campaign_name,
+                    'recipients' => $totalRecipients,
+                ]);
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                     ->with('success', 'Broadcast saved as draft successfully');
             }
@@ -182,10 +186,19 @@ class BroadcastController extends Controller
             $sendNow = empty($validated['scheduled_at']);
             if ($sendNow) {
                 $this->broadcastService->queueBroadcast($broadcast, true);
+                \App\Services\AuditLogger::log('Menjalankan broadcast: ' . $broadcast->campaign_name, 'broadcast', [
+                    'campaign' => $broadcast->campaign_name,
+                    'recipients' => $totalRecipients,
+                ]);
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                     ->with('success', 'Broadcast queued successfully');
             } else {
                 $this->broadcastService->queueBroadcast($broadcast, false);
+                \App\Services\AuditLogger::log('Menjadwalkan broadcast: ' . $broadcast->campaign_name, 'broadcast', [
+                    'campaign' => $broadcast->campaign_name,
+                    'recipients' => $totalRecipients,
+                    'scheduled_at' => $validated['scheduled_at'] ?? '',
+                ]);
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                     ->with('success', 'Broadcast scheduled successfully');
             }
@@ -302,7 +315,13 @@ class BroadcastController extends Controller
         $this->authorize('delete', $broadcast);
 
         try {
+            $campaignName = $broadcast->campaign_name;
             $this->broadcastService->delete($broadcast);
+
+            \App\Services\AuditLogger::log('Menghapus broadcast: ' . $campaignName, 'broadcast', [
+                'campaign' => $campaignName,
+            ]);
+
             return redirect()->route('dashboard.broadcast.index')
                 ->with('success', 'Broadcast deleted successfully');
         } catch (\Exception $e) {
