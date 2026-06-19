@@ -497,6 +497,11 @@
                                             </template>
                                         </div>
                                         <div class="flex items-center gap-2 ml-auto">
+                                            <button type="button" x-show="fallbackValidationStatus === 'connected'" @click="disconnectFallback()"
+                                                class="px-4 py-2 text-xs font-semibold rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition shadow-sm">
+                                                <i data-lucide="unlink" class="w-3.5 h-3.5 inline mr-1"></i>
+                                                Putus Koneksi
+                                            </button>
                                             <button type="button" @click="validateFallbackKey()"
                                                 :disabled="(!fallbackApiKey && fallbackProvider !== 'ollama') || fallbackValidationStatus === 'validating'"
                                                 class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm">
@@ -2063,6 +2068,53 @@
                     } catch (err) {
                         console.error(err);
                         alert('Gagal menyimpan AI Fallback. Silakan coba lagi.');
+                    } finally {
+                        this.isSavingFallback = false;
+                    }
+                },
+
+                async disconnectFallback() {
+                    if (!confirm('Apakah Anda yakin ingin memutus koneksi fallback anti-down ini?')) return;
+
+                    this.isSavingFallback = true;
+                    try {
+                        const response = await fetch('{{ route("dashboard.ai-settings.save-fallback") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                fallback_provider: '',
+                                fallback_model: '',
+                                fallback_api_key: '',
+                                fallback_base_url: ''
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.status === 'success') {
+                            this.fallbackProvider = '';
+                            this.fallbackModel = '';
+                            this.fallbackApiKey = '';
+                            this.fallbackBaseUrl = '';
+                            this.fallbackValidationStatus = '';
+                            this.fallbackModelsList = [];
+                            this.fallbackModelSearch = '';
+                            
+                            if (typeof lucide !== 'undefined') {
+                                setTimeout(() => lucide.createIcons(), 50);
+                            }
+
+                            alert('✓ Koneksi fallback berhasil diputus');
+                        } else {
+                            alert('Error: ' + (data.message || 'Gagal memutus koneksi fallback'));
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Gagal memutus koneksi fallback. Silakan coba lagi.');
                     } finally {
                         this.isSavingFallback = false;
                     }
