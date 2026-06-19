@@ -416,7 +416,7 @@
                                 <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Riwayat Status</h4>
                                 <span class="text-[10px] font-bold text-slate-400">Scroll untuk melihat semua</span>
                             </div>
-                            <div id="insights-status-history" class="relative ml-2 max-h-[340px] space-y-4 overflow-y-auto border-l-2 border-slate-100 pl-5 pr-2"></div>
+                            <div id="insights-status-history" class="relative max-h-[340px] overflow-y-auto pl-4 pr-2"></div>
                         </div>
                         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
                             <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-4">Analitik Status</h4>
@@ -440,7 +440,7 @@
                             <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Timeline Aktivitas Lead</h4>
                             <span class="text-[10px] font-bold text-slate-400">Scroll untuk melihat semua</span>
                         </div>
-                        <div id="insights-lead-timeline" class="relative ml-2 max-h-[420px] space-y-5 overflow-y-auto border-l-2 border-slate-100 pl-5 pr-2"></div>
+                        <div id="insights-lead-timeline" class="relative max-h-[420px] overflow-y-auto pl-6 pr-2"></div>
                     </div>
                 </div>
 
@@ -571,7 +571,7 @@
                     <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">Timeline Aktivitas</h4>
 
                     <!-- Timeline container -->
-                    <div class="relative pl-6 border-l-2 border-slate-200 space-y-6 ml-2" id="drawer-activities-timeline">
+                    <div class="relative pl-6 pr-2" id="drawer-activities-timeline">
                         <!-- Loaded dynamically via JS -->
                     </div>
                 </div>
@@ -943,8 +943,8 @@
             `).join('');
 
             document.getElementById('insights-status-history').innerHTML = (insights.status_history || []).map((item) => `
-                <div class="relative">
-                    <span class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-green-600 border-4 border-white shadow"></span>
+                <div class="relative pl-6 border-l-2 border-slate-100 pb-4 last:pb-0">
+                    <span class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-green-600 border-4 border-white shadow"></span>
                     <p class="text-[10px] font-bold text-slate-400">${escapeHtml(item.date)} ${escapeHtml(item.time)}</p>
                     <p class="text-sm font-extrabold text-slate-800">${escapeHtml(item.status)}</p>
                     <p class="mt-1 text-xs text-slate-500">${escapeHtml(item.description || '')}</p>
@@ -983,8 +983,8 @@
             ].map(([label, value]) => insightMiniCard(label, value)).join('');
 
             document.getElementById('insights-lead-timeline').innerHTML = (insights.timeline || []).map((item) => `
-                <div class="relative">
-                    <span class="absolute -left-[31px] top-0 w-7 h-7 rounded-full bg-white border border-green-100 text-green-600 flex items-center justify-center shadow-sm">
+                <div class="relative pl-8 border-l-2 border-slate-100 pb-5 last:pb-0">
+                    <span class="absolute -left-[15px] top-0 w-7 h-7 rounded-full bg-white border border-green-100 text-green-600 flex items-center justify-center shadow-sm">
                         <i data-lucide="${item.icon || 'circle'}" class="w-3.5 h-3.5"></i>
                     </span>
                     <p class="text-[10px] font-bold text-slate-400">${escapeHtml(item.time)}</p>
@@ -1075,12 +1075,11 @@
                                     <p class="text-xs font-bold">Belum ada aktivitas tercatat</p>
                                 </div>
                             `;
-                        } else {
-                            data.activities.forEach(a => {
+                        } else {                             data.activities.forEach(a => {
                                 const node = document.createElement('div');
-                                node.className = "relative";
+                                node.className = "relative pl-8 border-l-2 border-slate-200 pb-6 last:pb-0";
                                 node.innerHTML = `
-                                    <span class="absolute -left-9 top-0.5 w-6 h-6 rounded-full border flex items-center justify-center shadow-3xs ${a.color_classes}">
+                                    <span class="absolute -left-[14px] top-0.5 w-6 h-6 rounded-full border flex items-center justify-center shadow-3xs ${a.color_classes}">
                                         <i data-lucide="${a.icon}" class="w-3 h-3"></i>
                                     </span>
                                     <div>
@@ -1089,7 +1088,7 @@
                                     </div>
                                 `;
                                 timeline.appendChild(node);
-                            });
+                            });;
                             if (typeof lucide !== 'undefined') {
                                 lucide.createIcons();
                             }

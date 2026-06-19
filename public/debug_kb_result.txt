@@ -1,18 +1,6 @@
-=== DEBUG FOR USER 50 ===
-Name: AI Customer Service Tebus Emas
+=== DEBUG FOR USER 1 ===
+Name: Marisa Kilback
 Can Access KB: YES
-AI Setting Mode: use_knowledge
-AI Priority Mode: knowledge_first
-KB ID: 37
-KB Total Chunks: 1
-KB Total Docs in DB: 1
-  - Doc ID: 19 | File: kak-rara-data-ai-harga.txt | Status: completed | Chunks: 1 | Err: None
-    Actual chunks in database: 1
-Search 'Pegadaian' results count: 0
+No KB found.
 Pending Jobs in DB: 0
-Failed Jobs in DB: 22
-    - ID: 22 | Failed At: 2026-06-12 22:30:02 | Err: Illuminate\Database\Eloquent\ModelNotFoundException: No query results for model [App\Models\Broadcast]. in /var/www/html/vendor/laravel/framework/src/...
-    - ID: 21 | Failed At: 2026-06-10 14:11:28 | Err: Illuminate\Database\Eloquent\ModelNotFoundException: No query results for model [App\Models\Broadcast]. in /var/www/html/vendor/laravel/framework/src/...
-    - ID: 20 | Failed At: 2026-06-10 14:10:27 | Err: Illuminate\Database\Eloquent\ModelNotFoundException: No query results for model [App\Models\Broadcast]. in /var/www/html/vendor/laravel/framework/src/...
-    - ID: 19 | Failed At: 2026-06-09 20:52:15 | Err: Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\ProcessAIAutoReplyJob has been attempted too many times. in /var/www/html/vendor/laravel/frame...
-    - ID: 18 | Failed At: 2026-06-08 23:54:07 | Err: Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\ProcessAIAutoReplyJob has been attempted too many times. in /var/www/html/vendor/laravel/frame...
+Failed Jobs in DB: 0

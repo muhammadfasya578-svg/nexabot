@@ -101,7 +101,7 @@
                                     @endif
 
                                     @if($status->conditions)
-                                        <div class="bg-white/60 rounded-xl p-2.5 border border-slate-155 mt-1">
+                                        <div class="bg-white/60 rounded-xl p-2.5 border border-slate-200 mt-1">
                                             <span class="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block mb-1">Pemicu Kondisi AI:</span>
                                             <div class="flex flex-wrap gap-1">
                                                 @foreach(explode("\n", $status->conditions) as $cond)
@@ -155,7 +155,7 @@
                 <form action="{{ route('dashboard.leads.pipeline.template') }}" method="POST" class="space-y-3">
                     @csrf
                     <div class="grid grid-cols-1 gap-2.5">
-                        <label class="relative border border-green-200 hover:border-green-350 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-green-50/60 hover:bg-white">
+                        <label class="relative border border-green-200 hover:border-green-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-green-50/60 hover:bg-white">
                             <input type="radio" name="template" value="umum" class="mt-1 accent-green-600" checked>
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Umum / Fleksibel</span>
@@ -163,7 +163,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="toko_online" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Toko Online / Retail</span>
@@ -171,7 +171,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="ppdb_sekolah" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">PPDB / Pendidikan</span>
@@ -179,7 +179,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="klinik" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Klinik / Kesehatan</span>
@@ -187,7 +187,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="properti" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Properti / Real Estate</span>
@@ -195,7 +195,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="travel" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Tour & Travel</span>
@@ -203,7 +203,7 @@
                             </div>
                         </label>
 
-                        <label class="relative border border-slate-200 hover:border-slate-355 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
+                        <label class="relative border border-slate-200 hover:border-slate-300 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition bg-slate-50/50 hover:bg-white">
                             <input type="radio" name="template" value="agency" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Agency / Jasa Proyek</span>

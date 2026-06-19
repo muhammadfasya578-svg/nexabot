@@ -379,7 +379,7 @@
                     </div>
 
                     <!-- SECTION 3.5: AI Fallback Configuration -->
-                    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
                         <div
                             class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 rounded-t-2xl">
                         </div>
@@ -514,7 +514,7 @@
                                         <label
                                             class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Cari
                                             & Pilih Model Cadangan</label>
-                                        <div class="space-y-2">
+                                        <div class="space-y-2 relative" x-data="{ isOpen: false }" @click.away="isOpen = false">
                                             <!-- Search input for fallback model -->
                                             <div class="relative">
                                                 <div
@@ -526,12 +526,56 @@
                                                     </svg>
                                                 </div>
                                                 <input type="text" x-model="fallbackModelSearch"
+                                                    @focus="isOpen = true"
+                                                    @input="isOpen = true"
                                                     placeholder="Cari model cadangan..."
                                                     class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-xs transition shadow-sm">
                                             </div>
-                                            <select x-model="fallbackModel" x-html="getFallbackModelsOptionsHtml()"
-                                                class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
-                                            </select>
+                                            
+                                            <!-- Custom Dropdown select trigger -->
+                                            <div class="relative">
+                                                <button type="button" @click="isOpen = !isOpen"
+                                                    class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm text-left flex justify-between items-center">
+                                                    <span x-text="fallbackModel ? getFallbackModelName(fallbackModel) : '-- Pilih Model Cadangan --'"></span>
+                                                    <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="isOpen ? 'transform rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                    </svg>
+                                                </button>
+                                                
+                                                <!-- Dropdown options panel -->
+                                                <div x-show="isOpen" 
+                                                    x-transition:enter="transition ease-out duration-100"
+                                                    x-transition:enter-start="transform opacity-0 scale-95"
+                                                    x-transition:enter-end="transform opacity-100 scale-100"
+                                                    x-transition:leave="transition ease-in duration-75"
+                                                    x-transition:leave-start="transform opacity-100 scale-100"
+                                                    x-transition:leave-end="transform opacity-0 scale-95"
+                                                    class="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto p-1.5 space-y-0.5"
+                                                    style="display: none;">
+                                                    
+                                                    <button type="button" @click="fallbackModel = ''; isOpen = false"
+                                                        class="w-full text-left px-3 py-2 rounded-md text-xs hover:bg-slate-50 transition text-slate-500 italic">
+                                                        -- Pilih Model Cadangan --
+                                                    </button>
+                                                    
+                                                    <template x-for="m in getFilteredFallbackModels()" :key="m.id">
+                                                        <button type="button" @click="fallbackModel = m.id; isOpen = false"
+                                                            class="w-full text-left px-3 py-2 rounded-md text-xs hover:bg-slate-50 transition flex items-center justify-between"
+                                                            :class="m.id === fallbackModel ? 'bg-amber-50 text-amber-700 font-semibold' : 'text-slate-700'">
+                                                            <span x-text="m.name"></span>
+                                                            <svg x-show="m.id === fallbackModel" class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                                            </svg>
+                                                        </button>
+                                                    </template>
+                                                    
+                                                    <template x-if="getFilteredFallbackModels().length === 0">
+                                                        <div class="px-3 py-2 text-xs text-slate-400 italic text-center">
+                                                            Tidak ada model yang cocok
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </div>
                                         </div>
                                         <p class="text-[11px] text-slate-500 mt-1">
                                             Pilih model AI cadangan yang akan dijalankan ketika koneksi utama gagal.
@@ -1446,7 +1490,20 @@
                     // and pre-populate model list from static catalog — no network call needed.
                     if (this.fallbackProvider && this.fallbackApiKey) {
                         this.fallbackValidationStatus = 'connected';
-                        this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        let list = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        if (this.fallbackModel && !list.some(m => m.id === this.fallbackModel)) {
+                            let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                            if (catalogModel) {
+                                list.push(catalogModel);
+                            } else {
+                                list.push({
+                                    id: this.fallbackModel,
+                                    name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                    provider: this.fallbackProvider
+                                });
+                            }
+                        }
+                        this.fallbackModelsList = list;
                     }
                 },
 
@@ -1780,7 +1837,20 @@
                                 // Key sudah tersimpan sebelumnya, langsung mark connected
                                 // tanpa network call ke provider AI
                                 this.fallbackValidationStatus = 'connected';
-                                this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                                let list = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                                if (this.fallbackModel && !list.some(m => m.id === this.fallbackModel)) {
+                                    let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                                    if (catalogModel) {
+                                        list.push(catalogModel);
+                                    } else {
+                                        list.push({
+                                            id: this.fallbackModel,
+                                            name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                            provider: this.fallbackProvider
+                                        });
+                                    }
+                                }
+                                this.fallbackModelsList = list;
                             }
                         } else {
                             this.fallbackModel = '';
@@ -1802,7 +1872,20 @@
                     // Just mark as connected since it was saved previously
                     if (this.fallbackApiKey === '••••••••••••••••') {
                         this.fallbackValidationStatus = 'connected';
-                        this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        let list = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        if (this.fallbackModel && !list.some(m => m.id === this.fallbackModel)) {
+                            let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                            if (catalogModel) {
+                                list.push(catalogModel);
+                            } else {
+                                list.push({
+                                    id: this.fallbackModel,
+                                    name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                    provider: this.fallbackProvider
+                                });
+                            }
+                        }
+                        this.fallbackModelsList = list;
                         return;
                     }
 
@@ -1827,16 +1910,55 @@
                         const data = await response.json();
                         this.fallbackValidationStatus = data.status;
                         if (data.status === 'connected' && data.models && data.models.length) {
-                            this.fallbackModelsList = data.models;
+                            let list = data.models;
+                            if (this.fallbackModel && !list.some(m => m.id === this.fallbackModel)) {
+                                let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                                if (catalogModel) {
+                                    list.push(catalogModel);
+                                } else {
+                                    list.push({
+                                        id: this.fallbackModel,
+                                        name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                        provider: this.fallbackProvider
+                                    });
+                                }
+                            }
+                            this.fallbackModelsList = list;
                         } else {
                             // Fallback to static catalog models
-                            this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                            let list = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                            if (this.fallbackModel && !list.some(m => m.id === this.fallbackModel)) {
+                                let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                                if (catalogModel) {
+                                    list.push(catalogModel);
+                                } else {
+                                    list.push({
+                                        id: this.fallbackModel,
+                                        name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                        provider: this.fallbackProvider
+                                    });
+                                }
+                            }
+                            this.fallbackModelsList = list;
                         }
                     } catch (err) {
                         console.error(err);
                         this.fallbackValidationStatus = 'network_error';
                         // Fallback to static catalog models
-                        this.fallbackModelsList = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        let list = this.modelCatalog.filter(m => m.provider === this.fallbackProvider);
+                        if (this.fallbackModel && !list.some(m => m.id === this.fallbackModel)) {
+                            let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                            if (catalogModel) {
+                                list.push(catalogModel);
+                            } else {
+                                list.push({
+                                    id: this.fallbackModel,
+                                    name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                    provider: this.fallbackProvider
+                                });
+                            }
+                        }
+                        this.fallbackModelsList = list;
                     }
                     setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
                 },
@@ -1844,9 +1966,23 @@
                 getFallbackModelsOptionsHtml() {
                     let html = '<option value="">-- Pilih Model Cadangan --</option>';
                     const query = this.fallbackModelSearch ? this.fallbackModelSearch.trim().toLowerCase() : '';
-                    let filtered = this.fallbackModelsList;
+                    let filtered = [...this.fallbackModelsList];
+                    
+                    if (this.fallbackModel && !filtered.some(m => m.id === this.fallbackModel)) {
+                        let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                        if (catalogModel) {
+                            filtered.push(catalogModel);
+                        } else {
+                            filtered.push({
+                                id: this.fallbackModel,
+                                name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                provider: this.fallbackProvider
+                            });
+                        }
+                    }
+
                     if (query) {
-                        filtered = this.fallbackModelsList.filter(m =>
+                        filtered = filtered.filter(m =>
                             m.name.toLowerCase().includes(query) ||
                             m.id.toLowerCase().includes(query) ||
                             m.id === this.fallbackModel
@@ -1857,6 +1993,42 @@
                         html += `<option value="${m.id}"${isSelected}>${m.name}</option>`;
                     });
                     return html;
+                },
+
+                getFallbackModelName(modelId) {
+                    if (!modelId) return '';
+                    let model = this.fallbackModelsList.find(m => m.id === modelId);
+                    if (!model) {
+                        model = this.modelCatalog.find(m => m.id === modelId);
+                    }
+                    return model ? model.name : (modelId.split('/').pop() || modelId);
+                },
+
+                getFilteredFallbackModels() {
+                    const query = this.fallbackModelSearch ? this.fallbackModelSearch.trim().toLowerCase() : '';
+                    let filtered = [...this.fallbackModelsList];
+                    
+                    if (this.fallbackModel && !filtered.some(m => m.id === this.fallbackModel)) {
+                        let catalogModel = this.modelCatalog.find(m => m.id === this.fallbackModel);
+                        if (catalogModel) {
+                            filtered.push(catalogModel);
+                        } else {
+                            filtered.push({
+                                id: this.fallbackModel,
+                                name: this.fallbackModel.split('/').pop() || this.fallbackModel,
+                                provider: this.fallbackProvider
+                            });
+                        }
+                    }
+
+                    if (query) {
+                        filtered = filtered.filter(m =>
+                            m.name.toLowerCase().includes(query) ||
+                            m.id.toLowerCase().includes(query) ||
+                            m.id === this.fallbackModel
+                        );
+                    }
+                    return filtered;
                 },
 
                 async saveFallback() {
