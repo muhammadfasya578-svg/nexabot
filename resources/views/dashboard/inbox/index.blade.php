@@ -26,16 +26,30 @@
         /* Mobile responsive chat constraints */
         @media (max-width: 1023px) {
             html body main.flex-1.overflow-y-auto {
-                display: block !important;
-                height: auto !important;
-                overflow: visible !important;
-                padding: 1rem !important;
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+                height: calc(100vh - 5rem) !important;
+                height: calc(100dvh - 5rem) !important;
+                padding: 0 !important;
+                margin: 0 !important;
             }
 
-            /* Make the chat card itself fit the viewport height on mobile */
+            /* Make the grid fill the container */
+            html body main.flex-1.overflow-y-auto>div.grid {
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+                height: 100% !important;
+                gap: 0 !important;
+            }
+
+            /* Make the chat card and sidebar full screen on mobile */
             html body main.flex-1.overflow-y-auto>div.grid>div {
-                height: calc(100vh - 11rem) !important;
-                min-height: 450px !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                border-radius: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
             }
         }
     </style>
