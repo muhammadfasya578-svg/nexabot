@@ -91,8 +91,8 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-slate-600">
-                                <a href="https://wa.me/{{ str_replace(['+', '-', ' '], '', $contact->phone_number) }}" target="_blank" class="hover:text-emerald-600">
-                                    {{ $contact->phone_number }}
+                                <a href="https://wa.me/{{ str_replace(['+', '-', ' ', '@s.whatsapp.net', '@lid'], '', $contact->clean_phone) }}" target="_blank" class="hover:text-emerald-600 font-medium">
+                                    {{ $contact->display_phone }}
                                 </a>
                             </td>
                             <td class="px-6 py-4">

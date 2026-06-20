@@ -85,7 +85,7 @@
                             <tr class="hover:bg-slate-50/50 transition">
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-slate-900 text-sm">{{ $item->contact->name ?? 'Pelanggan' }}</div>
-                                    <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ $item->contact->phone_number }}</div>
+                                    <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ $item->contact->display_phone }}</div>
                                 </td>
                                 <td class="px-6 py-4 text-center">
                                     <div class="text-xs font-extrabold text-slate-800">{{ $item->follow_up_count }} / {{ $campaign->max_follow_up }}</div>

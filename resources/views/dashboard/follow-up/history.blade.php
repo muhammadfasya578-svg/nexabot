@@ -51,7 +51,7 @@
                             <tr class="hover:bg-slate-50/50 transition">
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-slate-900 text-sm">{{ $log->contact->name ?? 'Pelanggan' }}</div>
-                                    <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ $log->contact->phone_number }}</div>
+                                    <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ $log->contact->display_phone }}</div>
                                 </td>
                                 <td class="px-6 py-4">
                                     @if($log->campaign)

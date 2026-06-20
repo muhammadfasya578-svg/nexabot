@@ -39,6 +39,7 @@ class BroadcastControllerTest extends TestCase
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => bcrypt('password'),
+            'onboarding_completed' => true,
         ]);
 
         // Create subscription
@@ -55,12 +56,13 @@ class BroadcastControllerTest extends TestCase
             'user_id' => $this->user->id,
             'subscription_id' => $this->subscription->id,
             'phone_number' => '628123456789',
+            'session_name' => 'session_test_123',
             'status' => 'connected',
         ]);
     }
 
     /** @test */
-    public function user_can_view_broadcast_dashboard()
+    public function test_user_can_view_broadcast_dashboard()
     {
         $response = $this->actingAs($this->user)
             ->get('/dashboard/broadcast');
@@ -70,7 +72,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_access_create_form()
+    public function test_user_can_access_create_form()
     {
         $response = $this->actingAs($this->user)
             ->get('/dashboard/broadcast/create');
@@ -80,7 +82,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_create_broadcast()
+    public function test_user_can_create_broadcast()
     {
         $response = $this->actingAs($this->user)
             ->post('/dashboard/broadcast', [
@@ -102,7 +104,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_view_broadcast_details()
+    public function test_user_can_view_broadcast_details()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,
@@ -124,7 +126,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_edit_draft_broadcast()
+    public function test_user_can_edit_draft_broadcast()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,
@@ -152,7 +154,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_cannot_edit_sent_broadcast()
+    public function test_user_cannot_edit_sent_broadcast()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,
@@ -173,7 +175,7 @@ class BroadcastControllerTest extends TestCase
                 'message_content' => 'Updated message',
             ]);
 
-        $response->assertRedirect();
+        $response->assertStatus(403);
         $this->assertDatabaseHas('broadcasts', [
             'id' => $broadcast->id,
             'campaign_name' => 'Test Campaign', // Should not be updated
@@ -181,7 +183,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_delete_broadcast()
+    public function test_user_can_delete_broadcast()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,
@@ -202,7 +204,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_duplicate_broadcast()
+    public function test_user_can_duplicate_broadcast()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,
@@ -227,7 +229,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function broadcast_service_calculates_statistics()
+    public function test_broadcast_service_calculates_statistics()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,
@@ -252,39 +254,40 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function basic_user_cannot_create_broadcast()
+    public function test_unauthorized_package_cannot_access_broadcast()
     {
-        $basicPackage = Package::create([
-            'name' => 'Basic',
-            'slug' => 'basic',
+        $unauthorizedPackage = Package::create([
+            'name' => 'Trial',
+            'slug' => 'trial',
             'price' => 0,
-            'description' => 'Basic Plan',
+            'description' => 'Trial Plan',
             'status' => 'active',
-            'duration_days' => 30,
+            'duration_days' => 7,
         ]);
 
-        $basicUser = User::create([
-            'name' => 'Basic User',
-            'email' => 'basic@example.com',
+        $unauthorizedUser = User::create([
+            'name' => 'Trial User',
+            'email' => 'trial@example.com',
             'password' => bcrypt('password'),
+            'onboarding_completed' => true,
         ]);
 
-        $basicSubscription = Subscription::create([
-            'user_id' => $basicUser->id,
-            'package_id' => $basicPackage->id,
+        $subscription = Subscription::create([
+            'user_id' => $unauthorizedUser->id,
+            'package_id' => $unauthorizedPackage->id,
             'started_at' => now(),
-            'expired_at' => now()->addDays(30),
+            'expired_at' => now()->addDays(7),
             'status' => 'active',
         ]);
 
-        $response = $this->actingAs($basicUser)
+        $response = $this->actingAs($unauthorizedUser)
             ->get('/dashboard/broadcast');
 
         $response->assertViewIs('dashboard.feature_placeholder');
     }
 
     /** @test */
-    public function service_calculates_monthly_usage()
+    public function test_service_calculates_monthly_usage()
     {
         // Create multiple broadcasts this month
         for ($i = 0; $i < 3; $i++) {
@@ -307,7 +310,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function pro_user_respects_monthly_limit()
+    public function test_pro_user_respects_monthly_limit()
     {
         $service = new BroadcastService();
 
@@ -335,7 +338,7 @@ class BroadcastControllerTest extends TestCase
     }
 
     /** @test */
-    public function user_can_personalize_message()
+    public function test_user_can_personalize_message()
     {
         $broadcast = Broadcast::create([
             'user_id' => $this->user->id,

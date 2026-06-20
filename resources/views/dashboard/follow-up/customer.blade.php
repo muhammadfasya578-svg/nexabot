@@ -16,7 +16,7 @@
         <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
             <div class="space-y-1">
                 <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ $customer->contact->name ?? 'Pelanggan' }}</h1>
-                <p class="text-sm text-slate-500 font-medium">{{ $customer->contact->phone_number }}</p>
+                <p class="text-sm text-slate-500 font-medium">{{ $customer->contact->display_phone }}</p>
             </div>
             <div>
                 @php

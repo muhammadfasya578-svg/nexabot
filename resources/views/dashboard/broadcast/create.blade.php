@@ -376,7 +376,7 @@
                                         <input type="checkbox" name="contact_ids[]" value="{{ $contact->id }}"
                                             class="contact-checkbox w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500">
                                         <span class="ml-2.5">{{ $contact->name }} <span
-                                                class="text-slate-400 font-normal">({{ explode('@', $contact->phone_number)[0] }})</span></span>
+                                                class="text-slate-400 font-normal">({{ $contact->display_phone }})</span></span>
                                     </label>
                                 @endforeach
                             </div>

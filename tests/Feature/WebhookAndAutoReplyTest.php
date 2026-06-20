@@ -559,4 +559,64 @@ class WebhookAndAutoReplyTest extends TestCase
         // Verify that ProcessAIAutoReplyJob was NOT dispatched
         Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
     }
+
+    public function test_webhook_handles_whatsapp_lid_correctly(): void
+    {
+        Queue::fake();
+
+        // 1. Send webhook with a WhatsApp LID
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '63261043122385@lid',
+            'whatsappLid' => '63261043122385',
+            'senderName' => 'LID Customer',
+            'text' => 'Hello from LID!',
+            'messageType' => 'text',
+        ]);
+
+        $response->assertStatus(200);
+
+        // Verify contact is created with LID stored in whatsapp_lid and clean ID in phone_number
+        $contact = Contact::where('user_id', $this->user->id)
+            ->where('whatsapp_lid', '63261043122385')
+            ->first();
+
+        $this->assertNotNull($contact);
+        $this->assertEquals('63261043122385', $contact->phone_number);
+        $this->assertEquals('63261043122385', $contact->whatsapp_lid);
+        $this->assertEquals('WhatsApp User (Private ID)', $contact->display_phone);
+    }
+
+    public function test_webhook_heals_contact_when_real_phone_received(): void
+    {
+        Queue::fake();
+
+        // Create contact pre-emptively with only LID in phone_number (simulating old data or unresolved LID)
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'phone_number' => '63261043122385',
+            'whatsapp_lid' => '63261043122385',
+            'name' => 'LID Customer',
+            'status' => 'active',
+        ]);
+
+        // Webhook receives message with real phone number mapped to the same LID
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '6289605309300@s.whatsapp.net',
+            'whatsappLid' => '63261043122385',
+            'senderName' => 'Healed Customer',
+            'text' => 'Hello, I have a real number now!',
+            'messageType' => 'text',
+        ]);
+
+        $response->assertStatus(200);
+
+        // Verify that the existing contact has been healed to the real phone number
+        $contact->refresh();
+        $this->assertEquals('6289605309300', $contact->phone_number);
+        $this->assertEquals('63261043122385', $contact->whatsapp_lid);
+        $this->assertEquals('6289605309300', $contact->display_phone);
+    }
 }

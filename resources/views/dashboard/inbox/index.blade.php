@@ -133,7 +133,7 @@
                                 <span
                                     class="text-xs text-slate-400 shrink-0">{{ $conversation->last_message_at?->diffForHumans() ?? '-' }}</span>
                             </div>
-                            <p class="text-xs text-slate-500 truncate">{{ $conversation->contact->phone_number }}</p>
+                            <p class="text-xs text-slate-500 truncate">{{ $conversation->contact->display_phone }}</p>
                             <p class="text-xs text-slate-600 truncate mt-1">
                                 {{ Str::limit($conversation->last_message, 50) ?? 'Tidak ada pesan' }}</p>
                         </div>
@@ -183,7 +183,7 @@
                         </div>
                         <div>
                             <h3 class="font-bold text-slate-900">{{ $activeConversation->contact->name }}</h3>
-                            <p class="text-xs text-slate-500">{{ $activeConversation->contact->phone_number }}</p>
+                            <p class="text-xs text-slate-500">{{ $activeConversation->contact->display_phone }}</p>
                         </div>
                     </div>
 
@@ -387,7 +387,7 @@
                         @endif
                     </div>
                     <h4 class="font-bold text-slate-900">{{ $contact->name }}</h4>
-                    <p class="text-xs text-slate-500">{{ $contact->phone_number }}</p>
+                    <p class="text-xs text-slate-500">{{ $contact->display_phone }}</p>
                 </div>
 
                 {{-- Stats --}}

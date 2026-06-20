@@ -23,8 +23,8 @@
 
                 <div class="flex-1">
                     <h2 class="text-2xl font-extrabold text-slate-900">{{ $contact->name }}</h2>
-                    <a href="https://wa.me/{{ str_replace(['+', '-', ' '], '', $contact->phone_number) }}" target="_blank" class="text-sm text-emerald-600 hover:text-emerald-700">
-                        {{ $contact->phone_number }}
+                    <a href="https://wa.me/{{ str_replace(['+', '-', ' ', '@s.whatsapp.net', '@lid'], '', $contact->clean_phone) }}" target="_blank" class="text-sm text-emerald-600 hover:text-emerald-700 font-semibold">
+                        {{ $contact->display_phone }}
                     </a>
 
                     <div class="mt-3 flex items-center gap-2">

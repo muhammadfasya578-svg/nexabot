@@ -174,7 +174,7 @@
                                     <div class="flex items-center justify-between gap-2 mb-3">
                                         <p class="text-[10px] font-medium text-slate-400 flex items-center gap-1 truncate">
                                             <i data-lucide="phone" class="w-3 h-3 text-slate-350"></i>
-                                            {{ $lead->phone_number }}
+                                            {{ $lead->display_phone }}
                                         </p>
                                         @if($lead->lead_value > 0)
                                             <span
@@ -757,7 +757,7 @@
 
             // Header title
             document.getElementById('drawer-title-name').innerText = c.name;
-            document.getElementById('drawer-title-phone').innerHTML = `<i data-lucide="phone" class="w-3.5 h-3.5"></i> ${c.phone_number}`;
+            document.getElementById('drawer-title-phone').innerHTML = `<i data-lucide="phone" class="w-3.5 h-3.5"></i> ${c.display_phone || c.clean_phone || c.phone_number}`;
 
             // Form & metadata
             document.getElementById('drawer-status-select').value = c.lead_status_id || '';

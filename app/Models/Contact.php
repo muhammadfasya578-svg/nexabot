@@ -13,6 +13,7 @@ class Contact extends Model
         'user_id',
         'device_id',
         'phone_number',
+        'whatsapp_lid',
         'name',
         'profile_picture',
         'last_interaction',
@@ -34,6 +35,11 @@ class Contact extends Model
         'is_blocked' => 'boolean',
         'total_messages' => 'integer',
         'reset_ai_at' => 'datetime',
+    ];
+
+    protected $appends = [
+        'clean_phone',
+        'display_phone',
     ];
 
     /**
@@ -137,5 +143,32 @@ class Contact extends Model
     public function getUnreadCountAttribute(): int
     {
         return $this->messages()->where('direction', 'inbound')->whereNull('read_at')->count();
+    }
+
+    public function getCleanPhoneAttribute(): string
+    {
+        if (empty($this->phone_number)) {
+            return '';
+        }
+        return explode('@', $this->phone_number)[0];
+    }
+
+    /**
+     * Get human-readable display representation of phone number
+     */
+    public function getDisplayPhoneAttribute(): string
+    {
+        $clean = $this->clean_phone;
+        if (str_starts_with($clean, '1203')) {
+            return $clean;
+        }
+
+        if (str_contains($this->phone_number, '@lid') 
+            || (!empty($this->whatsapp_lid) && $clean === $this->whatsapp_lid)
+            || strlen($clean) >= 14
+        ) {
+            return 'WhatsApp User (Private ID)';
+        }
+        return $clean;
     }
 }

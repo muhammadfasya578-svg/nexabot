@@ -752,10 +752,60 @@ class AutomationController extends Controller
         }
 
         // 3. Find or create contact
-        $contact = Contact::firstOrCreate(
-            ['user_id' => $user->id, 'phone_number' => $senderPhone],
-            ['device_id' => $device->id, 'name' => $senderName, 'status' => 'active', 'total_messages' => 0]
-        );
+        $whatsappLid = $request->input('whatsappLid');
+        $senderPhoneClean = explode('@', $senderPhone)[0];
+        
+        if (empty($whatsappLid) && str_ends_with($senderPhone, '@lid')) {
+            $whatsappLid = explode('@', $senderPhone)[0];
+        }
+
+        $contact = null;
+
+        if (!empty($whatsappLid)) {
+            $contact = Contact::where('user_id', $user->id)
+                ->where(function ($query) use ($whatsappLid) {
+                    $query->where('whatsapp_lid', $whatsappLid)
+                          ->orWhere('phone_number', $whatsappLid)
+                          ->orWhere('phone_number', $whatsappLid . '@lid');
+                })
+                ->first();
+        }
+
+        if (!$contact) {
+            $contact = Contact::where('user_id', $user->id)
+                ->where(function ($query) use ($senderPhoneClean) {
+                    $query->where('phone_number', $senderPhoneClean)
+                          ->orWhere('phone_number', $senderPhoneClean . '@lid');
+                })
+                ->first();
+        }
+
+        if ($contact) {
+            $updates = [];
+            
+            if (!empty($whatsappLid) && $contact->whatsapp_lid !== $whatsappLid) {
+                $updates['whatsapp_lid'] = $whatsappLid;
+            }
+
+            if (!empty($whatsappLid) && $contact->phone_number === $whatsappLid && $senderPhoneClean !== $whatsappLid) {
+                $updates['phone_number'] = $senderPhoneClean;
+                Log::info("Webhook: Healed contact phone number from LID {$whatsappLid} to real phone number {$senderPhoneClean}");
+            }
+            
+            if (!empty($updates)) {
+                $contact->update($updates);
+            }
+        } else {
+            $contact = Contact::create([
+                'user_id' => $user->id,
+                'device_id' => $device->id,
+                'phone_number' => $senderPhoneClean,
+                'whatsapp_lid' => $whatsappLid,
+                'name' => $senderName,
+                'status' => 'active',
+                'total_messages' => 0
+            ]);
+        }
 
         // 4. Idempotency check & save message
         $messageService = new MessageService();
