@@ -4,7 +4,7 @@
 @section('page_title', 'Manajemen Anggota Tim')
 
 @section('content')
-<div class="p-6 space-y-6 max-h-screen overflow-y-auto">
+<div class="space-y-6 min-w-0">
     {{-- Alerts --}}
     @if(session('success'))
         <div class="p-4 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-2xl flex items-center gap-3 text-sm animate-[fadeIn_0.3s_ease-out]">
@@ -195,7 +195,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table class="w-full text-left border-collapse min-w-[650px]">
                         <thead>
                             <tr class="border-b border-slate-100">
                                 <th class="pb-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Nama & Email</th>

@@ -4,7 +4,7 @@
 @section('page_title', 'Audit Log & Team Monitoring')
 
 @section('content')
-<div class="p-6 space-y-6 max-h-screen overflow-y-auto" x-data="{ 
+<div class="space-y-6 min-w-0" x-data="{ 
     activeTab: 'logs', 
     selectedDetail: null,
     selectedMemberForLogs: '' 
@@ -27,22 +27,31 @@
     </div>
 
     {{-- Tabs Navigation --}}
-    <div class="flex items-center gap-2 border-b border-slate-100 pb-px">
+    <style>
+        .tabs-nav::-webkit-scrollbar {
+            display: none;
+        }
+        .tabs-nav {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+    <div class="flex items-center gap-2 border-b border-slate-100 pb-px overflow-x-auto flex-nowrap tabs-nav">
         <button @click="activeTab = 'logs'" 
             :class="activeTab === 'logs' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-400 hover:text-slate-600'" 
-            class="px-5 py-3 text-xs font-extrabold border-b-2 transition duration-200 cursor-pointer flex items-center gap-2">
+            class="px-5 py-3 text-xs font-extrabold border-b-2 transition duration-200 cursor-pointer flex items-center gap-2 shrink-0">
             <i data-lucide="history" class="w-4 h-4"></i>
             Audit Log Detail
         </button>
         <button @click="activeTab = 'activity'" 
             :class="activeTab === 'activity' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-400 hover:text-slate-600'" 
-            class="px-5 py-3 text-xs font-extrabold border-b-2 transition duration-200 cursor-pointer flex items-center gap-2">
+            class="px-5 py-3 text-xs font-extrabold border-b-2 transition duration-200 cursor-pointer flex items-center gap-2 shrink-0">
             <i data-lucide="activity" class="w-4 h-4"></i>
             Aktivitas Workspace
         </button>
         <button @click="activeTab = 'performance'" 
             :class="activeTab === 'performance' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-400 hover:text-slate-600'" 
-            class="px-5 py-3 text-xs font-extrabold border-b-2 transition duration-200 cursor-pointer flex items-center gap-2">
+            class="px-5 py-3 text-xs font-extrabold border-b-2 transition duration-200 cursor-pointer flex items-center gap-2 shrink-0">
             <i data-lucide="award" class="w-4 h-4"></i>
             Performa Anggota Tim
         </button>
@@ -145,7 +154,7 @@
                     <p class="text-xs text-slate-400 mt-1.5 max-w-sm mx-auto leading-relaxed">Coba ubah kriteria pencarian atau filter untuk menemukan aktivitas yang Anda cari.</p>
                 </div>
             @else
-                <div class="overflow-x-auto -mx-6">
+                <div class="overflow-x-auto -mx-6 px-6">
                     <table class="w-full text-left border-collapse min-w-[900px]">
                         <thead>
                             <tr class="border-b border-slate-100 bg-slate-50/50">
@@ -458,7 +467,7 @@
     <div x-show="activeTab === 'performance'" class="space-y-6" x-transition>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {{-- Leaderboard (1/3 Width) --}}
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-6">
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-6 min-w-0">
                 <div>
                     <h3 class="text-sm font-extrabold text-slate-850 flex items-center gap-2">
                         <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
@@ -470,8 +479,8 @@
                 <div class="space-y-4">
                     @php $rank = 1; @endphp
                     @forelse($leaderboard as $lb)
-                        <div class="flex items-center justify-between p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-2xl transition">
-                            <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-between p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-2xl transition gap-3 min-w-0">
+                            <div class="flex items-center gap-3 min-w-0">
                                 {{-- Rank circle --}}
                                 <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 
                                     {{ $rank === 1 ? 'bg-amber-50 text-amber-600 border border-amber-200' : ($rank === 2 ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-slate-50 text-slate-400') }}">
@@ -479,9 +488,9 @@
                                 </div>
                                 <img src="{{ $lb->user->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($lb->user->email))) . '?d=mp' }}"
                                     class="h-8 w-8 rounded-full border border-slate-200 object-cover shrink-0" alt="">
-                                <div>
-                                    <h4 class="text-xs font-extrabold text-slate-800">{{ $lb->user->name }}</h4>
-                                    <p class="text-[9px] text-slate-400 font-medium">{{ $lb->user->email }}</p>
+                                <div class="min-w-0">
+                                    <h4 class="text-xs font-extrabold text-slate-800 truncate">{{ $lb->user->name }}</h4>
+                                    <p class="text-[9px] text-slate-400 font-medium truncate" title="{{ $lb->user->email }}">{{ $lb->user->email }}</p>
                                 </div>
                             </div>
                             <span class="px-2.5 py-1 bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-black rounded-lg shrink-0">
@@ -498,7 +507,7 @@
             </div>
 
             {{-- Breakdown Matrix (2/3 Width) --}}
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm lg:col-span-2 space-y-6">
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm lg:col-span-2 space-y-6 min-w-0">
                 <div>
                     <h3 class="text-sm font-extrabold text-slate-850 flex items-center gap-2">
                         <i data-lucide="grid" class="w-4 h-4 text-emerald-600"></i>
@@ -507,7 +516,7 @@
                     <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Analisis kontribusi masing-masing staf untuk setiap modul (Inbox, CRM, AI, dll).</p>
                 </div>
 
-                <div class="overflow-x-auto -mx-6">
+                <div class="overflow-x-auto -mx-6 px-6">
                     <table class="w-full text-left border-collapse min-w-[700px]">
                         <thead>
                             <tr class="border-b border-slate-100 bg-slate-50/50">
