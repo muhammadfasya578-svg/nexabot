@@ -28,14 +28,15 @@
             perusahaan yang membutuhkan sistem customer service otomatis 24 jam.
         </p>
     </div>
-    <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+    <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         @php
             $plans = [
-            ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic', 'coming_soon' => false],
-            ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp49.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Custom flow', 'Manajemen Tim (2 Anggota)'], 'highlight' => true, 'url' => 'pro', 'coming_soon' => false],
-            ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp149.000/bulan', 'features' => ['Semua fitur Pro', 'Analytics & Live Monitor', 'Broadcast WhatsApp', 'Akses Tim Granular (10 Anggota)', 'Audit Logs'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
-            ['slug' => 'smart-admission', 'name' => 'Smart Admission', 'price' => '', 'features' => ['Sistem PMB otomatis', 'Dashboard monitoring', 'Landing page pendaftaran', 'Follow up calon siswa', 'Broadcast informasi'], 'highlight' => false, 'url' => 'smart-admission', 'coming_soon' => true],
-        ];
+                ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'original_price' => null, 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic', 'coming_soon' => false],
+                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp149.000/bulan', 'original_price' => 'Rp299.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Custom flow', 'Manajemen Tim (2 Anggota)'], 'highlight' => false, 'url' => 'pro', 'coming_soon' => false],
+                ['slug' => 'Pro + AI', 'name' => 'Pro + AI', 'price' => 'Rp249.000/bulan', 'original_price' => 'Rp499.000/bulan', 'features' => ['Semua fitur Pro', 'AI Included (10M Token)', 'Tidak perlu setup API AI sendiri'], 'highlight' => true, 'url' => 'pro-ai', 'coming_soon' => false],
+                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp349.000/bulan', 'original_price' => 'Rp699.000/bulan', 'features' => ['Semua fitur Pro', 'Analytics & Live Monitor', 'Broadcast WhatsApp', 'Akses Tim Granular (10 Anggota)', 'Audit Logs'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
+                ['slug' => 'Business + AI', 'name' => 'Business + AI', 'price' => 'Rp499.000/bulan', 'original_price' => 'Rp999.000/bulan', 'features' => ['Semua fitur Business', 'AI Included (33.3M Token)', 'Tidak perlu setup API AI sendiri'], 'highlight' => false, 'url' => 'business-ai', 'coming_soon' => false],
+            ];
         @endphp
         @foreach ($plans as $plan)
             @php
@@ -54,9 +55,14 @@
                                     <span class="bg-amber-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">Soon</span>
                                 @endif
                             </p>
-                            <p class="mt-4 text-2xl font-semibold tracking-tight text-[#0f172a]">
-                                @if(!empty($plan['price'])) {{ $plan['price'] }} @endif
-                            </p>
+                            <div class="mt-4 flex flex-col justify-start">
+                                @if(!empty($plan['original_price']))
+                                    <span class="text-xs line-through text-slate-400 font-medium mb-0.5">{{ $plan['original_price'] }}</span>
+                                @endif
+                                <p class="text-2xl font-bold tracking-tight text-[#0f172a]">
+                                    @if(!empty($plan['price'])) {{ $plan['price'] }} @endif
+                                </p>
+                            </div>
                         </div>
                         @if ($plan['highlight'])
                             <span

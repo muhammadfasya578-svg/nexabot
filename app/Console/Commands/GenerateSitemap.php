@@ -36,10 +36,6 @@ class GenerateSitemap extends Command
                     ->setPriority(0.9)
             )
             ->add(
-                Url::create('https://nexabot.click/pricing/smart-admission')
-                    ->setPriority(0.9)
-            )
-            ->add(
                 Url::create('https://nexabot.click/blog')
                     ->setPriority(0.8)
             );

@@ -5,6 +5,7 @@
             'name' => 'Free',
             'badge' => 'WhatsApp Chatbot AI',
             'price' => 'Gratis',
+            'original_price' => null,
             'period' => '/bulan',
             'description' => 'Paket WhatsApp Chatbot AI untuk UMKM dan bisnis kecil yang ingin membalas chat pelanggan secara otomatis, meningkatkan respon customer, dan menjalankan WhatsApp Automation 24 jam nonstop.',
             'features' => [
@@ -50,7 +51,8 @@
             'name' => 'Pro',
             'title' => 'WhatsApp Automation & AI Follow Up - NexaBot AI',
             'badge' => 'WhatsApp Automation',
-            'price' => 'Rp49.000',
+            'price' => 'Rp149.000',
+            'original_price' => 'Rp299.000',
             'period' => '/bulan',
             'description' => 'Paket WhatsApp Automation dan AI Chatbot untuk bisnis yang ingin melakukan follow up otomatis, meningkatkan closing penjualan, dan mengelola lead secara lebih efektif melalui WhatsApp.',
             'features' => [
@@ -96,7 +98,8 @@
             'name' => 'Business',
             'title' => 'Business Automation, WhatsApp Broadcast & Google Sheets - NexaBot AI',
             'badge' => 'Business Automation',
-            'price' => 'Rp149.000',
+            'price' => 'Rp349.000',
+            'original_price' => 'Rp699.000',
             'period' => '/bulan',
             'description' => 'Solusi WhatsApp Chatbot AI dan Business Automation lengkap dengan dashboard monitoring, WhatsApp Broadcast, Lead Management, serta integrasi Google Sheets untuk kebutuhan bisnis yang berkembang.',
             'features' => [
@@ -138,51 +141,75 @@
             ],
             'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Business'
         ],
-        'smart-admission' => [
-            'name' => 'Smart Admission System',
-            'title' => 'Sistem PPDB & PMB Otomatis Berbasis WhatsApp - NexaBot AI',
-            'badge' => 'Education Automation',
-            'price' => 'Setup Rp500.000+',
-            'period' => '',
-            'description' => 'Sistem PPDB dan PMB otomatis berbasis WhatsApp Chatbot AI yang membantu sekolah dan kampus mengelola pendaftaran, follow up calon siswa, broadcast informasi, dan monitoring data pendaftar secara terpusat.',
+        'pro-ai' => [
+            'name' => 'Pro + AI',
+            'title' => 'WhatsApp Automation & AI Included (10M Token) - NexaBot AI',
+            'badge' => 'WhatsApp Automation + AI',
+            'price' => 'Rp249.000',
+            'original_price' => 'Rp499.000',
+            'period' => '/bulan',
+            'description' => 'Paket WhatsApp Automation dan AI Chatbot dengan kuota AI bawaan sebesar 10 juta token per bulan. Anda tidak perlu repot melakukan setup API AI sendiri.',
             'features' => [
-                'Sistem PMB / PPDB otomatis full-stack',
-                'Landing Page Pendaftaran Kustom premium & elegan',
-                'Dashboard monitoring status pendaftar lengkap',
-                'WhatsApp Auto-Sender OTP & Kartu Ujian',
-                'Follow-up otomatis calon siswa yang belum melengkapi berkas',
-                'Broadcast massal info ujian & kelulusan siswa',
-                'Integrasi sistem Payment Gateway biaya formulir'
+                'Semua Fitur Paket Pro',
+                'AI Included (Kuota 10.000.000 Token / Bulan)',
+                'Tidak perlu menyiapkan API AI sendiri (BYOK)',
+                'Deteksi Intent & Keyword AI yang natural',
+                'Follow Up Otomatis (Mengirim pengingat terjadwal)',
+                'Rancang Alur Percakapan Mandiri (Custom Flow)',
+                'Dedicated prioritas Customer Support'
             ],
             'benefits' => [
-                'Meningkatkan rasio konversi pendaftar hingga daftar ulang hingga 60%.',
-                'Mengurangi beban kerja administratif tim panitia PPDB/PMB hingga 80%.',
-                'Memberikan kesan profesional pertama yang prestisius bagi calon wali murid/siswa.'
+                'Meningkatkan persentase Closing Penjualan hingga 40%.',
+                'Menggunakan infrastruktur AI bawaan NexaBot yang cepat dan stabil.',
+                'Menghemat waktu pendaftaran, konfigurasi, dan biaya API AI eksternal.'
             ],
             'workflow' => [
-                'trigger' => 'Calon Pendaftar Mengisi Form',
-                'trigger_desc' => 'Siswa mendaftar di landing page tapi belum mengunggah berkas.',
-                'action' => 'Reminder Berkas Otomatis',
-                'action_desc' => 'WhatsApp otomatis mengirim pengingat setiap 2 hari: "Halo [Nama]! Jangan lupa lengkapi berkas pendaftaran Anda agar bisa mengikuti tes seleksi gelombang ini ya."'
+                'trigger' => 'Pesan Masuk WhatsApp',
+                'trigger_desc' => 'Customer bertanya tentang produk Anda.',
+                'action' => 'Response AI Otomatis',
+                'action_desc' => 'NexaBot AI memproses pesan menggunakan token bawaan dan menjawab secara instan dan natural tanpa perlu setup API key.'
             ],
             'faqs' => [
-                [
-                    'q' => 'Apa itu WhatsApp Chatbot AI?',
-                    'a' => 'WhatsApp Chatbot AI adalah sistem otomatis yang dapat membalas pesan pelanggan, menjawab pertanyaan, dan membantu bisnis melayani customer selama 24 jam.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot cocok untuk UMKM?',
-                    'a' => 'Ya. NexaBot dirancang untuk UMKM, toko online, sekolah, klinik, dan berbagai jenis bisnis yang ingin meningkatkan pelayanan pelanggan melalui WhatsApp.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot mendukung WhatsApp Automation?',
-                    'a' => 'Ya. NexaBot mendukung auto reply, follow up otomatis, broadcast WhatsApp, lead management, dan integrasi Google Sheets.'
-                ],
-                ['q' => 'Apakah landing page menggunakan logo sekolah kami?', 'a' => 'Ya. Landing page akan dirancang khusus mengikuti identitas visual, logo, warna, dan domain institusi sekolah/kampus Anda.'],
-                ['q' => 'Bagaimana sistem pembayaran formulirnya?', 'a' => 'Sistem diintegrasikan dengan payment gateway terpercaya agar calon wali murid bisa membayar via transfer bank, e-wallet (Dana/OVO/Qris) secara otomatis.'],
-                ['q' => 'Apakah ada panduan penggunaan bagi panitia?', 'a' => 'Tentu. Kami menyediakan training lengkap, dokumentasi panduan, serta support teknis siaga selama masa pendaftaran berlangsung.']
+                ['q' => 'Apa itu paket Pro + AI?', 'a' => 'Paket Pro + AI adalah paket Pro yang sudah dilengkapi kuota token AI gratis dari kami sebanyak 10 juta token per bulan.'],
+                ['q' => 'Apakah 10 juta token itu banyak?', 'a' => 'Sangat banyak! 10 juta token setara dengan puluhan ribu percakapan panjang per bulan untuk melayani pembeli.'],
+                ['q' => 'Apakah saya harus mendaftar API AI eksternal?', 'a' => 'Tidak perlu. Semua infrastruktur AI sudah kami sediakan secara instan.']
             ],
-            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20sistem%20Smart%20Admission'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Pro%20AI'
+        ],
+        'business-ai' => [
+            'name' => 'Business + AI',
+            'title' => 'Business Automation & AI Included (33.3M Token) - NexaBot AI',
+            'badge' => 'Business Automation + AI',
+            'price' => 'Rp499.000',
+            'original_price' => 'Rp999.000',
+            'period' => '/bulan',
+            'description' => 'Solusi WhatsApp Chatbot AI lengkap dengan kuota AI bawaan sebesar 33,3 juta token per bulan untuk kebutuhan tim CS dan kolaborasi bisnis berkembang.',
+            'features' => [
+                'Semua Fitur Paket Business',
+                'AI Included (Kuota 33.300.000 Token / Bulan)',
+                'Tidak perlu menyiapkan API AI sendiri (BYOK)',
+                'Sistem Multi-Admin (Hak akses tim CS tak terbatas)',
+                'Dashboard Analitik Performa Closing & Chat',
+                'Fitur Broadcast Massal WhatsApp massal terjadwal',
+                'Integrasi Otomatis Google Sheet real-time'
+            ],
+            'benefits' => [
+                'Kolaborasi tim CS menjadi mudah karena terpantau di satu dashboard.',
+                'Menggunakan infrastruktur AI bawaan NexaBot dengan kuota sangat melimpah.',
+                'Semua leads & data penjualan tersimpan rapi secara otomatis di Google Sheet tanpa copas.'
+            ],
+            'workflow' => [
+                'trigger' => 'Order Transaksi Baru',
+                'trigger_desc' => 'Customer melakukan pembelian produk di WhatsApp.',
+                'action' => 'Pencatatan Data & Invoice',
+                'action_desc' => 'NexaBot AI memproses transaksi, mencatat data ke Google Sheet, dan mengirim invoice dengan token bawaan.'
+            ],
+            'faqs' => [
+                ['q' => 'Apa keuntungan paket Business + AI?', 'a' => 'Paket ini memberikan kuota token AI super besar (33,3 juta token) dan dukungan multi-user untuk tim CS Anda.'],
+                ['q' => 'Apakah ada limit broadcast?', 'a' => 'Kami tidak membatasi kuota broadcast, namun dilengkapi rate limit pintar agar pengiriman tetap aman.'],
+                ['q' => 'Apakah Google Sheet sinkron secara instan?', 'a' => 'Ya, sinkronisasi berjalan real-time setelah data customer diterima.']
+            ],
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Business%20AI'
         ]
     ];
 
@@ -352,20 +379,18 @@
             <div
                 class="inline-block rounded-3xl bg-white border border-slate-200/80 p-6 shadow-[0_30px_80px_rgba(15,23,42,0.05)] mt-4">
                 <p class="text-xs uppercase tracking-[0.2em] text-slate-400 font-semibold">Harga Investasi</p>
-                <div class="mt-2 flex items-baseline justify-center gap-1">
-                    <span class="text-4xl font-bold text-[#0f172a]">{{ $data['price'] }}</span>
-                    <span class="text-sm font-semibold text-slate-500">{{ $data['period'] }}</span>
+                <div class="mt-2 flex flex-col items-center justify-center">
+                    @if(!empty($data['original_price']))
+                        <span class="text-sm line-through text-slate-400 font-medium mb-1">{{ $data['original_price'] }}{{ $data['period'] }}</span>
+                    @endif
+                    <div class="flex items-baseline justify-center gap-1">
+                        <span class="text-4xl font-bold text-[#0f172a]">{{ $data['price'] }}</span>
+                        <span class="text-sm font-semibold text-slate-500">{{ $data['period'] }}</span>
+                    </div>
                 </div>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-                @if ($package === 'smart-admission')
-                    <button disabled
-                        class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-amber-100 border border-amber-300 px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-amber-700 cursor-not-allowed">
-                        🚀 Coming Soon
-                    </button>
-                    <span class="text-sm text-slate-400 italic">Segera tersedia — nantikan peluncurannya</span>
-                @else
                     <a href="{{ route('checkout', ['package' => $packageKey]) }}"
                         class="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#16a34a] px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.25)] transition-all duration-300 hover:bg-[#22c55e] hover:scale-[1.02]">
                         Pilih Paket Sekarang
@@ -376,7 +401,6 @@
                         class="inline-flex w-full sm:w-auto items-center justify-center rounded-full border border-slate-300 bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-slate-700 transition-all duration-300 hover:border-[#16a34a] hover:text-[#16a34a]">
                         Konsultasi & Demo
                     </a>
-                @endif
             </div>
         </section>
 
@@ -501,17 +525,10 @@
                 Setup instan dan dipandu langsung oleh tim profesional NexaBot AI hingga sistem Anda online sepenuhnya.
             </p>
             <div class="pt-2">
-                @if ($package === 'smart-admission')
-                    <button disabled
-                        class="inline-flex items-center justify-center rounded-full bg-white/40 border border-white/50 px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white cursor-not-allowed">
-                        🚀 Coming Soon
-                    </button>
-                @else
                     <a href="{{ route('checkout', ['package' => $packageKey]) }}"
                         class="inline-flex items-center justify-center rounded-full bg-white px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] shadow-lg transition-all duration-300 hover:bg-slate-100 hover:scale-105">
                         Order Paket {{ $data['name'] }}
                     </a>
-                @endif
             </div>
         </section>
     </main>

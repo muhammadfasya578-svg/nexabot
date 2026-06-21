@@ -67,6 +67,53 @@ class PaymentIntegrationTest extends TestCase
     }
 
     /**
+     * Test free checkout page loads successfully.
+     */
+    public function test_free_checkout_page_loads()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->get(route('checkout', ['package' => 'basic']));
+
+        $response->assertStatus(200);
+        $response->assertSee('Metode Aktivasi Instan');
+        $response->assertSee('Aktivasi Paket Basic (Free)');
+        $response->assertSee('Aktifkan Sekarang (Gratis)');
+    }
+
+    /**
+     * Test free checkout process immediately activates subscription.
+     */
+    public function test_free_checkout_process_activates_immediately()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->post(route('checkout.process', ['package' => 'basic']), [
+                'payment_method' => 'free',
+            ]);
+
+        // Transaction should be created as paid immediately
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $user->id,
+            'status' => 'paid',
+            'payment_method' => 'free',
+            'amount' => 0,
+        ]);
+
+        // Subscription should be active immediately
+        $this->assertDatabaseHas('subscriptions', [
+            'user_id' => $user->id,
+            'status' => 'active',
+        ]);
+
+        // Redirects to dashboard with success message
+        $response->assertRedirect(route('dashboard'));
+        $response->assertSessionHas('success', 'Paket Free berhasil diaktifkan! Selamat menikmati NexaBot.');
+    }
+
+    /**
      * Test transaction creation.
      */
     public function test_checkout_process_creates_pending_transaction()
