@@ -85,8 +85,8 @@
                     $sidebarPkg = $sidebarSub?->package?->slug ?? null;
                     // Levels: 0 = expired/no plan, basic = 1, pro/smart-admission = 2, business = 3
                     $sidebarLevel = match ($sidebarPkg) {
-                        'business' => 3,
-                        'pro', 'smart-admission' => 2,
+                        'business', 'business-ai' => 3,
+                        'pro', 'pro-ai', 'smart-admission' => 2,
                         'basic' => 1,
                         default => 0,
                     };

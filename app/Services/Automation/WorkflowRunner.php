@@ -176,7 +176,7 @@ class WorkflowRunner
                     
                     if ($packageSlug === 'basic') {
                         $keywords = array_slice($keywords, 0, 1);
-                    } elseif ($packageSlug === 'pro') {
+                    } elseif (in_array($packageSlug, ['pro', 'pro-ai'])) {
                         $keywords = array_slice($keywords, 0, 5);
                     }
 
@@ -515,7 +515,7 @@ class WorkflowRunner
                         if ((!$response || $connectionFailure) && $aiSetting) {
                             $subscription = $user->activeSubscription();
                             $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                            $isPremium = in_array($packageSlug, ['pro', 'business', 'smart-admission']);
+                            $isPremium = in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
 
                             if ($isPremium && $aiSetting->fallback_provider) {
                                 $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";

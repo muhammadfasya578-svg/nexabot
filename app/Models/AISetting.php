@@ -125,9 +125,8 @@ class AISetting extends Model
         $packageSlug = $subscription->package->slug;
 
         return match ($packageSlug) {
-            'basic' => 100,
-            'pro' => 1000,
-            'business' => 999999, // Effectively unlimited
+            'basic', 'business', 'business-ai' => 999999, // Effectively unlimited
+            'pro', 'pro-ai' => 1000,
             'smart-admission' => 1000,
             default => 0,
         };

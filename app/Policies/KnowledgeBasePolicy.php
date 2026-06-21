@@ -25,8 +25,7 @@ class KnowledgeBasePolicy
             return false;
         }
 
-        // Basic, Pro, Business, and SmartAdmission plans allowed
-        return in_array(strtolower($subscription->package->slug), ['basic', 'pro', 'business', 'smartadmission', 'smart-admission']);
+        return in_array(strtolower($subscription->package->slug), ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smartadmission', 'smart-admission']);
     }
 
     /**

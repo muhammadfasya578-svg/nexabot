@@ -79,7 +79,7 @@ class AutomationController extends Controller
         if (!$subscription)
             return false;
         $package = $subscription->package;
-        return $package && in_array($package->slug, ['basic', 'pro', 'smart-admission', 'business']);
+        return $package && in_array($package->slug, ['basic', 'pro', 'pro-ai', 'smart-admission', 'business', 'business-ai']);
     }
 
     public function create()
@@ -107,7 +107,7 @@ class AutomationController extends Controller
         $subscription = $user->activeSubscription();
         $package = $subscription?->package;
 
-        if ($package && $package->slug !== 'business') {
+        if ($package && !in_array($package->slug, ['business', 'business-ai'])) {
             $existingCount = $user->automations()->count();
             if ($package->slug === 'basic' && $existingCount >= 1) {
                 return redirect()->back()->with('error', 'Paket Basic dibatasi maksimal 1 Automation. Silakan upgrade ke paket Pro atau Business untuk membuat lebih banyak.');
@@ -186,7 +186,7 @@ class AutomationController extends Controller
         if ($slug === 'basic' && $actionNodesCount > 3) {
             return response()->json(['success' => false, 'error' => 'Paket Basic dibatasi maksimal 3 Aksi (THEN) per Automation. Silakan upgrade ke paket Pro atau Business.'], 422);
         }
-        if ($slug === 'pro' && $actionNodesCount > 5) {
+        if (in_array($slug, ['pro', 'pro-ai']) && $actionNodesCount > 5) {
             return response()->json(['success' => false, 'error' => 'Paket Pro dibatasi maksimal 5 Aksi (THEN) per Automation. Silakan upgrade ke paket Business.'], 422);
         }
 
@@ -197,7 +197,7 @@ class AutomationController extends Controller
                 if ($slug === 'basic' && count($keywords) > 1) {
                     return response()->json(['success' => false, 'error' => 'Paket Basic dibatasi maksimal 1 kata kunci. Silakan hapus tanda koma.'], 422);
                 }
-                if ($slug === 'pro' && count($keywords) > 5) {
+                if (in_array($slug, ['pro', 'pro-ai']) && count($keywords) > 5) {
                     return response()->json(['success' => false, 'error' => 'Paket Pro dibatasi maksimal 5 kata kunci (pisahkan dengan koma).'], 422);
                 }
             }
@@ -273,7 +273,7 @@ class AutomationController extends Controller
         $package = $subscription?->package;
         $slug = $package?->slug ?? 'basic';
 
-        if ($slug !== 'business') {
+        if (!in_array($slug, ['business', 'business-ai'])) {
             $existingCount = $user->automations()->count();
             if ($slug === 'basic' && $existingCount >= 1) {
                 return redirect()->back()->with('error', 'Paket Basic dibatasi maksimal 1 Automation.');
@@ -968,7 +968,7 @@ class AutomationController extends Controller
         $matchedMessageTriggers = collect();
         $contactTriggers = collect();
 
-        if (in_array($packageSlug, ['basic', 'pro', 'business', 'smart-admission'])) {
+        if (in_array($packageSlug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
             $messageTriggers = AutomationTrigger::where('trigger_type', 'message_received')
                 ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                 ->with('automation')
@@ -1009,7 +1009,7 @@ class AutomationController extends Controller
                             $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
                             if ($packageSlug === 'basic')
                                 $keywords = array_slice($keywords, 0, 1);
-                            elseif ($packageSlug === 'pro')
+                            elseif (in_array($packageSlug, ['pro', 'pro-ai']))
                                 $keywords = array_slice($keywords, 0, 5);
 
                             foreach ($keywords as $kw) {

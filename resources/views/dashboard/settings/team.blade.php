@@ -132,7 +132,7 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Hak Akses / Izin</label>
-                        @if($packageSlug === 'pro')
+                        @if(in_array($packageSlug, ['pro', 'pro-ai']))
                             <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-500 leading-relaxed space-y-2">
                                 <p class="flex items-start gap-1.5">
                                     <i data-lucide="info" class="w-4 h-4 text-green-600 shrink-0 mt-0.5"></i>
@@ -225,7 +225,7 @@
                                         @endif
                                     </td>
                                     <td class="py-4 pr-3">
-                                        @if($packageSlug === 'pro')
+                                        @if(in_array($packageSlug, ['pro', 'pro-ai']))
                                             <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
                                                 <i data-lucide="check" class="w-3.5 h-3.5 text-green-600"></i>
                                                 Semua Akses
@@ -257,7 +257,7 @@
                                             @endif
 
                                             {{-- Edit Trigger --}}
-                                            @if($packageSlug === 'business')
+                                            @if(in_array($packageSlug, ['business', 'business-ai']))
                                                 <button onclick="openEditModal({{ json_encode($m) }})" title="Atur Hak Akses"
                                                     class="p-2 text-slate-500 hover:text-green-600 hover:bg-white rounded-xl transition shadow-sm border border-transparent hover:border-slate-100">
                                                     <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -286,7 +286,7 @@
 </div>
 
 {{-- Edit Member Modal (Business Only) --}}
-@if($packageSlug === 'business')
+@if(in_array($packageSlug, ['business', 'business-ai']))
 <div id="edit-member-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm hidden">
     <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden border border-slate-100 shadow-2xl animate-scaleIn">
         <div class="px-6 py-5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">

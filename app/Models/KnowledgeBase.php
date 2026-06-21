@@ -73,8 +73,8 @@ class KnowledgeBase extends Model
 
         return match ($subscription->package->slug) {
             'basic' => 20,
-            'pro' => 200,
-            'business' => 999999, // Effectively unlimited
+            'pro', 'pro-ai' => 200,
+            'business', 'business-ai' => 999999, // Effectively unlimited
             default => 20,
         };
     }
@@ -92,8 +92,8 @@ class KnowledgeBase extends Model
 
         return match ($subscription->package->slug) {
             'basic' => 100 * 1024 * 1024, // 100 MB
-            'pro' => 2 * 1024 * 1024 * 1024, // 2 GB
-            'business' => 999999 * 1024 * 1024 * 1024, // Effectively unlimited
+            'pro', 'pro-ai' => 2 * 1024 * 1024 * 1024, // 2 GB
+            'business', 'business-ai' => 999999 * 1024 * 1024 * 1024, // Effectively unlimited
             default => 100 * 1024 * 1024,
         };
     }
@@ -111,8 +111,8 @@ class KnowledgeBase extends Model
 
         return match ($subscription->package->slug) {
             'basic' => 2000,
-            'pro' => 20000,
-            'business' => 999999, // Effectively unlimited
+            'pro', 'pro-ai' => 20000,
+            'business', 'business-ai' => 999999, // Effectively unlimited
             default => 2000,
         };
     }

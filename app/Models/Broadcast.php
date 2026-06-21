@@ -146,7 +146,7 @@ class Broadcast extends Model
         }
 
         // Pro package has 1000 recipients per month limit
-        if ($package->slug === 'pro') {
+        if ($package->slug === 'pro' || $package->slug === 'pro-ai') {
             $monthStart = now()->startOfMonth();
             $monthEnd = now()->endOfMonth();
             

@@ -107,8 +107,8 @@ class DataAIController extends Controller
         
         $limitStorageBytes = match ($packageSlug) {
             'basic' => 500 * 1024,
-            'pro', 'smart-admission' => 200 * 1024 * 1024,
-            'business' => 999999 * 1024 * 1024 * 1024,
+            'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
+            'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
             default => 0,
         };
 
@@ -245,8 +245,8 @@ class DataAIController extends Controller
          // Calculate storage limits and usage
          $limitStorageBytes = match ($packageSlug) {
              'basic' => 500 * 1024,
-             'pro', 'smart-admission' => 200 * 1024 * 1024,
-             'business' => 999999 * 1024 * 1024 * 1024,
+             'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
+             'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
              default => 0,
          };
 
@@ -366,8 +366,8 @@ class DataAIController extends Controller
             $packageSlug = $subscription?->package?->slug ?? 'default';
             $limitStorageBytes = match ($packageSlug) {
                 'basic' => 500 * 1024,
-                'pro', 'smart-admission' => 200 * 1024 * 1024,
-                'business' => 999999 * 1024 * 1024 * 1024,
+                'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
+                'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
                 default => 0,
             };
 

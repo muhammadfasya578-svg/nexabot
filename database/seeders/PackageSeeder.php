@@ -17,35 +17,46 @@ class PackageSeeder extends Seeder
                 'name' => 'Basic',
                 'slug' => 'basic',
                 'price' => 0,
-                'description' => '1 WhatsApp Device, AI Auto Reply, 100 Daily Replies, No Knowledge Base',
+                'description' => 'Pilihan gratis untuk mencoba fitur integrasi WhatsApp dasar dan AI Auto Reply.',
                 'status' => 'active',
                 'duration_days' => 30,
             ],
             [
                 'name' => 'Pro',
                 'slug' => 'pro',
-                'price' => 49000,
-                'description' => '3 WhatsApp Devices, Knowledge Base, Broadcast, 1000 Daily Replies',
+                'price' => 149000,
+                'description' => 'Cocok untuk UMKM, personal brand, toko online, dan bisnis yang dikelola sendiri. Menggunakan API AI milik pelanggan sendiri.',
+                'status' => 'active',
+                'duration_days' => 30,
+            ],
+            [
+                'name' => 'Pro + AI',
+                'slug' => 'pro-ai',
+                'price' => 249000,
+                'description' => 'Semua fitur Pro dengan AI Included (Kuota 10 Juta Token / Bulan). Tidak perlu menyiapkan API AI sendiri.',
                 'status' => 'active',
                 'duration_days' => 30,
             ],
             [
                 'name' => 'Business',
                 'slug' => 'business',
-                'price' => 149000,
-                'description' => '10 WhatsApp Devices, Unlimited Replies, Full Features, Automation, API Access',
+                'price' => 349000,
+                'description' => 'Cocok untuk bisnis dengan tim CS, admin, marketing, atau manager. Menggunakan API AI milik pelanggan sendiri.',
                 'status' => 'active',
                 'duration_days' => 30,
             ],
             [
-                'name' => 'Smart Admission',
-                'slug' => 'smart-admission',
-                'price' => 0,
-                'description' => 'Sistem PMB/PPDB otomatis berbasis WhatsApp AI. Landing page pendaftaran, follow up calon siswa, broadcast informasi.',
-                'status' => 'coming_soon',
+                'name' => 'Business + AI',
+                'slug' => 'business-ai',
+                'price' => 499000,
+                'description' => 'Semua fitur Business dengan AI Included (Kuota 33,3 Juta Token / Bulan). Tidak perlu menyiapkan API AI sendiri.',
+                'status' => 'active',
                 'duration_days' => 30,
             ],
         ];
+
+        $activeSlugs = array_column($packages, 'slug');
+        Package::whereNotIn('slug', $activeSlugs)->update(['status' => 'inactive']);
 
         foreach ($packages as $pkg) {
             Package::updateOrCreate(

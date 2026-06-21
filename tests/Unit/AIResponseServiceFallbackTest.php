@@ -524,4 +524,112 @@ class AIResponseServiceFallbackTest extends TestCase
         $this->assertStringContainsString('Customer\'s current city is already KNOWN and CONFIRMED as: Batang', $context->capturedSystemPrompt);
         $this->assertStringContainsString('Customer\'s pawn location/shop is already KNOWN and CONFIRMED as: PEGADAIAN', $context->capturedSystemPrompt);
     }
+
+    public function test_generate_response_throws_exception_when_monthly_token_limit_reached_on_ai_included_packages(): void
+    {
+        $package = Package::create([
+            'name' => 'Pro + AI',
+            'slug' => 'pro-ai',
+            'description' => 'Pro + AI package',
+            'price' => 249000,
+            'features' => json_encode(['whatsapp_limit' => 1]),
+        ]);
+
+        $user = User::create([
+            'name' => 'AI Included User',
+            'email' => 'ai_inc@example.com',
+            'google_id' => 'ai-inc-user',
+            'status' => 'active',
+        ]);
+
+        $sub = Subscription::create([
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'status' => 'active',
+            'started_at' => now()->subDays(5),
+            'expired_at' => now()->addMonth(),
+        ]);
+
+        $aiSetting = AISetting::create([
+            'user_id' => $user->id,
+            'bot_name' => 'NexaBot AI',
+            'language' => 'indonesian',
+            'system_prompt' => 'Be helpful.',
+            'temperature' => 0.7,
+            'max_tokens' => 300,
+            'fallback_message' => 'Fallback message.',
+            'is_enabled' => true,
+        ]);
+
+        $device = \App\Models\WhatsappDevice::create([
+            'user_id' => $user->id,
+            'session_name' => 'session-ai-inc',
+            'phone_number' => '628999999991',
+            'status' => 'connected',
+        ]);
+
+        $contact = \App\Models\Contact::create([
+            'user_id' => $user->id,
+            'device_id' => $device->id,
+            'phone_number' => '628000000001',
+            'name' => 'AI Inc Contact',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $user->id,
+            'device_id' => $device->id,
+            'contact_id' => $contact->id,
+            'last_message' => 'Halo',
+        ]);
+
+        // Insert logs below limit
+        \App\Models\AIUsageLog::create([
+            'user_id' => $user->id,
+            'device_id' => $device->id,
+            'conversation_id' => $conversation->id,
+            'request_type' => 'auto_reply',
+            'input_tokens' => 5000000,
+            'output_tokens' => 4000000,
+            'total_tokens' => 9000000,
+            'response_time_ms' => 100,
+            'status' => 'success',
+        ]);
+
+        $fallbackProvider = new class extends GeminiProvider {
+            public function isAvailable(): bool { return true; }
+            public function generateResponse(string $sp, array $mh, string $um, float $t = 0.7, int $mt = 300, ?string $iu = null): array {
+                return ['content' => 'Standard response', 'input_tokens' => 1, 'output_tokens' => 1, 'total_tokens' => 2, 'model' => 'gemini-1.5-flash'];
+            }
+        };
+
+        $service = new AIResponseService();
+        $ref = new \ReflectionClass($service);
+        $prop = $ref->getProperty('fallbackProvider');
+        $prop->setAccessible(true);
+        $prop->setValue($service, $fallbackProvider);
+
+        // 1. Should succeed since tokens used (9M) < limit (10M)
+        $result = $service->generateResponse($user, $conversation, 'Halo', null, 'auto_reply');
+        $this->assertSame('success', $result['status']);
+
+        // 2. Add more logs to exceed limit
+        \App\Models\AIUsageLog::create([
+            'user_id' => $user->id,
+            'device_id' => $device->id,
+            'conversation_id' => $conversation->id,
+            'request_type' => 'auto_reply',
+            'input_tokens' => 1000000,
+            'output_tokens' => 50000,
+            'total_tokens' => 1050000, // Total now 10,050,000 + 2 (from previous response) = exceeds 10M
+            'response_time_ms' => 100,
+            'status' => 'success',
+        ]);
+
+        // 3. Should throw exception now
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('Monthly AI token quota limit reached');
+
+        $service->generateResponse($user, $conversation, 'Halo', null, 'auto_reply');
+    }
 }

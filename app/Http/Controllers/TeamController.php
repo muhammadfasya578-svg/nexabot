@@ -27,13 +27,13 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug !== 'business') {
+        if (!in_array($packageSlug, ['business', 'business-ai'])) {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 
         $members = WorkspaceMember::where('workspace_id', $workspace->id)->get();
 
-        $maxUsers = ($packageSlug === 'pro') ? 3 : 'Unlimited';
+        $maxUsers = in_array($packageSlug, ['pro', 'pro-ai']) ? 3 : 'Unlimited';
         $currentUsersCount = $members->count();
 
         // Available permission list
@@ -72,7 +72,7 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug !== 'business') {
+        if (!in_array($packageSlug, ['business', 'business-ai'])) {
             return redirect()->route('dashboard.subscription')->with('error', 'Fitur ini hanya tersedia untuk paket Business.');
         }
 
@@ -93,7 +93,7 @@ class TeamController extends Controller
 
         // If Pro, automatically assign all permissions
         $permissions = $validated['permissions'] ?? [];
-        if ($packageSlug === 'pro') {
+        if (in_array($packageSlug, ['pro', 'pro-ai'])) {
             $permissions = [
                 'dashboard', 'inbox', 'contacts', 'whatsapp_devices', 'leads_crm',
                 'ai_lead_assistant', 'broadcast', 'ai_follow_up', 'analytics_dashboard',
@@ -155,7 +155,7 @@ class TeamController extends Controller
         $member->name = $validated['name'];
 
         // Only allow customizing permissions on Business package
-        if ($packageSlug === 'business') {
+        if (in_array($packageSlug, ['business', 'business-ai'])) {
             $member->permissions = $validated['permissions'] ?? [];
         }
 
@@ -280,7 +280,7 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug !== 'business') {
+        if (!in_array($packageSlug, ['business', 'business-ai'])) {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 

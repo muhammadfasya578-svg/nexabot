@@ -445,7 +445,7 @@ class BroadcastController extends Controller
 
         $package = $subscription->package;
 
-        return $package && in_array($package->slug, ['basic', 'pro', 'smart-admission', 'business']);
+        return $package && in_array($package->slug, ['basic', 'pro', 'pro-ai', 'smart-admission', 'business', 'business-ai']);
     }
 
     /**
@@ -463,8 +463,8 @@ class BroadcastController extends Controller
 
         return match ($package->slug) {
             'basic' => 10,
-            'pro', 'smart-admission' => 1000,
-            'business' => null, // Unlimited
+            'pro', 'pro-ai', 'smart-admission' => 1000,
+            'business', 'business-ai' => null, // Unlimited
             default => 0,
         };
     }

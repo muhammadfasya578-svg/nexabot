@@ -175,10 +175,35 @@
                             </button>
                         </div>
                     @else
-                        <div class="space-y-4">
-                            <p class="text-sm text-slate-600">Paket ini gratis. Klik tombol di bawah untuk mengaktifkan paket Free secara instan tanpa pembayaran.</p>
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Metode Aktivasi Instan</h2>
+                            <p class="text-xs text-slate-400 mt-0.5 font-medium">Paket gratis tidak memerlukan informasi kartu kredit atau pembayaran.</p>
                         </div>
-                        <input type="hidden" name="payment_method" value="free" />
+
+                        <div class="space-y-6">
+                            <div class="space-y-3">
+                                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Aktivasi Gratis</h3>
+                                <div class="grid grid-cols-1 gap-3">
+                                    <label class="relative flex items-center p-4 border border-green-500 bg-green-50/10 rounded-2xl cursor-pointer transition-all duration-200">
+                                        <input type="radio" name="payment_method" value="free" checked class="hidden" />
+                                        
+                                        <div class="flex items-center justify-between w-full">
+                                            <div class="flex items-center gap-3">
+                                                {{-- Radio circle --}}
+                                                <div class="w-4 h-4 rounded-full border-2 border-green-500 flex items-center justify-center shrink-0">
+                                                    <div class="w-2 h-2 rounded-full bg-green-500 scale-100 transition-all duration-150"></div>
+                                                </div>
+                                                <div>
+                                                    <div class="text-xs font-bold text-slate-800">Aktivasi Paket {{ $package->name }} (Free)</div>
+                                                    <div class="text-[9px] text-emerald-600 mt-0.5 font-bold">Selalu Gratis, Tanpa Biaya</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="pt-4">
                             <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-green-600 text-white font-extrabold text-sm hover:bg-green-700 active:scale-[0.99] transition-all shadow-md shadow-green-600/10">
                                 <i data-lucide="check-circle" class="w-4 h-4"></i>

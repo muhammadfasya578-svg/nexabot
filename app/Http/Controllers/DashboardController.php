@@ -88,8 +88,8 @@ class DashboardController extends Controller
         
         $limitStorageBytes = match ($packageSlug) {
             'basic' => 500 * 1024,
-            'pro', 'smart-admission' => 200 * 1024 * 1024,
-            'business' => 999999 * 1024 * 1024 * 1024,
+            'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
+            'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
             default => 0,
         };
         
@@ -253,9 +253,32 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $subscription = $user->subscription()->with('package')->first();
-        $packages = Package::whereIn('status', ['active', 'coming_soon'])->orderByRaw("FIELD(status, 'active', 'coming_soon')")->get();
+        $packages = Package::whereIn('status', ['active', 'coming_soon'])->orderBy('price', 'asc')->get();
 
-        return view('dashboard.subscription', compact('user', 'subscription', 'packages'));
+        $aiIncluded = false;
+        $aiQuota = 'N/A';
+        $aiRemaining = 'N/A';
+        $aiUsage = 0;
+
+        if ($subscription) {
+            $slug = $subscription->package->slug;
+            if (in_array($slug, ['pro-ai', 'business-ai'])) {
+                $aiIncluded = true;
+                $limit = ($slug === 'pro-ai') ? 10000000 : 33300000;
+                $aiQuota = number_format($limit, 0, ',', '.') . ' Token';
+                
+                $startDate = $subscription->started_at ?? now()->startOfMonth();
+                $tokensUsed = \App\Models\AIUsageLog::where('user_id', $user->id)
+                    ->where('created_at', '>=', $startDate)
+                    ->sum('total_tokens');
+                
+                $aiUsage = $tokensUsed;
+                $remaining = max(0, $limit - $tokensUsed);
+                $aiRemaining = number_format($remaining, 0, ',', '.') . ' Token';
+            }
+        }
+
+        return view('dashboard.subscription', compact('user', 'subscription', 'packages', 'aiIncluded', 'aiQuota', 'aiRemaining', 'aiUsage'));
     }
 
     /**

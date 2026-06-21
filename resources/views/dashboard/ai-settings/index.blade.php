@@ -394,7 +394,7 @@
                                     Cadangan AI jika API utama mengalami limit, kuota habis, atau error.
                                 </p>
                             </div>
-                            @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
+                            @if(in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']))
                                 <span
                                     class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
                                     Active Plan
@@ -408,7 +408,7 @@
                         </div>
 
                         <!-- Active Fallback Form -->
-                        @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
+                        @if(in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']))
                             <form @submit.prevent="saveFallback()" class="space-y-4">
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -1179,7 +1179,7 @@
                             </div>
 
                             <!-- Custom Fallback (User) -->
-                            @if(in_array($packageSlug, ['pro', 'business', 'smart-admission']))
+                            @if(in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']))
                                 <div class="bg-amber-50 border border-amber-100 rounded-lg p-3.5" x-show="fallbackProvider"
                                     x-transition>
                                     <span class="text-[10px] text-amber-800 uppercase font-semibold tracking-wider block">🛡️

@@ -361,7 +361,7 @@ class BroadcastService
         }
 
         // Pro package has 1000 recipients per month limit
-        if ($package->slug === 'pro' || $package->slug === 'smart-admission') {
+        if ($package->slug === 'pro' || $package->slug === 'pro-ai' || $package->slug === 'smart-admission') {
             $monthlyUsage = $this->getMonthlyUsage($userId);
             return ($monthlyUsage + $totalRecipients) <= 1000;
         }

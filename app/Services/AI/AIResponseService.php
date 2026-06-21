@@ -61,6 +61,23 @@ class AIResponseService
             throw new \Exception('Daily AI limit reached. Limit: ' . $aiSetting->getDailyLimit());
         }
 
+        // Check monthly token quota limit for AI Included packages
+        $subscription = $user->activeSubscription();
+        if ($subscription) {
+            $slug = $subscription->package->slug;
+            if (in_array($slug, ['pro-ai', 'business-ai'])) {
+                $limit = ($slug === 'pro-ai') ? 10000000 : 33300000;
+                $startDate = $subscription->started_at ?? now()->startOfMonth();
+                $tokensUsed = \App\Models\AIUsageLog::where('user_id', $user->id)
+                    ->where('created_at', '>=', $startDate)
+                    ->sum('total_tokens');
+
+                if ($tokensUsed >= $limit) {
+                    throw new \Exception('Monthly AI token quota limit reached. Quota: ' . number_format($limit, 0, ',', '.') . ' tokens');
+                }
+            }
+        }
+
         try {
             $baseSystemPrompt = $aiSetting->system_prompt;
 
@@ -370,7 +387,7 @@ class AIResponseService
             if (!$response || $connectionFailure) {
                 $sub = $user->activeSubscription();
                 $pkg = $sub?->package?->slug ?? 'basic';
-                if ($aiSetting->fallback_provider && in_array($pkg, ['pro', 'business', 'smart-admission'])) {
+                if ($aiSetting->fallback_provider && in_array($pkg, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
                     $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
                     if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
                         Log::warning("AIResponseService: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
@@ -714,7 +731,7 @@ class AIResponseService
             if (!isset($response) || $connectionFailure) {
                 $sub = $user->activeSubscription();
                 $pkg = $sub?->package?->slug ?? 'basic';
-                if ($aiSetting->fallback_provider && in_array($pkg, ['pro', 'business', 'smart-admission'])) {
+                if ($aiSetting->fallback_provider && in_array($pkg, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
                     try {
                         Log::info('AIResponseService: Test using custom AI Fallback', [
                             'user_id' => $user->id,

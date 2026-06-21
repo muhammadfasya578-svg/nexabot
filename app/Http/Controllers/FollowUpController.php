@@ -112,7 +112,14 @@ class FollowUpController extends Controller
                     $tplType = 'business';
                 }
                 
-                $levels = ['basic' => 1, 'pro' => 2, 'business' => 3, 'smart-admission' => 4];
+                $levels = [
+                    'basic' => 1,
+                    'pro' => 2,
+                    'pro-ai' => 2,
+                    'business' => 3,
+                    'business-ai' => 3,
+                    'smart-admission' => 4,
+                ];
                 $userPackage = Auth::user()->activeSubscription()?->package?->slug ?? 'basic';
                 $userLevel = $levels[$userPackage] ?? 1;
                 $tplLevel = $levels[$tplType] ?? 1;
@@ -238,7 +245,14 @@ class FollowUpController extends Controller
                     $tplType = 'business';
                 }
                 
-                $levels = ['basic' => 1, 'pro' => 2, 'business' => 3, 'smart-admission' => 4];
+                $levels = [
+                    'basic' => 1,
+                    'pro' => 2,
+                    'pro-ai' => 2,
+                    'business' => 3,
+                    'business-ai' => 3,
+                    'smart-admission' => 4,
+                ];
                 $userPackage = Auth::user()->activeSubscription()?->package?->slug ?? 'basic';
                 $userLevel = $levels[$userPackage] ?? 1;
                 $tplLevel = $levels[$tplType] ?? 1;

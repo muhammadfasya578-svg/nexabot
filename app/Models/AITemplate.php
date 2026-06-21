@@ -38,7 +38,10 @@ class AITemplate extends Model
         'all'      => 0,
         'basic'    => 1,
         'pro'      => 2,
+        'pro-ai'   => 2,
         'business' => 3,
+        'business-ai' => 3,
+        'smart-admission' => 4,
     ];
 
     /**

@@ -145,9 +145,9 @@ class User extends Authenticatable
 
         return match ($packageSlug) {
             'basic' => 1,
-            'pro' => 3,
+            'pro', 'pro-ai' => 1,
             'smart-admission' => 5,
-            'business' => 10,
+            'business', 'business-ai' => 1,
             default => 1,
         };
     }
@@ -158,7 +158,7 @@ class User extends Authenticatable
         if (!$sub) {
             return false;
         }
-        return in_array($sub->package->slug, ['basic', 'pro', 'business', 'smart-admission']);
+        return in_array($sub->package->slug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
     }
 
     /**

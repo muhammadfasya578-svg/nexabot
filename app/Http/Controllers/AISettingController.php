@@ -73,8 +73,8 @@ class AISettingController extends Controller
 
         $modelLimitLabel = match ($packageSlug) {
             'basic' => '1 Model',
-            'pro' => 'Multiple Models',
-            'business', 'smart-admission' => 'Unlimited Models',
+            'pro', 'pro-ai' => 'Multiple Models',
+            'business', 'business-ai', 'smart-admission' => 'Unlimited Models',
             default => 'No Access',
         };
 
@@ -915,7 +915,7 @@ class AISettingController extends Controller
         $packageSlug = $subscription ? $subscription->package->slug : 'basic';
 
         // Check if user has Pro or Business plan
-        if (!in_array($packageSlug, ['pro', 'business', 'smart-admission'])) {
+        if (!in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Upgrade paket Anda! Fitur AI Fallback hanya tersedia untuk paket Pro dan Business.'

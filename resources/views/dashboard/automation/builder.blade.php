@@ -1000,7 +1000,7 @@
                         </div>
                         <span
                             class="text-[9px] font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full uppercase tracking-wider"
-                            x-text="'Jumlah Aksi: ' + steps.filter(s => ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'].includes(s.type)).length + (packageSlug === 'business' ? ' / Tanpa Batas' : (packageSlug === 'basic' ? ' / 3' : ' / 5'))"></span>
+                            x-text="'Jumlah Aksi: ' + steps.filter(s => ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'].includes(s.type)).length + (['business', 'business-ai'].includes(packageSlug) ? ' / Tanpa Batas' : (packageSlug === 'basic' ? ' / 3' : ' / 5'))"></span>
                     </div>
 
                     <!-- Empty State -->
@@ -1082,11 +1082,11 @@
                                                             <p class="text-amber-600">⚠️ Paket Basic: Maksimal 1 kata kunci.
                                                                 Koma tidak didukung.</p>
                                                         </template>
-                                                        <template x-if="packageSlug === 'pro'">
+                                                        <template x-if="['pro', 'pro-ai'].includes(packageSlug)">
                                                             <p class="text-slate-405">ℹ️ Paket Pro: Maksimal 5 kata kunci
                                                                 (pisahkan dengan koma).</p>
                                                         </template>
-                                                        <template x-if="packageSlug === 'business' || !packageSlug">
+                                                        <template x-if="['business', 'business-ai'].includes(packageSlug) || !packageSlug">
                                                             <p class="text-slate-405">✨ Paket Business: Kata kunci tak
                                                                 terbatas (pisahkan dengan koma).</p>
                                                         </template>
@@ -1935,7 +1935,7 @@
                             const actionTypes = ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'];
                             const actionNodesCount = this.steps.filter(s => actionTypes.includes(s.type)).length;
                             const maxActions = this.packageSlug === 'basic' ? 3 : 5;
-                            if (this.packageSlug !== 'business' && actionNodesCount >= maxActions) {
+                            if (!['business', 'business-ai'].includes(this.packageSlug) && actionNodesCount >= maxActions) {
                                 this.message = {
                                     text: `Batas paket Anda tercapai! Paket ${this.packageSlug.toUpperCase()} hanya dapat memuat maksimal ${maxActions} tindakan dalam satu aturan.`,
                                     type: 'error'
@@ -2006,7 +2006,7 @@
                                     };
                                     return;
                                 }
-                                if (this.packageSlug === 'pro' && parts.length > 5) {
+                                if (['pro', 'pro-ai'].includes(this.packageSlug) && parts.length > 5) {
                                     this.message = {
                                         text: 'Paket Pro dibatasi maksimal 5 kata kunci (pisahkan dengan koma).',
                                         type: 'error'
@@ -2026,7 +2026,7 @@
                             };
                             return;
                         }
-                        if (this.packageSlug === 'pro' && actionNodesCount > 5) {
+                        if (['pro', 'pro-ai'].includes(this.packageSlug) && actionNodesCount > 5) {
                             this.message = {
                                 text: 'Paket Pro dibatasi maksimal 5 Tindakan (MAKA LAKUKAN) per Aturan. Silakan upgrade ke paket Business.',
                                 type: 'error'
