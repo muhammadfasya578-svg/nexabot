@@ -57,18 +57,6 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 );
             }
 
-            // 2. Send Typing Indicator
-            $evolutionService->sendPresenceUpdate(
-                $conversation->device->session_name,
-                $conversation->contact->phone_number,
-                'composing'
-            );
-
-            // 3. Optional delay
-            if ($aiSetting->auto_reply_delay > 0) {
-                sleep($aiSetting->auto_reply_delay);
-            }
-
             $preprocessor = app(IncomingMessagePreprocessor::class);
             $messageType = (string) ($this->inboundMessage->message_type ?? $this->inboundMessage->type ?? 'text');
             $messageText = $preprocessor->preprocess(
@@ -165,6 +153,29 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                         'paused'
                     );
                     return;
+                }
+
+                // Send read receipt just before showing typing
+                if ($this->inboundMessage->wa_message_id) {
+                    $evolutionService->sendReadReceipt(
+                        $conversation->device->session_name,
+                        $conversation->contact->phone_number,
+                        $this->inboundMessage->wa_message_id
+                    );
+                }
+
+                // Send Typing Indicator
+                $evolutionService->sendPresenceUpdate(
+                    $conversation->device->session_name,
+                    $conversation->contact->phone_number,
+                    'composing'
+                );
+
+                // human typing delay (min 1s, max 3.5s based on text length) or config delay
+                $configDelay = (int) ($aiSetting->auto_reply_delay ?? 0);
+                $typingDelay = max($configDelay, min(3, max(1, intval(strlen($replyText) * 0.03))));
+                if ($typingDelay > 0) {
+                    sleep($typingDelay);
                 }
 
                 $this->sendReply($conversation, $evolutionService, $replyText, $result['media'] ?? null);

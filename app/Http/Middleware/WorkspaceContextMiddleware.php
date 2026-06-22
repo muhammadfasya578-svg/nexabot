@@ -68,35 +68,12 @@ class WorkspaceContextMiddleware
             $activeSub = $owner ? $owner->activeSubscription() : null;
             $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-            if ($packageSlug !== 'business') {
-                // Find or create user's personal workspace
-                $originalUser = User::find($originalUserId);
-                $personalWorkspace = Workspace::where('owner_id', $originalUserId)->first();
-                if (!$personalWorkspace && $originalUser) {
-                    $slug = Str::slug($originalUser->name);
-                    if (empty($slug)) {
-                        $slug = 'workspace-' . $originalUserId;
-                    }
-                    $baseSlug = $slug;
-                    $counter = 1;
-                    while (Workspace::where('slug', $slug)->exists()) {
-                        $slug = $baseSlug . '-' . $counter++;
-                    }
-                    $personalWorkspace = Workspace::create([
-                        'owner_id' => $originalUserId,
-                        'name' => $originalUser->name . "'s Workspace",
-                        'slug' => $slug,
-                    ]);
-                }
+            if (!in_array($packageSlug, ['business', 'business-ai'])) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
 
-                // Reset session to personal workspace
-                session([
-                    'active_workspace_id' => $personalWorkspace->id ?? null,
-                    'active_workspace_owner_id' => $originalUserId,
-                    'original_user_id' => $originalUserId,
-                ]);
-
-                return redirect()->route('dashboard')->with('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
+                return redirect()->route('login')->with('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
             }
         }
 

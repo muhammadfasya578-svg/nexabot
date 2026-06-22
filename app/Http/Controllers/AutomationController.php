@@ -791,6 +791,10 @@ class AutomationController extends Controller
                 $updates['phone_number'] = $senderPhoneClean;
                 Log::info("Webhook: Healed contact phone number from LID {$whatsappLid} to real phone number {$senderPhoneClean}");
             }
+
+            if (empty($contact->device_id) || $contact->device_id !== $device->id) {
+                $updates['device_id'] = $device->id;
+            }
             
             if (!empty($updates)) {
                 $contact->update($updates);

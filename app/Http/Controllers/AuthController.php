@@ -66,7 +66,7 @@ class AuthController extends Controller
         $activeSub = $owner ? $owner->activeSubscription() : null;
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if ($packageSlug !== 'business') {
+        if (!in_array($packageSlug, ['business', 'business-ai'])) {
             return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
         }
 
@@ -128,7 +128,7 @@ class AuthController extends Controller
             $activeSub = $owner ? $owner->activeSubscription() : null;
             $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-            if ($packageSlug !== 'business') {
+            if (!in_array($packageSlug, ['business', 'business-ai'])) {
                 return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
             }
 
@@ -284,7 +284,7 @@ class AuthController extends Controller
             $activeSub = $owner ? $owner->activeSubscription() : null;
             $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-            if ($packageSlug !== 'business') {
+            if (!in_array($packageSlug, ['business', 'business-ai'])) {
                 return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
             }
         }

@@ -1,10 +1,14 @@
 <?php
+
 require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../bootstrap/app.php';
 
-$content = "Kakak mau dibantu tebus emas yang masih digadaikan atau mau jual emas langsung ya? 🙏";
+$kernel = app(Illuminate\Contracts\Console\Kernel::class);
+$kernel->bootstrap();
 
-echo "Original: " . $content . "\n";
+$service = app(App\Services\EvolutionApiService::class);
+$sessionName = 'session_user_50_001_1782128370';
 
-$res = App\Services\AI\AIResponseService::cleanResponseContent($content);
-
-echo "Cleaned: '" . $res . "'\n";
+echo "=== CHECKING SESSION CONNECTION STATE FOR {$sessionName} ===\n";
+$res = $service->checkConnection($sessionName);
+print_r($res);

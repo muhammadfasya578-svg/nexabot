@@ -246,9 +246,66 @@ class TeamManagementTest extends TestCase
             ])
             ->get(route('dashboard'));
 
-        // Middleware should redirect to dashboard (after resetting session to their personal workspace)
-        $response->assertRedirect(route('dashboard'));
+        // Middleware should redirect to login page (after logging out the user)
+        $response->assertRedirect(route('login'));
         $response->assertSessionHas('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
+    }
+
+    /**
+     * Test team member can log in if the workspace owner has Business + AI package subscription.
+     */
+    public function test_team_member_can_login_with_business_ai_package(): void
+    {
+        $businessAiPackage = Package::create([
+            'name' => 'Business + AI',
+            'slug' => 'business-ai',
+            'description' => 'Business + AI package',
+            'price' => 700000,
+            'features' => json_encode(['whatsapp_limit' => 10]),
+        ]);
+
+        // Change owner's subscription to Business + AI
+        Subscription::where('user_id', $this->owner->id)->update([
+            'package_id' => $businessAiPackage->id,
+        ]);
+
+        $member = WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox', 'contacts'],
+        ]);
+
+        // 1. Check initTeamLogin
+        $response = $this->post(route('login.team.submit'), [
+            'workspace_slug' => $this->workspace->slug,
+            'email' => 'charlie@nexabot.click',
+        ]);
+
+        $response->assertRedirect(route('auth.google'));
+        $response->assertSessionHas('team_login_workspace', $this->workspace->slug);
+        $response->assertSessionHas('team_login_email', 'charlie@nexabot.click');
+
+        // 2. Check WorkspaceContextMiddleware bypass/pass
+        $memberUser = User::create([
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'google_id' => 'google_charlie_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $response = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $this->workspace->id,
+                'active_workspace_owner_id' => $this->owner->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->get(route('dashboard'));
+
+        $response->assertStatus(200);
+        $this->assertEquals($this->workspace->id, session('active_workspace_id'));
     }
 
     /**
@@ -304,5 +361,48 @@ class TeamManagementTest extends TestCase
             ->get(route('dashboard.ai-settings'));
 
         $responseAiSettings->assertStatus(403);
+    }
+
+    /**
+     * Test selecting a workspace.
+     */
+    public function test_user_can_select_and_switch_workspace(): void
+    {
+        $memberUser = User::create([
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'google_id' => 'google_charlie_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $personalWorkspace = Workspace::create([
+            'owner_id' => $memberUser->id,
+            'name' => "CS Charlie's Workspace",
+            'slug' => 'charlie-workspace',
+        ]);
+
+        WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox'],
+        ]);
+
+        // Submit switching to Team Workspace
+        $response = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $personalWorkspace->id,
+                'active_workspace_owner_id' => $memberUser->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->post(route('workspace.select.submit'), [
+                'workspace_id' => $this->workspace->id,
+            ]);
+
+        $response->assertRedirect();
+        $this->assertEquals($this->workspace->id, session('active_workspace_id'));
+        $this->assertEquals($this->owner->id, session('active_workspace_owner_id'));
     }
 }

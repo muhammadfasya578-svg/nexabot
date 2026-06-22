@@ -25,16 +25,17 @@
     </style>
 </head>
 
-<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-slate-50 relative overflow-hidden">
-    {{-- Decorative Background Glows --}}
-    <div
-        class="absolute top-0 left-0 w-96 h-96 bg-green-200/30 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2">
-    </div>
-    <div
-        class="absolute bottom-0 right-0 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2">
-    </div>
+<body class="min-h-screen bg-slate-50">
+    <div class="min-h-screen w-full relative overflow-hidden flex items-center justify-center p-4 sm:p-6 lg:p-8">
+        {{-- Decorative Background Glows --}}
+        <div
+            class="absolute top-0 left-0 w-96 h-96 bg-green-200/30 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+        </div>
+        <div
+            class="absolute bottom-0 right-0 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none">
+        </div>
 
-    <div class="w-full max-w-md relative z-10">
+        <div class="w-full max-w-md relative z-10">
         {{-- Card Container --}}
         <div
             class="bg-white rounded-3xl border border-slate-100 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.08)] overflow-hidden">
@@ -198,6 +199,7 @@
             </div>
         </div>
     </div>
+</div>
 
     <script>
         // Initialize Lucide Icons

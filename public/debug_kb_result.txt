@@ -1,6 +1,13 @@
-=== DEBUG FOR USER 1 ===
-Name: Ms. Elisa Koepp Jr.
+=== DEBUG FOR USER 50 ===
+Name: AI Customer Service Tebus Emas
 Can Access KB: YES
-No KB found.
+AI Setting Mode: use_knowledge
+AI Priority Mode: knowledge_first
+KB ID: 37
+KB Total Chunks: 1
+KB Total Docs in DB: 1
+  - Doc ID: 19 | File: kak-rara-data-ai-harga.txt | Status: completed | Chunks: 1 | Err: None
+    Actual chunks in database: 1
+Search 'Pegadaian' results count: 0
 Pending Jobs in DB: 0
 Failed Jobs in DB: 0
