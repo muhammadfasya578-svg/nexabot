@@ -89,7 +89,7 @@
                 $teamWsList  = $currentUser
                     ? \App\Models\WorkspaceMember::with('workspace.owner')
                         ->where('email', $currentUser->email)
-                        ->where('status', 'active')
+                        ->whereIn('status', ['active', 'pending'])
                         ->get()
                     : collect();
 

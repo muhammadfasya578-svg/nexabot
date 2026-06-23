@@ -57,8 +57,8 @@ class AuthController extends Controller
             return redirect()->route('login')->with('error', 'Anda belum diundang ke workspace ini.');
         }
 
-        if ($member->status !== 'active') {
-            return redirect()->route('login')->with('error', 'Undangan tim Anda belum aktif. Silakan hubungi pemilik workspace.');
+        if (!in_array($member->status, ['active', 'pending'])) {
+            return redirect()->route('login')->with('error', 'Undangan tim Anda tidak aktif.');
         }
 
         // Check package constraints of workspace owner
@@ -116,11 +116,16 @@ class AuthController extends Controller
 
             $member = WorkspaceMember::where('workspace_id', $workspace->id)
                 ->where('email', $email)
-                ->where('status', 'active')
+                ->whereIn('status', ['active', 'pending'])
                 ->first();
 
             if (!$member) {
                 return redirect()->route('login')->with('error', 'Akses ditolak. Keanggotaan tim Anda tidak aktif.');
+            }
+
+            // Automatically activate the status if it was pending
+            if ($member->status === 'pending') {
+                $member->update(['status' => 'active', 'joined_at' => now()]);
             }
 
             // Verify owner has Business subscription
@@ -214,12 +219,12 @@ class AuthController extends Controller
             ]);
         }
 
-        // Fetch team memberships
+        // Fetch team memberships (both active and pending are allowed)
         $teamWorkspaces = Workspace::whereIn('id', function($query) use ($email) {
             $query->select('workspace_id')
                 ->from('workspace_members')
                 ->where('email', $email)
-                ->where('status', 'active');
+                ->whereIn('status', ['active', 'pending']);
         })->get();
 
         // If user has no other team workspaces, log directly into personal workspace
@@ -249,7 +254,7 @@ class AuthController extends Controller
             $query->select('workspace_id')
                 ->from('workspace_members')
                 ->where('email', $user->email)
-                ->where('status', 'active');
+                ->whereIn('status', ['active', 'pending']);
         })->get();
 
         return view('auth.workspace-select', compact('ownedWorkspace', 'teamWorkspaces'));
@@ -269,10 +274,21 @@ class AuthController extends Controller
 
         // Authorize access
         $isOwner = $workspace->owner_id === $user->id;
-        $isMember = WorkspaceMember::where('workspace_id', $workspace->id)
-            ->where('email', $user->email)
-            ->where('status', 'active')
-            ->exists();
+        $isMember = false;
+        if (!$isOwner) {
+            $member = WorkspaceMember::where('workspace_id', $workspace->id)
+                ->where('email', $user->email)
+                ->whereIn('status', ['active', 'pending'])
+                ->first();
+
+            if ($member) {
+                $isMember = true;
+                // Auto-activate pending member
+                if ($member->status === 'pending') {
+                    $member->update(['status' => 'active', 'joined_at' => now()]);
+                }
+            }
+        }
 
         if (!$isOwner && !$isMember) {
             abort(403, 'Akses ke workspace ini ditolak.');
@@ -347,12 +363,23 @@ class AuthController extends Controller
         $user = Auth::user();
         $workspace = Workspace::findOrFail($id);
 
-        // Authorize: must be owner or active member
+        // Authorize: must be owner or member (active/pending)
         $isOwner  = $workspace->owner_id === $user->id;
-        $isMember = WorkspaceMember::where('workspace_id', $workspace->id)
-            ->where('email', $user->email)
-            ->where('status', 'active')
-            ->exists();
+        $isMember = false;
+        if (!$isOwner) {
+            $member = WorkspaceMember::where('workspace_id', $workspace->id)
+                ->where('email', $user->email)
+                ->whereIn('status', ['active', 'pending'])
+                ->first();
+
+            if ($member) {
+                $isMember = true;
+                // Auto-activate pending member
+                if ($member->status === 'pending') {
+                    $member->update(['status' => 'active', 'joined_at' => now()]);
+                }
+            }
+        }
 
         if (!$isOwner && !$isMember) {
             abort(403, 'Akses ke workspace ini ditolak.');
