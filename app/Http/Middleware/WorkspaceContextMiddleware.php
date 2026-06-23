@@ -64,6 +64,29 @@ class WorkspaceContextMiddleware
 
         // If accessing a team workspace (owned by someone else)
         if ($ownerId !== $originalUserId) {
+            // Verify if they are still a member of this workspace
+            $originalUser = User::find($originalUserId);
+            if (!$originalUser) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect()->route('login')->with('error', 'Sesi Anda tidak valid.');
+            }
+
+            $member = WorkspaceMember::where('workspace_id', session('active_workspace_id'))
+                ->where('email', $originalUser->email)
+                ->whereIn('status', ['active', 'pending'])
+                ->first();
+
+            if (!$member) {
+                // They were deleted from this workspace! Log them out completely and redirect to login
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect()->route('login')->with('error', 'Akses Anda ke workspace tim telah dicabut.');
+            }
+
+            // Check subscription of owner
             $owner = User::find($ownerId);
             $activeSub = $owner ? $owner->activeSubscription() : null;
             $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';

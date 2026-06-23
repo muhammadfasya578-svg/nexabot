@@ -77,16 +77,16 @@
 
             {{-- Workspace Switcher --}}
             @php
-                $activeWsId      = session('active_workspace_id');
-                $activeWsOwnId   = session('active_workspace_owner_id') ?? auth()->id();
-                $activeWsOrigId  = session('original_user_id') ?? auth()->id();
+                $activeWsId = session('active_workspace_id');
+                $activeWsOwnId = session('active_workspace_owner_id') ?? auth()->id();
+                $activeWsOrigId = session('original_user_id') ?? auth()->id();
 
                 // Owned workspace
                 $ownedWs = \App\Models\Workspace::where('owner_id', $activeWsOrigId)->first();
 
                 // Team workspaces this user is invited to (via email)
                 $currentUser = \App\Models\User::find($activeWsOrigId);
-                $teamWsList  = $currentUser
+                $teamWsList = $currentUser
                     ? \App\Models\WorkspaceMember::with('workspace.owner')
                         ->where('email', $currentUser->email)
                         ->whereIn('status', ['active', 'pending'])
@@ -113,17 +113,15 @@
                         </span>
                         <span class="text-xs font-bold text-slate-800 truncate">{{ $activeWsName }}</span>
                     </div>
-                    <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-slate-600 transition"></i>
+                    <i data-lucide="chevrons-up-down"
+                        class="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-slate-600 transition"></i>
                 </button>
 
                 {{-- Dropdown --}}
-                <div x-show="wsOpen" x-cloak
-                    x-transition:enter="transition ease-out duration-150"
-                    x-transition:enter-start="opacity-0 -translate-y-1"
-                    x-transition:enter-end="opacity-100 translate-y-0"
+                <div x-show="wsOpen" x-cloak x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
                     x-transition:leave="transition ease-in duration-100"
-                    x-transition:leave-start="opacity-100 translate-y-0"
-                    x-transition:leave-end="opacity-0 -translate-y-1"
+                    x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-1"
                     class="mt-1.5 bg-white border border-slate-100 rounded-2xl shadow-xl shadow-slate-200/50 overflow-hidden z-50">
 
                     <div class="px-3 py-2 border-b border-slate-50">
@@ -163,8 +161,10 @@
                                         <i data-lucide="users" class="w-3 h-3 text-blue-500"></i>
                                     </span>
                                     <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 truncate">{{ $tw->workspace->name ?? 'Team Workspace' }}</p>
-                                        <p class="text-[10px] text-slate-400 font-medium">Tim ({{ $tw->role ?? 'Anggota' }}) · {{ $tw->workspace->owner->name ?? '' }}</p>
+                                        <p class="text-xs font-bold text-slate-800 truncate">
+                                            {{ $tw->workspace->name ?? 'Team Workspace' }}</p>
+                                        <p class="text-[10px] text-slate-400 font-medium">Tim ({{ $tw->role ?? 'Anggota' }}) ·
+                                            {{ $tw->workspace->owner->name ?? '' }}</p>
                                     </div>
                                     @if($activeWsId == $tw->workspace_id && $isInTeamWs)
                                         <i data-lucide="check" class="w-3.5 h-3.5 text-blue-500 ml-auto shrink-0"></i>
@@ -213,7 +213,7 @@
                     $isTeamMember = false;
                     $originalUserId = session('original_user_id') ?? auth()->id();
                     $ownerId = session('active_workspace_owner_id') ?? auth()->id();
-                    
+
                     if ($originalUserId !== $ownerId) {
                         $isTeamMember = true;
                         $originalUser = \App\Models\User::find($originalUserId);
@@ -223,7 +223,7 @@
                                 ->first();
                         }
                     }
-                    
+
                     // Helper to check permission in sidebar
                     $hasLayoutPerm = function ($permission) use ($isTeamMember, $layoutMember) {
                         if (!$isTeamMember) {
@@ -313,7 +313,7 @@
                 {{-- Staging Features --}}
                 <div>
                     <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Fitur SaaS
-                        (Staging)</span>
+                    </span>
 
                     <div class="space-y-1">
                         {{-- WhatsApp Devices --}}
@@ -455,7 +455,7 @@
                             @if($sidebarExpired)
                                 <span class="{{ $saasCls }}">
                                     <span class="flex items-center gap-3"><i data-lucide="brain"
-                                             class="w-4 h-4 shrink-0"></i><span>Knowledge Base</span></span>
+                                            class="w-4 h-4 shrink-0"></i><span>Knowledge Base</span></span>
                                     <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-300 shrink-0"></i>
                                 </span>
                             @else
@@ -578,7 +578,8 @@
                 {{-- Team Settings --}}
                 @if($hasLayoutPerm('team_management') && $sidebarLevel >= 1)
                     <div>
-                        <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Manajemen Tim</span>
+                        <span class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-3">Manajemen
+                            Tim</span>
                         <div class="space-y-1">
                             {{-- Team Management --}}
                             <a href="{{ route('dashboard.team.index') }}"
@@ -588,7 +589,8 @@
                                     <span>Anggota Tim</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <span class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
+                                    <span
+                                        class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
                                     @if($sidebarLevel < 3)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
@@ -603,7 +605,8 @@
                                     <span>Audit Log Aktivitas</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <span class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
+                                    <span
+                                        class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
                                     @if($sidebarLevel < 3)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
@@ -661,9 +664,9 @@
             <div class="p-4 border-t border-slate-100 bg-slate-50/50">
                 @php
                     // Determine display info: if team member, show original user info
-                    $footerOrigId   = session('original_user_id') ?? auth()->id();
-                    $footerOwnerId  = session('active_workspace_owner_id') ?? auth()->id();
-                    $footerIsTeam   = ($footerOrigId !== $footerOwnerId);
+                    $footerOrigId = session('original_user_id') ?? auth()->id();
+                    $footerOwnerId = session('active_workspace_owner_id') ?? auth()->id();
+                    $footerIsTeam = ($footerOrigId !== $footerOwnerId);
                     $footerOrigUser = \App\Models\User::find($footerOrigId);
 
                     // If team member, get their member record for role display
@@ -677,32 +680,33 @@
                     // Determine role label
                     if (!$footerIsTeam) {
                         $roleLabel = 'Owner';
-                        $roleBg    = 'bg-green-100 text-green-700 border-green-200';
-                        $roleIcon  = 'crown';
+                        $roleBg = 'bg-green-100 text-green-700 border-green-200';
+                        $roleIcon = 'crown';
                     } else {
                         $roleLabel = 'Tim';
                         if ($footerMember && !empty($footerMember->role) && strtolower($footerMember->role) !== 'tim') {
                             $roleLabel = 'Tim · ' . $footerMember->role;
                         }
-                        $roleBg    = 'bg-blue-100 text-blue-700 border-blue-200';
-                        $roleIcon  = 'user-check';
+                        $roleBg = 'bg-blue-100 text-blue-700 border-blue-200';
+                        $roleIcon = 'user-check';
                     }
 
-                    $displayUser   = $footerOrigUser ?? auth()->user();
+                    $displayUser = $footerOrigUser ?? auth()->user();
                     $displayAvatar = $displayUser->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($displayUser->email))) . '?d=mp';
                 @endphp
 
                 <div class="flex items-center gap-3 mb-3">
                     <div class="relative shrink-0">
-                        <img src="{{ $displayAvatar }}"
-                            class="h-10 w-10 rounded-full border border-slate-200 object-cover"
+                        <img src="{{ $displayAvatar }}" class="h-10 w-10 rounded-full border border-slate-200 object-cover"
                             alt="{{ $displayUser->name }}">
-                        <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full"></span>
+                        <span
+                            class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full"></span>
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                             <p class="text-xs font-bold text-slate-800 truncate">{{ $displayUser->name }}</p>
-                            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border {{ $roleBg }} shrink-0 uppercase tracking-wider">
+                            <span
+                                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border {{ $roleBg }} shrink-0 uppercase tracking-wider">
                                 <i data-lucide="{{ $roleIcon }}" class="w-2.5 h-2.5"></i>
                                 {{ $roleLabel }}
                             </span>
