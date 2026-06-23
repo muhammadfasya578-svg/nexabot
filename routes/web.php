@@ -64,6 +64,8 @@ Route::post('/login/team', [AuthController::class, 'initTeamLogin'])->name('logi
 Route::middleware(['auth'])->group(function () {
     Route::get('/workspace/select', [AuthController::class, 'showWorkspaceSelector'])->name('workspace.select');
     Route::post('/workspace/select', [AuthController::class, 'selectWorkspace'])->name('workspace.select.submit');
+    // Sidebar workspace switcher (POST - same logic as selectWorkspace)
+    Route::post('/workspace/switch', [AuthController::class, 'selectWorkspace'])->name('workspace.switch');
     Route::get('/workspace/switch/{id}', [AuthController::class, 'switchWorkspaceDirect'])->name('workspace.switch.direct');
 });
 

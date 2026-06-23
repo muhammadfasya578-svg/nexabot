@@ -77,8 +77,9 @@ class TeamController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
+            'name'        => 'required|string|max:255',
+            'email'       => 'required|email|max:255',
+            'role'        => 'nullable|string|max:50',
             'permissions' => 'nullable|array',
         ]);
 
@@ -104,10 +105,11 @@ class TeamController extends Controller
         // Create member
         $member = WorkspaceMember::create([
             'workspace_id' => $workspace->id,
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'status' => 'pending',
-            'permissions' => $permissions,
+            'name'         => $validated['name'],
+            'email'        => $validated['email'],
+            'role'         => $validated['role'] ?? 'Tim',
+            'status'       => 'pending',
+            'permissions'  => $permissions,
         ]);
 
         // Send email
@@ -147,12 +149,14 @@ class TeamController extends Controller
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name'        => 'required|string|max:255',
+            'role'        => 'nullable|string|max:50',
             'permissions' => 'nullable|array',
         ]);
 
-        // Update name
+        // Update name and role
         $member->name = $validated['name'];
+        $member->role = $validated['role'] ?? ($member->role ?? 'Tim');
 
         // Only allow customizing permissions on Business package
         if (in_array($packageSlug, ['business', 'business-ai'])) {

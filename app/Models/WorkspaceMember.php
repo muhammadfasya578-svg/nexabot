@@ -13,6 +13,7 @@ class WorkspaceMember extends Model
         'workspace_id',
         'email',
         'name',
+        'role',    // Sub-peran: Admin CS, Sales, Manager, dll.
         'status', // pending, active
         'permissions',
         'joined_at',

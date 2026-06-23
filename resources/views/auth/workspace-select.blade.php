@@ -65,11 +65,23 @@
 
                         {{-- Invited Team Workspaces --}}
                         @foreach($teamWorkspaces as $tw)
+                            @php
+                                $memberRecord = \App\Models\WorkspaceMember::where('workspace_id', $tw->id)
+                                    ->where('email', Auth::user()->email)
+                                    ->first();
+                            @endphp
                             <label class="relative flex items-center gap-4 p-4 border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 group">
                                 <input type="radio" name="workspace_id" value="{{ $tw->id }}"
                                     class="w-4 h-4 text-green-600 border-slate-300 focus:ring-green-500" />
                                 <div class="flex-1">
-                                    <span class="block text-sm font-bold text-slate-800">{{ $tw->name }}</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="block text-sm font-bold text-slate-800">{{ $tw->name }}</span>
+                                        @if($memberRecord)
+                                            <span class="inline-flex items-center px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-md text-[9px] font-extrabold uppercase tracking-wider">
+                                                {{ $memberRecord->role ?? 'Tim' }}
+                                            </span>
+                                        @endif
+                                    </div>
                                     <span class="block text-[11px] text-slate-400 font-medium">Workspace Tim (Owner: {{ $tw->owner->name }})</span>
                                 </div>
                                 <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-green-50 group-hover:text-green-600 transition-colors">

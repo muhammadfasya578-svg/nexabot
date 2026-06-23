@@ -340,6 +340,50 @@ class AuthController extends Controller
     }
 
     /**
+     * Switch workspace directly via GET (used by sidebar quick-switch links).
+     */
+    public function switchWorkspaceDirect(Request $request, int $id)
+    {
+        $user = Auth::user();
+        $workspace = Workspace::findOrFail($id);
+
+        // Authorize: must be owner or active member
+        $isOwner  = $workspace->owner_id === $user->id;
+        $isMember = WorkspaceMember::where('workspace_id', $workspace->id)
+            ->where('email', $user->email)
+            ->where('status', 'active')
+            ->exists();
+
+        if (!$isOwner && !$isMember) {
+            abort(403, 'Akses ke workspace ini ditolak.');
+        }
+
+        // Enforce Business subscription for team workspace
+        if (!$isOwner) {
+            $owner     = $workspace->owner;
+            $activeSub = $owner ? $owner->activeSubscription() : null;
+            $pkgSlug   = $activeSub ? $activeSub->package->slug : 'basic';
+
+            if (!in_array($pkgSlug, ['business', 'business-ai'])) {
+                return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+            }
+        }
+
+        // Resolve the actual original user (regardless of current impersonation)
+        $originalUserId = session('original_user_id') ?? $user->id;
+
+        session([
+            'active_workspace_id'       => $workspace->id,
+            'active_workspace_owner_id' => $workspace->owner_id,
+            'original_user_id'          => $originalUserId,
+        ]);
+
+        \App\Services\AuditLogger::log('Beralih ke workspace: ' . $workspace->name, 'auth', ['workspace_id' => $workspace->id], $originalUserId, $workspace->id);
+
+        return redirect()->route('dashboard');
+    }
+
+    /**
      * Log the user out of the application.
      */
     public function logout(Request $request)

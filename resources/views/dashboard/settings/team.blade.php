@@ -131,6 +131,15 @@
                     </div>
 
                     <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                            Peran / Jabatan (Sebagai Apa)
+                            <span class="text-[10px] text-slate-400 font-normal block">Contoh: Admin CS, Sales, Manager, Supervisor</span>
+                        </label>
+                        <input type="text" name="role" required placeholder="Contoh: Admin CS"
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-green-500 focus:bg-white rounded-2xl text-sm font-medium transition duration-200 outline-none" />
+                    </div>
+
+                    <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Hak Akses / Izin</label>
                         @if(in_array($packageSlug, ['pro', 'pro-ai']))
                             <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-500 leading-relaxed space-y-2">
@@ -208,7 +217,12 @@
                             @foreach($members as $m)
                                 <tr>
                                     <td class="py-4 pr-3">
-                                        <span class="block text-sm font-bold text-slate-800">{{ $m->name }}</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="block text-sm font-bold text-slate-800">{{ $m->name }}</span>
+                                            <span class="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-md text-[9px] font-extrabold uppercase tracking-wider">
+                                                {{ $m->role ?? 'Tim' }}
+                                            </span>
+                                        </div>
                                         <span class="block text-xs text-slate-400 font-medium mt-0.5">{{ $m->email }}</span>
                                     </td>
                                     <td class="py-4 pr-3">
@@ -305,6 +319,12 @@
             </div>
 
             <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Peran / Jabatan (Sebagai Apa)</label>
+                <input type="text" name="role" id="edit-role" required
+                    class="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-green-500 focus:bg-white rounded-2xl text-sm font-medium transition duration-200 outline-none" />
+            </div>
+
+            <div>
                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Izin Akses Modul</label>
                 <div class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1 border border-slate-100 p-2 rounded-2xl bg-slate-50/50">
                     @foreach($availablePermissions as $slug => $label)
@@ -348,6 +368,7 @@
 
         // Set values
         document.getElementById('edit-name').value = member.name;
+        document.getElementById('edit-role').value = member.role || 'Tim';
 
         // Reset and check permissions
         const checkboxes = form.querySelectorAll('input[type="checkbox"]');
