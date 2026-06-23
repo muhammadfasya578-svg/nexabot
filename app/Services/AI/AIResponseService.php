@@ -256,7 +256,7 @@ class AIResponseService
             // Some models (reasoning models, or models confused by complex prompts) output internal
             // analysis before the actual answer. This stops that behavior.
             // Also enforce plain-text WhatsApp style: no markdown bold (*text*) or numbered lists.
-            $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan. PENTING: Balas dalam format teks biasa WhatsApp saja — JANGAN gunakan tanda bintang (*) untuk bold, JANGAN gunakan penomoran 1. 2. 3. kecuali memang diperintahkan oleh instruksi di atas, JANGAN gunakan markdown formatting. Tulis percakapan natural seperti manusia bicara via WhatsApp.";
+            $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan. PENTING: Balas dengan SINGKAT, NATURAL, dan ON POINT. Maksimal 2-3 kalimat pendek. JANGAN mengirim pesan yang terlalu panjang. JANGAN memborbardir pelanggan dengan banyak pertanyaan sekaligus dalam bentuk list/angka (seperti 1. 2. 3.). Tanyakan informasi SATU PER SATU secara bertahap seperti manusia mengobrol biasa di WhatsApp. Anda BOLEH menggunakan tanda bintang (*) untuk bold penekanan kata penting.";
 
             // Validate prompt length
             if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
