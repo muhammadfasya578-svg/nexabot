@@ -405,4 +405,46 @@ class TeamManagementTest extends TestCase
         $this->assertEquals($this->workspace->id, session('active_workspace_id'));
         $this->assertEquals($this->owner->id, session('active_workspace_owner_id'));
     }
+
+    /**
+     * Test direct switching via GET route.
+     */
+    public function test_user_can_switch_workspace_via_direct_link(): void
+    {
+        $memberUser = User::create([
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'google_id' => 'google_charlie_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $personalWorkspace = Workspace::create([
+            'owner_id' => $memberUser->id,
+            'name' => "CS Charlie's Workspace",
+            'slug' => 'charlie-workspace',
+        ]);
+
+        WorkspaceMember::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'CS Charlie',
+            'email' => 'charlie@nexabot.click',
+            'status' => 'active',
+            'permissions' => ['inbox'],
+        ]);
+
+        // Submit switching to Team Workspace via GET route
+        $response = $this->actingAs($memberUser)
+            ->withSession([
+                'active_workspace_id' => $personalWorkspace->id,
+                'active_workspace_owner_id' => $memberUser->id,
+                'original_user_id' => $memberUser->id,
+            ])
+            ->get(route('workspace.switch.direct', ['id' => $this->workspace->id]));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $this->assertEquals($this->workspace->id, session('active_workspace_id'));
+        $this->assertEquals($this->owner->id, session('active_workspace_owner_id'));
+    }
 }

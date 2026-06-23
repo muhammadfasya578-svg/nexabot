@@ -64,6 +64,7 @@ Route::post('/login/team', [AuthController::class, 'initTeamLogin'])->name('logi
 Route::middleware(['auth'])->group(function () {
     Route::get('/workspace/select', [AuthController::class, 'showWorkspaceSelector'])->name('workspace.select');
     Route::post('/workspace/select', [AuthController::class, 'selectWorkspace'])->name('workspace.select.submit');
+    Route::get('/workspace/switch/{id}', [AuthController::class, 'switchWorkspaceDirect'])->name('workspace.switch.direct');
 });
 
 // Customer Dashboard
