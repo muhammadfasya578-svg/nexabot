@@ -30,27 +30,13 @@ class GeminiProvider implements AIProviderInterface
      */
     protected static function sanitizeModelName(string $model): string
     {
-        // Known invalid / deprecated patterns → safe replacement to a verified working model
-        $replacements = [
-            'gemma-2-27b-it' => 'gemini-2.0-flash',
-            'gemma-2-9b-it' => 'gemini-2.0-flash',
-            'gemma-3-27b-it' => 'gemini-2.0-flash',
-            'gemma-3-12b-it' => 'gemini-2.0-flash',
-            'gemma-3-4b-it' => 'gemini-2.0-flash',
-            'gemma-3-1b-it' => 'gemini-2.0-flash',
-            'gemma-4-27b-it' => 'gemini-2.0-flash',
-            'gemma-4-26b-a4b-it' => 'gemini-2.0-flash',
-            'gemma-4-12b-it' => 'gemini-2.0-flash',
-            'gemma-4-4b-it' => 'gemini-2.0-flash',
-            'gemma-4-1b-it' => 'gemini-2.0-flash',
-        ];
-
-        if (isset($replacements[$model])) {
-            Log::warning('GeminiProvider: invalid model name detected, auto-correcting', [
+        $modelLower = strtolower($model);
+        if (str_contains($modelLower, 'gemma') || !str_starts_with($modelLower, 'gemini')) {
+            Log::warning('GeminiProvider: invalid/unsupported model name detected, auto-correcting', [
                 'invalid_model' => $model,
-                'corrected_to' => $replacements[$model],
+                'corrected_to' => 'gemini-2.0-flash',
             ]);
-            return $replacements[$model];
+            return 'gemini-2.0-flash';
         }
 
         return $model;
@@ -272,81 +258,68 @@ class GeminiProvider implements AIProviderInterface
             }
 
             $poolKeys = !empty($this->apiKeyPool) ? $this->apiKeyPool : array_filter([$this->apiKey]);
-            $maxAttempts = max($this->maxRetries, count($poolKeys));
-            $attempt = 0;
+            $modelsToTry = array_unique([$this->model, 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest']);
+
             $response = null;
+            $success = false;
+            $lastException = null;
 
-            while ($attempt < $maxAttempts) {
-                try {
-                    $timeout = $this->isPlatformFallback ? 25 : 30;
-                    $response = Http::timeout($timeout)
-                        ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$activeKey}", $payload);
+            // Pick the initial key
+            $activeKey = $this->pickAvailableKey();
+            if ($activeKey === null && !empty($poolKeys)) {
+                $activeKey = $poolKeys[0];
+            }
 
-                    if ($response->status() === 429) {
-                        $attempt++;
-                        $this->tripCircuitBreaker($activeKey);
+            $attempt = 0;
+            $maxAttempts = max(5, count($poolKeys) * count($modelsToTry));
 
-                        // Try next available key immediately
-                        $nextKey = $this->pickAvailableKey();
-                        if ($nextKey === null) {
-                            throw new \Exception('Quota Exceeded or rate limited');
+            while ($attempt < $maxAttempts && $activeKey !== null) {
+                foreach ($modelsToTry as $currentModel) {
+                    try {
+                        $timeout = $this->isPlatformFallback ? 25 : 30;
+                        Log::info("GeminiProvider: Trying to generate content using model {$currentModel} on key suffix " . substr($activeKey, -8));
+                        
+                        $response = Http::timeout($timeout)
+                            ->post("{$this->baseUrl}/{$currentModel}:generateContent?key={$activeKey}", $payload);
+
+                        if ($response->status() === 429) {
+                            $attempt++;
+                            Log::warning("GeminiProvider: 429 rate limit or quota exceeded for model {$currentModel} on key " . substr($activeKey, -8));
+                            continue; // try next model
                         }
-                        $activeKey = $nextKey;
-                        continue;
+
+                        if (!$response->successful()) {
+                            $attempt++;
+                            Log::warning("GeminiProvider: Request unsuccessful (status {$response->status()}) for model {$currentModel} on key " . substr($activeKey, -8), [
+                                'response' => $response->body()
+                            ]);
+                            continue; // try next model
+                        }
+
+                        $this->model = $currentModel;
+                        $success = true;
+                        break 2; // exit both loops
+                    } catch (\Exception $reqEx) {
+                        $attempt++;
+                        $lastException = $reqEx;
+                        Log::warning("GeminiProvider exception for model {$currentModel} on key " . substr($activeKey, -8) . ": " . $reqEx->getMessage());
                     }
-
-                    if (!$response->successful()) {
-                        Log::error('Gemini API Error', [
-                            'status' => $response->status(),
-                            'model' => $this->model,
-                            'response' => $response->json(),
-                        ]);
-                        throw new \Exception('Gemini API Error: ' . $response->status());
-                    }
-
-                    break;
-                } catch (\Exception $reqEx) {
-                    $attempt++;
-                    Log::warning('Gemini request failed, trying next key if available', [
-                        'attempt' => $attempt,
-                        'error' => $reqEx->getMessage(),
-                    ]);
-
-                    $errLower = strtolower($reqEx->getMessage());
-                    $isNetworkError = str_contains($errLower, 'curl error') ||
-                                      str_contains($errLower, 'timeout') ||
-                                      str_contains($errLower, 'timed out') ||
-                                      str_contains($errLower, 'connection refused') ||
-                                      str_contains($errLower, 'resolve host');
-
-                    $isQuotaError = str_contains($errLower, '429') ||
-                                    str_contains($errLower, 'quota') ||
-                                    str_contains($errLower, 'rate limit');
-
-                    if ($isNetworkError) {
-                        Log::error("Gemini API Fallback - Network Timeout/Connection Issue: {$reqEx->getMessage()}", [
-                            'key_suffix' => substr($activeKey, -8),
-                        ]);
-                    } elseif ($isQuotaError) {
-                        Log::error("Gemini API Fallback - Quota/Rate Limit Exceeded: {$reqEx->getMessage()}", [
-                            'key_suffix' => substr($activeKey, -8),
-                        ]);
-                    } else {
-                        Log::error("Gemini API Fallback - Provider-side Server/Client Error: {$reqEx->getMessage()}", [
-                            'key_suffix' => substr($activeKey, -8),
-                        ]);
-                    }
-
-                    if (!$isNetworkError) {
-                        $this->tripCircuitBreaker($activeKey);
-                    }
-
-                    $nextKey = $this->pickAvailableKey();
-                    if ($nextKey === null || $attempt >= $maxAttempts) {
-                        throw $reqEx;
-                    }
-                    $activeKey = $nextKey;
                 }
+
+                // If all models failed for this key, trip the circuit breaker
+                if (!$success) {
+                    $this->tripCircuitBreaker($activeKey);
+                }
+
+                // Pick the next available key
+                $activeKey = $this->pickAvailableKey();
+            }
+
+            if (!$success) {
+                Log::error('GeminiProvider: all API keys and fallback models are exhausted', [
+                    'last_error' => $lastException ? $lastException->getMessage() : 'No exception recorded',
+                ]);
+                throw $lastException ?: new \Exception('Quota Exceeded or rate limited');
             }
 
             $data = $response->json();

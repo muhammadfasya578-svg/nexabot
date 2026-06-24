@@ -20,6 +20,16 @@ class GoogleDriver implements BYOKDriverInterface
         if (str_starts_with($model, 'models/')) {
             $model = substr($model, 7);
         }
+        
+        $modelLower = strtolower($model);
+        if (str_contains($modelLower, 'gemma') || !str_starts_with($modelLower, 'gemini')) {
+            Log::warning('GoogleDriver: invalid/unsupported model name detected, auto-correcting to gemini-1.5-flash', [
+                'invalid_model' => $model,
+                'corrected_to' => 'gemini-1.5-flash',
+            ]);
+            $model = 'gemini-1.5-flash';
+        }
+
         $this->model = $model;
     }
 
