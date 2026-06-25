@@ -407,7 +407,7 @@ class AuthController extends Controller
 
         \App\Services\AuditLogger::log('Beralih ke workspace: ' . $workspace->name, 'auth', ['workspace_id' => $workspace->id], $originalUserId, $workspace->id);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('dashboard')->with('success', 'Berhasil beralih ke workspace: ' . $workspace->name);
     }
 
     /**

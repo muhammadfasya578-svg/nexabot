@@ -12,6 +12,10 @@
     @vite(['resources/css/app.css'])
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #f8fafc;
