@@ -47,12 +47,13 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             }
 
             $evolutionService = app(EvolutionApiService::class);
+            $recipient = $conversation->contact->whatsappRecipient();
 
             // 1. Send Read Receipt
             if ($this->inboundMessage->wa_message_id) {
                 $evolutionService->sendReadReceipt(
                     $conversation->device->session_name,
-                    $conversation->contact->phone_number,
+                    $recipient,
                     $this->inboundMessage->wa_message_id
                 );
             }
@@ -149,7 +150,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 if (empty($replyText)) {
                     $evolutionService->sendPresenceUpdate(
                         $conversation->device->session_name,
-                        $conversation->contact->phone_number,
+                        $recipient,
                         'paused'
                     );
                     return;
@@ -159,7 +160,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 if ($this->inboundMessage->wa_message_id) {
                     $evolutionService->sendReadReceipt(
                         $conversation->device->session_name,
-                        $conversation->contact->phone_number,
+                        $recipient,
                         $this->inboundMessage->wa_message_id
                     );
                 }
@@ -167,7 +168,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 // Send Typing Indicator
                 $evolutionService->sendPresenceUpdate(
                     $conversation->device->session_name,
-                    $conversation->contact->phone_number,
+                    $recipient,
                     'composing'
                 );
 
@@ -182,7 +183,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             } else {
                 $evolutionService->sendPresenceUpdate(
                     $conversation->device->session_name,
-                    $conversation->contact->phone_number,
+                    $recipient,
                     'paused'
                 );
             }
@@ -196,7 +197,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
     {
         $sendResult = $evolutionService->sendMessage(
             $conversation->device->session_name,
-            $conversation->contact->phone_number,
+            $conversation->contact->whatsappRecipient(),
             $replyText
         );
 
@@ -259,7 +260,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                 // Send the media message via Evolution API
                 $mediaSendResult = $evolutionService->sendMedia(
                     $conversation->device->session_name,
-                    $conversation->contact->phone_number,
+                    $conversation->contact->whatsappRecipient(),
                     $mediaUrl,
                     $apiType,
                     null, // mimeType
@@ -288,7 +289,7 @@ class ProcessAIAutoReplyJob implements ShouldQueue
 
         $evolutionService->sendPresenceUpdate(
             $conversation->device->session_name,
-            $conversation->contact->phone_number,
+            $conversation->contact->whatsappRecipient(),
             'paused'
         );
     }

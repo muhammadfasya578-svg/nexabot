@@ -450,3 +450,12 @@ Route::get('/temp-debug-ai', function () {
 Route::get('/debug-restart-queue', [DashboardController::class, 'debugRestartQueue']);
 Route::get('/debug-clear', [DashboardController::class, 'debugClear']);
 Route::get('/debug-sub-status', [DashboardController::class, 'debugSubStatus'])->middleware('auth');
+
+Route::get('/debug-session', function () {
+    return response()->json([
+        'session_all' => session()->all(),
+        'auth_user' => Auth::user() ? Auth::user()->toArray() : null,
+        'auth_check' => Auth::check(),
+    ]);
+});
+

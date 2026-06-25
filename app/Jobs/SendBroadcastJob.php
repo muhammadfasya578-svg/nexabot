@@ -155,6 +155,7 @@ class SendBroadcastJob implements ShouldQueue
             // Real integration with Evolution API
             $evolutionService = app(EvolutionApiService::class);
             $mediaUrl = $this->broadcast->media_url;
+            $recipient = $this->recipient->contact?->whatsappRecipient() ?: $this->recipient->phone_number;
 
             if (!empty($mediaUrl)) {
                 // Detect media type and mime type
@@ -207,7 +208,7 @@ class SendBroadcastJob implements ShouldQueue
 
                 $sendResult = $evolutionService->sendMedia(
                     $device->session_name,
-                    $this->recipient->phone_number,
+                    $recipient,
                     $mediaUrl,
                     $mediaType,
                     $mimeType,
@@ -217,7 +218,7 @@ class SendBroadcastJob implements ShouldQueue
             } else {
                 $sendResult = $evolutionService->sendMessage(
                     $device->session_name,
-                    $this->recipient->phone_number,
+                    $recipient,
                     $message
                 );
             }

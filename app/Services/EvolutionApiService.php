@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\WhatsappDevice;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Exception;
@@ -204,6 +205,38 @@ class EvolutionApiService
             Log::error("WA-Engine Connection Check Exception: " . $e->getMessage());
             return ['connected' => false, 'state' => 'timeout'];
         }
+    }
+
+    /**
+     * Sync the local device row with the live WA-Engine session state.
+     */
+    public function syncDeviceStatus(WhatsappDevice $device): array
+    {
+        $result = $this->checkConnection($device->session_name);
+
+        if (!empty($result['connected'])) {
+            $device->update([
+                'phone_number' => $result['phone'] ?? $device->phone_number,
+                'status' => 'connected',
+                'profile_name' => $result['profile_name'] ?? $device->profile_name,
+                'profile_picture' => $result['profile_picture'] ?? $device->profile_picture,
+                'connected_at' => $device->connected_at ?? now(),
+                'last_seen' => now(),
+            ]);
+
+            return $result;
+        }
+
+        $state = $result['state'] ?? 'connecting';
+        $status = in_array($state, ['connecting', 'open'], true) ? 'connecting' : 'disconnected';
+
+        if ($device->status === 'connected' || $device->status !== $status) {
+            $device->update([
+                'status' => $status,
+            ]);
+        }
+
+        return $result;
     }
 
     /**

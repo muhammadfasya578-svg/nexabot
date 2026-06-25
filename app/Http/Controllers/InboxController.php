@@ -148,6 +148,18 @@ class InboxController extends Controller
                 $conversation->setRelation('device', $connectedDevice);
             }
         }
+        if ($conversation->device) {
+            $connectionState = (new \App\Services\EvolutionApiService())->syncDeviceStatus($conversation->device);
+            $conversation->device->refresh();
+
+            if (empty($connectionState['connected'])) {
+                if ($request->wantsJson()) {
+                    return response()->json(['success' => false, 'error' => 'Perangkat WhatsApp sedang tidak terhubung. Silakan scan QR atau pairing ulang.'], 400);
+                }
+                return redirect()->back()->with('error', 'Perangkat WhatsApp sedang tidak terhubung. Silakan scan QR atau pairing ulang.');
+            }
+        }
+
         if (!$conversation->device) {
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'error' => 'Tidak ada perangkat WhatsApp yang terhubung.'], 400);
@@ -212,6 +224,7 @@ class InboxController extends Controller
         // Send to WhatsApp Engine API
         try {
             $evolutionService = new \App\Services\EvolutionApiService();
+            $recipient = $conversation->contact->whatsappRecipient();
             
             if ($attachmentData) {
                 $waMediaUrl = $attachmentData['url'];
@@ -230,7 +243,7 @@ class InboxController extends Controller
 
                 $result = $evolutionService->sendMedia(
                     $conversation->device->session_name,
-                    $conversation->contact->phone_number,
+                    $recipient,
                     $waMediaUrl,
                     $attachmentData['type'],
                     $attachmentData['mime'],
@@ -240,7 +253,7 @@ class InboxController extends Controller
             } else {
                 $result = $evolutionService->sendMessage(
                     $conversation->device->session_name,
-                    $conversation->contact->phone_number,
+                    $recipient,
                     $messageText
                 );
             }

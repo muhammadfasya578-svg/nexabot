@@ -199,6 +199,65 @@ class WebhookAndAutoReplyTest extends TestCase
         ]);
     }
 
+    public function test_process_ai_auto_reply_uses_lid_recipient_when_contact_has_private_id_only(): void
+    {
+        $this->mock(\App\Services\AI\AIResponseService::class, function ($mock) {
+            $mock->shouldReceive('generateResponse')
+                ->once()
+                ->andReturn([
+                    'status' => 'success',
+                    'response' => 'Halo Kak, ada yang bisa kami bantu?',
+                ]);
+        });
+
+        $this->mock(EvolutionApiService::class, function ($mock) {
+            $mock->shouldReceive('sendPresenceUpdate')
+                ->twice()
+                ->with('session_test_123', '63261043122385@lid', \Mockery::type('string'))
+                ->andReturn(['success' => true]);
+            $mock->shouldReceive('sendMessage')
+                ->once()
+                ->with('session_test_123', '63261043122385@lid', 'Halo Kak, ada yang bisa kami bantu?')
+                ->andReturn([
+                    'success' => true,
+                    'waMessageId' => 'mock_wa_msg_lid',
+                ]);
+        });
+
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Private Customer',
+            'phone_number' => '63261043122385',
+            'whatsapp_lid' => '63261043122385',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+        ]);
+
+        $inboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'inbound',
+            'message_text' => 'P',
+            'status' => 'delivered',
+        ]);
+
+        (new ProcessAIAutoReplyJob($inboundMessage))->handle();
+
+        $this->assertDatabaseHas('messages', [
+            'direction' => 'outbound',
+            'message_text' => 'Halo Kak, ada yang bisa kami bantu?',
+            'status' => 'sent',
+        ]);
+    }
+
     public function test_image_attachment_with_text_type_is_sent_to_ai_as_placeholder(): void
     {
         $contact = Contact::create([

@@ -345,7 +345,7 @@ class AutomationController extends Controller
         if ($request->hasFile('file')) {
             $file = $request->file('file');
             $path = $file->store('automation_uploads', 'public');
-            
+
             return response()->json([
                 'success' => true,
                 'url' => asset('storage/' . $path)
@@ -577,9 +577,9 @@ class AutomationController extends Controller
         }
 
         // Skip status/stories (SW), group, and newsletter messages
-        $remoteJid = $request->input('remoteJid') 
-            ?? $request->input('data.key.remoteJid') 
-            ?? $request->input('key.remoteJid') 
+        $remoteJid = $request->input('remoteJid')
+            ?? $request->input('data.key.remoteJid')
+            ?? $request->input('key.remoteJid')
             ?? $request->input('data.remoteJid');
 
         $participant = $request->input('participant')
@@ -610,7 +610,7 @@ class AutomationController extends Controller
 
         // 1. Find or auto-create device
         $device = WhatsappDevice::where('session_name', $sessionId)->first();
-        
+
         // Self-healing device metadata retrieval
         if ($device) {
             $incomingDevicePhone = $request->input('devicePhone')
@@ -701,7 +701,7 @@ class AutomationController extends Controller
                 $possibleUser = \App\Models\User::find($matches[1]);
                 if ($possibleUser) {
                     $subscription = $possibleUser->activeSubscription();
-                    
+
                     // Fetch device phone number from Evolution API if not in request
                     $phone = $request->input('devicePhone');
                     if (empty($phone)) {
@@ -754,7 +754,7 @@ class AutomationController extends Controller
         // 3. Find or create contact
         $whatsappLid = $request->input('whatsappLid');
         $senderPhoneClean = explode('@', $senderPhone)[0];
-        
+
         if (empty($whatsappLid) && str_ends_with($senderPhone, '@lid')) {
             $whatsappLid = explode('@', $senderPhone)[0];
         }
@@ -765,8 +765,8 @@ class AutomationController extends Controller
             $contact = Contact::where('user_id', $user->id)
                 ->where(function ($query) use ($whatsappLid) {
                     $query->where('whatsapp_lid', $whatsappLid)
-                          ->orWhere('phone_number', $whatsappLid)
-                          ->orWhere('phone_number', $whatsappLid . '@lid');
+                        ->orWhere('phone_number', $whatsappLid)
+                        ->orWhere('phone_number', $whatsappLid . '@lid');
                 })
                 ->first();
         }
@@ -775,14 +775,14 @@ class AutomationController extends Controller
             $contact = Contact::where('user_id', $user->id)
                 ->where(function ($query) use ($senderPhoneClean) {
                     $query->where('phone_number', $senderPhoneClean)
-                          ->orWhere('phone_number', $senderPhoneClean . '@lid');
+                        ->orWhere('phone_number', $senderPhoneClean . '@lid');
                 })
                 ->first();
         }
 
         if ($contact) {
             $updates = [];
-            
+
             if (!empty($whatsappLid) && $contact->whatsapp_lid !== $whatsappLid) {
                 $updates['whatsapp_lid'] = $whatsappLid;
             }
@@ -795,7 +795,7 @@ class AutomationController extends Controller
             if (empty($contact->device_id) || $contact->device_id !== $device->id) {
                 $updates['device_id'] = $device->id;
             }
-            
+
             if (!empty($updates)) {
                 $contact->update($updates);
             }
@@ -902,7 +902,7 @@ class AutomationController extends Controller
 
             $safeText = mb_substr(strip_tags($text), 0, 10000);
         }
-        
+
         // AI Lead Assistant CRM analysis
         try {
             $subscription = $user->activeSubscription();
@@ -912,30 +912,30 @@ class AutomationController extends Controller
             if ($enabled) {
                 $leadSetting = $user->getAiLeadAssistantSetting();
                 if ($leadSetting && $leadSetting->enabled) {
-                // Auto create lead to first pipeline status if contact has no status assigned
-                if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
-                    $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
-                        ->orderBy('sort_order', 'asc')
-                        ->first();
-                    
-                    if (!$firstStatus) {
-                        \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
+                    // Auto create lead to first pipeline status if contact has no status assigned
+                    if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
                         $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
                             ->orderBy('sort_order', 'asc')
                             ->first();
+
+                        if (!$firstStatus) {
+                            \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
+                            $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                                ->orderBy('sort_order', 'asc')
+                                ->first();
+                        }
+
+                        if ($firstStatus) {
+                            $contact->update([
+                                'lead_status_id' => $firstStatus->id,
+                                'lead_status' => $firstStatus->name,
+                            ]);
+                        }
                     }
 
-                    if ($firstStatus) {
-                        $contact->update([
-                            'lead_status_id' => $firstStatus->id,
-                            'lead_status' => $firstStatus->name,
-                        ]);
-                    }
-                }
-
-                // Refresh message model to make sure we have the latest message_text and attachments loaded
-                $message->refresh();
-                app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
+                    // Refresh message model to make sure we have the latest message_text and attachments loaded
+                    $message->refresh();
+                    app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
                 }
             }
         } catch (\Exception $e) {
@@ -1192,7 +1192,7 @@ class AutomationController extends Controller
             if (preg_match('/^data:([^;]+);base64,(.*)$/', $base64Data, $matches)) {
                 $mimeType = $matches[1];
                 $data = base64_decode($matches[2]);
-                
+
                 // Map mime type to extension
                 $extension = match ($mimeType) {
                     'image/jpeg', 'image/jpg' => 'jpg',
@@ -1206,14 +1206,14 @@ class AutomationController extends Controller
                     'video/mp4' => 'mp4',
                     default => 'bin'
                 };
-                
+
                 $fileName = 'incoming_' . \Illuminate\Support\Str::uuid() . '.' . $extension;
                 $path = 'incoming_attachments/' . $fileName;
-                
+
                 /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
                 $disk = \Illuminate\Support\Facades\Storage::disk('public');
                 $disk->put($path, $data);
-                
+
                 $publicUrl = $disk->url($path);
                 return str_starts_with($publicUrl, 'http') ? $publicUrl : url($publicUrl);
             }
@@ -1283,13 +1283,13 @@ class AutomationController extends Controller
             return false;
         }
         $jid = strtolower(trim($jid));
-        return str_contains($jid, '@g.us') || 
-            str_contains($jid, 'g.us') || 
-            str_contains($jid, '@newsletter') || 
-            str_contains($jid, 'newsletter') || 
-            str_contains($jid, '@broadcast') || 
-            str_contains($jid, 'broadcast') || 
-            str_contains($jid, 'status') || 
+        return str_contains($jid, '@g.us') ||
+            str_contains($jid, 'g.us') ||
+            str_contains($jid, '@newsletter') ||
+            str_contains($jid, 'newsletter') ||
+            str_contains($jid, '@broadcast') ||
+            str_contains($jid, 'broadcast') ||
+            str_contains($jid, 'status') ||
             str_contains($jid, '-') ||
             (str_starts_with($jid, '1203') && strlen($jid) >= 15);
     }

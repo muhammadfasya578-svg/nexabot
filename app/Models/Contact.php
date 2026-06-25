@@ -171,4 +171,39 @@ class Contact extends Model
         }
         return $clean;
     }
+
+    /**
+     * Return the best recipient identifier for WhatsApp engine calls.
+     */
+    public function whatsappRecipient(): string
+    {
+        $phone = trim((string) $this->phone_number);
+        $lid = trim((string) $this->whatsapp_lid);
+
+        if ($phone !== '' && str_contains($phone, '@lid')) {
+            return $phone;
+        }
+
+        $cleanPhone = preg_replace('/\D+/', '', $phone) ?: '';
+
+        if ($cleanPhone !== '' && !$this->looksLikePrivateWhatsAppId($cleanPhone, $lid)) {
+            return $cleanPhone;
+        }
+
+        if ($lid !== '') {
+            return str_contains($lid, '@lid') ? $lid : "{$lid}@lid";
+        }
+
+        return $cleanPhone;
+    }
+
+    private function looksLikePrivateWhatsAppId(string $value, string $lid = ''): bool
+    {
+        return $value !== ''
+            && (
+                $value === preg_replace('/\D+/', '', $lid)
+                || str_starts_with($value, '1203')
+                || strlen($value) >= 14
+            );
+    }
 }

@@ -23,6 +23,12 @@ class DeviceController extends Controller
     {
         $user = $request->user();
         $devices = $user->devices()->orderBy('created_at', 'desc')->get();
+
+        foreach ($devices as $device) {
+            $this->evolutionService->syncDeviceStatus($device);
+        }
+
+        $devices = $user->devices()->orderBy('created_at', 'desc')->get();
         
         $activeSubscription = $user->activeSubscription();
         $deviceLimit = $user->whatsappDeviceLimit();
@@ -125,7 +131,7 @@ class DeviceController extends Controller
 
         try {
             $qrPayload = $this->evolutionService->getQrPayload($device->session_name);
-            $state = $this->evolutionService->checkConnection($device->session_name);
+            $state = $this->evolutionService->syncDeviceStatus($device);
 
             return response()->json([
                 'qrType' => $qrPayload['type'],
@@ -178,7 +184,7 @@ class DeviceController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $result = $this->evolutionService->checkConnection($device->session_name);
+        $result = $this->evolutionService->syncDeviceStatus($device);
         $expectedPhone = $request->query('phone');
 
         if ($result['connected']) {
@@ -193,15 +199,6 @@ class DeviceController extends Controller
                     ]);
                 }
             }
-
-            $device->update([
-                'phone_number' => $result['phone'],
-                'status' => 'connected',
-                'profile_name' => $result['profile_name'],
-                'profile_picture' => $result['profile_picture'],
-                'connected_at' => now(),
-                'last_seen' => now(),
-            ]);
 
             return response()->json([
                 'connected' => true,

@@ -270,13 +270,15 @@ class WorkflowRunner
                     throw new \Exception('Device or contact missing for message sending.');
                 }
 
+                $recipient = $contact->whatsappRecipient();
+
                 // Send blue checkmark / read receipt if requested and context message exists
                 $readReceiptEnabled = !empty($config['read_receipt']);
                 if ($readReceiptEnabled && !empty($context['message_id'])) {
                     $incomingMessage = \App\Models\Message::find($context['message_id']);
                     if ($incomingMessage && !empty($incomingMessage->wa_message_id)) {
                         try {
-                            $this->waService->sendReadReceipt($targetDevice->session_name, $contact->phone_number, $incomingMessage->wa_message_id);
+                            $this->waService->sendReadReceipt($targetDevice->session_name, $recipient, $incomingMessage->wa_message_id);
                         } catch (\Exception $e) {
                             \Log::error("Failed to send read receipt in workflow: " . $e->getMessage());
                         }
@@ -287,7 +289,7 @@ class WorkflowRunner
                 $typingEnabled = !empty($config['typing_indicator']);
                 if ($typingEnabled) {
                     try {
-                        $this->waService->sendPresenceUpdate($targetDevice->session_name, $contact->phone_number, 'composing');
+                        $this->waService->sendPresenceUpdate($targetDevice->session_name, $recipient, 'composing');
                         // Sleep to simulate realistic typing
                         sleep(2);
                     } catch (\Exception $e) {
@@ -320,7 +322,7 @@ class WorkflowRunner
                     
                     $res = $this->waService->sendMedia(
                         $targetDevice->session_name,
-                        $contact->phone_number,
+                        $recipient,
                         $mediaUrl,
                         $mediaType,
                         $mimeType,
@@ -328,7 +330,7 @@ class WorkflowRunner
                         $body
                     );
                 } else {
-                    $res = $this->waService->sendMessage($targetDevice->session_name, $contact->phone_number, $body);
+                    $res = $this->waService->sendMessage($targetDevice->session_name, $recipient, $body);
                 }
                 
                 // Save out-bound message in message thread

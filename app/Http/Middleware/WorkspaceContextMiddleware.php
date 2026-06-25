@@ -25,18 +25,62 @@ class WorkspaceContextMiddleware
 
         $user = Auth::user();
 
-        // 2. If the user doesn't have an active workspace set in their session, resolve it
+        // 2. Validate existing session workspace if present
+        if (session()->has('active_workspace_id')) {
+            $workspace = Workspace::find(session('active_workspace_id'));
+            if (!$workspace) {
+                session()->forget(['active_workspace_id', 'active_workspace_owner_id', 'original_user_id']);
+            } else {
+                // Ensure original_user_id is the currently authenticated user
+                $origId = session('original_user_id') ?? $user->id;
+                if ($origId !== $user->id) {
+                    // If mismatch, reset original user and owner context based on the workspace
+                    $origId = $user->id;
+                    session([
+                        'original_user_id' => $user->id,
+                        'active_workspace_owner_id' => $workspace->owner_id,
+                    ]);
+                }
+
+                $isOwner = ($workspace->owner_id === $origId);
+                $isMember = false;
+                if (!$isOwner) {
+                    $isMember = WorkspaceMember::where('workspace_id', $workspace->id)
+                        ->where('email', $user->email)
+                        ->whereIn('status', ['active', 'pending'])
+                        ->exists();
+                }
+
+                if (!$isOwner && !$isMember) {
+                    // Unauthorized access to this workspace, clear session
+                    session()->forget(['active_workspace_id', 'active_workspace_owner_id', 'original_user_id']);
+                } else {
+                    // Make sure all required session variables are populated
+                    session([
+                        'active_workspace_id' => $workspace->id,
+                        'active_workspace_owner_id' => $workspace->owner_id,
+                        'original_user_id' => $origId,
+                    ]);
+                }
+            }
+        }
+
+        // 3. If no active workspace in session, resolve it
         if (!session()->has('active_workspace_id')) {
             // Find a workspace owned by this user
             $ownedWorkspace = Workspace::where('owner_id', $user->id)->first();
-            
+
+            // Count team workspaces they are a member of
+            $teamWorkspacesCount = WorkspaceMember::where('email', $user->email)
+                ->whereIn('status', ['active', 'pending'])
+                ->count();
+
+            // If no owned workspace exists, generate one automatically
             if (!$ownedWorkspace) {
-                // Generate a workspace for them automatically
                 $slug = Str::slug($user->name);
                 if (empty($slug)) {
                     $slug = 'workspace';
                 }
-                // Ensure slug is unique
                 $baseSlug = $slug;
                 $counter = 1;
                 while (Workspace::where('slug', $slug)->exists()) {
@@ -50,7 +94,15 @@ class WorkspaceContextMiddleware
                 ]);
             }
 
-            // Set session defaults
+            // Total workspaces count
+            $totalWorkspaces = 1 + $teamWorkspacesCount;
+
+            // If the user has multiple workspaces, prompt them to select one
+            if ($totalWorkspaces > 1) {
+                return redirect()->route('workspace.select');
+            }
+
+            // Otherwise, default to the only workspace (which is their owned workspace)
             session([
                 'active_workspace_id' => $ownedWorkspace->id,
                 'active_workspace_owner_id' => $user->id,
@@ -58,7 +110,7 @@ class WorkspaceContextMiddleware
             ]);
         }
 
-        // 3. Swap user context if logged in as a team member
+        // 4. Swap user context if logged in as a team member
         $originalUserId = session('original_user_id') ?? $user->id;
         $ownerId = session('active_workspace_owner_id') ?? $user->id;
 
@@ -79,7 +131,6 @@ class WorkspaceContextMiddleware
                 ->first();
 
             if (!$member) {
-                // They were deleted from this workspace! Log them out completely and redirect to login
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -116,7 +167,8 @@ class WorkspaceContextMiddleware
         if ($ownerId !== $user->id) {
             $owner = User::find($ownerId);
             if ($owner) {
-                // Swap the authenticated user to the workspace owner
+                // Swap the authenticated user to the workspace owner across guards
+                Auth::guard('web')->setUser($owner);
                 Auth::setUser($owner);
                 $request->setUserResolver(fn () => $owner);
                 $request->attributes->set('tenant_id', $owner->id);
