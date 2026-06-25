@@ -141,13 +141,28 @@ class CheckoutController extends Controller
      */
     public function paymentSuccess(Request $request)
     {
-        $invoice = $request->query('invoice');
+        $invoice     = $request->query('invoice');
         $transaction = Transaction::where('invoice_number', $invoice)
             ->with(['package', 'user'])
             ->first();
 
+        // No transaction found at all — send to dashboard
         if (!$transaction) {
-            return redirect()->route('dashboard')->with('success', 'Pembayaran berhasil dikonfirmasi!');
+            return redirect()->route('dashboard')->with('info', 'Tidak ada transaksi ditemukan.');
+        }
+
+        // Transaction still pending (user pressed back from DOKU before paying)
+        if ($transaction->status === 'pending') {
+            return redirect()
+                ->route('payment.pending', ['invoice' => $invoice])
+                ->with('warning', 'Pembayaran belum selesai. Silakan selesaikan pembayaran Anda.');
+        }
+
+        // Transaction failed or expired
+        if (in_array($transaction->status, ['failed', 'expired'])) {
+            return redirect()
+                ->route('payment.failed', ['invoice' => $invoice])
+                ->with('error', 'Pembayaran gagal atau kadaluarsa. Silakan coba lagi.');
         }
 
         $subscription = $transaction->user->subscription()->with('package')->first();
@@ -192,72 +207,124 @@ class CheckoutController extends Controller
             return redirect()->route('payment.success', ['invoice' => $invoice]);
         }
 
-        $isMidtrans = $this->paymentService instanceof \App\Services\MidtransPaymentService;
+        // Check if manual payment
+        if (str_starts_with($transaction->payment_method, 'manual_')) {
+            // For manual payment simulation, directly update status to paid and activate subscription
+            \Illuminate\Support\Facades\DB::transaction(function () use ($transaction) {
+                $transaction->update([
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                ]);
 
-        if ($isMidtrans) {
-            // 1. Setup mock payload matching Midtrans standard callback structure
-            $payload = [
-                'order_id' => $transaction->invoice_number,
-                'status_code' => '200',
-                'gross_amount' => (string)round($transaction->amount) . '.00',
-                'transaction_status' => 'settlement',
-                'transaction_id' => 'MID-SIM-' . strtoupper(bin2hex(random_bytes(6))),
-            ];
+                $user = $transaction->user;
+                $package = $transaction->package;
+                $existingSub = $user->subscription;
 
-            // 2. Generate SHA512 signature key: SHA512(order_id + status_code + gross_amount + ServerKey)
-            $serverKey = env('MIDTRANS_SERVER_KEY', 'default_server_key');
-            $signature = hash('sha512', $payload['order_id'] . $payload['status_code'] . $payload['gross_amount'] . $serverKey);
-            $payload['signature_key'] = $signature;
+                if ($existingSub && $existingSub->status === 'active' && $existingSub->expired_at && $existingSub->expired_at->isFuture()) {
+                    $expiredAt = $existingSub->expired_at->addDays($package->duration_days);
+                    $existingSub->update([
+                        'package_id' => $package->id,
+                        'expired_at' => $expiredAt,
+                    ]);
+                    $subscription = $existingSub;
+                } else {
+                    $expiredAt = now()->addDays($package->duration_days);
+                    if ($existingSub) {
+                        $existingSub->update([
+                            'package_id' => $package->id,
+                            'started_at' => now(),
+                            'expired_at' => $expiredAt,
+                            'status' => 'active',
+                        ]);
+                        $subscription = $existingSub;
+                    } else {
+                        $subscription = $user->subscription()->create([
+                            'package_id' => $package->id,
+                            'started_at' => now(),
+                            'expired_at' => $expiredAt,
+                            'status' => 'active',
+                        ]);
+                    }
+                }
 
-            $jsonPayload = json_encode($payload);
+                $workspaceId = \App\Models\Workspace::where('owner_id', $user->id)->value('id');
+                if ($workspaceId) {
+                    \App\Services\AuditLogger::log(
+                        'Pembayaran manual disimulasikan sukses & Subscription Aktif: ' . $package->name,
+                        'billing',
+                        [
+                            'package' => $package->name,
+                            'invoice' => $transaction->invoice_number,
+                            'amount' => $transaction->amount,
+                        ],
+                        $user->id,
+                        $workspaceId
+                    );
+                }
 
-            // 3. Programmatically instantiate a signed Laravel request internally
-            $webhookController = app(\App\Http\Controllers\WebhookController::class);
-            $fakeRequest = Request::create(
-                route('api.midtrans.callback'),
-                'POST',
-                [],
-                [],
-                [],
-                [
-                    'CONTENT_TYPE' => 'application/json',
-                ],
-                $jsonPayload
-            );
-        } else {
-            // 1. Setup mock payload matching Tripay's standard callback structure
-            $payload = [
-                'merchant_ref' => $transaction->invoice_number,
-                'reference' => 'SIM-REF-' . strtoupper(bin2hex(random_bytes(6))),
-                'status' => 'PAID',
-                'amount' => $transaction->amount,
-            ];
+                event(new \App\Events\PaymentSuccess($transaction));
+                event(new \App\Events\SubscriptionActivated($subscription));
+            });
 
-            $jsonPayload = json_encode($payload);
-            
-            // 2. Compute a valid HMAC-SHA256 signature using our private key
-            $privateKey = env('TRIPAY_PRIVATE_KEY', 'default_private_key');
-            $signature = hash_hmac('sha256', $jsonPayload, $privateKey);
-
-            // 3. Programmatically instantiate a signed Laravel request internally
-            $webhookController = app(\App\Http\Controllers\WebhookController::class);
-            $fakeRequest = Request::create(
-                route('api.tripay.callback'),
-                'POST',
-                [],
-                [],
-                [],
-                [
-                    'HTTP_X_CALLBACK_SIGNATURE' => $signature,
-                    'CONTENT_TYPE' => 'application/json',
-                ],
-                $jsonPayload
-            );
+            return redirect()->route('payment.success', ['invoice' => $invoice])
+                ->with('success', 'Simulasi Pembayaran Manual Berhasil! Paket Anda telah aktif secara otomatis.');
         }
+
+        // 1. Setup mock DOKU payload matching DOKU standard callback structure
+        $clientId = trim(env('DOKU_CLIENT_ID', 'BRN-0211-1782362374099'));
+        $secretKey = trim(env('DOKU_SECRET_KEY', 'SK-pi24h8W7kWkd7kSULTHA'));
+        $requestId = (string)\Illuminate\Support\Str::uuid();
+        $timestamp = gmdate('Y-m-d\TH:i:s\Z');
+
+        $payload = [
+            'order' => [
+                'invoice_number' => $transaction->invoice_number,
+                'amount' => (int)round($transaction->amount)
+            ],
+            'transaction' => [
+                'id' => 'DOKU-SIM-' . strtoupper(\Illuminate\Support\Str::random(10)),
+                'status' => 'SUCCESS'
+            ],
+            'payment' => [
+                'payment_channel' => 'QRIS',
+                'status' => 'SUCCESS'
+            ]
+        ];
+
+        $jsonPayload = json_encode($payload);
+        
+        // 2. Generate security headers
+        $digest = base64_encode(hash('sha256', $jsonPayload, true));
+        $stringToSign = "Client-Id:" . $clientId . "\n" .
+                        "Request-Id:" . $requestId . "\n" .
+                        "Request-Timestamp:" . $timestamp . "\n" .
+                        "Request-Target:/api/doku/callback\n" .
+                        "Digest:" . $digest;
+
+        $signature = base64_encode(hash_hmac('sha256', $stringToSign, $secretKey, true));
+
+        // 3. Programmatically instantiate a signed Laravel request internally
+        $webhookController = app(\App\Http\Controllers\WebhookController::class);
+        $fakeRequest = Request::create(
+            route('api.doku.callback'),
+            'POST',
+            [],
+            [],
+            [],
+            [
+                'HTTP_CLIENT_ID' => $clientId,
+                'HTTP_REQUEST_ID' => $requestId,
+                'HTTP_REQUEST_TIMESTAMP' => $timestamp,
+                'HTTP_SIGNATURE' => 'HMACSHA256=' . $signature,
+                'HTTP_REQUEST_TARGET' => '/api/doku/callback',
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            $jsonPayload
+        );
 
         $webhookController->handleCallback($fakeRequest);
 
         return redirect()->route('payment.success', ['invoice' => $invoice])
-            ->with('success', 'Simulasi Pembayaran Berhasil! Paket Anda telah aktif secara otomatis.');
+            ->with('success', 'Simulasi Pembayaran DOKU Berhasil! Paket Anda telah aktif secara otomatis.');
     }
 }

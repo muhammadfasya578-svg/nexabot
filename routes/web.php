@@ -43,6 +43,10 @@ Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.sho
 // Admin Routes
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::resource('blog', BlogPostController::class)->except(['show']);
+    
+    // Billing Management
+    Route::get('/billing', [\App\Http\Controllers\Admin\BillingManagementController::class, 'index'])->name('billing.index');
+    Route::post('/billing/{transaction}/confirm', [\App\Http\Controllers\Admin\BillingManagementController::class, 'confirmPayment'])->name('billing.confirm');
 });
 
 // Pricing Routes
@@ -323,6 +327,7 @@ Route::middleware(['auth'])->group(function () {
 use App\Http\Controllers\WebhookController;
 Route::post('/api/tripay/callback', [WebhookController::class, 'handleCallback'])->name('api.tripay.callback');
 Route::post('/api/midtrans/callback', [WebhookController::class, 'handleCallback'])->name('api.midtrans.callback');
+Route::post('/api/doku/callback', [WebhookController::class, 'handleCallback'])->name('api.doku.callback');
 
 // WhatsApp Webhook from wa-engine (CSRF Excluded in bootstrap/app.php)
 Route::post('/api/whatsapp/webhook', [\App\Http\Controllers\AutomationController::class, 'handleWebhook'])->name('api.whatsapp.webhook');

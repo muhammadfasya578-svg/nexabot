@@ -58,4 +58,13 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
     ],
 
+    'doku' => [
+        'client_id'    => env('DOKU_CLIENT_ID'),
+        'api_key'      => env('DOKU_API_KEY'),
+        'secret_key'   => env('DOKU_SECRET_KEY'),
+        'public_key'   => env('DOKU_PUBLIC_KEY'),
+        'callback_url' => env('DOKU_CALLBACK_URL'),
+        'return_url'   => env('DOKU_RETURN_URL'),
+    ],
+
 ];

@@ -26,6 +26,7 @@ return Application::configure(basePath: $basePath)
         $middleware->validateCsrfTokens(except: [
             'api/tripay/callback',
             'api/midtrans/callback',
+            'api/doku/callback',
             'api/whatsapp/webhook',
         ]);
     })

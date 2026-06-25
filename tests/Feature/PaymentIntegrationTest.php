@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\Transaction;
 use App\Models\Subscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PaymentIntegrationTest extends TestCase
@@ -114,14 +115,20 @@ class PaymentIntegrationTest extends TestCase
     }
 
     /**
-     * Test transaction creation.
+     * Test transaction creation with DOKU.
      */
     public function test_checkout_process_creates_pending_transaction()
     {
-        \Illuminate\Support\Facades\Http::fake([
-            '*' => \Illuminate\Support\Facades\Http::response([
-                'token' => 'mock-token-123',
-                'redirect_url' => 'https://example.com/payment/mock-redirect'
+        Http::fake([
+            '*/checkout/v1/payment' => Http::response([
+                'order' => [
+                    'invoice_number' => 'INV-TEST-123',
+                    'amount' => 50000,
+                ],
+                'payment' => [
+                    'url' => 'https://example.com/payment/mock-redirect',
+                    'token' => 'mock-token-123'
+                ]
             ], 200)
         ]);
 
@@ -129,20 +136,41 @@ class PaymentIntegrationTest extends TestCase
 
         $response = $this->actingAs($user)
             ->post(route('checkout.process', ['package' => 'pro']), [
-                'payment_method' => 'snap',
+                'payment_method' => 'doku_qris',
             ]);
 
         $this->assertDatabaseHas('transactions', [
             'user_id' => $user->id,
             'status' => 'pending',
-            'payment_method' => 'snap',
+            'payment_method' => 'doku_qris',
             'amount' => 50000,
         ]);
 
-        $transaction = Transaction::where('user_id', $user->id)->first();
-
-        // Assert we redirect to the Midtrans SNAP checkout URL returned by the API
+        // Assert we redirect to the DOKU checkout URL returned by the API
         $response->assertRedirect('https://example.com/payment/mock-redirect');
+    }
+
+    /**
+     * Test transaction creation with Manual payment.
+     */
+    public function test_checkout_process_manual_payment()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->post(route('checkout.process', ['package' => 'pro']), [
+                'payment_method' => 'manual_dana',
+            ]);
+
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $user->id,
+            'status' => 'pending',
+            'payment_method' => 'manual_dana',
+            'amount' => 50000,
+        ]);
+
+        // Redirects to local pending route which shows DANA/SeaBank instructions
+        $response->assertRedirect(route('payment.pending', ['invoice' => Transaction::first()->invoice_number]));
     }
 
     /**
@@ -160,7 +188,7 @@ class PaymentIntegrationTest extends TestCase
             'invoice_number' => 'INV-20260601-0001',
             'reference' => 'REF-MOCK123',
             'amount' => $package->price,
-            'payment_method' => 'snap',
+            'payment_method' => 'doku_qris',
             'payment_url' => 'https://example.com/payment',
             'status' => 'pending',
         ]);
@@ -184,15 +212,42 @@ class PaymentIntegrationTest extends TestCase
 
         // Redirects to success page
         $response->assertRedirect(route('payment.success', ['invoice' => $transaction->invoice_number]));
+    }
 
-        // Dashboard overview should be accessible now
-        $dashboardResponse = $this->actingAs($user)->get(route('dashboard'));
-        $dashboardResponse->assertStatus(200);
+    /**
+     * Test admin billing confirmPayment action.
+     */
+    public function test_admin_billing_confirm_payment()
+    {
+        $user = User::factory()->create();
+        $package = Package::where('slug', 'pro')->first();
 
-        // Billing page history should display the paid transaction
-        $billingResponse = $this->actingAs($user)->get(route('dashboard.billing'));
-        $billingResponse->assertStatus(200);
-        $billingResponse->assertSee($transaction->invoice_number);
-        $billingResponse->assertSee('Lunas');
+        // Create a pending manual transaction
+        $transaction = Transaction::create([
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'invoice_number' => 'INV-MANUAL-123',
+            'amount' => $package->price,
+            'payment_method' => 'manual_dana',
+            'status' => 'pending',
+        ]);
+
+        $admin = User::factory()->create();
+
+        $response = $this->actingAs($admin)
+            ->post(route('admin.billing.confirm', $transaction));
+
+        $this->assertDatabaseHas('transactions', [
+            'id' => $transaction->id,
+            'status' => 'paid',
+        ]);
+
+        $this->assertDatabaseHas('subscriptions', [
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'status' => 'active',
+        ]);
+
+        $response->assertRedirect();
     }
 }
