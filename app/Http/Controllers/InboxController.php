@@ -418,4 +418,79 @@ class InboxController extends Controller
 
         return redirect()->back()->with('success', 'Percakapan AI berhasil direset');
     }
+
+    /**
+     * Poll for new/updated conversations (sidebar list).
+     * Returns lightweight JSON for the conversation sidebar.
+     */
+    public function pollConversations(Request $request)
+    {
+        $user = Auth::user();
+        $deviceId = $request->query('device');
+        $filter   = $request->query('filter', 'all');
+        $search   = $request->query('search');
+        // Timestamp: only return conversations whose last_message_at is after this
+        $since    = $request->query('since'); // ISO8601 string
+
+        if ($search) {
+            $conversations = $this->conversationService->search($user->id, $search);
+        } else {
+            $conversations = $this->conversationService->getUserConversations($user->id, $deviceId, $filter);
+        }
+
+        $data = $conversations->map(function ($c) {
+            return [
+                'id'               => $c->id,
+                'contact_name'     => $c->contact->name ?? 'Unknown',
+                'contact_phone'    => $c->contact->display_phone ?? '',
+                'contact_avatar'   => $c->contact->profile_picture,
+                'last_message'     => \Illuminate\Support\Str::limit($c->last_message, 50) ?? '',
+                'last_message_at'  => $c->last_message_at?->toIso8601String(),
+                'last_message_human' => $c->last_message_at?->diffForHumans() ?? '-',
+                'unread_count'     => $c->unread_count,
+                'is_pinned'        => (bool) $c->is_pinned,
+                'is_muted'         => (bool) $c->is_muted,
+                'is_archived'      => (bool) $c->is_archived,
+            ];
+        });
+
+        return response()->json($data);
+    }
+
+    /**
+     * Poll for new messages in an active thread.
+     * Returns messages with ID greater than ?after=<last_message_id>
+     */
+    public function pollMessages(Request $request, Conversation $conversation)
+    {
+        $this->authorize('view', $conversation);
+
+        $afterId = (int) $request->query('after', 0);
+
+        $messages = $conversation->messages()
+            ->with('attachments')
+            ->where('id', '>', $afterId)
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $data = $messages->map(function ($m) {
+            return [
+                'id'           => $m->id,
+                'direction'    => $m->direction,
+                'message_text' => $m->message_text,
+                'status'       => $m->status,
+                'ai_reply'     => (bool) $m->ai_reply,
+                'created_at'   => $m->created_at->format('H:i'),
+                'attachments'  => $m->attachments->map(fn($a) => [
+                    'file_url'  => $a->file_url,
+                    'file_name' => $a->file_name,
+                    'mime_type' => $a->mime_type,
+                    'file_size' => $a->getFormattedFileSize(),
+                    'is_image'  => $a->isImage(),
+                ]),
+            ];
+        });
+
+        return response()->json($data);
+    }
 }

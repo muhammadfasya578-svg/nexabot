@@ -20,6 +20,13 @@ class LiveMonitorController extends Controller
         // Fetch WhatsApp Devices for the filter dropdown
         $devices = WhatsappDevice::where('user_id', $userId)->get();
 
+        // Fetch Pipeline Statuses (LeadStatuses) for the filter dropdown
+        $pipelines = \App\Models\LeadStatus::where('user_id', $userId)->orderBy('sort_order', 'asc')->get();
+        if ($pipelines->isEmpty()) {
+            \App\Models\LeadStatus::initializeDefaultPipeline($userId);
+            $pipelines = \App\Models\LeadStatus::where('user_id', $userId)->orderBy('sort_order', 'asc')->get();
+        }
+
         // Check if there is actual conversation history in the database
         $dbConversationsCount = Conversation::where('user_id', $userId)->count();
 
@@ -39,7 +46,7 @@ class LiveMonitorController extends Controller
         }
 
         // Return initial view
-        return view('dashboard.live-monitor.index', compact('user', 'devices', 'useDemoData'));
+        return view('dashboard.live-monitor.index', compact('user', 'devices', 'useDemoData', 'pipelines'));
     }
 
     /**
@@ -51,8 +58,16 @@ class LiveMonitorController extends Controller
         $statusFilter = $request->input('status');
         $deviceIdFilter = $request->input('device_id');
         $dateFilter = $request->input('date');
+        $leadStatusIdFilter = $request->input('lead_status_id');
 
         if ($useDemoData) {
+            $pipelines = \App\Models\LeadStatus::where('user_id', $userId)->orderBy('sort_order', 'asc')->get();
+            if ($pipelines->isEmpty()) {
+                \App\Models\LeadStatus::initializeDefaultPipeline($userId);
+                $pipelines = \App\Models\LeadStatus::where('user_id', $userId)->orderBy('sort_order', 'asc')->get();
+            }
+            $pipelineIds = $pipelines->pluck('id')->all();
+
             // Mock static demo conversations
             $demoList = [
                 [
@@ -63,7 +78,10 @@ class LiveMonitorController extends Controller
                     'last_active_raw' => now()->subSeconds(10)->toIso8601String(),
                     'last_active_human' => '10 detik lalu',
                     'agent' => 'AI Assistant',
-                    'device_name' => 'NexaBot Office'
+                    'device_name' => 'NexaBot Office',
+                    'lead_status_id' => $pipelineIds[0] ?? null,
+                    'pipeline_name' => isset($pipelines[0]) ? $pipelines[0]->name : 'Lead Baru',
+                    'pipeline_color' => isset($pipelines[0]) ? $pipelines[0]->color : '#3b82f6'
                 ],
                 [
                     'id' => 102,
@@ -73,7 +91,10 @@ class LiveMonitorController extends Controller
                     'last_active_raw' => now()->subMinutes(2)->toIso8601String(),
                     'last_active_human' => '2 menit lalu',
                     'agent' => 'None',
-                    'device_name' => 'NexaBot Office'
+                    'device_name' => 'NexaBot Office',
+                    'lead_status_id' => $pipelineIds[1] ?? null,
+                    'pipeline_name' => isset($pipelines[1]) ? $pipelines[1]->name : 'Prospek',
+                    'pipeline_color' => isset($pipelines[1]) ? $pipelines[1]->color : '#6366f1'
                 ],
                 [
                     'id' => 103,
@@ -83,7 +104,10 @@ class LiveMonitorController extends Controller
                     'last_active_raw' => now()->subSeconds(45)->toIso8601String(),
                     'last_active_human' => '45 detik lalu',
                     'agent' => 'None',
-                    'device_name' => 'Customer CS 1'
+                    'device_name' => 'Customer CS 1',
+                    'lead_status_id' => $pipelineIds[2] ?? null,
+                    'pipeline_name' => isset($pipelines[2]) ? $pipelines[2]->name : 'Negosiasi',
+                    'pipeline_color' => isset($pipelines[2]) ? $pipelines[2]->color : '#f59e0b'
                 ],
                 [
                     'id' => 104,
@@ -93,7 +117,10 @@ class LiveMonitorController extends Controller
                     'last_active_raw' => now()->subMinutes(5)->toIso8601String(),
                     'last_active_human' => '5 menit lalu',
                     'agent' => 'AI Assistant',
-                    'device_name' => 'Customer CS 1'
+                    'device_name' => 'Customer CS 1',
+                    'lead_status_id' => $pipelineIds[3] ?? null,
+                    'pipeline_name' => isset($pipelines[3]) ? $pipelines[3]->name : 'Closing',
+                    'pipeline_color' => isset($pipelines[3]) ? $pipelines[3]->color : '#10b981'
                 ],
                 [
                     'id' => 105,
@@ -103,7 +130,10 @@ class LiveMonitorController extends Controller
                     'last_active_raw' => now()->subHours(1)->toIso8601String(),
                     'last_active_human' => '1 jam lalu',
                     'agent' => 'Human Agent',
-                    'device_name' => 'NexaBot Office'
+                    'device_name' => 'NexaBot Office',
+                    'lead_status_id' => $pipelineIds[4] ?? null,
+                    'pipeline_name' => isset($pipelines[4]) ? $pipelines[4]->name : 'Tidak Jadi',
+                    'pipeline_color' => isset($pipelines[4]) ? $pipelines[4]->color : '#ef4444'
                 ]
             ];
 
@@ -131,10 +161,16 @@ class LiveMonitorController extends Controller
                 // Today filter
             }
 
+            if (!empty($leadStatusIdFilter)) {
+                $filtered = $filtered->filter(function ($item) use ($leadStatusIdFilter) {
+                    return (int)$item['lead_status_id'] === (int)$leadStatusIdFilter;
+                });
+            }
+
             return $filtered->values()->all();
         } else {
             // Fetch real DB conversations
-            $query = Conversation::with(['contact', 'device', 'latestMessage'])->where('user_id', $userId);
+            $query = Conversation::with(['contact.leadStatus', 'device', 'latestMessage'])->where('user_id', $userId);
 
             // Filters
             if (!empty($search)) {
@@ -150,6 +186,12 @@ class LiveMonitorController extends Controller
 
             if (!empty($dateFilter)) {
                 $query->whereDate('last_message_at', $dateFilter);
+            }
+
+            if (!empty($leadStatusIdFilter)) {
+                $query->whereHas('contact', function ($q) use ($leadStatusIdFilter) {
+                    $q->where('lead_status_id', $leadStatusIdFilter);
+                });
             }
 
             $conversations = $query->orderBy('last_message_at', 'desc')->get();
@@ -198,6 +240,9 @@ class LiveMonitorController extends Controller
                     continue;
                 }
 
+                $pipelineName = $c->contact && $c->contact->leadStatus ? $c->contact->leadStatus->name : null;
+                $pipelineColor = $c->contact && $c->contact->leadStatus ? $c->contact->leadStatus->color : '#cbd5e1';
+
                 $result[] = [
                     'id' => $c->id,
                     'customer_name' => $contactName,
@@ -206,7 +251,9 @@ class LiveMonitorController extends Controller
                     'last_active_raw' => $c->last_message_at ? $c->last_message_at->toIso8601String() : $c->updated_at->toIso8601String(),
                     'last_active_human' => $c->last_message_at ? $c->last_message_at->diffForHumans() : $c->updated_at->diffForHumans(),
                     'agent' => $agent,
-                    'device_name' => $c->device ? ($c->device->phone_number ?? $c->device->session_name) : 'Unknown Device'
+                    'device_name' => $c->device ? ($c->device->phone_number ?? $c->device->session_name) : 'Unknown Device',
+                    'pipeline_name' => $pipelineName,
+                    'pipeline_color' => $pipelineColor,
                 ];
             }
 

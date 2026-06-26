@@ -195,7 +195,9 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
         // Inbox & Conversations (Phase 5)
         Route::middleware(['permission:inbox'])->group(function () {
             Route::get('/inbox', [\App\Http\Controllers\InboxController::class, 'index'])->name('dashboard.inbox');
+            Route::get('/inbox/poll', [\App\Http\Controllers\InboxController::class, 'pollConversations'])->name('dashboard.inbox.poll');
             Route::get('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'show'])->name('dashboard.inbox.show');
+            Route::get('/inbox/{conversation}/poll-messages', [\App\Http\Controllers\InboxController::class, 'pollMessages'])->name('dashboard.inbox.poll-messages');
             Route::post('/inbox/{conversation}/send', [\App\Http\Controllers\InboxController::class, 'sendMessage'])->name('dashboard.inbox.send');
             Route::post('/inbox/{conversation}/pin', [\App\Http\Controllers\InboxController::class, 'togglePin'])->name('dashboard.inbox.toggle-pin');
             Route::post('/inbox/{conversation}/mute', [\App\Http\Controllers\InboxController::class, 'toggleMute'])->name('dashboard.inbox.toggle-mute');

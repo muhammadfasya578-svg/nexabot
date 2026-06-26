@@ -43,11 +43,9 @@
                 </a>
             @endif
         </div>
-    </div>
-
-    {{-- Filter Panel --}}
+    </div>    {{-- Filter Panel --}}
     <div class="p-5 bg-white border border-slate-100 rounded-3xl shadow-sm">
-        <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {{-- Search Input --}}
             <div class="space-y-1.5">
                 <label for="search" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Cari Customer</label>
@@ -59,7 +57,7 @@
                     </div>
                 </div>
             </div>
-
+ 
             {{-- Status Filter --}}
             <div class="space-y-1.5">
                 <label for="status" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Status</label>
@@ -74,6 +72,18 @@
                 </select>
             </div>
 
+            {{-- Pipeline Filter --}}
+            <div class="space-y-1.5">
+                <label for="lead_status_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Pipeline</label>
+                <select id="lead_status_id" name="lead_status_id" 
+                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    <option value="">Semua Pipeline</option>
+                    @foreach($pipelines as $pipeline)
+                        <option value="{{ $pipeline->id }}">{{ $pipeline->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+ 
             {{-- WhatsApp Device Filter --}}
             <div class="space-y-1.5">
                 <label for="device_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Nomor WA</label>
@@ -85,7 +95,7 @@
                     @endforeach
                 </select>
             </div>
-
+ 
             {{-- Date Filter --}}
             <div class="space-y-1.5">
                 <label for="date" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Tanggal Aktivitas</label>
@@ -93,6 +103,27 @@
                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
             </div>
         </form>
+    </div>
+
+    {{-- Pipeline Summary Bar (updated dynamically by JS) --}}
+    <div id="pipeline-summary" class="hidden">
+        <div class="px-1 flex flex-wrap items-center gap-3">
+            {{-- Total chip --}}
+            <div class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                <div class="w-7 h-7 rounded-xl bg-slate-100 flex items-center justify-center">
+                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-slate-600"></i>
+                </div>
+                <div class="flex flex-col leading-tight">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Chat</span>
+                    <span id="summary-total" class="text-base font-extrabold text-slate-900 leading-tight">0</span>
+                </div>
+            </div>
+
+            <div class="h-8 w-px bg-slate-100"></div>
+
+            {{-- Pipeline chips container --}}
+            <div id="pipeline-chips" class="flex flex-wrap gap-2"></div>
+        </div>
     </div>
 
     {{-- Conversations List Container --}}
@@ -215,9 +246,70 @@
         }
 
         // Render Table Rows
+        function renderSummary(conversations) {
+            const summaryEl = document.getElementById('pipeline-summary');
+            const totalEl   = document.getElementById('summary-total');
+            const chipsEl   = document.getElementById('pipeline-chips');
+
+            if (!summaryEl || !totalEl || !chipsEl) return;
+
+            totalEl.textContent = conversations.length;
+
+            // Group by pipeline
+            const groups = {};
+            conversations.forEach(c => {
+                const name  = c.pipeline_name  || 'Tanpa Pipeline';
+                const color = c.pipeline_color || '#94a3b8';
+                if (!groups[name]) groups[name] = { count: 0, color };
+                groups[name].count++;
+            });
+
+            // Build chips
+            chipsEl.innerHTML = Object.entries(groups)
+                .sort((a, b) => b[1].count - a[1].count)
+                .map(([name, g]) => `
+                    <button type="button"
+                        onclick="filterByPipeline(this, '${name}', '${g.color}')"
+                        class="pipeline-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold transition duration-150 hover:shadow-sm"
+                        style="background-color: ${g.color}15; border-color: ${g.color}40; color: ${g.color}">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${g.color}"></span>
+                        ${name}
+                        <span class="ml-0.5 px-1.5 py-0.5 rounded-full font-extrabold text-[10px]"
+                              style="background-color: ${g.color}25; color: ${g.color}">${g.count}</span>
+                    </button>`
+                ).join('');
+
+            summaryEl.classList.remove('hidden');
+        }
+
+        function filterByPipeline(btn, pipelineName, color) {
+            // Highlight active chip
+            document.querySelectorAll('.pipeline-chip').forEach(c => {
+                c.style.opacity = '0.45';
+                c.style.transform = 'scale(0.97)';
+            });
+            btn.style.opacity = '1';
+            btn.style.transform = 'scale(1)';
+            btn.style.boxShadow = `0 0 0 2px ${color}50`;
+
+            // Scroll pipeline chip into view
+            const selectEl = document.getElementById('lead_status_id');
+            if (selectEl) {
+                // Try to find matching option by pipeline name text
+                for (const opt of selectEl.options) {
+                    if (opt.text.trim() === pipelineName) {
+                        selectEl.value = opt.value;
+                        break;
+                    }
+                }
+            }
+            fetchConversations();
+        }
+
         function renderTable(conversations) {
             tableBody.innerHTML = '';
-            
+            renderSummary(conversations);
+
             if (conversations.length === 0) {
                 emptyState.classList.remove('hidden');
                 tableBody.parentElement.classList.add('hidden');
@@ -258,7 +350,15 @@
                             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-500 text-white font-bold flex items-center justify-center tracking-tight shadow-sm shrink-0">
                                 ${initials}
                             </div>
-                            <span class="font-extrabold text-slate-800">${c.customer_name}</span>
+                            <div class="flex flex-col">
+                                <span class="font-extrabold text-slate-800">${c.customer_name}</span>
+                                ${c.pipeline_name ? `
+                                    <span class="inline-flex items-center gap-1 mt-0.5 text-[9px] font-bold text-slate-500">
+                                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${c.pipeline_color}"></span>
+                                        ${c.pipeline_name}
+                                    </span>
+                                ` : ''}
+                            </div>
                         </div>
                     </td>
                     <td class="px-6 py-4.5 text-slate-500 font-bold">${c.phone_number}</td>

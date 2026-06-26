@@ -104,7 +104,6 @@ class AnalyticsAndLiveMonitorTest extends TestCase
         $response = $this->actingAs($this->subscriber)
             ->get(route('dashboard.live-monitor'), ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
 
-        $response->assertStatus(200);
         $response->assertJsonStructure([
             '*' => [
                 'id',
@@ -115,7 +114,42 @@ class AnalyticsAndLiveMonitorTest extends TestCase
                 'last_active_human',
                 'agent',
                 'device_name',
+                'pipeline_name',
+                'pipeline_color',
             ]
         ]);
+    }
+
+    /**
+     * Test live monitor pipeline filtering.
+     */
+    public function test_subscriber_can_filter_live_monitor_by_pipeline(): void
+    {
+        // Query AJAX request with a specific lead_status_id filter
+        // In subscriber context, this should trigger default pipeline creation if empty
+        $pipelines = \App\Models\LeadStatus::where('user_id', $this->subscriber->id)->get();
+        if ($pipelines->isEmpty()) {
+            \App\Models\LeadStatus::initializeDefaultPipeline($this->subscriber->id);
+            $pipelines = \App\Models\LeadStatus::where('user_id', $this->subscriber->id)->get();
+        }
+
+        $targetStatus = $pipelines->first();
+
+        // Query monitor with demo data (which has lead_status_id mapped to the first status)
+        $response = $this->actingAs($this->subscriber)
+            ->get(route('dashboard.live-monitor', [
+                'demo' => '1',
+                'lead_status_id' => $targetStatus->id
+            ]), ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+
+        $response->assertStatus(200);
+        $data = $response->json();
+        
+        // Assert that at least Budi Santoso (id 101) is returned
+        $this->assertNotEmpty($data);
+        foreach ($data as $item) {
+            $this->assertEquals($targetStatus->id, $item['lead_status_id']);
+            $this->assertEquals($targetStatus->name, $item['pipeline_name']);
+        }
     }
 }

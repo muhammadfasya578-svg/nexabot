@@ -108,9 +108,9 @@
             @endif
 
             {{-- Conversations List --}}
-            <div class="flex-1 overflow-y-auto">
+            <div id="conversation-list" class="flex-1 overflow-y-auto">
                 @forelse($conversations as $conversation)
-                    <a href="{{ route('dashboard.inbox.show', $conversation) }}"
+                    <a href="{{ route('dashboard.inbox.show', $conversation) }}" data-conv-id="{{ $conversation->id }}"
                         class="px-4 py-3 border-b border-slate-50 hover:bg-slate-50 transition flex items-start gap-3 group">
                         {{-- Avatar --}}
                         <div class="relative h-10 w-10 rounded-full shrink-0 overflow-hidden">
@@ -238,7 +238,7 @@
                 <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-4"
                     style="background-color: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; background-size: 360px;">
                     @forelse($messages as $message)
-                        <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}">
+                        <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}" data-msg-id="{{ $message->id }}">
                             <div
                                 class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none' : 'bg-white text-[#111b21] rounded-2xl rounded-tl-none' }} px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
                                 <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
@@ -333,8 +333,9 @@
                             <i data-lucide="paperclip" class="w-4 h-4 text-slate-500"></i>
                         </button>
 
-                        <input type="text" name="message" id="message-input" placeholder="Ketik pesan..."
-                            class="flex-1 px-4 py-2 rounded-lg border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500">
+                        <textarea name="message" id="message-input" placeholder="Ketik pesan..." rows="1"
+                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 resize-none overflow-y-auto max-h-32 transition-all duration-150"
+                            style="min-height: 40px; height: 40px;"></textarea>
 
                         {{-- Emoji Button with Popover --}}
                         <div class="relative">
@@ -471,6 +472,21 @@
 
     <script>
         lucide.createIcons();
+
+        // ── Server-side data for polling ──────────────────────────────────────────
+        const POLL_CONVERSATIONS_URL = '{{ route("dashboard.inbox.poll") }}';
+        @isset($activeConversation)
+        const ACTIVE_CONVERSATION_ID  = {{ $activeConversation->id }};
+        const POLL_MESSAGES_URL       = '{{ route("dashboard.inbox.poll-messages", $activeConversation) }}';
+        @else
+        const ACTIVE_CONVERSATION_ID  = null;
+        const POLL_MESSAGES_URL       = null;
+        @endisset
+        const CURRENT_FILTER   = '{{ request("filter", "all") }}';
+        const CURRENT_SEARCH   = '{{ request("search", "") }}';
+        const CURRENT_DEVICE   = '{{ request("device", "") }}';
+        // ─────────────────────────────────────────────────────────────────────────
+
         // Auto-scroll to bottom of messages
         const messageContainer = document.getElementById('message-thread-container');
         if (messageContainer) {
@@ -484,6 +500,19 @@
         const attachmentFilename = document.getElementById('attachment-filename');
         const removeAttachmentBtn = document.getElementById('remove-attachment-btn');
         const messageInput = document.getElementById('message-input');
+
+        // Auto-grow textarea as the user types or pastes
+        function autoGrowTextarea() {
+            if (!messageInput) return;
+            messageInput.style.height = '40px'; // reset to min
+            const newHeight = Math.min(messageInput.scrollHeight, 128); // max-h-32 = 128px
+            messageInput.style.height = newHeight + 'px';
+        }
+        if (messageInput) {
+            messageInput.addEventListener('input', autoGrowTextarea);
+            // Handle paste event: after paste, trigger auto-grow
+            messageInput.addEventListener('paste', () => setTimeout(autoGrowTextarea, 0));
+        }
 
         if (paperclipBtn && attachmentInput) {
             paperclipBtn.addEventListener('click', () => {
@@ -588,6 +617,17 @@
 
         // AJAX Message Submission
         const composerForm = document.querySelector('form[action*="send"]');
+
+        // Enter = send, Shift+Enter = new line
+        if (messageInput) {
+            messageInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (composerForm) composerForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                }
+            });
+        }
+
         if (composerForm && messageInput && attachmentInput) {
             composerForm.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -619,6 +659,7 @@
 
                 // Reset composer input immediately
                 messageInput.value = '';
+                messageInput.style.height = '40px'; // reset textarea height
                 attachmentInput.value = '';
                 attachmentPreview.classList.add('hidden');
 
@@ -718,6 +759,7 @@
                     messageInput.value = text.substring(0, startPos) + emoji + text.substring(endPos);
                     messageInput.focus();
                     messageInput.selectionStart = messageInput.selectionEnd = startPos + emoji.length;
+                    autoGrowTextarea();
                 });
             });
         }
@@ -765,6 +807,216 @@
                     closeLightbox();
                 }
             });
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        //  AUTO POLLING — Sidebar Conversations (every 5 seconds)
+        // ═══════════════════════════════════════════════════════════════
+        const convList = document.getElementById('conversation-list');
+
+        function buildConvParams() {
+            const p = new URLSearchParams();
+            p.set('filter', CURRENT_FILTER);
+            if (CURRENT_SEARCH) p.set('search', CURRENT_SEARCH);
+            if (CURRENT_DEVICE) p.set('device', CURRENT_DEVICE);
+            return p.toString();
+        }
+
+        function renderConvItem(c) {
+            const initials = (c.contact_name || 'C').trim().split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            const avatarHtml = c.contact_avatar
+                ? `<img src="${c.contact_avatar}" class="h-full w-full object-cover" alt="${c.contact_name}">`
+                : `<div class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-sm">${initials}</div>`;
+            const dotHtml = c.unread_count > 0
+                ? `<span class="absolute top-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border border-white"></span>` : '';
+            const badgeHtml = c.unread_count > 0
+                ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">${c.unread_count}</span>` : '';
+            const pinIcon  = c.is_pinned  ? `<i data-lucide="pin" class="w-3.5 h-3.5 text-emerald-600 fill-emerald-600 shrink-0"></i>` : '';
+            const muteIcon = c.is_muted   ? `<i data-lucide="bell-off" class="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0"></i>` : '';
+            const archIcon = c.is_archived? `<i data-lucide="archive" class="w-3.5 h-3.5 text-blue-600 fill-blue-600 shrink-0"></i>` : '';
+
+            const isActive = ACTIVE_CONVERSATION_ID && c.id === ACTIVE_CONVERSATION_ID;
+            const href = `/dashboard/inbox/${c.id}`;
+
+            return `
+                <a href="${href}" data-conv-id="${c.id}"
+                    class="px-4 py-3 border-b border-slate-50 ${isActive ? 'bg-emerald-50/60' : 'hover:bg-slate-50'} transition flex items-start gap-3 group">
+                    <div class="relative h-10 w-10 rounded-full shrink-0 overflow-hidden">
+                        ${avatarHtml}
+                        ${dotHtml}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-bold text-sm text-slate-900 flex items-center gap-1.5 min-w-0 w-full">
+                                <span class="truncate">${c.contact_name}</span>
+                                ${pinIcon}${muteIcon}${archIcon}
+                            </h4>
+                            <span class="text-xs text-slate-400 shrink-0">${c.last_message_human}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 truncate">${c.contact_phone}</p>
+                        <p class="text-xs text-slate-600 truncate mt-1">${c.last_message || 'Tidak ada pesan'}</p>
+                    </div>
+                    ${badgeHtml}
+                </a>`;
+        }
+
+        async function pollConversationList() {
+            if (!convList) return;
+            try {
+                const res = await fetch(`${POLL_CONVERSATIONS_URL}?${buildConvParams()}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const conversations = await res.json();
+
+                // Build a map of current items by id
+                const existing = {};
+                convList.querySelectorAll('a[data-conv-id]').forEach(el => {
+                    existing[el.dataset.convId] = el;
+                });
+
+                let changed = false;
+
+                conversations.forEach((c, idx) => {
+                    const el = existing[c.id];
+                    const newHtml = renderConvItem(c).trim();
+
+                    if (!el) {
+                        // New conversation: prepend
+                        const tmp = document.createElement('div');
+                        tmp.innerHTML = newHtml;
+                        convList.insertBefore(tmp.firstElementChild, convList.firstChild);
+                        changed = true;
+                    } else {
+                        // Existing: update unread badge and last message in-place if changed
+                        const unreadBadge = el.querySelector('.bg-emerald-100');
+                        if (c.unread_count > 0 && !unreadBadge) {
+                            // Update in-place cheaply
+                            const tmp = document.createElement('div');
+                            tmp.innerHTML = newHtml;
+                            el.replaceWith(tmp.firstElementChild);
+                            changed = true;
+                        } else if (unreadBadge && c.unread_count === 0) {
+                            unreadBadge.remove();
+                        }
+                        // Update last message time text
+                        const timeEl = el.querySelector('.text-slate-400');
+                        if (timeEl) timeEl.textContent = c.last_message_human;
+                        const msgEl = el.querySelectorAll('p.text-xs')[1];
+                        if (msgEl) msgEl.textContent = c.last_message || 'Tidak ada pesan';
+                    }
+                });
+
+                if (changed && typeof lucide !== 'undefined') lucide.createIcons();
+            } catch (_) {}
+        }
+
+        // Start sidebar polling every 5 seconds
+        setInterval(pollConversationList, 5000);
+
+        // ═══════════════════════════════════════════════════════════════
+        //  AUTO POLLING — Active Message Thread (every 3 seconds)
+        // ═══════════════════════════════════════════════════════════════
+
+        // Track the highest message ID we've seen so far
+        let lastMessageId = 0;
+        if (messageContainer) {
+            const allBubbles = messageContainer.querySelectorAll('[data-msg-id]');
+            allBubbles.forEach(b => {
+                const id = parseInt(b.dataset.msgId, 10);
+                if (id > lastMessageId) lastMessageId = id;
+            });
+        }
+
+        function renderMessageBubble(m) {
+            const isOutbound = m.direction === 'outbound';
+            const side = isOutbound ? 'justify-end' : 'justify-start';
+            const bubble = isOutbound
+                ? 'bg-[#d9fdd3] rounded-2xl rounded-tr-none'
+                : 'bg-white rounded-2xl rounded-tl-none';
+            const checkIcon = isOutbound
+                ? (m.status === 'delivered'
+                    ? `<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>`
+                    : `<i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>`)
+                : '';
+
+            let attHtml = '';
+            if (m.attachments && m.attachments.length > 0) {
+                m.attachments.forEach(a => {
+                    if (a.is_image) {
+                        attHtml += `
+                            <a href="${a.file_url}" download="${a.file_name}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
+                                <img src="${a.file_url}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
+                            </a>`;
+                    } else {
+                        const ext = (a.file_name || '').split('.').pop().toUpperCase() || 'DOC';
+                        attHtml += `
+                            <a href="${a.file_url}" target="_blank" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-xs font-semibold text-slate-800 truncate">${a.file_name}</p>
+                                    <p class="text-[10px] text-slate-500 mt-0.5 uppercase">${ext} • ${a.file_size}</p>
+                                </div>
+                                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100/80 text-slate-600 flex items-center justify-center">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                </div>
+                            </a>`;
+                    }
+                });
+            }
+
+            return `
+                <div class="flex ${side}" data-msg-id="${m.id}">
+                    <div class="max-w-[75%] md:max-w-md ${bubble} text-[#111b21] px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
+                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${m.message_text ? m.message_text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''}</p>
+                        <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
+                            <span>${m.created_at}</span>
+                            ${checkIcon}
+                        </div>
+                        ${attHtml}
+                    </div>
+                </div>`;
+        }
+
+        async function pollNewMessages() {
+            if (!POLL_MESSAGES_URL || !messageContainer) return;
+            try {
+                const res = await fetch(`${POLL_MESSAGES_URL}?after=${lastMessageId}`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const messages = await res.json();
+                if (!messages || messages.length === 0) return;
+
+                // Filter only inbound (outbound already appended by AJAX sender)
+                const incoming = messages.filter(m => m.direction === 'inbound');
+
+                incoming.forEach(m => {
+                    if (m.id > lastMessageId) lastMessageId = m.id;
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = renderMessageBubble(m).trim();
+                    messageContainer.appendChild(tmp.firstElementChild);
+                });
+
+                // Also track outbound IDs (sent by others / AI from another tab)
+                messages.filter(m => m.direction === 'outbound').forEach(m => {
+                    if (m.id > lastMessageId) lastMessageId = m.id;
+                });
+
+                if (incoming.length > 0) {
+                    lucide.createIcons();
+                    messageContainer.scrollTop = messageContainer.scrollHeight;
+                    // Also refresh sidebar since unread count changed
+                    pollConversationList();
+                }
+            } catch (_) {}
+        }
+
+        // Start message thread polling every 3 seconds
+        if (POLL_MESSAGES_URL) {
+            setInterval(pollNewMessages, 3000);
         }
     </script>
 @endsection
