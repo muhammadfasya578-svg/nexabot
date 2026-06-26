@@ -18,6 +18,11 @@
                 class="inline-flex items-center justify-center rounded-full bg-[#16a34a] px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white shadow-[0_20px_50px_rgba(22,163,74,0.2)] transition hover:bg-[#22c55e]">Mulai Sekarang</a>
             <a href="https://wa.me/628132024295?text=Halo%20NexaBot%20AI%20-%20Saya%20butuh%20bantuan" target="_blank" rel="noopener noreferrer"
                 class="inline-flex items-center justify-center rounded-full border border-[#16a34a] bg-white px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#16a34a] transition hover:border-[#22c55e] hover:text-[#16a34a]">Hubungi Support</a>
+            <button type="button" id="install-app-btn"
+                class="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-slate-700 shadow-sm transition hover:border-[#16a34a] hover:text-[#16a34a]">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                Install App
+            </button>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <div

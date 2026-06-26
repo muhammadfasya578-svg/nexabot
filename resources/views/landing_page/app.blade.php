@@ -33,6 +33,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
+    <link rel="manifest" href="{{ asset('manifest.json') }}" />
     <link rel="icon" type="image/png" href="{{ asset('landing_page/image/logo/favicon-192.png?v=3') }}" />
     @vite(['resources/css/app.css'])
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -469,6 +470,42 @@
                 counterObserver.observe(el);
             });
         });
+    </script>
+
+    <script>
+        (function () {
+            const installBtn = document.getElementById('install-app-btn');
+            if (!installBtn) return;
+
+            let deferredPrompt = null;
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                window.__nexabotAppInstalled = false;
+                installBtn.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredPrompt = null;
+                window.__nexabotAppInstalled = true;
+                installBtn.classList.add('hidden');
+            });
+
+            installBtn.addEventListener('click', async () => {
+                if (!deferredPrompt) {
+                    window.open('https://play.google.com/store', '_blank');
+                    return;
+                }
+
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    installBtn.classList.add('hidden');
+                }
+                deferredPrompt = null;
+            });
+        })();
     </script>
 </body>
 

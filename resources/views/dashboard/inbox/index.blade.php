@@ -258,7 +258,7 @@
                                     <div class="mt-2 space-y-1">
                                         @foreach($message->attachments as $attachment)
                                             @if($attachment->isImage())
-                                                <a href="{{ $attachment->file_url }}" download="{{ basename($attachment->file_name) }}"
+                                                <a href="{{ $attachment->file_url }}" data-lightbox="true" download="{{ basename($attachment->file_name) }}"
                                                     class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
                                                     <img src="{{ $attachment->file_url }}"
                                                         class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
@@ -464,6 +464,11 @@
             class="absolute top-4 right-4 text-white/80 hover:text-white p-2 rounded-full hover:bg-white/10 transition-colors">
             <i data-lucide="x" class="w-8 h-8"></i>
         </button>
+        <button id="download-lightbox-btn"
+            class="absolute top-4 right-16 text-white/80 hover:text-white p-2 rounded-full hover:bg-white/10 transition-colors"
+            title="Download Gambar">
+            <i data-lucide="download" class="w-6 h-6"></i>
+        </button>
         <div class="relative max-w-full max-h-full flex items-center justify-center">
             <img id="lightbox-img" src=""
                 class="max-w-[95vw] max-h-[90vh] object-contain rounded-xl shadow-2xl border border-white/10">
@@ -548,7 +553,7 @@
                     const baseName = attachmentName || 'image.png';
                     attachmentHtml = `
                         <div class="mt-2">
-                            <a href="${src}" download="${baseName}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
+                            <a href="${src}" data-lightbox="true" download="${baseName}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
                                 <img src="${src}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300 ${!attachmentUrl ? 'opacity-50 animate-pulse' : ''}">
                                 <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                     <div class="bg-white/20 backdrop-blur-md p-2 rounded-full text-white shadow-lg">
@@ -768,22 +773,30 @@
         const lightbox = document.getElementById('image-lightbox');
         const lightboxImg = document.getElementById('lightbox-img');
         const closeLightboxBtn = document.getElementById('close-lightbox-btn');
+        const downloadLightboxBtn = document.getElementById('download-lightbox-btn');
+        let pendingLightboxSrc = null;
+
+        if (typeof window.__nexabotAppInstalled === 'undefined') {
+            window.__nexabotAppInstalled = false;
+        }
+
+        function openLightbox(src) {
+            if (!src || src === '#') return;
+            lightboxImg.src = src;
+            pendingLightboxSrc = src;
+            lightbox.classList.remove('hidden');
+            setTimeout(() => lightbox.classList.remove('opacity-0'), 10);
+        }
 
         if (lightbox && lightboxImg && closeLightboxBtn) {
             if (messageContainer) {
                 messageContainer.addEventListener('click', (e) => {
                     const imgLink = e.target.closest('a[data-lightbox="true"]');
-                    if (imgLink) {
-                        e.preventDefault();
-                        const src = imgLink.getAttribute('href');
-                        if (src && src !== '#') {
-                            lightboxImg.src = src;
-                            lightbox.classList.remove('hidden');
-                            setTimeout(() => {
-                                lightbox.classList.remove('opacity-0');
-                            }, 10);
-                        }
-                    }
+                    if (!imgLink) return;
+                    e.preventDefault();
+                    const src = imgLink.getAttribute('href') || '';
+                    if (!src || src === '#') return;
+                    openLightbox(src);
                 });
             }
 
@@ -797,7 +810,7 @@
 
             closeLightboxBtn.addEventListener('click', closeLightbox);
             lightbox.addEventListener('click', (e) => {
-                if (e.target === lightbox || e.target.closest('.relative') === null) {
+                if (e.target === lightbox) {
                     closeLightbox();
                 }
             });
@@ -807,6 +820,19 @@
                     closeLightbox();
                 }
             });
+
+            if (downloadLightboxBtn) {
+                downloadLightboxBtn.addEventListener('click', () => {
+                    if (!pendingLightboxSrc) return;
+                    const a = document.createElement('a');
+                    a.href = pendingLightboxSrc;
+                    a.download = 'image.png';
+                    a.target = '_blank';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                });
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════
@@ -945,7 +971,7 @@
                 m.attachments.forEach(a => {
                     if (a.is_image) {
                         attHtml += `
-                            <a href="${a.file_url}" download="${a.file_name}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
+                            <a href="${a.file_url}" data-lightbox="true" download="${a.file_name}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
                                 <img src="${a.file_url}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
                             </a>`;
                     } else {

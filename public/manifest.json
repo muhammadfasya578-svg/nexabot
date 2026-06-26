@@ -1,0 +1,21 @@
+{
+    "name": "NexaBot AI — Automasi Bisnis Modern dengan AI Chatbot",
+    "short_name": "NexaBot AI",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#f8fafc",
+    "theme_color": "#16a34a",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "/landing_page/image/logo/favicon-192.png?v=3",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/landing_page/image/logo/favicon-192.png?v=3",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
