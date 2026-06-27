@@ -1330,5 +1330,74 @@
             })
             .catch(err => console.error("Error dismissing recommendation:", err));
         }
+
+        // Auto-poll for lead updates (WhatsApp replies, status changes, etc.)
+        const leadsPollParams = new URLSearchParams();
+        const pollData = {
+            search: @json($search),
+            tag: @json($tagId),
+            status: @json($statusFilter),
+        };
+        for (const [key, value] of Object.entries(pollData)) {
+            if (value !== null && value !== undefined && value !== '') {
+                leadsPollParams.append(key, value);
+            }
+        }
+
+        @php
+            $initialLeadsState = $allLeads->map(function ($lead) {
+                return [
+                    'id' => $lead->id,
+                    'last_interaction' => $lead->last_interaction?->toIso8601String(),
+                    'total_messages' => $lead->total_messages,
+                    'lead_status_id' => $lead->lead_status_id,
+                ];
+            });
+        @endphp
+
+        const initialLeadsState = @json($initialLeadsState);
+
+        function checkForLeadUpdates() {
+            fetch(`/dashboard/leads/poll?${leadsPollParams.toString()}`)
+                .then(res => res.json())
+                .then(data => {
+                    const currentTotalLeads = data.total_leads;
+                    const currentTotalPipelineValue = data.total_pipeline_value;
+                    const currentLeads = data.leads;
+
+                    const prevTotalLeads = @json($totalLeads);
+                    const prevTotalPipelineValue = @json($totalPipelineValue);
+
+                    if (currentTotalLeads !== prevTotalLeads || currentTotalPipelineValue !== prevTotalPipelineValue) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    const initialMap = new Map(initialLeadsState.map(l => [l.id, l]));
+                    const currentMap = new Map(currentLeads.map(l => [l.id, l]));
+
+                    if (initialMap.size !== currentMap.size) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    for (const [id, current] of currentMap) {
+                        const initial = initialMap.get(id);
+                        if (!initial) {
+                            window.location.reload();
+                            return;
+                        }
+                        if (current.last_interaction !== initial.last_interaction ||
+                            current.total_messages !== initial.total_messages ||
+                            current.lead_status_id !== initial.lead_status_id) {
+                            window.location.reload();
+                            return;
+                        }
+                    }
+                })
+                .catch(err => console.error("Error polling leads:", err));
+        }
+
+        setInterval(checkForLeadUpdates, 15000);
     </script>
 @endsection

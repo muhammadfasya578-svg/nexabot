@@ -104,7 +104,7 @@ class EvolutionApiService
         if ($this->isMock) {
             Log::info("WA-Engine (Mock): Getting QR payload for {$instanceName}");
             return [
-                'type'  => 'image',
+                'type' => 'image',
                 'value' => "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=NexaBot_Simulated_Session_" . urlencode($instanceName)
             ];
         }
@@ -127,8 +127,8 @@ class EvolutionApiService
                 return ['type' => 'connected', 'value' => ''];
             }
 
-            $qrRaw  = $data['qrCode']  ?? null;
-            $qrType = $data['qrType']  ?? null;
+            $qrRaw = $data['qrCode'] ?? null;
+            $qrType = $data['qrType'] ?? null;
 
             if (empty($qrRaw)) {
                 // QR not ready yet, still initialising
@@ -145,7 +145,7 @@ class EvolutionApiService
         } catch (Exception $e) {
             Log::error("WA-Engine Exception getting QR payload: " . $e->getMessage());
             return [
-                'type'  => 'image',
+                'type' => 'image',
                 'value' => "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($instanceName)
             ];
         }
@@ -163,9 +163,9 @@ class EvolutionApiService
 
             if ($attempts >= 2) {
                 return [
-                    'connected'       => true,
-                    'phone'           => '6281234567890',
-                    'profile_name'    => 'NexaBot Simulator',
+                    'connected' => true,
+                    'phone' => '6281234567890',
+                    'profile_name' => 'NexaBot Simulator',
                     'profile_picture' => 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80',
                 ];
             }
@@ -189,17 +189,17 @@ class EvolutionApiService
 
             if (!empty($data['connected']) && $data['connected'] === true) {
                 return [
-                    'connected'       => true,
-                    'phone'           => $data['phone'] ?? null,
-                    'profile_name'    => $data['profile_name'] ?? 'WhatsApp User',
+                    'connected' => true,
+                    'phone' => $data['phone'] ?? null,
+                    'profile_name' => $data['profile_name'] ?? 'WhatsApp User',
                     'profile_picture' => $data['profile_picture'] ?? null,
-                    'state'           => 'open',
+                    'state' => 'open',
                 ];
             }
 
             return [
                 'connected' => false,
-                'state'     => $data['state'] ?? 'connecting'
+                'state' => $data['state'] ?? 'connecting'
             ];
         } catch (Exception $e) {
             Log::error("WA-Engine Connection Check Exception: " . $e->getMessage());
@@ -252,7 +252,7 @@ class EvolutionApiService
 
         try {
             $response = Http::withHeaders([
-                'apikey'       => $this->apiKey,
+                'apikey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
                 ->timeout(15)
@@ -303,7 +303,7 @@ class EvolutionApiService
      * Send a WhatsApp message.
      * Maps to: POST /session/send-text/{sessionId}
      */
-    public function sendMessage(string $instanceName, string $to, string $message): array
+    public function sendMessage(string $instanceName, string $to, string $message, ?array $quoted = null): array
     {
         if ($this->isMock) {
             Log::info("WA-Engine (Mock): Sending message to {$to}: {$message}");
@@ -311,16 +311,21 @@ class EvolutionApiService
         }
 
         try {
+            $payload = [
+                'to' => $to,
+                'text' => $message
+            ];
+            if ($quoted) {
+                $payload['quoted'] = $quoted;
+            }
+
             $response = Http::withHeaders([
-                'apikey'       => $this->apiKey,
+                'apikey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
                 ->timeout(60)
                 // Removed retry to prevent duplicate message sending on slow responses
-                ->post("{$this->baseUrl}/session/send-text/{$instanceName}", [
-                    'to'   => $to,
-                    'text' => $message
-                ]);
+                ->post("{$this->baseUrl}/session/send-text/{$instanceName}", $payload);
 
             $data = $response->json();
             if ($response->successful()) {
@@ -342,7 +347,7 @@ class EvolutionApiService
      * Send a WhatsApp media/document message.
      * Maps to: POST /session/send-media/{sessionId}
      */
-    public function sendMedia(string $instanceName, string $to, string $url, string $type, ?string $mimeType = null, ?string $fileName = null, ?string $caption = null): array
+    public function sendMedia(string $instanceName, string $to, string $url, string $type, ?string $mimeType = null, ?string $fileName = null, ?string $caption = null, ?array $quoted = null): array
     {
         if ($this->isMock) {
             Log::info("WA-Engine (Mock): Sending media to {$to}: {$url} (type: {$type})");
@@ -350,20 +355,22 @@ class EvolutionApiService
         }
 
         try {
+            $payload = [
+                'to' => $to,
+                'url' => $url,
+                'type' => $type
+            ];
+            if ($mimeType) $payload['mimeType'] = $mimeType;
+            if ($fileName) $payload['fileName'] = $fileName;
+            if ($caption) $payload['caption'] = $caption;
+            if ($quoted) $payload['quoted'] = $quoted;
+
             $response = Http::withHeaders([
-                'apikey'       => $this->apiKey,
+                'apikey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
-                ->timeout(120) // Increased timeout for larger documents and media files
-                // Removed retry to prevent duplicate document sending on slow responses
-                ->post("{$this->baseUrl}/session/send-media/{$instanceName}", [
-                    'to'       => $to,
-                    'url'      => $url,
-                    'type'     => $type,
-                    'mimeType' => $mimeType,
-                    'fileName' => $fileName,
-                    'caption'  => $caption
-                ]);
+                ->timeout(120)
+                ->post("{$this->baseUrl}/session/send-media/{$instanceName}", $payload);
 
             $data = $response->json();
             if ($response->successful()) {
@@ -394,12 +401,12 @@ class EvolutionApiService
 
         try {
             $response = Http::withHeaders([
-                'apikey'       => $this->apiKey,
+                'apikey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
                 ->timeout(5)
                 ->post("{$this->baseUrl}/session/mark-read/{$instanceName}", [
-                    'to'        => $to,
+                    'to' => $to,
                     'messageId' => $messageId
                 ]);
 
@@ -423,12 +430,12 @@ class EvolutionApiService
 
         try {
             $response = Http::withHeaders([
-                'apikey'       => $this->apiKey,
+                'apikey' => $this->apiKey,
                 'Content-Type' => 'application/json'
             ])
                 ->timeout(5)
                 ->post("{$this->baseUrl}/session/presence/{$instanceName}", [
-                    'to'       => $to,
+                    'to' => $to,
                     'presence' => $presence
                 ]);
 

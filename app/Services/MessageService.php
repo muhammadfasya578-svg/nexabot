@@ -58,8 +58,11 @@ class MessageService
         Contact $contact,
         string $messageText,
         string $messageType = 'text',
-        string $waMessageId = null
+        string $waMessageId = null,
+        string $direction = 'inbound'
     ): Message {
+        $direction = $direction === 'outbound' ? 'outbound' : 'inbound';
+
         // Get or create conversation
         $conversation = Conversation::firstOrCreate(
             ['device_id' => $device->id, 'contact_id' => $contact->id],
@@ -73,10 +76,10 @@ class MessageService
             'whatsapp_device_id' => $device->id,
             'contact_id' => $contact->id,
             'wa_message_id' => $waMessageId,
-            'direction' => 'inbound',
+            'direction' => $direction,
             'message_text' => $messageText,
             'message_type' => $messageType,
-            'status' => 'delivered',
+            'status' => $direction === 'outbound' ? 'sent' : 'delivered',
         ]);
 
         // Update conversation
@@ -88,17 +91,19 @@ class MessageService
             'total_messages' => $contact->total_messages + 1,
         ]);
 
-        // Log first chat activity if no prior activities exist for this contact
-        $hasFirstChat = \App\Models\ContactActivity::where('contact_id', $contact->id)
-            ->where('activity_type', 'first_chat')
-            ->exists();
-        if (!$hasFirstChat) {
-            \App\Models\ContactActivity::create([
-                'contact_id' => $contact->id,
-                'user_id'    => $device->user_id,
-                'activity_type' => 'first_chat',
-                'description' => 'Customer pertama kali chat',
-            ]);
+        if ($direction === 'inbound') {
+            // Log first chat activity if no prior activities exist for this contact
+            $hasFirstChat = \App\Models\ContactActivity::where('contact_id', $contact->id)
+                ->where('activity_type', 'first_chat')
+                ->exists();
+            if (!$hasFirstChat) {
+                \App\Models\ContactActivity::create([
+                    'contact_id' => $contact->id,
+                    'user_id'    => $device->user_id,
+                    'activity_type' => 'first_chat',
+                    'description' => 'Customer pertama kali chat',
+                ]);
+            }
         }
 
         return $message;

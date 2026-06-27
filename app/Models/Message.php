@@ -27,6 +27,7 @@ class Message extends Model
         'delivered_at',
         'ai_reply',
         'ai_response',
+        'reply_to_message_id',
     ];
 
     protected $casts = [
@@ -73,6 +74,14 @@ class Message extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(MessageAttachment::class);
+    }
+
+    /**
+     * Get the message that this message is replying to.
+     */
+    public function replyTo(): BelongsTo
+    {
+        return $this->belongsTo(Message::class, 'reply_to_message_id');
     }
 
     /**

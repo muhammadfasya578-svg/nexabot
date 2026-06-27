@@ -63,7 +63,7 @@ class WebhookAndAutoReplyTest extends TestCase
         $this->device = WhatsappDevice::create([
             'user_id' => $this->user->id,
             'name' => 'My Test Phone',
-            'phone' => '6281234567890',
+            'phone_number' => '6281234567890',
             'session_name' => 'session_test_123',
             'status' => 'connected',
         ]);
@@ -356,12 +356,14 @@ class WebhookAndAutoReplyTest extends TestCase
             'senderName' => 'Customer Image Only',
             'text' => 'upload image',
             'messageType' => 'image',
-            'attachments' => [[
-                'attachment_type' => 'image',
-                'file_url' => 'https://example.com/image.jpg',
-                'mime_type' => 'image/jpeg',
-                'file_name' => 'image.jpg',
-            ]],
+            'attachments' => [
+                [
+                    'attachment_type' => 'image',
+                    'file_url' => 'https://example.com/image.jpg',
+                    'mime_type' => 'image/jpeg',
+                    'file_name' => 'image.jpg',
+                ]
+            ],
         ]);
 
         $response->assertStatus(200);
@@ -520,8 +522,10 @@ class WebhookAndAutoReplyTest extends TestCase
         ]);
     }
 
-    public function test_webhook_ignores_outbound_messages_with_from_me_true(): void
+    public function test_webhook_saves_outbound_human_messages_with_from_me_true(): void
     {
+        Queue::fake();
+
         $payloads = [
             ['fromMe' => true],
             ['isFromMe' => true],
@@ -538,23 +542,67 @@ class WebhookAndAutoReplyTest extends TestCase
         foreach ($payloads as $fromMePayload) {
             $requestData = array_merge([
                 'sessionId' => 'session_test_123',
-                'senderPhone' => '628999999999',
-                'senderName' => 'Customer User',
-                'text' => 'Hello Bot!',
+                'senderPhone' => '6281234567890@s.whatsapp.net',
+                'remoteJid' => '628999999999@s.whatsapp.net',
+                'senderName' => 'Internal CS',
+                'text' => 'Hello from human CS!',
                 'messageType' => 'text',
+                'messageId' => 'from_me_' . md5(json_encode($fromMePayload)),
             ], $fromMePayload);
 
             $response = $this->postJson(route('api.whatsapp.webhook'), $requestData);
 
             $response->assertStatus(200);
             $response->assertJsonPath('success', true);
-            $response->assertJsonPath('skipped', 'self_message');
+            $response->assertJsonPath('saved', true);
+            $response->assertJsonPath('direction', 'outbound');
         }
 
-        // Verify NO messages were saved in DB as inbound from this request
-        $this->assertDatabaseMissing('messages', [
-            'message_text' => 'Hello Bot!',
+        $this->assertDatabaseCount('messages', count($payloads));
+        $this->assertDatabaseHas('messages', [
+            'direction' => 'outbound',
+            'message_text' => 'Hello from human CS!',
         ]);
+        $this->assertDatabaseHas('contacts', [
+            'phone_number' => '628999999999',
+        ]);
+        Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
+    }
+
+    public function test_webhook_saves_nested_outbound_human_message_without_sender_phone(): void
+    {
+        Queue::fake();
+
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'instance' => 'session_test_123',
+            'data' => [
+                'key' => [
+                    'remoteJid' => '6289605309300@s.whatsapp.net',
+                    'fromMe' => true,
+                    'id' => 'nested_from_me_123',
+                ],
+                'message' => [
+                    'conversation' => 'Siap kak, kami proses ya.',
+                ],
+                'messageType' => 'conversation',
+            ],
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+        $response->assertJsonPath('saved', true);
+        $response->assertJsonPath('direction', 'outbound');
+
+        $this->assertDatabaseHas('contacts', [
+            'phone_number' => '6289605309300',
+        ]);
+        $this->assertDatabaseHas('messages', [
+            'wa_message_id' => 'nested_from_me_123',
+            'direction' => 'outbound',
+            'message_text' => 'Siap kak, kami proses ya.',
+            'status' => 'sent',
+        ]);
+        Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
     }
 
     public function test_webhook_skips_ai_reply_when_active_broadcast_is_running(): void

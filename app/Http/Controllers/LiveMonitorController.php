@@ -161,11 +161,7 @@ class LiveMonitorController extends Controller
                 // Today filter
             }
 
-            if (!empty($leadStatusIdFilter)) {
-                $filtered = $filtered->filter(function ($item) use ($leadStatusIdFilter) {
-                    return (int)$item['lead_status_id'] === (int)$leadStatusIdFilter;
-                });
-            }
+
 
             return $filtered->values()->all();
         } else {
@@ -188,11 +184,7 @@ class LiveMonitorController extends Controller
                 $query->whereDate('last_message_at', $dateFilter);
             }
 
-            if (!empty($leadStatusIdFilter)) {
-                $query->whereHas('contact', function ($q) use ($leadStatusIdFilter) {
-                    $q->where('lead_status_id', $leadStatusIdFilter);
-                });
-            }
+
 
             $conversations = $query->orderBy('last_message_at', 'desc')->get();
 
@@ -254,6 +246,7 @@ class LiveMonitorController extends Controller
                     'device_name' => $c->device ? ($c->device->phone_number ?? $c->device->session_name) : 'Unknown Device',
                     'pipeline_name' => $pipelineName,
                     'pipeline_color' => $pipelineColor,
+                    'lead_status_id' => $c->contact ? $c->contact->lead_status_id : null,
                 ];
             }
 

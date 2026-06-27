@@ -217,6 +217,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
         // CRM Leads Management
         Route::middleware(['permission:leads_crm'])->group(function () {
             Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
+            Route::get('/leads/poll', [\App\Http\Controllers\LeadController::class, 'pollLeads'])->name('dashboard.leads.poll');
             Route::get('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineIndex'])->name('dashboard.leads.pipeline');
             Route::post('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineStore'])->name('dashboard.leads.pipeline.store');
             Route::put('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineUpdate'])->name('dashboard.leads.pipeline.update');

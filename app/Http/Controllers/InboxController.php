@@ -149,7 +149,7 @@ class InboxController extends Controller
             }
         }
         if ($conversation->device) {
-            $connectionState = (new \App\Services\EvolutionApiService())->syncDeviceStatus($conversation->device);
+            $connectionState = app(\App\Services\EvolutionApiService::class)->syncDeviceStatus($conversation->device);
             $conversation->device->refresh();
 
             if (empty($connectionState['connected'])) {
@@ -170,6 +170,7 @@ class InboxController extends Controller
         $validated = $request->validate([
             'message' => 'nullable|string|max:4096',
             'attachment' => 'nullable|file|max:10240', // Max 10MB
+            'reply_to_message_id' => 'nullable|integer|exists:messages,id',
         ]);
 
         if (empty($validated['message']) && !$request->hasFile('attachment')) {
@@ -181,6 +182,19 @@ class InboxController extends Controller
 
         $messageText = $validated['message'] ?? '';
         $attachmentData = null;
+
+        // Fetch quoted message details if replying to a specific message
+        $quoted = null;
+        if (!empty($validated['reply_to_message_id'])) {
+            $quotedMessage = Message::find($validated['reply_to_message_id']);
+            if ($quotedMessage && $quotedMessage->wa_message_id) {
+                $quoted = [
+                    'id' => $quotedMessage->wa_message_id,
+                    'fromMe' => $quotedMessage->isOutbound(),
+                    'text' => $quotedMessage->message_text ?? '[Gambar/Media]',
+                ];
+            }
+        }
 
         // Handle attachment file upload
         if ($request->hasFile('attachment')) {
@@ -210,6 +224,10 @@ class InboxController extends Controller
             $messageText
         );
 
+        if (!empty($validated['reply_to_message_id'])) {
+            $message->update(['reply_to_message_id' => $validated['reply_to_message_id']]);
+        }
+
         if ($attachmentData) {
             $this->messageService->attachFile(
                 $message,
@@ -223,7 +241,7 @@ class InboxController extends Controller
 
         // Send to WhatsApp Engine API
         try {
-            $evolutionService = new \App\Services\EvolutionApiService();
+            $evolutionService = app(\App\Services\EvolutionApiService::class);
             $recipient = $conversation->contact->whatsappRecipient();
             
             if ($attachmentData) {
@@ -248,13 +266,15 @@ class InboxController extends Controller
                     $attachmentData['type'],
                     $attachmentData['mime'],
                     $attachmentData['name'],
-                    !empty($messageText) ? $messageText : null
+                    !empty($messageText) ? $messageText : null,
+                    $quoted
                 );
             } else {
                 $result = $evolutionService->sendMessage(
                     $conversation->device->session_name,
                     $recipient,
-                    $messageText
+                    $messageText,
+                    $quoted
                 );
             }
 
@@ -468,7 +488,7 @@ class InboxController extends Controller
         $afterId = (int) $request->query('after', 0);
 
         $messages = $conversation->messages()
-            ->with('attachments')
+            ->with(['attachments', 'replyTo'])
             ->where('id', '>', $afterId)
             ->orderBy('id', 'asc')
             ->get();
@@ -488,6 +508,12 @@ class InboxController extends Controller
                     'file_size' => $a->getFormattedFileSize(),
                     'is_image'  => $a->isImage(),
                 ]),
+                'reply_to_message_id' => $m->reply_to_message_id,
+                'reply_to_message' => $m->replyTo ? [
+                    'id' => $m->replyTo->id,
+                    'text' => $m->replyTo->message_text,
+                    'is_outbound' => $m->replyTo->isOutbound(),
+                ] : null,
             ];
         });
 

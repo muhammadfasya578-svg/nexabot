@@ -566,26 +566,86 @@ class AutomationController extends Controller
 
         Log::info('WhatsApp Webhook Received:', $request->all());
 
-        $sessionId = $request->input('sessionId');
-        $senderPhone = $request->input('senderPhone');
-        $senderName = $request->input('senderName');
-        $text = $request->input('text') ?? '';   // FIX #1: default ke string kosong, bukan null
-        $messageType = $request->input('messageType', 'text');
-
-        if (empty($sessionId) || empty($senderPhone)) {
-            return response()->json(['error' => 'Invalid parameters'], 400);
-        }
+        $sessionId = $this->firstFilledInput($request, [
+            'sessionId',
+            'session_id',
+            'instance',
+            'instanceName',
+            'instance_name',
+            'data.instance',
+            'data.instanceName',
+            'data.instance_name',
+        ]);
 
         // Skip status/stories (SW), group, and newsletter messages
         $remoteJid = $request->input('remoteJid')
             ?? $request->input('data.key.remoteJid')
             ?? $request->input('key.remoteJid')
+            ?? $request->input('data.message.key.remoteJid')
+            ?? $request->input('message.key.remoteJid')
             ?? $request->input('data.remoteJid');
 
         $participant = $request->input('participant')
             ?? $request->input('data.key.participant')
             ?? $request->input('key.participant')
             ?? $request->input('data.participant');
+
+        $senderPhone = $this->firstFilledInput($request, [
+            'senderPhone',
+            'sender_phone',
+            'from',
+            'data.senderPhone',
+            'data.sender_phone',
+            'data.from',
+            'data.key.participant',
+            'key.participant',
+        ]) ?? $remoteJid;
+
+        $senderName = $this->firstFilledInput($request, [
+            'senderName',
+            'sender_name',
+            'pushName',
+            'push_name',
+            'contactName',
+            'contact_name',
+            'data.senderName',
+            'data.sender_name',
+            'data.pushName',
+            'data.push_name',
+            'data.contactName',
+            'data.contact_name',
+        ]);
+
+        $text = $this->firstFilledInput($request, [
+            'text',
+            'message',
+            'messageText',
+            'message_text',
+            'data.text',
+            'data.messageText',
+            'data.message_text',
+            'data.message.conversation',
+            'data.message.extendedTextMessage.text',
+            'data.message.imageMessage.caption',
+            'data.message.videoMessage.caption',
+            'message.conversation',
+            'message.extendedTextMessage.text',
+            'message.imageMessage.caption',
+            'message.videoMessage.caption',
+        ]) ?? '';
+
+        $messageType = $this->firstFilledInput($request, [
+            'messageType',
+            'message_type',
+            'type',
+            'data.messageType',
+            'data.message_type',
+            'data.type',
+        ]) ?? 'text';
+
+        if (empty($sessionId) || empty($senderPhone)) {
+            return response()->json(['error' => 'Invalid parameters'], 400);
+        }
 
         if (
             $this->isGroupOrBroadcastJid($senderPhone) ||
@@ -596,8 +656,7 @@ class AutomationController extends Controller
             $request->boolean('isGroup') ||
             $request->input('data.isGroup') === true ||
             $request->input('data.isGroup') === 'true' ||
-            $request->boolean('data.isGroup') ||
-            $this->containsGroupOrBroadcastJid($request->all())
+            $request->boolean('data.isGroup')
         ) {
             Log::info('Webhook: skipping status broadcast, group, or newsletter message', [
                 'senderPhone' => $senderPhone,
@@ -690,11 +749,8 @@ class AutomationController extends Controller
             }
         }
 
-        // Jangan skip berdasarkan senderName saja — terlalu agresif
-        if ($fromMe) {
-            Log::info('Webhook: skipping outgoing message', compact('sessionId', 'senderPhone', 'fromMe'));
-            return response()->json(['success' => true, 'skipped' => 'self_message']);
-        }
+        // Outgoing messages sent from the connected WhatsApp app must still be stored
+        // so the dashboard stays in sync with human CS replies.
 
         if (!$device) {
             if (preg_match('/^session_user_(\d+)_\d+_/', $sessionId, $matches)) {
@@ -752,11 +808,26 @@ class AutomationController extends Controller
         }
 
         // 3. Find or create contact
-        $whatsappLid = $request->input('whatsappLid');
-        $senderPhoneClean = explode('@', $senderPhone)[0];
+        $contactJid = $senderPhone;
+        if ($fromMe) {
+            $contactJid = $this->resolveOutgoingContactJid($request, $senderPhone, $device);
 
-        if (empty($whatsappLid) && str_ends_with($senderPhone, '@lid')) {
-            $whatsappLid = explode('@', $senderPhone)[0];
+            if (empty($contactJid)) {
+                Log::warning('Webhook: outgoing message skipped because recipient contact could not be resolved', [
+                    'sessionId' => $sessionId,
+                    'senderPhone' => $senderPhone,
+                    'remoteJid' => $remoteJid,
+                ]);
+
+                return response()->json(['success' => true, 'skipped' => 'outgoing_recipient_not_found']);
+            }
+        }
+
+        $whatsappLid = $request->input('whatsappLid');
+        $senderPhoneClean = explode('@', $contactJid)[0];
+
+        if (empty($whatsappLid) && str_ends_with($contactJid, '@lid')) {
+            $whatsappLid = explode('@', $contactJid)[0];
         }
 
         $contact = null;
@@ -813,7 +884,18 @@ class AutomationController extends Controller
 
         // 4. Idempotency check & save message
         $messageService = new MessageService();
-        $messageId = $request->input('messageId') ?? $request->input('message_id');
+        $messageId = $this->firstFilledInput($request, [
+            'messageId',
+            'message_id',
+            'id',
+            'key.id',
+            'data.key.id',
+            'message.key.id',
+            'data.message.key.id',
+            'data.id',
+            'data.messageId',
+            'data.message_id',
+        ]);
 
         if ($messageId) {
             $existing = Message::where('wa_message_id', $messageId)->first();
@@ -832,7 +914,14 @@ class AutomationController extends Controller
             return response()->json(['success' => true, 'skipped' => 'empty_text_or_system']);
         }
 
-        $message = $messageService->receiveMessage($device, $contact, $text, $messageType, $messageId);
+        $message = $messageService->receiveMessage(
+            $device,
+            $contact,
+            $text,
+            $messageType,
+            $messageId,
+            $fromMe ? 'outbound' : 'inbound'
+        );
 
 
         // 4a. Extract attachments (already done above)
@@ -901,6 +990,30 @@ class AutomationController extends Controller
             ]);
 
             $safeText = mb_substr(strip_tags($text), 0, 10000);
+            $message->update(['message_text' => $safeText]);
+        }
+
+        // Ensure conversation's last_message reflects the final message text after attachments/text processing
+        $finalConversation = $message->conversation;
+        if ($finalConversation) {
+            $finalConversation->update([
+                'last_message' => $message->message_text ?? '',
+                'last_message_at' => $message->created_at,
+            ]);
+        }
+
+        if ($fromMe) {
+            Log::info('Webhook: outgoing human message saved to inbox', [
+                'message_id' => $message->id,
+                'contact_id' => $contact->id,
+                'contact_jid' => $contactJid,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'saved' => true,
+                'direction' => 'outbound',
+            ]);
         }
 
         // AI Lead Assistant CRM analysis
@@ -1184,6 +1297,73 @@ class AutomationController extends Controller
         return array_values(array_filter($attachments, function ($attachment) {
             return !empty($attachment['file_url']) || !empty($attachment['_base64_data']);
         }));
+    }
+
+    private function resolveOutgoingContactJid(Request $request, ?string $senderPhone, WhatsappDevice $device): ?string
+    {
+        $candidates = [
+            $request->input('remoteJid'),
+            $request->input('data.key.remoteJid'),
+            $request->input('key.remoteJid'),
+            $request->input('data.message.key.remoteJid'),
+            $request->input('message.key.remoteJid'),
+            $request->input('data.remoteJid'),
+            $request->input('recipientPhone'),
+            $request->input('recipient_phone'),
+            $request->input('data.recipientPhone'),
+            $request->input('data.recipient_phone'),
+            $request->input('to'),
+            $request->input('data.to'),
+            $request->input('chatId'),
+            $request->input('data.chatId'),
+            $senderPhone,
+        ];
+
+        $devicePhone = preg_replace('/\D+/', '', (string) $device->phone_number);
+
+        foreach ($candidates as $candidate) {
+            if (empty($candidate) || !is_string($candidate)) {
+                continue;
+            }
+
+            if ($this->isGroupOrBroadcastJid($candidate)) {
+                continue;
+            }
+
+            $cleanCandidate = preg_replace('/\D+/', '', $candidate);
+            if ($cleanCandidate === '') {
+                continue;
+            }
+
+            if ($devicePhone !== '' && (
+                $cleanCandidate === $devicePhone ||
+                str_ends_with($cleanCandidate, $devicePhone) ||
+                str_ends_with($devicePhone, $cleanCandidate)
+            )) {
+                continue;
+            }
+
+            return $candidate;
+        }
+
+        return null;
+    }
+
+    private function firstFilledInput(Request $request, array $keys): mixed
+    {
+        foreach ($keys as $key) {
+            $value = $request->input($key);
+
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+
+            if ($value !== null && $value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     private function saveBase64File(string $base64Data): ?string

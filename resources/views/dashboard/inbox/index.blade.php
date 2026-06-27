@@ -52,6 +52,23 @@
                 box-shadow: none !important;
             }
         }
+
+        /* Reply button responsiveness and design */
+        .reply-button {
+            opacity: 0.8;
+            transform: scale(1);
+            transition: all 0.2s ease-in-out;
+        }
+        @media (hover: hover) {
+            .reply-button {
+                opacity: 0;
+                transform: scale(0.85);
+            }
+            .group\/msg:hover .reply-button {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
     </style>
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full min-h-0">
 
@@ -238,9 +255,23 @@
                 <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-4"
                     style="background-color: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; background-size: 360px;">
                     @forelse($messages as $message)
-                        <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }}" data-msg-id="{{ $message->id }}">
+                        <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }} items-center gap-2 group/msg mb-2" data-msg-id="{{ $message->id }}">
+                            @if($message->isOutbound())
+                                <button type="button" class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8 order-first" 
+                                    onclick="setReplyTo('{{ $message->id }}')" title="Balas">
+                                    <i data-lucide="reply" class="w-4 h-4"></i>
+                                </button>
+                            @endif
                             <div
                                 class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none' : 'bg-white text-[#111b21] rounded-2xl rounded-tl-none' }} px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
+                                @if($message->replyTo)
+                                    <div onclick="scrollToMessage('{{ $message->reply_to_message_id }}')" class="cursor-pointer mb-2 bg-black/[0.03] hover:bg-black/[0.06] border-l-4 {{ $message->replyTo->isOutbound() ? 'border-emerald-600' : 'border-emerald-500' }} rounded-r-lg p-2 text-xs flex flex-col gap-0.5 select-none transition-colors">
+                                        <span class="font-semibold text-[11px] {{ $message->replyTo->isOutbound() ? 'text-emerald-700' : 'text-emerald-600' }}">
+                                            {{ $message->replyTo->isOutbound() ? 'Anda' : ($activeConversation->contact->name ?? 'Customer') }}
+                                        </span>
+                                        <span class="text-slate-500 text-[11px] truncate">{{ $message->replyTo->message_text ?: '[Gambar/Media]' }}</span>
+                                    </div>
+                                @endif
                                 <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
                                 <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                                     <span>{{ $message->created_at->format('H:i') }}</span>
@@ -296,6 +327,12 @@
                                     </div>
                                 @endif
                             </div>
+                            @if(!$message->isOutbound())
+                                <button type="button" class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8" 
+                                    onclick="setReplyTo('{{ $message->id }}')" title="Balas">
+                                    <i data-lucide="reply" class="w-4 h-4"></i>
+                                </button>
+                            @endif
                         </div>
                     @empty
                         <div class="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl p-6">
@@ -309,6 +346,20 @@
                 <form action="{{ route('dashboard.inbox.send', $activeConversation) }}" method="POST"
                     enctype="multipart/form-data" class="p-4 border-t border-slate-100 space-y-3">
                     @csrf
+                    <input type="hidden" name="reply_to_message_id" id="reply-to-message-id" value="">
+
+                    {{-- Reply Preview Area --}}
+                    <div id="reply-preview"
+                        class="hidden flex items-start justify-between bg-emerald-500/5 border-l-4 border-emerald-600 px-3 py-2 rounded-r-lg">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[11px] font-semibold text-emerald-700 tracking-wide">Membalas Pesan</p>
+                            <p id="reply-preview-text" class="text-xs text-slate-500 truncate mt-0.5 whitespace-pre-wrap"></p>
+                        </div>
+                        <button type="button" id="remove-reply-btn"
+                            class="p-1 hover:bg-emerald-100/50 rounded text-slate-400 hover:text-slate-600 self-center">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
 
                     {{-- Attachment Preview Area --}}
                     <div id="attachment-preview"
@@ -509,7 +560,7 @@
         // Auto-grow textarea as the user types or pastes
         function autoGrowTextarea() {
             if (!messageInput) return;
-            messageInput.style.height = '40px'; // reset to min
+            messageInput.style.height = 'auto'; // reset to auto
             const newHeight = Math.min(messageInput.scrollHeight, 128); // max-h-32 = 128px
             messageInput.style.height = newHeight + 'px';
         }
@@ -591,10 +642,42 @@
                 ? '<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>'
                 : '<i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>';
 
+            // Quoted message in appended bubble
+            let replyHtml = '';
+            const replyToInput = document.getElementById('reply-to-message-id');
+            const replyToId = replyToInput ? replyToInput.value : '';
+            if (replyToId) {
+                const targetMsgEl = document.querySelector(`[data-msg-id="${replyToId}"]`);
+                if (targetMsgEl) {
+                    const targetTextEl = targetMsgEl.querySelector('p.text-sm');
+                    const targetText = targetTextEl ? targetTextEl.textContent.trim() : '[Gambar/Media]';
+                    const isTargetOutbound = targetMsgEl.classList.contains('justify-end') || (targetMsgEl.querySelector('.max-w-\\[75\\%\\]') && targetMsgEl.querySelector('.max-w-\\[75\\%\\]').classList.contains('bg-\\[\\#d9fdd3\\]'));
+                    
+                    const contactNameEl = document.querySelector('h3.font-bold.text-slate-900');
+                    const contactName = contactNameEl ? contactNameEl.textContent.trim() : 'Customer';
+                    const quotedSender = isTargetOutbound ? 'Anda' : contactName;
+                    const borderClass = isTargetOutbound ? 'border-emerald-600' : 'border-emerald-500';
+                    const textClass = isTargetOutbound ? 'text-emerald-800' : 'text-emerald-700';
+
+                    replyHtml = `
+                        <div onclick="scrollToMessage('${replyToId}')" class="cursor-pointer mb-2 bg-black/[0.03] hover:bg-black/[0.06] border-l-4 ${borderClass} rounded-r-lg p-2 text-xs flex flex-col gap-0.5 select-none transition-colors">
+                            <span class="font-semibold text-[11px] ${textClass}">${quotedSender}</span>
+                            <span class="text-slate-500 text-[11px] truncate">${targetText}</span>
+                        </div>`;
+                }
+            }
+
+            const escapedText = text ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+
             const bubbleHtml = `
-                <div class="flex justify-end">
+                <div class="flex justify-end items-center gap-2 group/msg mb-2">
+                    <button type="button" class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8 order-first" 
+                        onclick="setReplyTo('__TEMP_ID__')" title="Balas">
+                        <i data-lucide="reply" class="w-4 h-4"></i>
+                    </button>
                     <div class="max-w-[75%] md:max-w-md bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
-                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${text}</p>
+                        ${replyHtml}
+                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapedText}</p>
                         <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                             <span>${timeStr}</span>
                             <span class="status-icon">${checkIcon}</span>
@@ -667,6 +750,7 @@
                 messageInput.style.height = '40px'; // reset textarea height
                 attachmentInput.value = '';
                 attachmentPreview.classList.add('hidden');
+                if (window.clearReplyTo) window.clearReplyTo();
 
                 fetch(composerForm.action, {
                     method: 'POST',
@@ -686,6 +770,18 @@
                     })
                     .then(data => {
                         if (data.success) {
+                            if (data.message && data.message.id) {
+                                bubbleElement.dataset.msgId = data.message.id;
+                                const savedId = parseInt(data.message.id, 10);
+                                if (savedId > lastMessageId) lastMessageId = savedId;
+                                
+                                // Update reply button's onclick parameter with the real ID
+                                const replyBtn = bubbleElement.querySelector('button[onclick*="setReplyTo"]');
+                                if (replyBtn) {
+                                    replyBtn.setAttribute('onclick', `setReplyTo('${data.message.id}')`);
+                                }
+                            }
+
                             // Update checkmark to double check (delivered)
                             const statusIconSpan = bubbleElement.querySelector('.status-icon');
                             if (statusIconSpan) {
@@ -775,6 +871,10 @@
         const closeLightboxBtn = document.getElementById('close-lightbox-btn');
         const downloadLightboxBtn = document.getElementById('download-lightbox-btn');
         let pendingLightboxSrc = null;
+
+        if (lightbox) {
+            document.body.appendChild(lightbox);
+        }
 
         if (typeof window.__nexabotAppInstalled === 'undefined') {
             window.__nexabotAppInstalled = false;
@@ -892,7 +992,10 @@
                 const res = await fetch(`${POLL_CONVERSATIONS_URL}?${buildConvParams()}`, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
                 });
-                if (!res.ok) return;
+                if (!res.ok) {
+                    console.warn('Poll conversations failed:', res.status);
+                    return;
+                }
                 const conversations = await res.json();
 
                 // Build a map of current items by id
@@ -904,14 +1007,15 @@
                 let changed = false;
 
                 conversations.forEach((c, idx) => {
-                    const el = existing[c.id];
+                    let el = existing[c.id];
                     const newHtml = renderConvItem(c).trim();
 
                     if (!el) {
                         // New conversation: prepend
                         const tmp = document.createElement('div');
                         tmp.innerHTML = newHtml;
-                        convList.insertBefore(tmp.firstElementChild, convList.firstChild);
+                        el = tmp.firstElementChild;
+                        convList.insertBefore(el, convList.children[idx] || null);
                         changed = true;
                     } else {
                         // Existing: update unread badge and last message in-place if changed
@@ -920,7 +1024,9 @@
                             // Update in-place cheaply
                             const tmp = document.createElement('div');
                             tmp.innerHTML = newHtml;
-                            el.replaceWith(tmp.firstElementChild);
+                            const replacement = tmp.firstElementChild;
+                            el.replaceWith(replacement);
+                            el = replacement;
                             changed = true;
                         } else if (unreadBadge && c.unread_count === 0) {
                             unreadBadge.remove();
@@ -931,10 +1037,18 @@
                         const msgEl = el.querySelectorAll('p.text-xs')[1];
                         if (msgEl) msgEl.textContent = c.last_message || 'Tidak ada pesan';
                     }
+
+                    const targetEl = convList.children[idx];
+                    if (targetEl !== el) {
+                        convList.insertBefore(el, targetEl || null);
+                        changed = true;
+                    }
                 });
 
                 if (changed && typeof lucide !== 'undefined') lucide.createIcons();
-            } catch (_) {}
+            } catch (err) {
+                console.warn('Poll conversations error:', err);
+            }
         }
 
         // Start sidebar polling every 5 seconds
@@ -993,16 +1107,44 @@
                 });
             }
 
+            // Handle quoted message
+            let replyHtml = '';
+            if (m.reply_to_message) {
+                const contactNameEl = document.querySelector('h3.font-bold.text-slate-900');
+                const contactName = contactNameEl ? contactNameEl.textContent.trim() : 'Customer';
+                const quotedSender = m.reply_to_message.is_outbound ? 'Anda' : contactName;
+                const borderClass = m.reply_to_message.is_outbound ? 'border-emerald-600' : 'border-emerald-500';
+                const textClass = m.reply_to_message.is_outbound ? 'text-emerald-800' : 'text-emerald-700';
+                const quotedText = m.reply_to_message.text || '[Gambar/Media]';
+
+                replyHtml = `
+                    <div onclick="scrollToMessage('${m.reply_to_message_id}')" class="cursor-pointer mb-2 bg-black/[0.03] hover:bg-black/[0.06] border-l-4 ${borderClass} rounded-r-lg p-2 text-xs flex flex-col gap-0.5 select-none transition-colors">
+                        <span class="font-semibold text-[11px] ${textClass}">${quotedSender}</span>
+                        <span class="text-slate-500 text-[11px] truncate">${quotedText}</span>
+                    </div>`;
+            }
+
+            // Reply button on hover
+            const replyButton = `
+                <button type="button" class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8 ${isOutbound ? 'order-first' : ''}" 
+                    onclick="setReplyTo('${m.id}')" title="Balas">
+                    <i data-lucide="reply" class="w-4 h-4"></i>
+                </button>`;
+
+            const escapedText = m.message_text ? m.message_text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+
             return `
-                <div class="flex ${side}" data-msg-id="${m.id}">
+                <div class="flex ${side} items-center gap-2 group/msg mb-2" data-msg-id="${m.id}">
                     <div class="max-w-[75%] md:max-w-md ${bubble} text-[#111b21] px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
-                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${m.message_text ? m.message_text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''}</p>
+                        ${replyHtml}
+                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapedText}</p>
                         <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                             <span>${m.created_at}</span>
                             ${checkIcon}
                         </div>
                         ${attHtml}
                     </div>
+                    ${replyButton}
                 </div>`;
         }
 
@@ -1012,32 +1154,90 @@
                 const res = await fetch(`${POLL_MESSAGES_URL}?after=${lastMessageId}`, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
                 });
-                if (!res.ok) return;
+                if (!res.ok) {
+                    console.warn('Poll messages failed:', res.status);
+                    return;
+                }
                 const messages = await res.json();
                 if (!messages || messages.length === 0) return;
 
-                // Filter only inbound (outbound already appended by AJAX sender)
-                const incoming = messages.filter(m => m.direction === 'inbound');
+                const newMessages = messages.filter(m => !messageContainer.querySelector(`[data-msg-id="${m.id}"]`));
 
-                incoming.forEach(m => {
+                newMessages.forEach(m => {
                     if (m.id > lastMessageId) lastMessageId = m.id;
                     const tmp = document.createElement('div');
                     tmp.innerHTML = renderMessageBubble(m).trim();
                     messageContainer.appendChild(tmp.firstElementChild);
                 });
 
-                // Also track outbound IDs (sent by others / AI from another tab)
-                messages.filter(m => m.direction === 'outbound').forEach(m => {
+                messages.forEach(m => {
                     if (m.id > lastMessageId) lastMessageId = m.id;
                 });
 
-                if (incoming.length > 0) {
+                if (newMessages.length > 0) {
                     lucide.createIcons();
                     messageContainer.scrollTop = messageContainer.scrollHeight;
-                    // Also refresh sidebar since unread count changed
+                    // Also refresh sidebar since the latest message changed
                     pollConversationList();
                 }
-            } catch (_) {}
+            } catch (err) {
+                console.warn('Poll messages error:', err);
+            }
+        }
+
+        // Reply System Functions
+        window.setReplyTo = function(messageId) {
+            const msgElement = document.querySelector(`[data-msg-id="${messageId}"]`);
+            if (!msgElement) return;
+            const textElement = msgElement.querySelector('p.text-sm');
+            const text = textElement ? textElement.textContent.trim() : '[Gambar/Media]';
+
+            const replyInput = document.getElementById('reply-to-message-id');
+            const replyPreview = document.getElementById('reply-preview');
+            const replyPreviewText = document.getElementById('reply-preview-text');
+
+            if (replyInput && replyPreview && replyPreviewText) {
+                replyInput.value = messageId;
+                replyPreviewText.textContent = text;
+                replyPreview.classList.remove('hidden');
+                
+                // Focus message input
+                if (messageInput) {
+                    messageInput.focus();
+                }
+            }
+        };
+
+        window.clearReplyTo = function() {
+            const replyInput = document.getElementById('reply-to-message-id');
+            const replyPreview = document.getElementById('reply-preview');
+            const replyPreviewText = document.getElementById('reply-preview-text');
+
+            if (replyInput && replyPreview && replyPreviewText) {
+                replyInput.value = '';
+                replyPreviewText.textContent = '';
+                replyPreview.classList.add('hidden');
+            }
+        };
+
+        window.scrollToMessage = function(id) {
+            const el = document.querySelector(`[data-msg-id="${id}"]`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // Flash highlight effect
+                const bubble = el.querySelector('.max-w-\\[75\\%\\]') || el.querySelector('.max-w-md');
+                if (bubble) {
+                    bubble.classList.add('ring-4', 'ring-emerald-500/40', 'transition-all', 'duration-300');
+                    setTimeout(() => {
+                        bubble.classList.remove('ring-4', 'ring-emerald-500/40');
+                    }, 1500);
+                }
+            }
+        };
+
+        const removeReplyBtn = document.getElementById('remove-reply-btn');
+        if (removeReplyBtn) {
+            removeReplyBtn.addEventListener('click', window.clearReplyTo);
         }
 
         // Start message thread polling every 3 seconds

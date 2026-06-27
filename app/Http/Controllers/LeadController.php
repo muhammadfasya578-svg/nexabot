@@ -189,8 +189,67 @@ class LeadController extends Controller
 
         return view('dashboard.leads.index', compact(
             'stages', 'stats', 'totalLeads', 'totalPipelineValue', 'valueStats',
-            'tags', 'search', 'tagId', 'statusFilter', 'upcomingReminders', 'maxLeads'
+            'tags', 'search', 'tagId', 'statusFilter', 'upcomingReminders', 'maxLeads', 'allLeads'
         ));
+    }
+
+    /**
+     * Poll for updated lead data.
+     * Returns lightweight JSON to detect changes in lead stats or ordering.
+     */
+    public function pollLeads(Request $request)
+    {
+        $user = Auth::user();
+
+        $search = $request->query('search');
+        $tagId = $request->query('tag');
+        $statusFilter = $request->query('status');
+
+        $query = Contact::where('user_id', $user->id)
+            ->with(['tags', 'device', 'leadStatus', 'activities']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('phone_number', 'like', "%{$search}%")
+                  ->orWhereHas('tags', function ($tagQuery) use ($search) {
+                      $tagQuery->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($tagId) {
+            $query->whereHas('tags', function ($q) use ($tagId) {
+                $q->where('contact_tags.id', $tagId);
+            });
+        }
+
+        if ($statusFilter) {
+            $query->where('lead_status_id', $statusFilter);
+        }
+
+        $totalLeads = Contact::where('user_id', $user->id)->count();
+        $totalPipelineValue = Contact::where('user_id', $user->id)->sum('lead_value');
+
+        $leads = $query->orderBy('last_interaction', 'desc')->get([
+            'id',
+            'last_interaction',
+            'total_messages',
+            'lead_status_id',
+        ]);
+
+        return response()->json([
+            'total_leads' => $totalLeads,
+            'total_pipeline_value' => $totalPipelineValue,
+            'leads' => $leads->map(function ($lead) {
+                return [
+                    'id' => $lead->id,
+                    'last_interaction' => $lead->last_interaction?->toIso8601String(),
+                    'total_messages' => $lead->total_messages,
+                    'lead_status_id' => $lead->lead_status_id,
+                ];
+            })->values(),
+        ]);
     }
 
     /**

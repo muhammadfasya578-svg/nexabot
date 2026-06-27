@@ -16,7 +16,10 @@
                 </span>
             </div>
             <div>
-                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Live Conversation Monitor</h1>
+                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                    <span>Live Conversation Monitor</span>
+                    <span id="header-total-badge" class="px-2 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">0</span>
+                </h1>
                 <p class="text-xs text-slate-550 font-medium mt-1 flex items-center gap-2">
                     <span class="flex items-center gap-1">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -75,7 +78,7 @@
             {{-- Pipeline Filter --}}
             <div class="space-y-1.5">
                 <label for="lead_status_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Pipeline</label>
-                <select id="lead_status_id" name="lead_status_id" 
+                <select id="lead_status_id" 
                         class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua Pipeline</option>
                     @foreach($pipelines as $pipeline)
@@ -253,64 +256,88 @@
 
             if (!summaryEl || !totalEl || !chipsEl) return;
 
+            // Get selected pipeline ID
+            const selectEl = document.getElementById('lead_status_id');
+            const selectedPipelineId = selectEl ? selectEl.value : '';
+
             totalEl.textContent = conversations.length;
 
             // Group by pipeline
             const groups = {};
             conversations.forEach(c => {
+                const id = c.lead_status_id || 'unassigned';
                 const name  = c.pipeline_name  || 'Tanpa Pipeline';
                 const color = c.pipeline_color || '#94a3b8';
-                if (!groups[name]) groups[name] = { count: 0, color };
-                groups[name].count++;
+                if (!groups[id]) groups[id] = { name, count: 0, color };
+                groups[id].count++;
             });
 
             // Build chips
             chipsEl.innerHTML = Object.entries(groups)
                 .sort((a, b) => b[1].count - a[1].count)
-                .map(([name, g]) => `
+                .map(([id, g]) => {
+                    const isActive = selectedPipelineId && String(selectedPipelineId) === String(id);
+                    const opacityStyle = selectedPipelineId ? (isActive ? 'opacity: 1; transform: scale(1);' : 'opacity: 0.45; transform: scale(0.97);') : '';
+                    const shadowStyle = isActive ? `box-shadow: 0 0 0 2px ${g.color}50; border-color: ${g.color};` : '';
+                    return `
                     <button type="button"
-                        onclick="filterByPipeline(this, '${name}', '${g.color}')"
+                        onclick="filterByPipeline(this, '${id}')"
                         class="pipeline-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold transition duration-150 hover:shadow-sm"
-                        style="background-color: ${g.color}15; border-color: ${g.color}40; color: ${g.color}">
+                        style="${opacityStyle} ${shadowStyle} background-color: ${g.color}15; border-color: ${isActive ? g.color : g.color + '40'}; color: ${g.color}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${g.color}"></span>
-                        ${name}
+                        ${g.name}
                         <span class="ml-0.5 px-1.5 py-0.5 rounded-full font-extrabold text-[10px]"
                               style="background-color: ${g.color}25; color: ${g.color}">${g.count}</span>
-                    </button>`
-                ).join('');
+                    </button>`;
+                }).join('');
 
             summaryEl.classList.remove('hidden');
         }
 
-        function filterByPipeline(btn, pipelineName, color) {
-            // Highlight active chip
-            document.querySelectorAll('.pipeline-chip').forEach(c => {
-                c.style.opacity = '0.45';
-                c.style.transform = 'scale(0.97)';
-            });
-            btn.style.opacity = '1';
-            btn.style.transform = 'scale(1)';
-            btn.style.boxShadow = `0 0 0 2px ${color}50`;
-
-            // Scroll pipeline chip into view
+        window.filterByPipeline = function(btn, pipelineId) {
             const selectEl = document.getElementById('lead_status_id');
             if (selectEl) {
-                // Try to find matching option by pipeline name text
-                for (const opt of selectEl.options) {
-                    if (opt.text.trim() === pipelineName) {
-                        selectEl.value = opt.value;
-                        break;
-                    }
+                if (selectEl.value === String(pipelineId)) {
+                    // Click active chip again to deselect
+                    selectEl.value = '';
+                } else {
+                    selectEl.value = pipelineId;
                 }
+                // Trigger client-side re-render
+                fetchConversations();
             }
-            fetchConversations();
-        }
+        };
 
         function renderTable(conversations) {
             tableBody.innerHTML = '';
             renderSummary(conversations);
 
-            if (conversations.length === 0) {
+            // Filter conversations based on selected pipeline in JS
+            const selectEl = document.getElementById('lead_status_id');
+            const selectedPipelineId = selectEl ? selectEl.value : '';
+
+            let filteredConversations = conversations;
+            if (selectedPipelineId) {
+                filteredConversations = conversations.filter(c => {
+                    if (selectedPipelineId === 'unassigned') {
+                        return !c.lead_status_id;
+                    }
+                    return String(c.lead_status_id) === String(selectedPipelineId);
+                });
+            }
+
+            // Update displayed counts
+            const summaryTotal = document.getElementById('summary-total');
+            if (summaryTotal) {
+                summaryTotal.textContent = filteredConversations.length;
+            }
+
+            const headerTotalBadge = document.getElementById('header-total-badge');
+            if (headerTotalBadge) {
+                headerTotalBadge.textContent = filteredConversations.length;
+            }
+
+            if (filteredConversations.length === 0) {
                 emptyState.classList.remove('hidden');
                 tableBody.parentElement.classList.add('hidden');
                 return;
@@ -319,7 +346,7 @@
             emptyState.classList.add('hidden');
             tableBody.parentElement.classList.remove('hidden');
 
-            conversations.forEach(c => {
+            filteredConversations.forEach(c => {
                 // Get style config based on status
                 const cfg = statusConfig[c.status] || statusConfig['Selesai'];
 
