@@ -95,7 +95,7 @@ class AISettingController extends Controller
             $promptLength = strlen($t->system_prompt);
             
             // Accessible if user level is >= template level AND the template's prompt length fits in the user's prompt limit
-            $t->is_accessible = ($userLevel >= $tplLevel) && ($promptMaxLength === 99999 || $promptLength <= $promptMaxLength);
+            $t->is_accessible = ($userLevel >= $tplLevel) && ($promptMaxLength === 200000 || $promptLength <= $promptMaxLength);
             $t->prompt_length = $promptLength;
             return $t;
         });
@@ -515,9 +515,9 @@ class AISettingController extends Controller
             ], 403);
         }
 
-        $promptMaxLength = $features['prompt_max_length'] ?? 99999;
+        $promptMaxLength = $features['prompt_max_length'] ?? 200000;
         $promptLength = strlen($template->system_prompt);
-        if ($promptMaxLength !== 99999 && $promptLength > $promptMaxLength) {
+        if ($promptMaxLength !== 200000 && $promptLength > $promptMaxLength) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Panjang prompt template ini (' . $promptLength . ' huruf) melebihi batas paket Anda (' . $promptMaxLength . ' huruf).',

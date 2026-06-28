@@ -1,14 +1,6 @@
-=== DEBUG FOR USER 50 ===
-Name: AI Customer Service Tebus Emas
+=== DEBUG FOR USER 1 ===
+Name: Owner User
 Can Access KB: YES
-AI Setting Mode: use_knowledge
-AI Priority Mode: knowledge_first
-KB ID: 37
-KB Total Chunks: 1
-KB Total Docs in DB: 1
-  - Doc ID: 21 | File: kak-rara-data-ai-harga 2506.docx | Status: completed | Chunks: 1 | Err: None
-    Actual chunks in database: 1
-Search 'Pegadaian' results count: 0
+No KB found.
 Pending Jobs in DB: 0
-Failed Jobs in DB: 1
-    - ID: 25 | Failed At: 2026-06-23 11:04:03 | Err: Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\ProcessAIAutoReplyJob has been attempted too many times. in /var/www/html/vendor/laravel/frame...
+Failed Jobs in DB: 0

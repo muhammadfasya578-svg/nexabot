@@ -144,7 +144,7 @@ return [
     ],
 
     'business' => [
-        'prompt_max_length'     => 99999,
+        'prompt_max_length'     => 200000,
         'kb_documents_max'      => 999999,
         'data_ai_entries_max'   => 999999,
         'whatsapp_devices_max'  => 1,
@@ -177,7 +177,7 @@ return [
     ],
 
     'business-ai' => [
-        'prompt_max_length'     => 99999,
+        'prompt_max_length'     => 200000,
         'kb_documents_max'      => 999999,
         'data_ai_entries_max'   => 999999,
         'whatsapp_devices_max'  => 1,
