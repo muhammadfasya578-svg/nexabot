@@ -250,7 +250,7 @@ class InboxController extends Controller
                 $path = $parsedUrl['path'] ?? '';
                 
                 // Read local file and encode to base64 to avoid single-threaded deadlocks
-                $localFilePath = public_path(ltrim($path, '/'));
+                $localFilePath = public_path(ltrim(rawurldecode($path), '/'));
                 if (file_exists($localFilePath)) {
                     $fileContent = file_get_contents($localFilePath);
                     $base64Data = base64_encode($fileContent);
