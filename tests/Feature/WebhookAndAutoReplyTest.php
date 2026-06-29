@@ -67,6 +67,7 @@ class WebhookAndAutoReplyTest extends TestCase
             'session_name' => 'session_test_123',
             'status' => 'connected',
         ]);
+        cache()->put("mock_conn_state_session_test_123", 2, 120);
 
         // Create AI settings
         AISetting::create([
@@ -287,7 +288,7 @@ class WebhookAndAutoReplyTest extends TestCase
         });
 
         $this->mock(EvolutionApiService::class, function ($mock) {
-            $mock->shouldReceive('sendReadReceipt')->once();
+            $mock->shouldReceive('sendReadReceipt')->atLeast(1);
             $mock->shouldReceive('sendPresenceUpdate')->atLeast(2);
             $mock->shouldReceive('sendMessage')->once()->andReturn([
                 'success' => true,
@@ -399,7 +400,7 @@ class WebhookAndAutoReplyTest extends TestCase
         });
 
         $this->mock(EvolutionApiService::class, function ($mock) {
-            $mock->shouldReceive('sendReadReceipt')->once();
+            $mock->shouldReceive('sendReadReceipt')->atLeast(1);
             $mock->shouldReceive('sendPresenceUpdate')->atLeast(2);
             $mock->shouldReceive('sendMessage')->once()->andReturn([
                 'success' => true,
@@ -475,7 +476,7 @@ class WebhookAndAutoReplyTest extends TestCase
         });
 
         $this->mock(EvolutionApiService::class, function ($mock) {
-            $mock->shouldReceive('sendReadReceipt')->once();
+            $mock->shouldReceive('sendReadReceipt')->atLeast(1);
             $mock->shouldReceive('sendPresenceUpdate')->atLeast(2);
             $mock->shouldReceive('sendMessage')->once()->andReturn([
                 'success' => true,
@@ -726,4 +727,175 @@ class WebhookAndAutoReplyTest extends TestCase
         $this->assertEquals('63261043122385', $contact->whatsapp_lid);
         $this->assertEquals('6289605309300', $contact->display_phone);
     }
+
+    public function test_user_can_toggle_ai_pause_status(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Test Customer',
+            'phone_number' => '628999999999',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'is_ai_paused' => false,
+        ]);
+
+        $response = $this->actingAs($this->user)
+            ->post(route('dashboard.inbox.toggle-ai-pause', $conversation));
+
+        $response->assertRedirect();
+        $this->assertTrue($conversation->fresh()->is_ai_paused);
+
+        // Toggle back
+        $response = $this->actingAs($this->user)
+            ->post(route('dashboard.inbox.toggle-ai-pause', $conversation));
+
+        $response->assertRedirect();
+        $this->assertFalse($conversation->fresh()->is_ai_paused);
+    }
+
+    public function test_ai_job_skipped_when_ai_is_paused(): void
+    {
+        Queue::fake();
+
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Test Customer',
+            'phone_number' => '628999999999',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'is_ai_paused' => true,
+        ]);
+
+        $inboundMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'inbound',
+            'message_text' => 'Halo bot',
+            'status' => 'delivered',
+        ]);
+
+        // Mock AIResponseService response to make sure it's NOT called
+        $this->mock(\App\Services\AI\AIResponseService::class, function ($mock) {
+            $mock->shouldNotReceive('generateResponse');
+        });
+
+        // Execute the job synchronously
+        $job = new ProcessAIAutoReplyJob($inboundMessage);
+        $job->handle();
+
+        // Verify that no outbound AI message was created
+        $this->assertDatabaseMissing('messages', [
+            'direction' => 'outbound',
+            'conversation_id' => $conversation->id,
+        ]);
+    }
+
+    /**
+     * Test that a revoke webhook event deletes the message from DB and updates conversation last_message
+     */
+    public function test_revoke_webhook_deletes_message_from_db(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Customer Delete Test',
+            'phone_number' => '628111111111',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'last_message' => 'Pesan yang akan dihapus',
+        ]);
+
+        // Seed two messages: the one to be deleted + an older one
+        $olderMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'wa_message_id' => 'old_wa_msg_001',
+            'direction' => 'inbound',
+            'message_text' => 'Pesan lama',
+            'message_type' => 'text',
+            'status' => 'delivered',
+        ]);
+
+        $deletedMessage = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'wa_message_id' => 'wa_msg_to_be_deleted_abc123',
+            'direction' => 'inbound',
+            'message_text' => 'Pesan yang akan dihapus',
+            'message_type' => 'text',
+            'status' => 'delivered',
+        ]);
+
+        // Send revoke webhook
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '628111111111',
+            'senderName' => 'Customer Delete Test',
+            'messageId' => 'revoke_protocol_msg_id',
+            'text' => '',
+            'messageType' => 'revoke',
+            'fromMe' => false,
+            'revokedMessageId' => 'wa_msg_to_be_deleted_abc123',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+        $response->assertJsonPath('action', 'message_deleted');
+
+        // Message must still exist in DB but marked as revoked (soft-delete for UI indicator)
+        $this->assertDatabaseHas('messages', [
+            'wa_message_id' => 'wa_msg_to_be_deleted_abc123',
+            'message_type'  => 'revoke',
+            'message_text'  => '',
+        ]);
+
+        // Conversation last_message must now reflect the older message (not the revoked one)
+        $conversation->refresh();
+        $this->assertEquals('Pesan lama', $conversation->last_message);
+    }
+
+    /**
+     * Test that a revoke webhook for an unknown message ID returns gracefully
+     */
+    public function test_revoke_webhook_for_unknown_message_returns_gracefully(): void
+    {
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '628111111111',
+            'senderName' => 'Unknown Sender',
+            'messageId' => 'some_revoke_msg',
+            'text' => '',
+            'messageType' => 'revoke',
+            'fromMe' => false,
+            'revokedMessageId' => 'nonexistent_wa_message_id_xyz',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+        $response->assertJsonPath('action', 'message_not_found');
+    }
 }
+

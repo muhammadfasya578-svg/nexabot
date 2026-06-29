@@ -401,6 +401,39 @@ class DashboardController extends Controller
     }
 
     /**
+     * Mark a single notification as read and redirect based on type.
+     */
+    public function goNotification(Request $request, \App\Models\Notification $notification)
+    {
+        if ($notification->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        $notification->markAsRead();
+
+        // If it's a workflow/admin notification targeting a contact
+        $data = $notification->data;
+        $contactId = null;
+        if (is_array($data)) {
+            $contactId = $data['contact_id'] ?? null;
+        } elseif (is_object($data)) {
+            $contactId = $data->contact_id ?? null;
+        }
+
+        if ($notification->type === 'admin_notification' && $contactId) {
+            $conversation = \App\Models\Conversation::where('contact_id', $contactId)
+                ->where('user_id', $request->user()->id)
+                ->first();
+
+            if ($conversation) {
+                return redirect()->route('dashboard.inbox.show', $conversation->id);
+            }
+        }
+
+        return redirect()->route('dashboard.inbox');
+    }
+
+    /**
      * Initialize WhatsApp connection for onboarding.
      */
     public function initOnboardingWhatsapp(Request $request)

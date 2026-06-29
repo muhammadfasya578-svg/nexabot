@@ -33,6 +33,11 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             if (!$conversation)
                 return;
 
+            if ($conversation->is_ai_paused) {
+                Log::info("AI Auto Reply is paused for conversation {$conversation->id}");
+                return;
+            }
+
             $user = $conversation->user;
             if (!$user)
                 return;

@@ -91,6 +91,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
     Route::get('/profile', [ProfileController::class, 'index'])->name('dashboard.profile');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
     Route::post('/notifications/read-all', [DashboardController::class, 'readAllNotifications'])->name('dashboard.notifications.read-all');
+    Route::get('/notifications/{notification}/go', [DashboardController::class, 'goNotification'])->name('dashboard.notifications.go');
 
     // Locked/Placeholder Features
     // Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');
@@ -205,6 +206,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
             Route::post('/inbox/{conversation}/unarchive', [\App\Http\Controllers\InboxController::class, 'unarchive'])->name('dashboard.inbox.unarchive');
             Route::post('/inbox/{conversation}/mark-read', [\App\Http\Controllers\InboxController::class, 'markAsRead'])->name('dashboard.inbox.mark-read');
             Route::post('/inbox/{conversation}/reset-ai', [\App\Http\Controllers\InboxController::class, 'resetAI'])->name('dashboard.inbox.reset-ai');
+            Route::post('/inbox/{conversation}/toggle-ai-pause', [\App\Http\Controllers\InboxController::class, 'toggleAiPause'])->name('dashboard.inbox.toggle-ai-pause');
             Route::delete('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'delete'])->name('dashboard.inbox.delete');
         });
 

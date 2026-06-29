@@ -255,4 +255,100 @@ class AutomationWaitReplyAndNotificationTest extends TestCase
         // Verify mail notification was sent to admin
         Mail::assertSent(\Illuminate\Mail\Mailable::class, 0); // Since we used raw mail, we can't assertSent on Mailable, but we can verify it ran without errors.
     }
+
+    /**
+     * Test context-rich admin notification with sender details, conversation creation, and channel-specific inbox links
+     */
+    public function test_actionable_admin_notification_includes_sender_details_and_links(): void
+    {
+        // 1. Create a contact
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Alice Lead',
+            'phone_number' => '6288888888888',
+            'status' => 'active',
+        ]);
+
+        // 2. Create the notify_admin node
+        $node = new AutomationNode([
+            'node_id' => 'notify_admin_node',
+            'node_type' => 'notify_admin',
+            'configuration' => [
+                'notify_dashboard' => true,
+                'notify_whatsapp' => true,
+                'admin_phone' => '628999999999',
+                'notify_email' => true,
+                'admin_email' => 'admin@nexabot.click',
+                'message' => 'Halo Admin, ada lead baru masuk!',
+            ],
+        ]);
+        $node->automation = $this->automation;
+
+        // 3. Create execution and runner
+        $execution = AutomationExecution::create([
+            'automation_id' => $this->automation->id,
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+
+        $runner = new WorkflowRunner();
+        
+        // Mock WhatsApp sendMessage
+        $mockWa = $this->mock(\App\Services\EvolutionApiService::class);
+        $mockWa->shouldReceive('sendMessage')
+            ->once()
+            ->withArgs(function ($session, $to, $body) {
+                return $to === '628999999999' &&
+                    str_contains($body, 'Alice Lead') &&
+                    str_contains($body, '6288888888888') &&
+                    str_contains($body, 'Balas di Inbox:');
+            })
+            ->andReturn(['success' => true]);
+
+        // Set waService on the runner via reflection
+        $reflection = new \ReflectionClass($runner);
+        $property = $reflection->getProperty('waService');
+        $property->setAccessible(true);
+        $property->setValue($runner, $mockWa);
+
+        // Run the node using reflection since executeNode is protected
+        $context = [
+            'contact_id' => $contact->id,
+            'device_id' => $this->device->id,
+            'text' => 'New lead contact trigger',
+        ];
+        
+        $method = $reflection->getMethod('executeNode');
+        $method->setAccessible(true);
+        $result = $method->invokeArgs($runner, [$node, $context, $execution, 'contact_created']);
+
+        // 4. Verify notification is in DB and contains context-rich data
+        $notification = Notification::where('user_id', $this->user->id)
+            ->where('type', 'admin_notification')
+            ->first();
+
+        $this->assertNotNull($notification);
+        $this->assertStringContainsString('Detail Pengirim:', $notification->message);
+        $this->assertStringContainsString('Alice Lead', $notification->message);
+        $this->assertStringContainsString('6288888888888', $notification->message);
+        
+        // Confirm the database contains the conversation
+        $conversation = \App\Models\Conversation::where('contact_id', $contact->id)->first();
+        $this->assertNotNull($conversation);
+
+        $notificationData = $notification->data;
+        $this->assertEquals($contact->id, $notificationData['contact_id']);
+        $this->assertEquals($conversation->id, $notificationData['conversation_id']);
+
+        // 5. Test redirection
+        $response = $this->actingAs($this->user)
+            ->get(route('dashboard.notifications.go', $notification->id));
+
+        $response->assertRedirect(route('dashboard.inbox.show', $conversation->id));
+
+        // Confirm marked as read
+        $notification->refresh();
+        $this->assertNotNull($notification->read_at);
+    }
 }

@@ -160,6 +160,11 @@
                                     @if($conversation->is_archived)
                                         <i data-lucide="archive" class="w-3.5 h-3.5 text-blue-600 fill-blue-600 shrink-0"></i>
                                     @endif
+                                    @if($conversation->is_ai_paused)
+                                        <span class="inline-flex items-center px-1 py-0.5 text-[9px] font-semibold bg-amber-50 text-amber-600 border border-amber-200/60 rounded shrink-0 select-none">
+                                            Jeda AI
+                                        </span>
+                                    @endif
                                 </h4>
                                 <span
                                     class="text-xs text-slate-400 shrink-0">{{ $conversation->last_message_at?->diffForHumans() ?? '-' }}</span>
@@ -213,7 +218,20 @@
                             @endif
                         </div>
                         <div>
-                            <h3 class="font-bold text-slate-900">{{ $activeConversation->contact->name }}</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-bold text-slate-900">{{ $activeConversation->contact->name }}</h3>
+                                @if($activeConversation->is_ai_paused)
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        AI Jeda
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        AI Aktif
+                                    </span>
+                                @endif
+                            </div>
                             <p class="text-xs text-slate-500">{{ $activeConversation->contact->display_phone }}</p>
                         </div>
                     </div>
@@ -272,7 +290,14 @@
                                         <span class="text-slate-500 text-[11px] truncate">{{ $message->replyTo->message_text ?: '[Gambar/Media]' }}</span>
                                     </div>
                                 @endif
-                                <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
+                                @if($message->message_type === 'revoke')
+                                    <p class="text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5">
+                                        <i data-lucide="ban" class="w-3.5 h-3.5 shrink-0"></i>
+                                        Pesan ini telah dihapus
+                                    </p>
+                                @else
+                                    <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
+                                @endif
                                 <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                                     <span>{{ $message->created_at->format('H:i') }}</span>
                                     @if($message->isOutbound())
@@ -493,6 +518,22 @@
                         class="w-full px-3 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-200 transition text-center block">
                         Edit Kontak
                     </a>
+                    <form action="{{ route('dashboard.inbox.toggle-ai-pause', $activeConversation) }}" method="POST">
+                        @csrf
+                        @if($activeConversation->is_ai_paused)
+                            <button type="submit"
+                                class="w-full px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5 w-full shadow-sm">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                Aktifkan Auto Reply AI
+                            </button>
+                        @else
+                            <button type="submit"
+                                class="w-full px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-xs rounded-lg transition flex items-center justify-center gap-1.5 w-full">
+                                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                                Jeda Auto Reply AI
+                            </button>
+                        @endif
+                    </form>
                     <form action="{{ route('dashboard.inbox.reset-ai', $activeConversation) }}" method="POST"
                         onsubmit="return confirm('Apakah Anda yakin ingin mereset memori AI untuk kontak ini? Percakapan berikutnya akan dimulai dari awal.')">
                         @csrf
@@ -960,6 +1001,7 @@
             const pinIcon  = c.is_pinned  ? `<i data-lucide="pin" class="w-3.5 h-3.5 text-emerald-600 fill-emerald-600 shrink-0"></i>` : '';
             const muteIcon = c.is_muted   ? `<i data-lucide="bell-off" class="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0"></i>` : '';
             const archIcon = c.is_archived? `<i data-lucide="archive" class="w-3.5 h-3.5 text-blue-600 fill-blue-600 shrink-0"></i>` : '';
+            const aiPauseBadge = c.is_ai_paused ? `<span class="inline-flex items-center px-1 py-0.5 text-[9px] font-semibold bg-amber-50 text-amber-600 border border-amber-200/60 rounded shrink-0 select-none">Jeda AI</span>` : '';
 
             const isActive = ACTIVE_CONVERSATION_ID && c.id === ACTIVE_CONVERSATION_ID;
             const href = `/dashboard/inbox/${c.id}`;
@@ -975,7 +1017,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="font-bold text-sm text-slate-900 flex items-center gap-1.5 min-w-0 w-full">
                                 <span class="truncate">${c.contact_name}</span>
-                                ${pinIcon}${muteIcon}${archIcon}
+                                ${pinIcon}${muteIcon}${archIcon}${aiPauseBadge}
                             </h4>
                             <span class="text-xs text-slate-400 shrink-0">${c.last_message_human}</span>
                         </div>
@@ -1132,12 +1174,15 @@
                 </button>`;
 
             const escapedText = m.message_text ? m.message_text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+            const messageBodyHtml = (m.message_type === 'revoke')
+                ? `<p class="text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Pesan ini telah dihapus</p>`
+                : `<p class="text-sm leading-relaxed whitespace-pre-wrap">${escapedText}</p>`;
 
             return `
                 <div class="flex ${side} items-center gap-2 group/msg mb-2" data-msg-id="${m.id}">
                     <div class="max-w-[75%] md:max-w-md ${bubble} text-[#111b21] px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
                         ${replyHtml}
-                        <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapedText}</p>
+                        ${messageBodyHtml}
                         <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                             <span>${m.created_at}</span>
                             ${checkIcon}
@@ -1161,20 +1206,46 @@
                 const messages = await res.json();
                 if (!messages || messages.length === 0) return;
 
-                const newMessages = messages.filter(m => !messageContainer.querySelector(`[data-msg-id="${m.id}"]`));
-
-                newMessages.forEach(m => {
-                    if (m.id > lastMessageId) lastMessageId = m.id;
-                    const tmp = document.createElement('div');
-                    tmp.innerHTML = renderMessageBubble(m).trim();
-                    messageContainer.appendChild(tmp.firstElementChild);
-                });
+                let changed = false;
 
                 messages.forEach(m => {
+                    // --- Handle REVOKED messages (in-place update) ---
+                    if (m.is_revoked || m.message_type === 'revoke') {
+                        const existingBubble = messageContainer.querySelector(`[data-msg-id="${m.id}"]`);
+                        if (existingBubble) {
+                            // Replace the message text paragraph with deleted indicator
+                            const pEl = existingBubble.querySelector('p.text-sm');
+                            if (pEl && !pEl.classList.contains('italic')) {
+                                pEl.className = 'text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5';
+                                pEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Pesan ini telah dihapus`;
+                                // Remove attachments if any
+                                const attContainer = existingBubble.querySelector('.mt-2.space-y-1');
+                                if (attContainer) attContainer.remove();
+                                changed = true;
+                            }
+                        }
+                        // Don't advance lastMessageId for revoke messages so new ones still come through
+                        return;
+                    }
+
+                    // --- Handle NEW messages ---
                     if (m.id > lastMessageId) lastMessageId = m.id;
+
+                    const alreadyExists = messageContainer.querySelector(`[data-msg-id="${m.id}"]`);
+                    if (!alreadyExists) {
+                        const tmp = document.createElement('div');
+                        tmp.innerHTML = renderMessageBubble(m).trim();
+                        messageContainer.appendChild(tmp.firstElementChild);
+                        changed = true;
+                    }
                 });
 
-                if (newMessages.length > 0) {
+                // Update lastMessageId from all messages
+                messages.forEach(m => {
+                    if (!m.is_revoked && m.id > lastMessageId) lastMessageId = m.id;
+                });
+
+                if (changed) {
                     lucide.createIcons();
                     messageContainer.scrollTop = messageContainer.scrollHeight;
                     // Also refresh sidebar since the latest message changed

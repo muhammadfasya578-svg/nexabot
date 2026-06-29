@@ -1575,8 +1575,121 @@
                                                 </template>
 
                                                 <div>
-                                                    <label class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Isi Pesan Notifikasi</label>
-                                                    <textarea x-model="step.config.message" rows="2" placeholder="Tuliskan pesan notifikasi..." class="w-full bg-white border border-slate-100 rounded-xl px-3 py-2 text-xs focus:outline-none leading-relaxed"></textarea>
+                                                    <div class="flex justify-between items-center mb-1.5 flex-wrap gap-1">
+                                                        <label
+                                                            class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest font-bold">Isi
+                                                            Pesan Notifikasi</label>
+                                                        <span class="text-[9px] text-slate-400">💡 Gunakan @name, @phone, @my-phone,
+                                                            atau @ai_reply untuk personalisasi.</span>
+                                                    </div>
+                                                    <div class="relative w-full h-32 bg-white border border-slate-100 hover:border-slate-200 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/20 rounded-xl shadow-sm transition"
+                                                        x-data="{ showDropdown: false }">
+                                                        <div class="absolute inset-0 px-3.5 py-2.5 text-xs text-slate-800 whitespace-pre-wrap break-words pointer-events-none overflow-y-auto font-sans"
+                                                            x-html="getHighlighted(step.config.message)"
+                                                            style="line-height: 1.6;">
+                                                        </div>
+                                                        <textarea x-model="step.config.message" @input="
+                                                                            const text = $event.target.value;
+                                                                            const cursor = $event.target.selectionStart;
+                                                                            const before = text.substring(0, cursor);
+                                                                            const lastAt = before.lastIndexOf('@');
+                                                                            if (lastAt !== -1 && !before.substring(lastAt).includes(' ')) {
+                                                                                showDropdown = true;
+                                                                            } else {
+                                                                                showDropdown = false;
+                                                                            }
+                                                                            $el.previousElementSibling.scrollTop = $el.scrollTop;
+                                                                        "
+                                                            @scroll="$el.previousElementSibling.scrollTop = $el.scrollTop"
+                                                            @keydown.escape="showDropdown = false"
+                                                            @click.away="showDropdown = false"
+                                                            placeholder="Tuliskan pesan notifikasi..."
+                                                            class="absolute inset-0 w-full h-full px-3.5 py-2.5 bg-transparent border-0 text-transparent caret-slate-800 focus:outline-none focus:ring-0 text-xs whitespace-pre-wrap break-words resize-none overflow-y-auto font-sans"
+                                                            style="line-height: 1.6; outline: none; -webkit-text-fill-color: transparent;"></textarea>
+
+                                                        <!-- Autocomplete Dropdown -->
+                                                        <div x-show="showDropdown"
+                                                            class="absolute left-4 bottom-full z-[150] bg-white border border-slate-200 rounded-2xl shadow-xl w-48 overflow-hidden mb-2"
+                                                            style="display: none;">
+                                                            <div
+                                                                class="p-2 border-b border-slate-100 bg-slate-50 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                                                                Pilih Data Otomatis</div>
+                                                            <div class="p-1 space-y-0.5">
+                                                                <button type="button" @click="
+                                                                        const val = '@name';
+                                                                        const text = step.config.message || '';
+                                                                        const textarea = $el.closest('.relative').querySelector('textarea');
+                                                                        const cursor = textarea.selectionStart;
+                                                                        const before = text.substring(0, cursor);
+                                                                        const lastAt = before.lastIndexOf('@');
+                                                                        if (lastAt !== -1) {
+                                                                            const after = text.substring(cursor);
+                                                                            step.config.message = before.substring(0, lastAt) + val + ' ' + after;
+                                                                            const newPos = lastAt + val.length + 1;
+                                                                            $nextTick(() => { textarea.focus(); textarea.setSelectionRange(newPos, newPos); });
+                                                                        }
+                                                                        showDropdown = false;
+                                                                    "
+                                                                    class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-lg flex items-center gap-2">
+                                                                    <span>👤</span> @name
+                                                                </button>
+                                                                <button type="button" @click="
+                                                                        const val = '@phone';
+                                                                        const text = step.config.message || '';
+                                                                        const textarea = $el.closest('.relative').querySelector('textarea');
+                                                                        const cursor = textarea.selectionStart;
+                                                                        const before = text.substring(0, cursor);
+                                                                        const lastAt = before.lastIndexOf('@');
+                                                                        if (lastAt !== -1) {
+                                                                            const after = text.substring(cursor);
+                                                                            step.config.message = before.substring(0, lastAt) + val + ' ' + after;
+                                                                            const newPos = lastAt + val.length + 1;
+                                                                            $nextTick(() => { textarea.focus(); textarea.setSelectionRange(newPos, newPos); });
+                                                                        }
+                                                                        showDropdown = false;
+                                                                    "
+                                                                    class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-lg flex items-center gap-2">
+                                                                    <span>📞</span> @phone
+                                                                </button>
+                                                                <button type="button" @click="
+                                                                        const val = '@my-phone';
+                                                                        const text = step.config.message || '';
+                                                                        const textarea = $el.closest('.relative').querySelector('textarea');
+                                                                        const cursor = textarea.selectionStart;
+                                                                        const before = text.substring(0, cursor);
+                                                                        const lastAt = before.lastIndexOf('@');
+                                                                        if (lastAt !== -1) {
+                                                                            const after = text.substring(cursor);
+                                                                            step.config.message = before.substring(0, lastAt) + val + ' ' + after;
+                                                                            const newPos = lastAt + val.length + 1;
+                                                                            $nextTick(() => { textarea.focus(); textarea.setSelectionRange(newPos, newPos); });
+                                                                        }
+                                                                        showDropdown = false;
+                                                                    "
+                                                                    class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 rounded-lg flex items-center gap-2">
+                                                                    <span>🤖</span> @my-phone
+                                                                </button>
+                                                                <button type="button" @click="
+                                                                        const val = '@ai_reply';
+                                                                        const text = step.config.message || '';
+                                                                        const textarea = $el.closest('.relative').querySelector('textarea');
+                                                                        const cursor = textarea.selectionStart;
+                                                                        const before = text.substring(0, cursor);
+                                                                        const lastAt = before.lastIndexOf('@');
+                                                                        if (lastAt !== -1) {
+                                                                            const after = text.substring(cursor);
+                                                                            step.config.message = before.substring(0, lastAt) + val + ' ' + after;
+                                                                            const newPos = lastAt + val.length + 1;
+                                                                            $nextTick(() => { textarea.focus(); textarea.setSelectionRange(newPos, newPos); });
+                                                                        }
+                                                                        showDropdown = false;
+                                                                    "
+                                                                    class="w-full text-left px-3 py-1.5 hover:bg-purple-50 hover:text-purple-750 text-xs font-bold text-slate-700 rounded-lg flex items-center gap-2">
+                                                                    <span>✨</span> @ai_reply
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </template>

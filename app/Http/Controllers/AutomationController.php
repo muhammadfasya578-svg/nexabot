@@ -647,6 +647,40 @@ class AutomationController extends Controller
             return response()->json(['error' => 'Invalid parameters'], 400);
         }
 
+        // Handle message deletion/revocation (revoke event)
+        $revokedMessageId = $request->input('revokedMessageId')
+            ?? $request->input('revoked_message_id')
+            ?? $request->input('data.message.protocolMessage.key.id')
+            ?? $request->input('message.protocolMessage.key.id')
+            ?? $request->input('payload.before.id')
+            ?? $request->input('payload.after.id');
+
+        $isRevoke = ($messageType === 'revoke' || $request->input('event') === 'message.revoked' || !empty($revokedMessageId));
+
+        if ($isRevoke && !empty($revokedMessageId)) {
+            Log::info("Webhook: processing message revocation/deletion", ['revokedMessageId' => $revokedMessageId]);
+            $msg = Message::where('wa_message_id', $revokedMessageId)->first();
+            if ($msg) {
+                $conversation = $msg->conversation;
+
+                // Soft-revoke: mark as revoked so UI can show 'Pesan ini telah dihapus'
+                $msg->update([
+                    'message_type' => 'revoke',
+                    'message_text' => '',
+                ]);
+
+                if ($conversation) {
+                    (new \App\Services\ConversationService())->updateAfterMessageDeletion($conversation);
+                }
+
+                Log::info("Webhook: message soft-revoked successfully", ['revokedMessageId' => $revokedMessageId]);
+                return response()->json(['success' => true, 'action' => 'message_deleted']);
+            } else {
+                Log::info("Webhook: revoked message not found in DB", ['revokedMessageId' => $revokedMessageId]);
+                return response()->json(['success' => true, 'action' => 'message_not_found']);
+            }
+        }
+
         if (
             $this->isGroupOrBroadcastJid($senderPhone) ||
             $this->isGroupOrBroadcastJid($remoteJid) ||

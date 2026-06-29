@@ -471,6 +471,7 @@ class InboxController extends Controller
                 'is_pinned'        => (bool) $c->is_pinned,
                 'is_muted'         => (bool) $c->is_muted,
                 'is_archived'      => (bool) $c->is_archived,
+                'is_ai_paused'     => (bool) $c->is_ai_paused,
             ];
         });
 
@@ -487,21 +488,33 @@ class InboxController extends Controller
 
         $afterId = (int) $request->query('after', 0);
 
-        $messages = $conversation->messages()
+        // New messages (id > afterId)
+        $newMessages = $conversation->messages()
             ->with(['attachments', 'replyTo'])
             ->where('id', '>', $afterId)
             ->orderBy('id', 'asc')
             ->get();
 
-        $data = $messages->map(function ($m) {
+        // Recently revoked messages — updated in last 30 seconds with message_type = revoke
+        // These may have id <= afterId but need to be reflected in the UI in real-time
+        $revokedMessages = $conversation->messages()
+            ->where('message_type', 'revoke')
+            ->where('updated_at', '>=', now()->subSeconds(30))
+            ->get();
+
+        $allMessages = $newMessages->merge($revokedMessages)->unique('id')->sortBy('id')->values();
+
+        $data = $allMessages->map(function ($m) {
             return [
-                'id'           => $m->id,
-                'direction'    => $m->direction,
-                'message_text' => $m->message_text,
-                'status'       => $m->status,
-                'ai_reply'     => (bool) $m->ai_reply,
-                'created_at'   => $m->created_at->format('H:i'),
-                'attachments'  => $m->attachments->map(fn($a) => [
+                'id'              => $m->id,
+                'direction'       => $m->direction,
+                'message_text'    => $m->message_text,
+                'message_type'    => $m->message_type,
+                'status'          => $m->status,
+                'ai_reply'        => (bool) $m->ai_reply,
+                'created_at'      => $m->created_at->format('H:i'),
+                'is_revoked'      => $m->message_type === 'revoke',
+                'attachments'     => $m->attachments->map(fn($a) => [
                     'file_url'  => $a->file_url,
                     'file_name' => $a->file_name,
                     'mime_type' => $a->mime_type,
@@ -509,14 +522,36 @@ class InboxController extends Controller
                     'is_image'  => $a->isImage(),
                 ]),
                 'reply_to_message_id' => $m->reply_to_message_id,
-                'reply_to_message' => $m->replyTo ? [
-                    'id' => $m->replyTo->id,
-                    'text' => $m->replyTo->message_text,
+                'reply_to_message'    => $m->replyTo ? [
+                    'id'          => $m->replyTo->id,
+                    'text'        => $m->replyTo->message_text,
                     'is_outbound' => $m->replyTo->isOutbound(),
                 ] : null,
             ];
         });
 
         return response()->json($data);
+    }
+
+    /**
+     * Toggle AI pause status for this conversation
+     */
+    public function toggleAiPause(Conversation $conversation)
+    {
+        $this->authorize('view', $conversation);
+
+        $conversation->update([
+            'is_ai_paused' => !$conversation->is_ai_paused
+        ]);
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'is_ai_paused' => (bool) $conversation->is_ai_paused,
+                'message' => $conversation->is_ai_paused ? 'AI Auto Reply berhasil dijeda.' : 'AI Auto Reply berhasil diaktifkan kembali.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', $conversation->is_ai_paused ? 'AI Auto Reply berhasil dijeda' : 'AI Auto Reply berhasil diaktifkan kembali');
     }
 }

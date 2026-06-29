@@ -274,6 +274,8 @@ class GeminiProvider implements AIProviderInterface
             $maxAttempts = max(5, count($poolKeys) * count($modelsToTry));
 
             while ($attempt < $maxAttempts && $activeKey !== null) {
+                $quotaErrorOnThisKey = false;
+
                 foreach ($modelsToTry as $currentModel) {
                     try {
                         $timeout = $this->isPlatformFallback ? 25 : 30;
@@ -284,6 +286,7 @@ class GeminiProvider implements AIProviderInterface
 
                         if ($response->status() === 429) {
                             $attempt++;
+                            $quotaErrorOnThisKey = true;
                             Log::warning("GeminiProvider: 429 rate limit or quota exceeded for model {$currentModel} on key " . substr($activeKey, -8));
                             continue; // try next model
                         }
@@ -299,6 +302,12 @@ class GeminiProvider implements AIProviderInterface
                         $this->model = $currentModel;
                         $success = true;
                         break 2; // exit both loops
+                    } catch (\Illuminate\Http\Client\ConnectionException $connEx) {
+                        // Network timeouts must NOT trip the circuit breaker
+                        $attempt++;
+                        $lastException = $connEx;
+                        Log::warning("GeminiProvider: network timeout for model {$currentModel} on key " . substr($activeKey, -8) . ": " . $connEx->getMessage());
+                        throw $connEx; // propagate immediately — don't try more keys
                     } catch (\Exception $reqEx) {
                         $attempt++;
                         $lastException = $reqEx;
@@ -306,8 +315,8 @@ class GeminiProvider implements AIProviderInterface
                     }
                 }
 
-                // If all models failed for this key, trip the circuit breaker
-                if (!$success) {
+                // Only trip the circuit breaker if 429/quota errors were encountered
+                if (!$success && $quotaErrorOnThisKey) {
                     $this->tripCircuitBreaker($activeKey);
                 }
 

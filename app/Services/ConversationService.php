@@ -149,4 +149,27 @@ class ConversationService
             'total_messages' => $totalMessages,
         ];
     }
+
+    /**
+     * Recalculate conversation last message info after deletion
+     */
+    public function updateAfterMessageDeletion(Conversation $conversation): void
+    {
+        $lastMsg = Message::where('conversation_id', $conversation->id)
+            ->where('message_type', '!=', 'revoke')
+            ->orderBy('created_at', 'desc')
+            ->first();
+
+        if ($lastMsg) {
+            $conversation->update([
+                'last_message' => $lastMsg->message_text,
+                'last_message_at' => $lastMsg->created_at,
+            ]);
+        } else {
+            $conversation->update([
+                'last_message' => null,
+                'last_message_at' => null,
+            ]);
+        }
+    }
 }

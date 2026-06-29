@@ -161,7 +161,11 @@ class LiveMonitorController extends Controller
                 // Today filter
             }
 
-
+            if (!empty($leadStatusIdFilter)) {
+                $filtered = $filtered->filter(function ($item) use ($leadStatusIdFilter) {
+                    return (string) $item['lead_status_id'] === (string) $leadStatusIdFilter;
+                });
+            }
 
             return $filtered->values()->all();
         } else {

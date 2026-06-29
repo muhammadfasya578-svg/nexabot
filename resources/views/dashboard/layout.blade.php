@@ -851,8 +851,8 @@
                                     </div>
                                 @endif
                                 @forelse($latestNotifications as $notif)
-                                    <div
-                                        class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition {{ !$notif->read_at ? 'bg-emerald-50/40' : '' }}">
+                                    <a href="{{ route('dashboard.notifications.go', $notif->id) }}"
+                                        class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition {{ !$notif->read_at ? 'bg-emerald-50/40' : '' }} block border-b border-slate-50 last:border-0">
                                         <div
                                             class="w-2 h-2 rounded-full mt-2 shrink-0 {{ !$notif->read_at ? 'bg-emerald-500' : 'bg-slate-200' }}">
                                         </div>
@@ -864,7 +864,7 @@
                                             <span
                                                 class="text-[9px] text-slate-400 font-medium block mt-1">{{ $notif->created_at->diffForHumans() }}</span>
                                         </div>
-                                    </div>
+                                    </a>
                                 @empty
                                     @if(!$isExpiringSoon)
                                         <div class="flex flex-col items-center justify-center py-8 px-4 gap-2 text-center">

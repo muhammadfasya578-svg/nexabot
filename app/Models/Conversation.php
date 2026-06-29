@@ -20,6 +20,7 @@ class Conversation extends Model
         'is_pinned',
         'is_muted',
         'is_archived',
+        'is_ai_paused',
     ];
 
     protected $casts = [
@@ -27,6 +28,7 @@ class Conversation extends Model
         'is_pinned' => 'boolean',
         'is_muted' => 'boolean',
         'is_archived' => 'boolean',
+        'is_ai_paused' => 'boolean',
         'unread_count' => 'integer',
     ];
 

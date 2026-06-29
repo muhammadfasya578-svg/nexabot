@@ -771,8 +771,53 @@ class WorkflowRunner
                     $notifyDashboard = true;
                 }
 
+                // Ensure a conversation exists for the contact to generate a direct inbox link
+                $conversationId = null;
+                $inboxUrl = null;
+                if ($contact) {
+                    $conversation = \App\Models\Conversation::where('contact_id', $contact->id)->first();
+                    if (!$conversation) {
+                        $deviceId = $contact->device_id ?? $device->id ?? $user->whatsappDevices()->where('status', 'connected')->first()?->id;
+                        if ($deviceId) {
+                            $conversation = \App\Models\Conversation::create([
+                                'user_id' => $user->id,
+                                'contact_id' => $contact->id,
+                                'device_id' => $deviceId,
+                                'status' => 'active',
+                                'is_ai_paused' => false,
+                            ]);
+                        }
+                    }
+                    if ($conversation) {
+                        $conversationId = $conversation->id;
+                        $inboxUrl = route('dashboard.inbox.show', $conversationId);
+                    }
+                }
+
+                $senderDetails = "";
+                if ($contact) {
+                    $senderDetails = "Detail Pengirim:\n- Nama: " . ($contact->name ?? 'Client') . "\n- No. HP: " . ($contact->phone_number ?? '-');
+                }
+
                 $templateText = $config['message'] ?? 'Notifikasi otomatisasi penting.';
                 $body = $this->replaceVariables($templateText, $context, $contact);
+
+                // Prepend sender details if not already present in the message
+                if (!empty($senderDetails)) {
+                    $hasName = $contact->name && str_contains($body, $contact->name);
+                    $hasPhone = $contact->phone_number && str_contains($body, $contact->phone_number);
+                    if (!($hasName && $hasPhone)) {
+                        $body = $senderDetails . "\n\n" . $body;
+                    }
+                }
+
+                $whatsappBody = $body;
+                $emailBody = $body;
+
+                if ($inboxUrl) {
+                    $whatsappBody .= "\n\nBalas di Inbox: " . $inboxUrl;
+                    $emailBody .= "\n\nBalas di Inbox: " . $inboxUrl;
+                }
 
                 $statusData = [];
 
@@ -785,6 +830,7 @@ class WorkflowRunner
                         'data' => [
                             'contact_id' => $contact->id ?? null,
                             'automation_id' => $node->automation->id,
+                            'conversation_id' => $conversationId,
                         ]
                     ]);
                     $statusData['dashboard'] = 'created';
@@ -803,7 +849,7 @@ class WorkflowRunner
 
                     if ($targetDevice && !empty($adminPhone)) {
                         try {
-                            $res = $this->waService->sendMessage($targetDevice->session_name, $adminPhone, $body);
+                            $res = $this->waService->sendMessage($targetDevice->session_name, $adminPhone, $whatsappBody);
                             if (isset($res['success']) && $res['success']) {
                                 $statusData['whatsapp'] = 'sent';
                             } else {
@@ -821,7 +867,7 @@ class WorkflowRunner
                     $adminEmail = $config['admin_email'] ?? $user->email;
                     if (!empty($adminEmail)) {
                         try {
-                            \Illuminate\Support\Facades\Mail::raw($body, function ($message) use ($adminEmail) {
+                            \Illuminate\Support\Facades\Mail::raw($emailBody, function ($message) use ($adminEmail) {
                                 $message->to($adminEmail)->subject('Notifikasi Otomatisasi NexaBot');
                             });
                             $statusData['email'] = 'sent';
