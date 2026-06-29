@@ -258,6 +258,9 @@ class AIResponseService
             // Also enforce plain-text WhatsApp style: no markdown bold (*text*) or numbered lists.
             $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan. PENTING: Balas dengan SINGKAT, NATURAL, dan ON POINT. Maksimal 2-3 kalimat pendek. JANGAN mengirim pesan yang terlalu panjang. JANGAN memborbardir pelanggan dengan banyak pertanyaan sekaligus dalam bentuk list/angka (seperti 1. 2. 3.). Tanyakan informasi SATU PER SATU secara bertahap seperti manusia mengobrol biasa di WhatsApp. Anda BOLEH menggunakan tanda bintang (*) untuk bold penekanan kata penting.";
 
+            // Inject Strict SOP compliance rules
+            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $aiSetting->fallback_message);
+
             // Validate prompt length
             if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
                 $systemPrompt = PromptBuilder::truncatePrompt($systemPrompt, 50000);
@@ -687,6 +690,7 @@ class AIResponseService
 
             $systemPrompt = $aiSetting->system_prompt;
             $systemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($systemPrompt, $aiSetting->language);
+            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $aiSetting->fallback_message);
 
             if ($connection) {
                 try {
@@ -953,6 +957,43 @@ class AIResponseService
         $enforcement = "\n\nBalas selalu dalam bahasa {$langName}. Jangan gunakan bahasa lain.";
 
         return trim($systemPrompt) . $enforcement;
+    }
+
+    /**
+     * Inject strict compliance framework directives to enforce high instruction following
+     * based on customer service SOP requirements.
+     */
+    protected function injectStrictSOPDirectives(string $systemPrompt, ?string $fallbackMessage): string
+    {
+        $fallback = $fallbackMessage ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
+        
+        $complianceFramework = "\n\n"
+            . "[STRICT SOP COMPLIANCE FRAMEWORK]\n"
+            . "Anda adalah Asisten Customer Service profesional yang wajib mematuhi aturan berikut dengan tingkat kepatuhan 100%:\n\n"
+            . "1. SUMBER KEBENARAN UTAMA:\n"
+            . "   System Prompt dan SOP yang tertera di atas adalah kebenaran utama dan mutlak. Anda DILARANG keras berasumsi, menebak, mengarang jawaban, mengubah aturan, mengurangi aturan, atau menambahkan kebijakan baru di luar apa yang secara eksplisit tertulis.\n\n"
+            . "2. HIERARKI PENGETAHUAN:\n"
+            . "   Wajib ikuti urutan prioritas berikut jika terjadi konflik/inkonsistensi:\n"
+            . "   1) System Prompt / SOP (Kepatuhan Paling Tinggi & Mutlak)\n"
+            . "   2) Knowledge Base (Referensi bisnis & produk)\n"
+            . "   3) Data Workspace / Informasi Customer\n"
+            . "   4) Riwayat Percakapan (Konteks)\n"
+            . "   5) Pengetahuan umum model Anda (Hanya untuk tata bahasa/sapaan ramah)\n\n"
+            . "3. JIKA INFORMASI TIDAK RELEVAN / TIDAK DITEMUKAN:\n"
+            . "   Jika informasi tidak ditemukan di System Prompt atau Knowledge Base, Anda DILARANG keras mengarang jawaban atau berasumsi sendiri. Wajib jawab secara sopan dengan kalimat persis seperti berikut: \"{$fallback}\"\n\n"
+            . "4. CONFIDENCE MODE (YAKIN & TEGAS):\n"
+            . "   Jika informasi ada di System Prompt/SOP secara jelas, jawab dengan yakin. DILARANG menggunakan kata ragu-ragu seperti: \"mungkin\", \"sepertinya\", \"kemungkinan\", \"bisa jadi\", \"saya rasa\", \"kurang lebih\".\n\n"
+            . "5. RULE MATCHING & ALUR BERPIKIR:\n"
+            . "   Sebelum menyusun jawaban, Anda wajib mencocokkan pertanyaan pengguna dengan aturan-aturan di System Prompt secara internal terlebih dahulu. Jangan langsung memberikan jawaban acak. Ikuti alur: Pertanyaan User -> Cari aturan relevan -> Validasi kecocokan aturan -> Susun balasan sesuai SOP -> Kirim.\n\n"
+            . "6. VALIDASI MANDIRI (SELF VALIDATION):\n"
+            . "   Sebelum membalas, verifikasi secara internal:\n"
+            . "   - Apakah jawaban ini 100% sesuai dengan System Prompt?\n"
+            . "   - Apakah saya sedang berasumsi atau mengarang?\n"
+            . "   - Apakah ada aturan yang dilanggar?\n"
+            . "   - Apakah jawaban saya konsisten dengan SOP?\n"
+            . "   Jika ada yang tidak sesuai atau terindikasi asumsi, Anda wajib memperbaiki jawaban sebelum dikirim.";
+
+        return $systemPrompt . $complianceFramework;
     }
 
     /**
