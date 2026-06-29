@@ -897,11 +897,29 @@ class AutomationController extends Controller
             'data.message_id',
         ]);
 
+        $message = null;
         if ($messageId) {
             $existing = Message::where('wa_message_id', $messageId)->first();
             if ($existing) {
-                Log::info('Webhook: duplicate messageId skipped', ['messageId' => $messageId]);
-                return response()->json(['success' => true, 'skipped' => 'duplicate']);
+                $isExistingPlaceholder = empty(trim($existing->message_text)) || 
+                    str_contains(strtolower($existing->message_text), 'menunggu pesan ini') || 
+                    str_contains(strtolower($existing->message_text), 'waiting for this message');
+                
+                $isNewPlaceholder = empty(trim($text)) || 
+                    str_contains(strtolower($text), 'menunggu pesan ini') || 
+                    str_contains(strtolower($text), 'waiting for this message');
+
+                if ($isExistingPlaceholder && !$isNewPlaceholder && !empty(trim($text))) {
+                    Log::info('Webhook: updating previously encrypted/placeholder message content', ['messageId' => $messageId]);
+                    $existing->update([
+                        'message_text' => $text,
+                        'message_type' => $messageType,
+                    ]);
+                    $message = $existing;
+                } else {
+                    Log::info('Webhook: duplicate messageId skipped', ['messageId' => $messageId]);
+                    return response()->json(['success' => true, 'skipped' => 'duplicate']);
+                }
             }
         }
 
@@ -914,14 +932,16 @@ class AutomationController extends Controller
             return response()->json(['success' => true, 'skipped' => 'empty_text_or_system']);
         }
 
-        $message = $messageService->receiveMessage(
-            $device,
-            $contact,
-            $text,
-            $messageType,
-            $messageId,
-            $fromMe ? 'outbound' : 'inbound'
-        );
+        if (!$message) {
+            $message = $messageService->receiveMessage(
+                $device,
+                $contact,
+                $text,
+                $messageType,
+                $messageId,
+                $fromMe ? 'outbound' : 'inbound'
+            );
+        }
 
 
         // 4a. Extract attachments (already done above)
