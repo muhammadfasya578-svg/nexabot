@@ -36,7 +36,8 @@ class MessageAttachment extends Model
      */
     public function isImage(): bool
     {
-        return in_array($this->attachment_type, ['image', 'png', 'jpg', 'jpeg', 'gif', 'webp']);
+        return in_array($this->attachment_type, ['image', 'png', 'jpg', 'jpeg', 'gif', 'webp'])
+            || str_starts_with(strtolower((string)$this->mime_type), 'image/');
     }
 
     /**
@@ -44,7 +45,10 @@ class MessageAttachment extends Model
      */
     public function isDocument(): bool
     {
-        return in_array($this->attachment_type, ['document', 'pdf', 'doc', 'docx', 'xlsx', 'ppt']);
+        return in_array($this->attachment_type, ['document', 'pdf', 'doc', 'docx', 'xlsx', 'ppt'])
+            && !$this->isAudio()
+            && !$this->isImage()
+            && !$this->isVideo();
     }
 
     /**
@@ -52,7 +56,12 @@ class MessageAttachment extends Model
      */
     public function isAudio(): bool
     {
-        return in_array($this->attachment_type, ['audio', 'mp3', 'wav', 'ogg']);
+        $extension = strtolower(pathinfo((string)$this->file_name, PATHINFO_EXTENSION));
+        $isAudioExtension = in_array($extension, ['mp3', 'wav', 'ogg', 'm4a', 'webm', 'aac', 'amr', 'opus']);
+        
+        return in_array($this->attachment_type, ['audio', 'mp3', 'wav', 'ogg', 'webm', 'ptt', 'voice', 'audio_message', 'audiomessage'])
+            || str_starts_with(strtolower((string)$this->mime_type), 'audio/')
+            || $isAudioExtension;
     }
 
     /**
@@ -60,7 +69,11 @@ class MessageAttachment extends Model
      */
     public function isVideo(): bool
     {
-        return in_array($this->attachment_type, ['video', 'mp4', 'mov', 'avi']);
+        $mime = strtolower((string)$this->mime_type);
+        return (in_array($this->attachment_type, ['video', 'mp4', 'mov', 'avi'])
+            || str_starts_with($mime, 'video/'))
+            && !in_array($this->attachment_type, ['audio', 'ptt', 'voice'])
+            && !str_starts_with($mime, 'audio/');
     }
 
     /**

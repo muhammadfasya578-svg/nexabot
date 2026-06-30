@@ -92,6 +92,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
     Route::post('/notifications/read-all', [DashboardController::class, 'readAllNotifications'])->name('dashboard.notifications.read-all');
     Route::get('/notifications/{notification}/go', [DashboardController::class, 'goNotification'])->name('dashboard.notifications.go');
+    Route::get('/notifications/poll', [DashboardController::class, 'pollNotifications'])->name('dashboard.notifications.poll');
 
     // Locked/Placeholder Features
     // Route::get('/broadcast', [DashboardController::class, 'broadcast'])->name('dashboard.broadcast');

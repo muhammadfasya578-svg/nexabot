@@ -209,8 +209,20 @@ class InboxController extends Controller
             $file->move(public_path('uploads/attachments'), $fileName);
             $fileUrl = asset('uploads/attachments/' . $fileName);
 
+            $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+            $isAudioExtension = in_array($extension, ['mp3', 'wav', 'ogg', 'm4a', 'webm', 'aac', 'amr', 'opus']);
+            $isVoiceNoteName = str_starts_with($originalName, 'voice_note_');
+
+            if (str_starts_with($mimeType, 'image/')) {
+                $attachmentType = 'image';
+            } elseif (str_starts_with($mimeType, 'audio/') || $isAudioExtension || $isVoiceNoteName) {
+                $attachmentType = 'audio';
+            } else {
+                $attachmentType = 'document';
+            }
+
             $attachmentData = [
-                'type' => str_starts_with($mimeType, 'image/') ? 'image' : 'document',
+                'type' => $attachmentType,
                 'name' => $originalName,
                 'mime' => $mimeType,
                 'size' => $fileSize,
@@ -259,12 +271,19 @@ class InboxController extends Controller
                     $waMediaUrl = 'http://app:8000' . $path;
                 }
 
+                // Strip codec parameters from mime type (e.g. "audio/webm; codecs=opus" → "audio/webm")
+                // wa-engine handles ptt vs audio decision based on the clean base mime type
+                $cleanMime = $attachmentData['mime'];
+                if (str_contains($cleanMime, ';')) {
+                    $cleanMime = trim(explode(';', $cleanMime)[0]);
+                }
+
                 $result = $evolutionService->sendMedia(
                     $conversation->device->session_name,
                     $recipient,
                     $waMediaUrl,
                     $attachmentData['type'],
-                    $attachmentData['mime'],
+                    $cleanMime,
                     $attachmentData['name'],
                     !empty($messageText) ? $messageText : null,
                     $quoted
@@ -520,6 +539,7 @@ class InboxController extends Controller
                     'mime_type' => $a->mime_type,
                     'file_size' => $a->getFormattedFileSize(),
                     'is_image'  => $a->isImage(),
+                    'is_audio'  => $a->isAudio(),
                 ]),
                 'reply_to_message_id' => $m->reply_to_message_id,
                 'reply_to_message'    => $m->replyTo ? [

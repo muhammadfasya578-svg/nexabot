@@ -296,7 +296,14 @@
                                         Pesan ini telah dihapus
                                     </p>
                                 @else
-                                    <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
+                                    @php
+                                        $hasOnlyAudio = $message->attachments->count() > 0 && $message->attachments->every(fn($a) => $a->isAudio());
+                                        $isAudioPlaceholder = empty($message->message_text) || str_contains($message->message_text, '[Customer mengirim audio]') || str_contains($message->message_text, '[Audio]');
+                                        $hideText = $hasOnlyAudio && $isAudioPlaceholder;
+                                    @endphp
+                                    @if(!$hideText)
+                                        <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
+                                    @endif
                                 @endif
                                 <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
                                     <span>{{ $message->created_at->format('H:i') }}</span>
@@ -325,6 +332,21 @@
                                                         </div>
                                                     </div>
                                                 </a>
+                                            @elseif($attachment->isAudio())
+                                                {{-- Audio Player Bubble with inline Download --}}
+                                                <div class="mt-2 flex items-center gap-2" style="max-width:320px;">
+                                                    <audio controls preload="metadata"
+                                                        class="flex-1 rounded-xl focus:outline-none"
+                                                        style="height:36px; min-width:200px;">
+                                                        <source src="{{ $attachment->file_url }}" type="{{ $attachment->mime_type ?: 'audio/ogg' }}">
+                                                    </audio>
+                                                    <a href="{{ $attachment->file_url }}"
+                                                        download="{{ $attachment->file_name ?: 'audio' }}"
+                                                        title="Download Audio"
+                                                        class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
+                                                        <i data-lucide="download" class="w-4 h-4"></i>
+                                                    </a>
+                                                </div>
                                             @else
                                                 <a href="{{ $attachment->file_url }}" target="_blank"
                                                     class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
@@ -399,10 +421,22 @@
                         </button>
                     </div>
 
+                    {{-- Recording Preview --}}
+                    <div id="recording-preview" class="hidden flex items-center gap-3 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                        <div class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></div>
+                        <span id="recording-timer" class="text-xs font-semibold text-rose-600">0:00</span>
+                        <div class="flex-1 flex items-center gap-1 h-5">
+                            <canvas id="recording-waveform" class="w-full h-5"></canvas>
+                        </div>
+                        <button type="button" id="cancel-recording-btn" class="text-rose-400 hover:text-rose-600 p-1 rounded">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
                     <div class="flex items-end gap-3">
-                        {{-- Hidden file input --}}
+                        {{-- Hidden file input (supports image, doc, audio) --}}
                         <input type="file" id="attachment-input" name="attachment" class="hidden"
-                            accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                            accept="image/*,audio/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
 
                         <button type="button" id="paperclip-btn" class="p-2 hover:bg-slate-50 rounded-lg transition"
                             title="Tambah Lampiran">
@@ -452,7 +486,19 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+                        {{-- Mic / Stop recording button --}}
+                        <button type="button" id="mic-btn"
+                            class="p-2 hover:bg-slate-50 rounded-lg transition" title="Rekam Audio">
+                            <i data-lucide="mic" class="w-4 h-4 text-slate-500" id="mic-icon"></i>
+                        </button>
+
+                        <button type="submit" id="send-btn" class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+
+                        {{-- Send recorded audio button (hidden by default) --}}
+                        <button type="button" id="send-audio-btn"
+                            class="hidden p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition" title="Kirim Audio">
                             <i data-lucide="send" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -632,15 +678,242 @@
             });
         }
 
+        // ═══════════════════════════════════════════════════════════════
+        //  AUDIO RECORDING SYSTEM (VOICE NOTES)
+        // ═══════════════════════════════════════════════════════════════
+        const micBtn = document.getElementById('mic-btn');
+        const micIcon = document.getElementById('mic-icon');
+        const recordingPreview = document.getElementById('recording-preview');
+        const recordingTimer = document.getElementById('recording-timer');
+        const recordingWaveform = document.getElementById('recording-waveform');
+        const cancelRecordingBtn = document.getElementById('cancel-recording-btn');
+        const sendAudioBtn = document.getElementById('send-audio-btn');
+        const sendBtn = document.getElementById('send-btn');
+        const paperclipBtnEl = document.getElementById('paperclip-btn');
+        const emojiBtnEl = document.getElementById('emoji-btn');
+
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let recordingStartTime = null;
+        let recordingInterval = null;
+        let audioContext = null;
+        let analyser = null;
+        let dataArray = null;
+        let source = null;
+        let animationFrameId = null;
+        let isRecording = false;
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioChunks = [];
+                isRecording = true;
+
+                // Detect supported mime type
+                let options = { mimeType: 'audio/webm' };
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options = { mimeType: 'audio/ogg' };
+                }
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options = { mimeType: 'audio/mp4' };
+                }
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options = {}; // Let browser decide
+                }
+
+                mediaRecorder = new MediaRecorder(stream, options);
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) {
+                        audioChunks.push(e.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: options.mimeType || 'audio/webm' });
+                    const fileExt = (options.mimeType || 'audio/webm').split('/')[1]?.split(';')[0] || 'webm';
+                    const file = new File([audioBlob], `voice_note_${Date.now()}.${fileExt}`, { type: audioBlob.type });
+
+                    // Load into hidden audio input
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    attachmentInput.files = dataTransfer.files;
+
+                    // Clean up stream tracks
+                    stream.getTracks().forEach(track => track.stop());
+
+                    // If not cancelled, trigger form submit via sendAudioBtn click
+                    if (isRecording === false) {
+                        // User cancelled
+                        attachmentInput.value = '';
+                    }
+                };
+
+                // Setup Web Audio API visualizer
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    analyser = audioContext.createAnalyser();
+                    source = audioContext.createMediaStreamSource(stream);
+                    source.connect(analyser);
+                    analyser.fftSize = 64;
+                    const bufferLength = analyser.frequencyBinCount;
+                    dataArray = new Uint8Array(bufferLength);
+                    drawWaveform();
+                } catch (audioErr) {
+                    console.warn('AudioContext failed:', audioErr);
+                }
+
+                // Show recording UI
+                recordingPreview.classList.remove('hidden');
+                messageInput.classList.add('hidden');
+                if (paperclipBtnEl) paperclipBtnEl.classList.add('hidden');
+                if (emojiBtnEl) emojiBtnEl.classList.add('hidden');
+                sendBtn.classList.add('hidden');
+                sendAudioBtn.classList.remove('hidden');
+
+                // Toggle Mic Icon and Color to red
+                if (micIcon) {
+                    micIcon.setAttribute('data-lucide', 'square');
+                    micIcon.classList.add('text-rose-600', 'animate-pulse');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+
+                mediaRecorder.start();
+                recordingStartTime = Date.now();
+                recordingInterval = setInterval(updateRecordingTimer, 1000);
+            } catch (err) {
+                console.error('Failed to start recording:', err);
+                alert('Tidak dapat mengakses mikrofon. Pastikan Anda memberikan izin akses mikrofon.');
+                resetRecordingUI();
+            }
+        }
+
+        function stopRecording(shouldSend = true) {
+            if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+
+            clearInterval(recordingInterval);
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (audioContext) audioContext.close();
+
+            if (!shouldSend) {
+                isRecording = false; // Flag to skip sending
+            }
+
+            mediaRecorder.stop();
+            resetRecordingUI();
+        }
+
+        function resetRecordingUI() {
+            clearInterval(recordingInterval);
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            
+            recordingPreview.classList.add('hidden');
+            messageInput.classList.remove('hidden');
+            if (paperclipBtnEl) paperclipBtnEl.classList.remove('hidden');
+            if (emojiBtnEl) emojiBtnEl.classList.remove('hidden');
+            sendBtn.classList.remove('hidden');
+            sendAudioBtn.classList.add('hidden');
+
+            if (micIcon) {
+                micIcon.setAttribute('data-lucide', 'mic');
+                micIcon.classList.remove('text-rose-600', 'animate-pulse');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+            recordingTimer.textContent = '0:00';
+        }
+
+        function updateRecordingTimer() {
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            recordingTimer.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+
+        function drawWaveform() {
+            if (!recordingWaveform) return;
+            const canvas = recordingWaveform;
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width = canvas.offsetWidth;
+            const height = canvas.height = canvas.offsetHeight;
+
+            function render() {
+                if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+                animationFrameId = requestAnimationFrame(render);
+                analyser.getByteFrequencyData(dataArray);
+
+                ctx.fillStyle = '#fff5f5'; // Bg matches preview color
+                ctx.fillRect(0, 0, width, height);
+
+                const barWidth = (width / dataArray.length) * 1.5;
+                let barHeight;
+                let x = 0;
+
+                for (let i = 0; i < dataArray.length; i++) {
+                    barHeight = (dataArray[i] / 255) * height * 0.8;
+                    ctx.fillStyle = '#e11d48'; // Rose-600
+                    ctx.fillRect(x, (height - barHeight) / 2, barWidth - 1, barHeight);
+                    x += barWidth;
+                }
+            }
+            render();
+        }
+
+        if (micBtn) {
+            micBtn.addEventListener('click', () => {
+                const recordingActive = mediaRecorder && mediaRecorder.state === 'recording';
+                if (recordingActive) {
+                    stopRecording(true);
+                    // Wait brief moment for blob to save and then submit form
+                    setTimeout(() => {
+                        const form = micBtn.closest('form');
+                        if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
+                    }, 200);
+                } else {
+                    startRecording();
+                }
+            });
+        }
+
+        if (cancelRecordingBtn) {
+            cancelRecordingBtn.addEventListener('click', () => {
+                stopRecording(false);
+            });
+        }
+
+        if (sendAudioBtn) {
+            sendAudioBtn.addEventListener('click', () => {
+                stopRecording(true);
+                // Wait brief moment and submit form
+                setTimeout(() => {
+                    const form = sendAudioBtn.closest('form');
+                    if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
+                }, 200);
+            });
+        }
+
         // Helper to append message bubble to UI instantly
-        function appendMessage(text, attachmentName, isImage, attachmentUrl, status) {
+        function appendMessage(text, attachmentName, isImage, attachmentUrl, status, isAudio) {
             if (!messageContainer) return null;
 
             const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
             let attachmentHtml = '';
             if (attachmentName) {
-                if (isImage) {
+                if (isAudio) {
+                    const src = attachmentUrl || '#';
+                    attachmentHtml = `
+                        <div class="mt-2 flex items-center gap-2 audio-attachment-wrap" style="max-width:320px;">
+                            <audio controls preload="metadata"
+                                class="flex-1 rounded-xl focus:outline-none audio-player-el"
+                                style="height:36px; min-width:200px;">
+                                <source src="${src}" type="audio/webm">
+                            </audio>
+                            <a href="${src}" download="${attachmentName}" title="Download Audio"
+                                class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100 audio-dl-link">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    `;
+                } else if (isImage) {
                     const src = attachmentUrl || '#';
                     const baseName = attachmentName || 'image.png';
                     attachmentHtml = `
@@ -771,17 +1044,22 @@
 
                 let fileName = '';
                 let isImage = false;
+                let isAudio = false;
                 let fileObjectURL = null;
 
                 if (hasFile) {
                     const file = attachmentInput.files[0];
                     fileName = file.name;
                     isImage = file.type.startsWith('image/');
+                    isAudio = file.type.startsWith('audio/') ||
+                              /\.(mp3|ogg|wav|webm|m4a|aac|amr|opus)$/i.test(file.name) ||
+                              file.name.startsWith('voice_note_');
+                    if (isAudio) isImage = false;
                     fileObjectURL = URL.createObjectURL(file);
                 }
 
                 // Instantly show message in UI
-                const bubbleElement = appendMessage(text, fileName, isImage, fileObjectURL, 'pending');
+                const bubbleElement = appendMessage(text, fileName, isImage, fileObjectURL, 'pending', isAudio);
 
                 // Get form data BEFORE resetting inputs
                 const formData = new FormData(composerForm);
@@ -830,7 +1108,21 @@
                                 lucide.createIcons();
                             }
                             // Update temporary preview URLs to permanent server URLs
-                            if (isImage && data.message && data.message.attachments && data.message.attachments.length > 0) {
+                            if (isAudio && data.message && data.message.attachments && data.message.attachments.length > 0) {
+                                const realUrl = data.message.attachments[0].file_url;
+                                const audioEl = bubbleElement.querySelector('.audio-player-el');
+                                if (audioEl) {
+                                    audioEl.src = realUrl;
+                                    const srcEl = audioEl.querySelector('source');
+                                    if (srcEl) srcEl.src = realUrl;
+                                    audioEl.load();
+                                }
+                                const dlLink = bubbleElement.querySelector('.audio-dl-link');
+                                if (dlLink) {
+                                    dlLink.href = realUrl;
+                                    dlLink.setAttribute('download', data.message.attachments[0].file_name || 'audio');
+                                }
+                            } else if (isImage && data.message && data.message.attachments && data.message.attachments.length > 0) {
                                 const img = bubbleElement.querySelector('img');
                                 if (img) {
                                     img.src = data.message.attachments[0].file_url;
@@ -842,7 +1134,7 @@
                                         link.setAttribute('download', attachmentName);
                                     }
                                 }
-                            } else if (!isImage && fileName && data.message && data.message.attachments && data.message.attachments.length > 0) {
+                            } else if (!isImage && !isAudio && fileName && data.message && data.message.attachments && data.message.attachments.length > 0) {
                                 const link = bubbleElement.querySelector('a');
                                 if (link) {
                                     link.href = data.message.attachments[0].file_url;
@@ -1130,6 +1422,17 @@
                             <a href="${a.file_url}" data-lightbox="true" download="${a.file_name}" class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
                                 <img src="${a.file_url}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
                             </a>`;
+                    } else if (a.is_audio) {
+                        attHtml += `
+                            <div class="mt-2 flex items-center gap-2" style="max-width:320px;">
+                                <audio controls preload="metadata" class="flex-1 rounded-xl focus:outline-none" style="height:36px; min-width:200px;">
+                                    <source src="${a.file_url}" type="${a.mime_type || 'audio/ogg'}">
+                                </audio>
+                                <a href="${a.file_url}" download="${a.file_name || 'audio'}" title="Download Audio"
+                                    class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                </a>
+                            </div>`;
                     } else {
                         const ext = (a.file_name || '').split('.').pop().toUpperCase() || 'DOC';
                         attHtml += `
@@ -1173,10 +1476,16 @@
                     <i data-lucide="reply" class="w-4 h-4"></i>
                 </button>`;
 
+            // Determine if text should be hidden (pure audio/image attachment messages with placeholder text)
+            const AUDIO_PLACEHOLDERS = ['[Customer mengirim audio]', '[Audio]', '[customer mengirim audio]'];
+            const hasAudioOnly = m.attachments && m.attachments.length > 0 && m.attachments.every(a => a.is_audio);
+            const isPlaceholderText = !m.message_text || AUDIO_PLACEHOLDERS.some(p => (m.message_text || '').includes(p));
+            const hideText = hasAudioOnly && isPlaceholderText;
+
             const escapedText = m.message_text ? m.message_text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
             const messageBodyHtml = (m.message_type === 'revoke')
                 ? `<p class="text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Pesan ini telah dihapus</p>`
-                : `<p class="text-sm leading-relaxed whitespace-pre-wrap">${escapedText}</p>`;
+                : (hideText ? '' : `<p class="text-sm leading-relaxed whitespace-pre-wrap">${escapedText}</p>`);
 
             return `
                 <div class="flex ${side} items-center gap-2 group/msg mb-2" data-msg-id="${m.id}">

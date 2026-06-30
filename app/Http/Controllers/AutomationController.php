@@ -1024,10 +1024,21 @@ class AutomationController extends Controller
         // 4b. Semua media visual diperlakukan sebagai placeholder teks saja.
         $preprocessor = app(IncomingMessagePreprocessor::class);
         $hasVisualMedia = $preprocessor->isVisualMedia($messageType, $attachmentPayloads, $message);
+        $hasAudioMedia = $preprocessor->isAudioMedia($messageType, $attachmentPayloads, $message);
         $hasDocumentMedia = $preprocessor->isDocumentMedia($messageType, $attachmentPayloads, $message);
         if ($hasVisualMedia) {
             $text = $preprocessor->preprocess($text, $messageType, $attachmentPayloads, $message);
             Log::info('Webhook: visual media treated as placeholder text only', [
+                'message_id' => $message->id,
+                'message_type' => $messageType,
+                'attachment_count' => count($attachmentPayloads),
+            ]);
+
+            $safeText = mb_substr(strip_tags($text), 0, 10000);
+            $message->update(['message_text' => $safeText]);
+        } elseif ($hasAudioMedia) {
+            $text = $preprocessor->preprocess($text, $messageType, $attachmentPayloads, $message);
+            Log::info('Webhook: audio media treated as placeholder text only', [
                 'message_id' => $message->id,
                 'message_type' => $messageType,
                 'attachment_count' => count($attachmentPayloads),
@@ -1423,31 +1434,39 @@ class AutomationController extends Controller
     private function saveBase64File(string $base64Data): ?string
     {
         try {
-            if (preg_match('/^data:([^;]+);base64,(.*)$/', $base64Data, $matches)) {
-                $mimeType = $matches[1];
-                $data = base64_decode($matches[2]);
-
-                // Map mime type to extension
-                $extension = match ($mimeType) {
-                    'image/jpeg', 'image/jpg' => 'jpg',
-                    'image/png' => 'png',
-                    'image/gif' => 'gif',
-                    'image/webp' => 'webp',
-                    'application/pdf' => 'pdf',
-                    'audio/mpeg', 'audio/mp3' => 'mp3',
-                    'audio/ogg' => 'ogg',
-                    'audio/wav' => 'wav',
-                    'video/mp4' => 'mp4',
-                    default => 'bin'
-                };
-
+            // Match anything before ';base64,' lazily to support mime type parameters (like ; codecs=opus)
+            if (preg_match('/^data:(.*?);base64,(.*)$/s', $base64Data, $matches)) {
+                $mimeType = trim($matches[1]);
+                $data = base64_decode(trim($matches[2]));
+ 
+                // Map base mime type to extension
+                $extension = 'bin';
+                if (preg_match('/^([a-zA-Z0-9\-]+\/[a-zA-Z0-9\-]+)/', $mimeType, $mimeMatches)) {
+                    $baseMime = strtolower($mimeMatches[1]);
+                    $extension = match ($baseMime) {
+                        'image/jpeg', 'image/jpg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/gif' => 'gif',
+                        'image/webp' => 'webp',
+                        'application/pdf' => 'pdf',
+                        'audio/mpeg', 'audio/mp3' => 'mp3',
+                        'audio/ogg' => 'ogg',
+                        'audio/wav' => 'wav',
+                        'audio/webm' => 'webm',
+                        'audio/amr' => 'amr',
+                        'audio/mp4' => 'm4a',
+                        'video/mp4' => 'mp4',
+                        default => 'bin'
+                    };
+                }
+ 
                 $fileName = 'incoming_' . \Illuminate\Support\Str::uuid() . '.' . $extension;
                 $path = 'incoming_attachments/' . $fileName;
-
+ 
                 /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
                 $disk = \Illuminate\Support\Facades\Storage::disk('public');
                 $disk->put($path, $data);
-
+ 
                 $publicUrl = $disk->url($path);
                 return str_starts_with($publicUrl, 'http') ? $publicUrl : url($publicUrl);
             }
@@ -1503,7 +1522,7 @@ class AutomationController extends Controller
             return 'image';
         if (in_array($type, ['document', 'file', 'pdf', 'doc', 'docx', 'xlsx', 'ppt']))
             return 'document';
-        if (in_array($type, ['audio', 'voice', 'mp3', 'wav', 'ogg']))
+        if (in_array($type, ['audio', 'voice', 'mp3', 'wav', 'ogg', 'ptt', 'audiomessage', 'audio_message']))
             return 'audio';
         if (in_array($type, ['video', 'mp4', 'mov', 'avi']))
             return 'video';

@@ -391,13 +391,59 @@ class DashboardController extends Controller
                 : 'Paket berhasil diaktifkan! Anda sekarang memiliki akses penuh ke Dashboard.');
     }
 
-    /**
-     * Mark all notifications for the user as read.
-     */
     public function readAllNotifications(Request $request)
     {
         $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
         return back()->with('success', 'Semua notifikasi ditandai sebagai dibaca.');
+    }
+
+    /**
+     * Poll active notifications for the user.
+     */
+    public function pollNotifications(Request $request)
+    {
+        $user = $request->user();
+        if (!$user) {
+            return response()->json(['unread_count' => 0, 'notifications' => []]);
+        }
+
+        $activeSub = $user->activeSubscription();
+        $isExpiringSoon = false;
+        $expiringDaysLeft = 0;
+        if ($activeSub && $activeSub->expired_at) {
+            $expiringDaysLeft = (int) ceil(now()->diffInHours($activeSub->expired_at, false) / 24);
+            if ($expiringDaysLeft >= 0 && $expiringDaysLeft <= 3) {
+                $isExpiringSoon = true;
+            }
+        }
+
+        $unreadCount = $user->notifications()->whereNull('read_at')->count();
+        if ($isExpiringSoon) {
+            $unreadCount++;
+        }
+
+        $latestNotifications = $user->notifications()->latest()->take(5)->get();
+
+        $notificationsData = $latestNotifications->map(function ($notif) {
+            return [
+                'id' => $notif->id,
+                'title' => $notif->title,
+                'message' => $notif->message,
+                'is_read' => $notif->read_at !== null,
+                'time_ago' => $notif->created_at->diffForHumans(),
+                'url' => route('dashboard.notifications.go', $notif->id),
+            ];
+        });
+
+        return response()->json([
+            'unread_count' => $unreadCount,
+            'is_expiring_soon' => $isExpiringSoon,
+            'expiring_days_left' => $expiringDaysLeft,
+            'package_name' => $activeSub ? ($activeSub->package->name ?? '') : '',
+            'expired_date' => $activeSub && $activeSub->expired_at ? $activeSub->expired_at->format('d M Y') : '',
+            'checkout_url' => $activeSub && $activeSub->package ? route('checkout', ['package' => $activeSub->package->slug]) : '#',
+            'notifications' => $notificationsData,
+        ]);
     }
 
     /**

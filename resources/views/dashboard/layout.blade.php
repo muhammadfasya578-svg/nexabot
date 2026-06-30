@@ -781,11 +781,11 @@
                         $latestNotifications = $user ? $user->notifications()->latest()->take(5)->get() : collect();
                     @endphp
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                        <button @click="open = !open"
+                        <button @click="open = !open" id="notif-bell-btn"
                             class="relative p-2 text-slate-500 hover:bg-slate-50 rounded-xl transition cursor-pointer">
                             <i data-lucide="bell" class="w-5 h-5"></i>
                             @if($unreadCount > 0)
-                                <span
+                                <span id="notif-badge-dot"
                                     class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
                             @endif
                         </button>
@@ -800,25 +800,25 @@
                             {{-- Header --}}
                             <div
                                 class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-2" id="notif-header-container">
                                     <i data-lucide="bell" class="w-3.5 h-3.5 text-slate-500"></i>
                                     <span class="text-xs font-extrabold text-slate-700 tracking-wide">Notifikasi</span>
                                     @if($unreadCount > 0)
-                                        <span
+                                        <span id="notif-badge-count"
                                             class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold">{{ $unreadCount }}</span>
                                     @endif
                                 </div>
-                                @if($unreadCount > 0)
+                                <div id="notif-mark-all-container" class="{{ $unreadCount > 0 ? '' : 'hidden' }}">
                                     <form action="{{ route('dashboard.notifications.read-all') }}" method="POST" class="inline">
                                         @csrf
                                         <button type="submit"
                                             class="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 transition">Tandai
                                             Semua</button>
                                     </form>
-                                @endif
+                                </div>
                             </div>
                             {{-- Body --}}
-                            <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
+                            <div id="notif-list-container" class="max-h-64 overflow-y-auto divide-y divide-slate-50">
                                 @if($isExpiringSoon)
                                     <div
                                         class="px-4 py-4 flex gap-3 hover:bg-rose-50/50 transition bg-rose-50/20 border-l-4 border-rose-500">
@@ -1113,6 +1113,129 @@
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
+
+        // Notification Polling System
+        function pollNotifications() {
+            fetch("{{ route('dashboard.notifications.poll') }}")
+                .then(res => res.json())
+                .then(data => {
+                    // 1. Update Red Dot Badge on Bell button
+                    const bellBtn = document.getElementById('notif-bell-btn');
+                    if (bellBtn) {
+                        let badge = document.getElementById('notif-badge-dot');
+                        if (data.unread_count > 0) {
+                            if (!badge) {
+                                badge = document.createElement('span');
+                                badge.id = 'notif-badge-dot';
+                                badge.className = 'absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white';
+                                bellBtn.appendChild(badge);
+                            }
+                        } else if (badge) {
+                            badge.remove();
+                        }
+                    }
+
+                    // 2. Update Numeric Badge in Header
+                    const headerContainer = document.getElementById('notif-header-container');
+                    if (headerContainer) {
+                        let badgeCount = document.getElementById('notif-badge-count');
+                        if (data.unread_count > 0) {
+                            if (!badgeCount) {
+                                badgeCount = document.createElement('span');
+                                badgeCount.id = 'notif-badge-count';
+                                badgeCount.className = 'inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold';
+                                headerContainer.appendChild(badgeCount);
+                            }
+                            badgeCount.textContent = data.unread_count;
+                        } else if (badgeCount) {
+                            badgeCount.remove();
+                        }
+                    }
+
+                    // 3. Update Mark All button visibility
+                    const markAllContainer = document.getElementById('notif-mark-all-container');
+                    if (markAllContainer) {
+                        if (data.unread_count > 0) {
+                            markAllContainer.classList.remove('hidden');
+                        } else {
+                            markAllContainer.classList.add('hidden');
+                        }
+                    }
+
+                    // 4. Rebuild Notification List
+                    const listContainer = document.getElementById('notif-list-container');
+                    if (listContainer) {
+                        let html = '';
+
+                        // Add subscription expiry banner if active
+                        if (data.is_expiring_soon) {
+                            html += `
+                                <div class="px-4 py-4 flex gap-3 hover:bg-rose-50/50 transition bg-rose-50/20 border-l-4 border-rose-500">
+                                    <div class="shrink-0 mt-0.5">
+                                        <div class="flex items-center justify-center w-6 h-6 rounded-lg bg-rose-100 text-rose-600">
+                                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                        </div>
+                                    </div>
+                                    <div class="grow min-w-0 text-left">
+                                        <p class="text-xs font-extrabold text-rose-950 flex items-center justify-between">
+                                            Pemberitahuan Langganan
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 animate-pulse">
+                                                ${data.expiring_days_left} Hari Lagi
+                                            </span>
+                                        </p>
+                                        <p class="text-[10px] text-rose-700 mt-1 leading-relaxed break-words font-medium">
+                                            Masa aktif paket <strong>${data.package_name}</strong> Anda tersisa
+                                            ${data.expiring_days_left} hari (berakhir ${data.expired_date}). Segera perpanjang agar layanan
+                                            chatbot AI Anda tidak terhenti.
+                                        </p>
+                                        <a href="${data.checkout_url}" class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-bold transition duration-200 shadow-sm shadow-rose-600/10">
+                                            <i data-lucide="credit-card" class="w-3 h-3"></i>
+                                            Perpanjang Sekarang
+                                        </a>
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        // Add each notification
+                        if (data.notifications && data.notifications.length > 0) {
+                            data.notifications.forEach(notif => {
+                                const bgClass = !notif.is_read ? 'bg-emerald-50/40' : '';
+                                const dotClass = !notif.is_read ? 'bg-emerald-500' : 'bg-slate-200';
+                                html += `
+                                    <a href="${notif.url}" class="px-4 py-3 flex gap-3 hover:bg-slate-50/70 transition ${bgClass} block border-b border-slate-50 last:border-0">
+                                        <div class="w-2 h-2 rounded-full mt-2 shrink-0 ${dotClass}"></div>
+                                        <div class="grow min-w-0 text-left">
+                                            <p class="text-[11px] font-bold text-slate-800 leading-snug">${notif.title}</p>
+                                            <p class="text-[10px] text-slate-500 mt-0.5 leading-relaxed break-words">
+                                                ${notif.message}
+                                            </p>
+                                            <span class="text-[9px] text-slate-400 font-medium block mt-1">${notif.time_ago}</span>
+                                        </div>
+                                    </a>
+                                `;
+                            });
+                        } else if (!data.is_expiring_soon) {
+                            html = `
+                                <div class="flex flex-col items-center justify-center py-8 px-4 gap-2 text-center">
+                                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                                        <i data-lucide="bell-off" class="w-5 h-5 text-slate-400"></i>
+                                    </div>
+                                    <p class="text-xs font-semibold text-slate-500">Tidak ada notifikasi</p>
+                                    <p class="text-[10px] text-slate-400">Semua notifikasi akan muncul di sini</p>
+                                </div>
+                            `;
+                        }
+
+                        listContainer.innerHTML = html;
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                })
+                .catch(err => console.warn("Failed to poll notifications:", err));
+        }
+
+        // Poll every 10 seconds
+        setInterval(pollNotifications, 10000);
     </script>
 </body>
 
