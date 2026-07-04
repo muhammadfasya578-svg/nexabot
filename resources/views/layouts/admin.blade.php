@@ -35,7 +35,6 @@
 
         a {
             text-decoration: none !important;
-            color: inherit !important;
         }
 
         /* ─── Bootstrap Conflict Neutralizers ─────────────────────────────── */
