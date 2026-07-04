@@ -35,7 +35,104 @@
 
         a {
             text-decoration: none !important;
+            color: inherit !important;
         }
+
+        /* ─── Bootstrap Conflict Neutralizers ─────────────────────────────── */
+
+        /* Prevent Bootstrap Reboot from adding unwanted paragraph/heading margins */
+        p { margin-bottom: 0; }
+        h1, h2, h3, h4, h5, h6 { margin-top: 0; margin-bottom: 0; }
+
+        /* Bootstrap container override – let the main layout handle padding */
+        .container-fluid {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+
+        /* Fix Bootstrap row negative-margin overflow */
+        .row {
+            --bs-gutter-x: 1.5rem;
+            margin-left: calc(-0.5 * var(--bs-gutter-x));
+            margin-right: calc(-0.5 * var(--bs-gutter-x));
+        }
+
+        /* Alert emerald (custom Bootstrap alert variant) */
+        .alert-emerald {
+            background-color: rgba(22, 163, 74, 0.08) !important;
+            border-color: rgba(22, 163, 74, 0.25) !important;
+            color: #15803d !important;
+        }
+
+        /* Badge styles */
+        .badge {
+            font-weight: 700 !important;
+            letter-spacing: 0.03em !important;
+        }
+
+        /* text-muted override */
+        .text-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Input group styling */
+        .input-group-text {
+            background-color: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+            color: #64748b !important;
+            font-size: 0.75rem !important;
+            font-weight: 600 !important;
+        }
+
+        .input-group > .form-control:focus {
+            z-index: 3;
+        }
+
+        /* Dropdown menus */
+        .dropdown-menu {
+            border: 1px solid rgba(22, 163, 74, 0.1) !important;
+            border-radius: 1rem !important;
+            box-shadow: 0 8px 30px -4px rgba(15, 23, 42, 0.1), 0 4px 12px -2px rgba(15, 23, 42, 0.06) !important;
+            font-size: 0.75rem !important;
+        }
+
+        .dropdown-item {
+            font-weight: 600 !important;
+            color: #475569 !important;
+            border-radius: 0.5rem !important;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+        }
+
+        /* Bootstrap pagination (used by $clients->links()) */
+        .pagination {
+            gap: 4px !important;
+        }
+
+        .page-link {
+            border-radius: 0.5rem !important;
+            border-color: #e2e8f0 !important;
+            color: #475569 !important;
+            font-size: 0.75rem !important;
+            font-weight: 600 !important;
+            padding: 0.375rem 0.75rem !important;
+        }
+
+        .page-link:hover {
+            background-color: #f1f5f9 !important;
+            border-color: #16a34a !important;
+            color: #16a34a !important;
+        }
+
+        .page-item.active .page-link {
+            background-color: #16a34a !important;
+            border-color: #16a34a !important;
+            color: #ffffff !important;
+        }
+
 
         /* Glow spots like landing page */
         .glow-spot-green {
