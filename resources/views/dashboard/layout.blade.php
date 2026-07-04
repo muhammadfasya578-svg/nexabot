@@ -21,6 +21,11 @@
             display: none !important;
         }
 
+        a {
+            text-decoration: none !important;
+            color: inherit !important;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #f8fafc;
