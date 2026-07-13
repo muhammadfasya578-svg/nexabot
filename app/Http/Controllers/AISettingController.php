@@ -29,17 +29,7 @@ class AISettingController extends Controller
     {
         $user = Auth::user();
 
-        // Auto-migrate column 'context_limit' if not exists
-        if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'context_limit')) {
-            try {
-                \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
-                    $table->integer('context_limit')->default(50)->nullable();
-                });
-                \Illuminate\Support\Facades\Log::info('Migration: Added context_limit to ai_settings table successfully.');
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('Migration failed for context_limit: ' . $e->getMessage());
-            }
-        }
+        $this->ensureSchemaMigrated();
 
         // Check subscription
         if (!$user->hasActiveSubscription()) {
@@ -100,6 +90,16 @@ class AISettingController extends Controller
             return $t;
         });
 
+        $canAccessAIServer = $user->canAccessAIServer();
+        $isAIServerTrial = !in_array($packageSlug, ['pro-ai', 'business-ai']);
+        $aiServerTrialDaysLeft = 0;
+        if ($isAIServerTrial && $subscription) {
+            $startedAt = $subscription->started_at ?? $subscription->created_at;
+            if ($startedAt) {
+                $aiServerTrialDaysLeft = (int) max(0, 30 - $startedAt->diffInDays(now()));
+            }
+        }
+
         return view('dashboard.ai-settings.index', compact(
             'aiSetting',
             'connections',
@@ -111,7 +111,10 @@ class AISettingController extends Controller
             'providerLimit',
             'modelLimitLabel',
             'modelCatalog',
-            'allTemplates'
+            'allTemplates',
+            'canAccessAIServer',
+            'isAIServerTrial',
+            'aiServerTrialDaysLeft'
         ) + [
             'platformFallbackLabel' => AIResponseService::platformFallbackLabel(),
             'platformFallbackModel' => config('ai.fallback.model', config('services.gemini.model', 'gemini-2.0-flash')),
@@ -997,5 +1000,139 @@ class AISettingController extends Controller
             'ollama', 'openai_compatible' => $customUrl ? rtrim($customUrl, '/') : null,
             default => null,
         };
+    }
+
+    /**
+     * Validate Local AI Server connection and retrieve models.
+     */
+    public function validateLocalServer(Request $request)
+    {
+        $this->ensureSchemaMigrated();
+        $request->validate([
+            'local_server_url' => 'nullable|url',
+        ]);
+
+        $url = $request->input('local_server_url') ?: 'http://100.100.10.10:11434';
+        $serverService = app(\App\Services\AI\AiServerService::class);
+
+        try {
+            $isOnline = $serverService->checkStatus($url);
+            if (!$isOnline) {
+                return response()->json([
+                    'status' => 'offline',
+                    'message' => 'Cannot reach the Local AI Server. Make sure it is running and CORS is enabled.',
+                    'models' => [],
+                ]);
+            }
+
+            $models = $serverService->getInstalledModels($url);
+
+            return response()->json([
+                'status' => 'connected',
+                'models' => $models,
+                'message' => 'Connected successfully to Local AI Server.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'offline',
+                'message' => 'Connection failed: ' . $e->getMessage(),
+                'models' => [],
+            ]);
+        }
+    }
+
+    /**
+     * Save the local AI server configuration and engine selection.
+     */
+    public function saveLocalServer(Request $request)
+    {
+        $this->ensureSchemaMigrated();
+        $request->validate([
+            'ai_engine' => 'required|in:byok,nexabot_ai_server',
+            'local_server_url' => 'nullable|url',
+            'local_server_model' => 'required_if:ai_engine,nexabot_ai_server|nullable|string',
+        ]);
+
+        try {
+            $user = Auth::user();
+            
+            if ($request->input('ai_engine') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Upgrade paket Anda! Fitur NexaBot AI Server hanya tersedia untuk paket dengan AI, atau masa trial NexaBot AI Server Anda telah berakhir.'
+                ], 403);
+            }
+
+            $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
+
+            $aiSetting->ai_engine = $request->input('ai_engine');
+            
+            if ($aiSetting->ai_engine === 'nexabot_ai_server') {
+                $aiSetting->local_server_url = $request->input('local_server_url') ?: 'http://100.100.10.10:11434';
+                $aiSetting->local_server_model = $request->input('local_server_model');
+            }
+
+            $aiSetting->save();
+
+            \App\Services\AuditLogger::log('Mengubah AI Engine', 'ai', [
+                'ai_engine' => $aiSetting->ai_engine,
+                'local_server_url' => $aiSetting->local_server_url,
+                'local_server_model' => $aiSetting->local_server_model,
+            ]);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'AI Engine selection saved successfully.',
+                'data' => $aiSetting,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Save AI engine config error: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to save configuration: ' . $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Ensure the AI Settings schema is fully migrated dynamically.
+     */
+    private function ensureSchemaMigrated(): void
+    {
+        // Auto-migrate column 'context_limit' if not exists
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'context_limit')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
+                    $table->integer('context_limit')->default(50)->nullable();
+                });
+                \Illuminate\Support\Facades\Log::info('Migration: Added context_limit to ai_settings table successfully.');
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Migration failed for context_limit: ' . $e->getMessage());
+            }
+        }
+
+        // Auto-migrate column 'ai_engine', 'local_server_url', 'local_server_model' if not exists
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'ai_engine')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
+                    $table->string('ai_engine')->default('byok')->nullable();
+                    $table->string('local_server_url')->default('http://100.100.10.10:11434')->nullable();
+                    $table->string('local_server_model')->nullable();
+                });
+                \Illuminate\Support\Facades\Log::info('Migration: Added ai_engine columns to ai_settings table successfully.');
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Migration failed for ai_engine columns: ' . $e->getMessage());
+            }
+        }
+
+        // Auto-update any existing localhost/null server urls to the new default IP
+        try {
+            \App\Models\AISetting::where('local_server_url', 'http://localhost:11434')
+                ->orWhereNull('local_server_url')
+                ->update(['local_server_url' => 'http://100.100.10.10:11434']);
+        } catch (\Exception $e) {
+            // Ignore if column/table doesn't exist
+        }
     }
 }

@@ -34,6 +34,14 @@
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition" id="refresh-icon"></i>
                 <span>Refresh</span>
             </button>
+            <a href="{{ route('dashboard.live-monitor.export', ['format' => 'csv']) }}" id="btn-export-csv" class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition duration-200 flex items-center gap-2 font-bold text-xs" title="Export CSV">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export CSV</span>
+            </a>
+            <a href="{{ route('dashboard.live-monitor.export', ['format' => 'xlsx']) }}" id="btn-export-xlsx" class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition duration-200 flex items-center gap-2 font-bold text-xs" title="Export Excel">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Export Excel</span>
+            </a>
             @if($useDemoData)
                 <a href="{{ request()->fullUrlWithQuery(['demo' => '0']) }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
                     <i data-lucide="radio" class="w-3.5 h-3.5"></i>
@@ -46,26 +54,65 @@
                 </a>
             @endif
         </div>
-    </div>    {{-- Filter Panel --}}
+    </div>    {{-- Summary Dashboard Cards --}}
+    <div id="dashboard-kpis" class="grid grid-cols-2 xl:grid-cols-7 gap-3">
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4">
+            <div class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Lead Masuk</div>
+            <div id="kpi-new" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Ditangani</div>
+            <div id="kpi-handled" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Belum Ditangani</div>
+            <div id="kpi-pending" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Closing</div>
+            <div id="kpi-closing" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Pending</div>
+            <div id="kpi-pending-status" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Spam</div>
+            <div id="kpi-spam" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-500">Agent Online</div>
+            <div id="kpi-agents" class="mt-2 text-2xl font-black text-slate-900">0</div>
+        </div>
+    </div>
+
+    {{-- Filter Panel --}}
     <div class="p-5 bg-white border border-slate-100 rounded-3xl shadow-sm">
-        <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {{-- Search Input --}}
+        <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-8 gap-4">
             <div class="space-y-1.5">
                 <label for="search" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Cari Customer</label>
                 <div class="relative">
-                    <input type="text" id="search" name="search" placeholder="Nama atau nomor WhatsApp..." 
+                    <input type="text" id="search" name="search" placeholder="Nama, nomor, agent..." 
                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <div class="absolute left-3.5 top-3.5 text-slate-400">
                         <i data-lucide="search" class="w-4 h-4"></i>
                     </div>
                 </div>
             </div>
- 
-            {{-- Status Filter --}}
+
             <div class="space-y-1.5">
-                <label for="status" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Status</label>
-                <select id="status" name="status" 
-                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                <label for="device_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">WhatsApp Device</label>
+                <select id="device_id" name="device_id" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    <option value="">Semua Device</option>
+                    @foreach($devices as $dev)
+                        <option value="{{ $dev->id }}">{{ $dev->profile_name ?: $dev->session_name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="status" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Status Percakapan</label>
+                <select id="status" name="status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua Status</option>
                     <option value="Sedang Chat">Sedang Chat</option>
                     <option value="Menunggu Balasan">Menunggu Balasan</option>
@@ -75,35 +122,51 @@
                 </select>
             </div>
 
-            {{-- Pipeline Filter --}}
+            <input type="hidden" id="lead_status_id" name="lead_status_id" value="">
             <div class="space-y-1.5">
-                <label for="lead_status_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Pipeline</label>
-                <select id="lead_status_id" 
-                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua Pipeline</option>
-                    @foreach($pipelines as $pipeline)
-                        <option value="{{ $pipeline->id }}">{{ $pipeline->name }}</option>
-                    @endforeach
+                <label for="lead_status" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Status Lead</label>
+                <select id="lead_status" name="lead_status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    <option value="">Semua Status Lead</option>
+                    <option value="Belum Ditangani">Belum Ditangani</option>
+                    <option value="Sedang Ditangani">Sedang Ditangani</option>
+                    <option value="Follow Up">Follow Up</option>
+                    <option value="Closing">Closing</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Spam">Spam</option>
+                    <option value="Batal">Batal</option>
                 </select>
             </div>
- 
-            {{-- WhatsApp Device Filter --}}
+
             <div class="space-y-1.5">
-                <label for="device_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Filter Nomor WA</label>
-                <select id="device_id" name="device_id" 
-                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua Nomor</option>
-                    @foreach($devices as $device)
-                        <option value="{{ $device->id }}">{{ $device->phone_number ?? $device->session_name }}</option>
-                    @endforeach
+                <label for="label" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Label</label>
+                <select id="label" name="label" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    <option value="">Semua Label</option>
+                    <option value="Hot Lead">Hot Lead</option>
+                    <option value="Cold Lead">Cold Lead</option>
+                    <option value="VIP">VIP</option>
+                    <option value="Repeat">Repeat</option>
+                    <option value="Prospek">Prospek</option>
+                    <option value="Closing">Closing</option>
                 </select>
             </div>
- 
-            {{-- Date Filter --}}
+
+            <div class="space-y-1.5">
+                <label for="agent" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Agent</label>
+                <input type="text" id="agent" name="agent" placeholder="Nama agent..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="handled" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Status Penanganan</label>
+                <select id="handled" name="handled" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    <option value="">Semua</option>
+                    <option value="unhandled">Belum Ditangani</option>
+                    <option value="handled">Sudah Ditangani</option>
+                </select>
+            </div>
+
             <div class="space-y-1.5">
                 <label for="date" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Tanggal Aktivitas</label>
-                <input type="date" id="date" name="date" 
-                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                <input type="date" id="date" name="date" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
             </div>
         </form>
     </div>
@@ -138,6 +201,8 @@
                         <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Customer</th>
                         <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Nomor WhatsApp</th>
                         <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Lead Status</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Label</th>
                         <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Terakhir Aktif</th>
                         <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Agent</th>
                         <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">WhatsApp Device</th>
@@ -147,7 +212,7 @@
                 <tbody id="conversations-table-body" class="divide-y divide-slate-50 font-medium text-xs text-slate-700">
                     {{-- Row elements loaded via AJAX --}}
                     <tr>
-                        <td colspan="7" class="px-6 py-12 text-center text-slate-400 font-bold">
+                        <td colspan="9" class="px-6 py-12 text-center text-slate-400 font-bold">
                             <div class="flex flex-col items-center justify-center gap-3">
                                 <div class="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
                                 <span>Menghubungkan monitor...</span>
@@ -171,18 +236,101 @@
     </div>
 </div>
 
+<div id="transfer-modal" onclick="if (event.target === this) closeTransferModal()" class="fixed inset-0 z-[999] hidden items-center justify-center bg-slate-950/50 px-4 py-8">
+    <div class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Transfer Lead</h3>
+                <p class="text-sm text-slate-500 mt-1">Pilih agent yang akan menerima lead ini.</p>
+            </div>
+            <button type="button" onclick="closeTransferModal()" class="text-slate-400 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="mt-6 space-y-4">
+            <div class="space-y-1">
+                <label for="transfer-agent" class="text-[11px] uppercase tracking-[.25em] text-slate-400 font-black">Pilih Agent</label>
+                <select id="transfer-agent" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+                    <option value="">Pilih Agent tujuan</option>
+                    @foreach($agents as $agent)
+                        <option value="{{ $agent->id }}">{{ $agent->name }} @if($agent->email) ({{ $agent->email }}) @endif</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="space-y-1">
+                <label class="text-[11px] uppercase tracking-[.25em] text-slate-400 font-black">Lead</label>
+                <div id="transfer-contact-name" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-extrabold text-slate-900"></div>
+            </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-3">
+            <button type="button" onclick="closeTransferModal()" class="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-black text-slate-700 hover:bg-slate-50">Batal</button>
+            <button type="button" id="transfer-confirm-button" onclick="submitTransfer()" class="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-black text-white hover:bg-emerald-700">Transfer</button>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const tableBody = document.getElementById('conversations-table-body');
+        const currentUserId = Number({{ session('original_user_id') ?? Auth::id() }});
         const emptyState = document.getElementById('empty-state');
         const filterForm = document.getElementById('filter-form');
         const liveIndicatorText = document.getElementById('live-indicator-text');
         const btnManualRefresh = document.getElementById('btn-manual-refresh');
         const refreshIcon = document.getElementById('refresh-icon');
+        
+        // Cache KPI elements for faster updates
+        const kpiElements = {
+            new: document.getElementById('kpi-new'),
+            handled: document.getElementById('kpi-handled'),
+            pending: document.getElementById('kpi-pending'),
+            closing: document.getElementById('kpi-closing'),
+            pendingStatus: document.getElementById('kpi-pending-status'),
+            spam: document.getElementById('kpi-spam'),
+            agents: document.getElementById('kpi-agents')
+        };
+        
+        const toastStack = document.createElement('div');
+        toastStack.className = 'fixed top-4 right-4 z-[9999] space-y-2';
+        document.body.appendChild(toastStack);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
-        let refreshCountdown = 5;
+        let refreshCountdown = 3;
         let countdownInterval = null;
         let isFetching = false;
+
+        function showToast(message, type = 'success') {
+            const item = document.createElement('div');
+            const tone = type === 'error' ? 'bg-rose-500' : 'bg-emerald-600';
+            item.className = `${tone} text-white px-4 py-3 rounded-2xl shadow-lg text-xs font-bold min-w-[220px]`;
+            item.innerText = message;
+            toastStack.appendChild(item);
+            setTimeout(() => item.remove(), 2400);
+        }
+
+        function updateKpis(conversations) {
+            const counts = conversations.reduce((acc, c) => {
+                acc.total += 1;
+                const isPendingTransfer = c.transfer_status === 'pending';
+                if (!isPendingTransfer && (c.agent_id || c.agent_name)) acc.handled += 1;
+                if (!isPendingTransfer && !c.agent_id && !c.agent_name) acc.unhandled += 1;
+                if (c.lead_status === 'Closing') acc.closing += 1;
+                if (c.lead_status === 'Pending' || isPendingTransfer) acc.pending += 1;
+                if (c.lead_status === 'Spam') acc.spam += 1;
+                return acc;
+            }, { total: 0, handled: 0, unhandled: 0, closing: 0, pending: 0, spam: 0 });
+
+            // Use cached elements for faster updates
+            kpiElements.new.textContent = counts.total;
+            kpiElements.handled.textContent = counts.handled;
+            kpiElements.pending.textContent = counts.unhandled;
+            kpiElements.closing.textContent = counts.closing;
+            kpiElements.pendingStatus.textContent = counts.pending;
+            kpiElements.spam.textContent = counts.spam;
+            kpiElements.agents.textContent = Math.max(1, counts.handled > 0 ? 1 : 0);
+        }
 
         // Status styling map
         const statusConfig = {
@@ -201,6 +349,10 @@
             'Follow Up Aktif': {
                 bg: 'bg-blue-50 border-blue-100 text-blue-700',
                 dot: 'bg-blue-500 animate-ping'
+            },
+            'Menunggu Validasi': {
+                bg: 'bg-amber-50 border-amber-100 text-amber-700',
+                dot: 'bg-amber-500'
             },
             'Selesai': {
                 bg: 'bg-slate-50 border-slate-100 text-slate-650',
@@ -228,21 +380,36 @@
                 fetchUrl += '?' + params.toString();
             }
 
+            // Abort after 15 s so the loader never stays stuck forever
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+
             fetch(fetchUrl, {
+                signal: controller.signal,
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 }
             })
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
             .then(data => {
+                if (!Array.isArray(data)) throw new Error('Invalid response format');
                 renderTable(data);
                 resetCountdown();
             })
             .catch(err => {
                 console.error('Error fetching live conversations:', err);
+                // Always clear the initial loader so user is never stuck
+                tableBody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                tableBody.parentElement.classList.add('hidden');
+                if (liveIndicatorText) liveIndicatorText.innerText = 'Gagal memuat data';
             })
             .finally(() => {
+                clearTimeout(timeoutId);
                 isFetching = false;
                 refreshIcon.classList.remove('animate-spin');
             });
@@ -309,8 +476,8 @@
         };
 
         function renderTable(conversations) {
-            tableBody.innerHTML = '';
             renderSummary(conversations);
+            updateKpis(conversations);
 
             // Filter conversations based on selected pipeline in JS
             const selectEl = document.getElementById('lead_status_id');
@@ -346,28 +513,70 @@
             emptyState.classList.add('hidden');
             tableBody.parentElement.classList.remove('hidden');
 
+            // Use DocumentFragment for batch DOM insertion
+            const fragment = document.createDocumentFragment();
+            
             filteredConversations.forEach(c => {
                 // Get style config based on status
-                const cfg = statusConfig[c.status] || statusConfig['Selesai'];
+                const isPendingTransfer = c.transfer_status === 'pending';
+                const isPendingTransferToMe = isPendingTransfer && Number(c.transfer_requested_to) === currentUserId;
+                const displayStatus = isPendingTransfer ? 'Menunggu Validasi' : c.status;
+                const cfg = statusConfig[displayStatus] || statusConfig['Selesai'];
 
                 // Build Initials for avatar
                 const initials = c.customer_name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
-                // Format Agent icon/badge
+                const assignedAgentName = c.agent_name || (c.agent_id ? `Agent #${c.agent_id}` : null);
                 let agentBadge = '';
-                if (c.agent === 'AI Assistant') {
-                    agentBadge = `<span class="inline-flex items-center gap-1 px-2 py-1 bg-purple-50 text-purple-750 font-bold border border-purple-100 rounded-lg text-[10px]">
-                                    <i data-lucide="cpu" class="w-3 h-3"></i> AI Assistant
-                                  </span>`;
-                } else if (c.agent === 'Human Agent') {
-                    agentBadge = `<span class="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-700 font-bold border border-slate-200 rounded-lg text-[10px]">
-                                    <i data-lucide="user" class="w-3 h-3"></i> Human Agent
+                if (assignedAgentName) {
+                    agentBadge = `<span class="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-700 font-bold border border-emerald-100 rounded-lg text-[10px]">
+                                    <i data-lucide="user-check" class="w-3 h-3"></i> ${assignedAgentName}
                                   </span>`;
                 } else {
-                    agentBadge = `<span class="text-slate-400">-</span>`;
+                    agentBadge = `<span class="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 font-bold border border-amber-100 rounded-lg text-[10px]">
+                                    <i data-lucide="clock" class="w-3 h-3"></i> Belum Ditangani
+                                  </span>`;
                 }
 
+                const assignmentBadge = assignedAgentName
+                    ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg text-[10px] font-bold">
+                            <i data-lucide="user-check" class="w-3 h-3"></i>
+                            Ditangani oleh ${assignedAgentName}
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 mt-1 px-2 py-1 bg-amber-50 text-amber-700 border border-amber-100 rounded-lg text-[10px] font-bold">
+                            <i data-lucide="clock" class="w-3 h-3"></i>
+                            Belum ditangani
+                       </span>`;
+
                 const chatUrl = (c.id >= 101 && c.id <= 105) ? '/dashboard/inbox' : `/dashboard/inbox/${c.id}`;
+                const leadLabelBadge = c.lead_label ? `<span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">${c.lead_label}</span>` : '<span class="text-slate-400">-</span>';
+                const leadStatusBadge = c.lead_status ? `<span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">${c.lead_status}</span>` : '<span class="text-slate-400">-</span>';
+
+                const hasAgent = Boolean(c.agent_id || c.agent_name);
+                const isOwnedByCurrentUser = hasAgent && Number(c.agent_id) === currentUserId;
+                const showApproveReject = isPendingTransferToMe;
+                const showClaimRelease = !isPendingTransferToMe;
+                const claimBtnClass = hasAgent
+                    ? (isOwnedByCurrentUser ? 'bg-amber-50 hover:bg-amber-100 border-amber-100 text-amber-700' : 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed opacity-70')
+                    : 'bg-emerald-50 hover:bg-emerald-100 border-emerald-100 text-emerald-700';
+                const releaseBtnClass = isOwnedByCurrentUser ? 'bg-amber-50 hover:bg-amber-100 border-amber-100 text-amber-700' : 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed opacity-70';
+                const transferBtnClass = isOwnedByCurrentUser ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700' : 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed opacity-70';
+                const transferPendingBadge = isPendingTransfer
+                    ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-1 bg-amber-50 text-amber-700 border border-amber-100 rounded-lg text-[10px] font-bold">
+                            <i data-lucide="clock" class="w-3 h-3"></i>
+                            ${isPendingTransferToMe 
+                                ? `Menunggu validasi Anda (dari ${c.transfer_requested_by_name || 'agen pengirim'})` 
+                                : `Menunggu validasi ${c.transfer_requested_to_name || 'agen tujuan'} (dari ${c.transfer_requested_by_name || 'agen pengirim'})`}
+                       </span>`
+                    : '';
+                const actionButtons = c.contact_id ? `
+                            ${showApproveReject ? `
+                                <button type="button" onclick="handleLeadAction('${c.contact_id}', 'approve-transfer')" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 bg-emerald-50 hover:bg-emerald-100 border-emerald-100 text-emerald-700">Approve</button>
+                                <button type="button" onclick="handleLeadAction('${c.contact_id}', 'reject-transfer')" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 bg-rose-50 hover:bg-rose-100 border-rose-100 text-rose-700">Reject</button>
+                            ` : ''}
+                            ${showClaimRelease ? `<button type="button" onclick="${hasAgent && !isOwnedByCurrentUser ? 'return false;' : `handleLeadAction('${c.contact_id}', '${hasAgent ? 'release' : 'claim'}')`}" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 ${hasAgent ? (isOwnedByCurrentUser ? releaseBtnClass : claimBtnClass) : claimBtnClass}" ${hasAgent && !isOwnedByCurrentUser ? 'disabled' : ''}>${hasAgent ? (isOwnedByCurrentUser ? 'Lepas' : 'Ambil') : 'Ambil'}</button>` : ''}
+                            ${isOwnedByCurrentUser && !isPendingTransfer ? `<button type="button" onclick="handleLeadAction('${c.contact_id}', 'transfer')" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 ${transferBtnClass}">Transfer</button>` : ''}
+                        ` : `<span class="text-[10px] text-slate-500">Aksi tidak tersedia</span>`;
 
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50/50 transition duration-150';
@@ -385,6 +594,8 @@
                                         ${c.pipeline_name}
                                     </span>
                                 ` : ''}
+                                ${assignmentBadge}
+                                ${transferPendingBadge}
                             </div>
                         </div>
                     </td>
@@ -392,28 +603,42 @@
                     <td class="px-6 py-4.5">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 border rounded-full text-[10px] font-black uppercase tracking-wider ${cfg.bg}">
                             <span class="w-1.5 h-1.5 rounded-full ${cfg.dot}"></span>
-                            ${c.status}
+                            ${displayStatus}
                         </span>
                     </td>
+                    <td class="px-6 py-4.5">${leadStatusBadge}</td>
+                    <td class="px-6 py-4.5">${leadLabelBadge}</td>
                     <td class="px-6 py-4.5 text-slate-500 font-bold">${c.last_active_human}</td>
                     <td class="px-6 py-4.5">${agentBadge}</td>
                     <td class="px-6 py-4.5">
-                        <div class="flex items-center gap-1.5 text-slate-600 font-bold">
-                            <i data-lucide="server" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                            <span>${c.device_name}</span>
+                        <div class="flex flex-col gap-0.5 text-slate-600 font-bold">
+                            <div class="flex items-center gap-1.5 text-slate-800">
+                                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                <span>${c.device_name}</span>
+                            </div>
+                            ${c.device_phone ? `
+                                <span class="text-[10px] font-medium text-slate-400 pl-5">${c.device_phone}</span>
+                            ` : ''}
                         </div>
                     </td>
                     <td class="px-6 py-4.5 text-right">
-                        <a href="${chatUrl}" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 text-emerald-700 rounded-lg text-[10px] font-extrabold transition duration-150">
-                            Buka Chat
-                        </a>
+                        <div class="flex flex-wrap justify-end gap-2">
+                            ${actionButtons}
+                            <a href="${chatUrl}" class="px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 text-emerald-700 rounded-lg text-[10px] font-extrabold transition duration-150">Chat</a>
+                        </div>
                     </td>
                 `;
-                tableBody.appendChild(tr);
+                fragment.appendChild(tr);
             });
 
-            // Re-create icons via Lucide
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            // Batch DOM update
+            tableBody.innerHTML = '';
+            tableBody.appendChild(fragment);
+
+            // Defer icon creation to prevent UI blocking
+            requestAnimationFrame(() => {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            });
         }
 
         // Live Polling Countdown Timer
@@ -431,7 +656,7 @@
         }
 
         function resetCountdown() {
-            refreshCountdown = 5;
+            refreshCountdown = 3;
             liveIndicatorText.innerText = `Live: Auto-refreshing in ${refreshCountdown}s`;
             startCountdown();
         }
@@ -447,6 +672,136 @@
         });
 
         btnManualRefresh.addEventListener('click', fetchConversations);
+
+        let currentTransferContactId = null;
+
+        window.handleLeadAction = function(contactId, action) {
+            const targetId = Number(contactId);
+            if (!targetId) {
+                showToast('ID lead tidak valid', 'error');
+                return;
+            }
+
+            if (action === 'transfer') {
+                openTransferModal(targetId);
+                return;
+            }
+
+            if (action === 'claim' || action === 'release') {
+                return window.sendLeadAction(targetId, action, {});
+            }
+
+            if (action === 'approve-transfer') {
+                return window.sendLeadAction(targetId, 'approve-transfer', {});
+            }
+
+            if (action === 'reject-transfer') {
+                return window.sendLeadAction(targetId, 'reject-transfer', {});
+            }
+
+            showToast('Aksi tidak dikenali', 'error');
+        };
+
+        function openTransferModal(contactId) {
+            currentTransferContactId = contactId;
+            const transferModal = document.getElementById('transfer-modal');
+            const transferName = document.getElementById('transfer-contact-name');
+            const contactRow = document.querySelector(`button[onclick="handleLeadAction('${contactId}', 'transfer')"]`);
+            transferName.textContent = 'Lead ID: ' + contactId;
+            transferModal.classList.remove('hidden');
+            transferModal.classList.add('flex');
+        }
+
+        function closeTransferModal() {
+            currentTransferContactId = null;
+            const transferModal = document.getElementById('transfer-modal');
+            transferModal.classList.add('hidden');
+            transferModal.classList.remove('flex');
+            const select = document.getElementById('transfer-agent');
+            if (select) select.value = '';
+        }
+
+        function submitTransfer() {
+            const select = document.getElementById('transfer-agent');
+            if (!select || !select.value) {
+                showToast('Silakan pilih agent tujuan terlebih dahulu.', 'error');
+                return;
+            }
+            window.sendLeadAction(currentTransferContactId, 'transfer', { target_agent_id: select.value });
+            closeTransferModal();
+        }
+
+        window.openTransferModal = openTransferModal;
+        window.closeTransferModal = closeTransferModal;
+        window.submitTransfer = submitTransfer;
+
+        window.sendLeadAction = async function(contactId, action, extra = {}) {
+            const basePath = "{{ url('/dashboard/live-monitor') }}";
+            const endpointMap = {
+                claim: `${basePath}/${contactId}/claim`,
+                release: `${basePath}/${contactId}/release`,
+                transfer: `${basePath}/${contactId}/transfer`,
+                'approve-transfer': `${basePath}/${contactId}/transfer/approve`,
+                'reject-transfer': `${basePath}/${contactId}/transfer/reject`
+            };
+            const endpoint = endpointMap[action];
+            if (!endpoint) {
+                showToast('Aksi lead tidak valid', 'error');
+                return;
+            }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+            console.debug('Lead action request', { action, contactId, endpoint, extra, token });
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: JSON.stringify(extra)
+                });
+
+                const payload = await response.json();
+                if (!response.ok || !payload.success) {
+                    showToast(payload.message || `Gagal menjalankan aksi ${action}`, 'error');
+                    return;
+                }
+
+                showToast(payload.message || 'Aksi lead berhasil');
+                fetchConversations();
+            } catch (error) {
+                console.error('sendLeadAction error', error);
+                showToast('Gagal menghubungi server', 'error');
+            }
+        };
+
+        // Dynamic export href update
+        const handleExportClick = function(e, format) {
+            e.preventDefault();
+            const queryParams = new URLSearchParams(new FormData(filterForm)).toString();
+            // Pass demo param if present
+            const urlParams = new URLSearchParams(window.location.search);
+            const demo = urlParams.get('demo');
+            const params = new URLSearchParams(queryParams);
+            params.set('format', format);
+            if (demo !== null) params.append('demo', demo);
+            
+            window.location.href = "{{ route('dashboard.live-monitor.export') }}" + '?' + params.toString();
+        };
+
+        const btnExportCsv = document.getElementById('btn-export-csv');
+        if (btnExportCsv) {
+            btnExportCsv.addEventListener('click', (e) => handleExportClick(e, 'csv'));
+        }
+
+        const btnExportXlsx = document.getElementById('btn-export-xlsx');
+        if (btnExportXlsx) {
+            btnExportXlsx.addEventListener('click', (e) => handleExportClick(e, 'xlsx'));
+        }
 
         // Initial Run
         fetchConversations();

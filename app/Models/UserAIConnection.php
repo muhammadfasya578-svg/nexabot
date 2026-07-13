@@ -39,6 +39,14 @@ class UserAIConnection extends Model
     }
 
     /**
+     * Get the model name (maps to selected_model).
+     */
+    public function getModelNameAttribute(): ?string
+    {
+        return $this->selected_model;
+    }
+
+    /**
      * Set the API key (encrypts automatically).
      */
     public function setApiKeyAttribute(?string $value): void

@@ -207,7 +207,7 @@ class AutomationWaitReplyAndNotificationTest extends TestCase
         $this->assertEquals('paused', $execution->status);
 
         // Verify that the wait_reply key is stored in Cache
-        $waitReplyKey = "automation_wait_reply_{$contact->id}";
+        $waitReplyKey = "automation_wait_reply_{$contact->id}_{$this->device->id}";
         $this->assertTrue(Cache::has($waitReplyKey));
         $cachedData = Cache::get($waitReplyKey);
         $this->assertEquals($execution->id, $cachedData['execution_id']);

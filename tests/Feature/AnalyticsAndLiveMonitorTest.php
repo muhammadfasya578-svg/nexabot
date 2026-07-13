@@ -152,4 +152,34 @@ class AnalyticsAndLiveMonitorTest extends TestCase
             $this->assertEquals($targetStatus->name, $item['pipeline_name']);
         }
     }
+
+    /**
+     * Test live monitor CSV export.
+     */
+    public function test_subscriber_can_export_live_monitor_data(): void
+    {
+        $response = $this->actingAs($this->subscriber)
+            ->get(route('dashboard.live-monitor.export', ['demo' => '1']));
+
+        $response->assertStatus(200);
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $response->assertHeader('content-disposition', 'attachment; filename=live-monitor-export-' . now()->format('YmdHi') . '.csv');
+
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('customer_name,phone_number,status,agent,lead_status,device_name', $content);
+        $this->assertStringContainsString('Budi Santoso', $content);
+    }
+
+    /**
+     * Test live monitor Excel (XLSX) export.
+     */
+    public function test_subscriber_can_export_live_monitor_excel_data(): void
+    {
+        $response = $this->actingAs($this->subscriber)
+            ->get(route('dashboard.live-monitor.export', ['demo' => '1', 'format' => 'xlsx']));
+
+        $response->assertStatus(200);
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $response->assertHeader('content-disposition', 'attachment; filename=live-monitor-export-' . now()->format('YmdHi') . '.xlsx');
+    }
 }

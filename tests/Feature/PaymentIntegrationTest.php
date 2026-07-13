@@ -232,7 +232,11 @@ class PaymentIntegrationTest extends TestCase
             'status' => 'pending',
         ]);
 
+        // Create permission and assign to admin
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'billing.edit', 'guard_name' => 'web']);
         $admin = User::factory()->create();
+        $admin->givePermissionTo('billing.edit');
 
         $response = $this->actingAs($admin)
             ->post(route('admin.billing.confirm', $transaction));

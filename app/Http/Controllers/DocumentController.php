@@ -74,7 +74,7 @@ class DocumentController extends Controller
         }
 
         $request->validate([
-            'file' => 'required|file|mimes:pdf,docx,txt,csv,xlsx,json,md|max:20480', // 20 MB
+            'file' => 'required|file|mimes:pdf,docx,txt,csv,xlsx,xls,json,md,html,htm,rtf,odt,ppt,pptx,xml,log|max:20480', // 20 MB
         ]);
 
         try {

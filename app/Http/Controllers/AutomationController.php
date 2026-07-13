@@ -554,18 +554,6 @@ class AutomationController extends Controller
      */
     public function handleWebhook(Request $request)
     {
-        try {
-            if (!\Illuminate\Support\Facades\Cache::has('last_queue_restart_trigger')) {
-                \Illuminate\Support\Facades\Cache::put('last_queue_restart_trigger', true, 300); // 5 minutes throttle
-                \Illuminate\Support\Facades\Artisan::call('queue:restart');
-                Log::info('Queue worker restart signal triggered via handleWebhook.');
-            }
-        } catch (\Exception $e) {
-            Log::error('Failed to trigger queue restart in webhook: ' . $e->getMessage());
-        }
-
-        Log::info('WhatsApp Webhook Received:', $request->all());
-
         $sessionId = $this->firstFilledInput($request, [
             'sessionId',
             'session_id',
@@ -576,6 +564,36 @@ class AutomationController extends Controller
             'data.instanceName',
             'data.instance_name',
         ]);
+
+        if (empty($sessionId)) {
+            Log::warning('Webhook received without sessionId:', $request->all());
+            return response()->json(['error' => 'Invalid parameters: missing sessionId'], 400);
+        }
+
+        // Strict session-based request isolation: lock per sessionId to prevent collisions on same session
+        $lockKey = "webhook_session_lock_{$sessionId}";
+        $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 15);
+
+        try {
+            // Block up to 5 seconds to acquire lock
+            $lock->block(5);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+            Log::warning("Webhook: Timeout waiting for session lock on session {$sessionId}");
+            return response()->json(['error' => 'Conflict / Request already processing'], 409);
+        }
+
+        try {
+            try {
+                if (!\Illuminate\Support\Facades\Cache::has('last_queue_restart_trigger')) {
+                    \Illuminate\Support\Facades\Cache::put('last_queue_restart_trigger', true, 300); // 5 minutes throttle
+                    \Illuminate\Support\Facades\Artisan::call('queue:restart');
+                    Log::info('Queue worker restart signal triggered via handleWebhook.');
+                }
+            } catch (\Exception $e) {
+                Log::error('Failed to trigger queue restart in webhook: ' . $e->getMessage());
+            }
+
+            Log::info('WhatsApp Webhook Received:', $request->all());
 
         // Skip status/stories (SW), group, and newsletter messages
         $remoteJid = $request->input('remoteJid')
@@ -932,6 +950,7 @@ class AutomationController extends Controller
         ]);
 
         $message = null;
+        $existing = null;
         if ($messageId) {
             $existing = Message::where('wa_message_id', $messageId)->first();
             if ($existing) {
@@ -980,7 +999,7 @@ class AutomationController extends Controller
 
         // 4a. Extract attachments (already done above)
 
-        if (!empty($attachmentPayloads)) {
+        if (!empty($attachmentPayloads) && (!$existing || !$existing->attachments()->exists())) {
             Log::info('Webhook: incoming attachments detected', [
                 'message_id' => $message->id,
                 'attachment_count' => count($attachmentPayloads),
@@ -1113,7 +1132,7 @@ class AutomationController extends Controller
 
                     // Refresh message model to make sure we have the latest message_text and attachments loaded
                     $message->refresh();
-                    app(\App\Services\AILeadAssistantService::class)->analyzeMessage($contact, $message, $leadSetting);
+                    \App\Jobs\AnalyzeLeadMessageJob::dispatch($contact, $message, $leadSetting);
                 }
             }
         } catch (\Exception $e) {
@@ -1121,7 +1140,7 @@ class AutomationController extends Controller
         }
 
         // 4.5 Resume wait_reply
-        $waitReplyKey = "automation_wait_reply_{$contact->id}";
+        $waitReplyKey = "automation_wait_reply_{$contact->id}_{$device->id}";
         if (\Illuminate\Support\Facades\Cache::has($waitReplyKey)) {
             $cached = \Illuminate\Support\Facades\Cache::pull($waitReplyKey);
             $automation = Automation::find($cached['automation_id']);
@@ -1154,7 +1173,17 @@ class AutomationController extends Controller
             $messageTriggers = AutomationTrigger::where('trigger_type', 'message_received')
                 ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                 ->with('automation')
-                ->get();
+                ->get()
+                ->filter(function ($trigger) use ($device) {
+                    $triggerDeviceId = $trigger->configuration['device_id'] ?? null;
+                    if ($triggerDeviceId) {
+                        $deviceExists = \App\Models\WhatsappDevice::where('id', $triggerDeviceId)->exists();
+                        if ($deviceExists && (int) $triggerDeviceId !== (int) $device->id) {
+                            return false;
+                        }
+                    }
+                    return true;
+                });
 
             Log::info('Webhook: checking triggers', [
                 'user_id' => $user->id,
@@ -1219,7 +1248,17 @@ class AutomationController extends Controller
                 $contactTriggers = AutomationTrigger::where('trigger_type', 'contact_created')
                     ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                     ->with('automation')
-                    ->get();
+                    ->get()
+                    ->filter(function ($trigger) use ($device) {
+                        $triggerDeviceId = $trigger->configuration['device_id'] ?? null;
+                        if ($triggerDeviceId) {
+                            $deviceExists = \App\Models\WhatsappDevice::where('id', $triggerDeviceId)->exists();
+                            if ($deviceExists && (int) $triggerDeviceId !== (int) $device->id) {
+                                    return false;
+                            }
+                        }
+                        return true;
+                    });
             }
         }
 
@@ -1258,6 +1297,9 @@ class AutomationController extends Controller
         }
 
         if ($aiSetting && $aiSetting->is_enabled) {
+            $isLocalAI = ($aiSetting->ai_engine === 'nexabot_ai_server') || 
+                         ($aiSetting->activeConnection && $aiSetting->activeConnection->provider === 'openai_compatible');
+
             if ($activeBroadcastExists) {
                 Log::info('Webhook: AI auto reply SKIPPED — active broadcast is running on this device', [
                     'device_id' => $device->id,
@@ -1317,6 +1359,9 @@ class AutomationController extends Controller
                 'ai_enabled' => (bool) $aiSetting?->is_enabled,
             ],
         ]);
+        } finally {
+            $lock->release();
+        }
     }
 
     private function extractWebhookAttachments(Request $request): array

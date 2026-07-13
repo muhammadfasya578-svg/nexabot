@@ -72,16 +72,27 @@ class ConversationService
     }
 
     /**
-     * Search conversations by contact name or phone
+     * Search conversations by contact name, phone, WhatsApp ID, or tags.
      */
-    public function search($userId, $search, $perPage = 15)
+    public function search($userId, $search, $deviceId = null, $perPage = 15)
     {
-        return Conversation::query()
-            ->where('user_id', $userId)
-            ->whereHas('contact', function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone_number', 'like', "%{$search}%");
-            })
+        $search = trim((string) $search);
+
+        $query = Conversation::query()
+            ->where('user_id', $userId);
+
+        if ($deviceId) {
+            $query->where('device_id', $deviceId);
+        }
+
+        return $query->whereHas('contact', function ($query) use ($search) {
+            $query->where('name', 'like', "%{$search}%")
+                ->orWhere('phone_number', 'like', "%{$search}%")
+                ->orWhere('whatsapp_lid', 'like', "%{$search}%")
+                ->orWhereHas('tags', function ($tagQuery) use ($search) {
+                    $tagQuery->where('name', 'like', "%{$search}%");
+                });
+        })
             ->with(['contact', 'device'])
             ->orderBy('is_pinned', 'desc')
             ->orderBy('last_message_at', 'desc')

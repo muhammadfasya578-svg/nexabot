@@ -5,8 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\ResetPasswordRequest;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Str;
 
@@ -18,6 +26,10 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
+            $user = Auth::user();
+            if ($user && $user->hasAnyRole(['Super Admin', 'Admin', 'Developer', 'Support', 'Finance', 'Marketing'])) {
+                return redirect()->intended('/admin');
+            }
             return redirect()->intended('/dashboard');
         }
         return view('auth.login');
@@ -148,11 +160,15 @@ class AuthController extends Controller
                     'status' => 'active',
                     'password' => null,
                 ]);
+                $user->forceFill(['email_verified_at' => now()])->save();
             } else {
                 $user->update([
                     'google_id' => $googleUser->getId(),
                     'avatar' => $googleUser->getAvatar(),
                 ]);
+                if (!$user->hasVerifiedEmail()) {
+                    $user->forceFill(['email_verified_at' => now()])->save();
+                }
             }
 
             // Log the user in
@@ -185,11 +201,15 @@ class AuthController extends Controller
                 'status' => 'active',
                 'password' => null,
             ]);
+            $user->forceFill(['email_verified_at' => now()])->save();
         } else {
             $user->update([
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
             ]);
+            if (!$user->hasVerifiedEmail()) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
         }
 
         if ($user->status === 'suspended') {
@@ -235,6 +255,11 @@ class AuthController extends Controller
                 'original_user_id' => $user->id,
             ]);
             \App\Services\AuditLogger::log('Login ke aplikasi', 'auth', null, $user->id, $ownedWorkspace->id);
+            
+            if ($user->hasAnyRole(['Super Admin', 'Admin', 'Developer', 'Support', 'Finance', 'Marketing'])) {
+                return redirect()->intended('/admin');
+            }
+            
             return redirect()->intended('/dashboard');
         }
 
@@ -333,6 +358,11 @@ class AuthController extends Controller
                     'avatar' => 'https://avatars.githubusercontent.com/u/10101010?v=4',
                     'status' => 'active'
                 ]);
+                $user->forceFill(['email_verified_at' => now()])->save();
+            } else {
+                if (!$user->hasVerifiedEmail()) {
+                    $user->forceFill(['email_verified_at' => now()])->save();
+                }
             }
             Auth::login($user, true);
             
@@ -411,12 +441,253 @@ class AuthController extends Controller
     }
 
     /**
+     * Handle normal login.
+     */
+    public function login(LoginRequest $request)
+    {
+        // Rate limiter check
+        $throttleKey = Str::lower($request->input('email')) . '|' . $request->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            return redirect()->back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('error', 'Terlalu banyak percobaan login. Silakan coba lagi dalam ' . $seconds . ' detik.');
+        }
+
+        $credentials = $request->only('email', 'password');
+        $remember = $request->boolean('remember');
+
+        if (Auth::attempt($credentials, $remember)) {
+            // Success: clear rate limiter
+            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+
+            $request->session()->regenerate();
+
+            $user = Auth::user();
+            
+            // Check status
+            if ($user->status === 'suspended') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect()->route('login')->with('error', 'Akun Anda ditangguhkan. Silakan hubungi admin.');
+            }
+
+            ActivityLogger::log('Login sukses via email/password', $user);
+
+            // Set session workspace variables if not set
+            $ownedWorkspace = Workspace::where('owner_id', $user->id)->first();
+            if (!$ownedWorkspace) {
+                $slug = Str::slug($user->name);
+                if (empty($slug)) {
+                    $slug = 'workspace-' . $user->id;
+                }
+                $baseSlug = $slug;
+                $counter = 1;
+                while (Workspace::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug . '-' . $counter++;
+                }
+
+                $ownedWorkspace = Workspace::create([
+                    'owner_id' => $user->id,
+                    'name' => $user->name . "'s Workspace",
+                    'slug' => $slug,
+                ]);
+            }
+
+            session([
+                'active_workspace_id' => $ownedWorkspace->id,
+                'active_workspace_owner_id' => $user->id,
+                'original_user_id' => $user->id,
+            ]);
+
+            if ($user->hasAnyRole(['Super Admin', 'Admin', 'Developer', 'Support', 'Finance', 'Marketing'])) {
+                return redirect()->intended('/admin');
+            }
+
+            return redirect()->intended('/dashboard');
+        }
+
+        // Fail: hit rate limiter
+        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
+
+        return redirect()->back()
+            ->withInput($request->only('email', 'remember'))
+            ->with('error', 'Kredensial yang Anda masukkan salah.');
+    }
+
+    /**
+     * Handle user registration.
+     */
+    public function register(RegisterRequest $request)
+    {
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'status' => 'active',
+        ]);
+
+        event(new Registered($user));
+
+        Auth::login($user);
+
+        ActivityLogger::log('Pendaftaran akun baru sukses', $user);
+
+        // Create personal workspace
+        $slug = Str::slug($user->name);
+        if (empty($slug)) {
+            $slug = 'workspace-' . $user->id;
+        }
+        $baseSlug = $slug;
+        $counter = 1;
+        while (Workspace::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        $ownedWorkspace = Workspace::create([
+            'owner_id' => $user->id,
+            'name' => $user->name . "'s Workspace",
+            'slug' => $slug,
+        ]);
+
+        session([
+            'active_workspace_id' => $ownedWorkspace->id,
+            'active_workspace_owner_id' => $user->id,
+            'original_user_id' => $user->id,
+        ]);
+
+        return redirect()->route('dashboard');
+    }
+
+    /**
+     * Show Forgot Password page.
+     */
+    public function showForgotPassword()
+    {
+        return view('auth.forgot-password');
+    }
+
+    /**
+     * Send Reset Password Link.
+     */
+    public function sendResetLink(Request $request)
+    {
+        $request->validate(['email' => 'required|email|exists:users,email'], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.exists' => 'Email tidak terdaftar di sistem kami.',
+        ]);
+
+        $status = Password::sendResetLink($request->only('email'));
+
+        if ($status === Password::RESET_LINK_SENT) {
+            $user = User::where('email', $request->email)->first();
+            ActivityLogger::log('Permintaan reset password dikirim', $user);
+
+            return redirect()->back()->with('success', 'Tautan untuk mereset password telah dikirim ke email Anda.');
+        }
+
+        return redirect()->back()->with('error', 'Gagal mengirim email reset password.');
+    }
+
+    /**
+     * Show Reset Password form.
+     */
+    public function showResetPassword(Request $request, $token)
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->email
+        ]);
+    }
+
+    /**
+     * Process Reset Password.
+     */
+    public function resetPassword(ResetPasswordRequest $request)
+    {
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user, $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                Auth::login($user);
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            $user = Auth::user();
+            ActivityLogger::log('Password berhasil direset', $user);
+
+            return redirect()->route('dashboard')->with('success', 'Password Anda berhasil diperbarui.');
+        }
+
+        return redirect()->back()
+            ->withInput($request->only('email'))
+            ->with('error', 'Tautan reset password kedaluwarsa atau tidak valid.');
+    }
+
+    /**
+     * Show Email Verification notice.
+     */
+    public function showVerificationNotice()
+    {
+        return Auth::user()->hasVerifiedEmail()
+            ? redirect()->route('dashboard')
+            : view('auth.verify-email');
+    }
+
+    /**
+     * Verify email.
+     */
+    public function verifyEmail(Request $request)
+    {
+        $user = User::findOrFail($request->route('id'));
+
+        if (!hash_equals((string) $request->route('hash'), sha1($user->getEmailForVerification()))) {
+            abort(403, 'Tautan verifikasi tidak valid.');
+        }
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard')->with('success', 'Email sudah diverifikasi sebelumnya.');
+        }
+
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
+            ActivityLogger::log('Email berhasil diverifikasi', $user);
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Email Anda berhasil diverifikasi!');
+    }
+
+    /**
+     * Resend verification email.
+     */
+    public function resendVerificationEmail(Request $request)
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        $request->user()->sendEmailVerificationNotification();
+
+        ActivityLogger::log('Kirim ulang tautan verifikasi email', $request->user());
+
+        return back()->with('success', 'Tautan verifikasi baru telah dikirim ke alamat email Anda.');
+    }
+
+    /**
      * Log the user out of the application.
      */
     public function logout(Request $request)
     {
         if (Auth::check()) {
             \App\Services\AuditLogger::log('Logout dari aplikasi', 'auth');
+            ActivityLogger::log('Logout dari aplikasi');
         }
 
         Auth::logout();

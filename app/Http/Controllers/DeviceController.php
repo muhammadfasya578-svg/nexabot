@@ -257,6 +257,58 @@ class DeviceController extends Controller
     }
 
     /**
+     * Reconnect an existing WhatsApp device.
+     */
+    public function reconnect(Request $request, $id)
+    {
+        $user = $request->user();
+        $device = WhatsappDevice::findOrFail($id);
+
+        // Security Check
+        if ($device->user_id !== $user->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        // 1. Subscription active validation
+        if (!$user->hasActiveSubscription()) {
+            return view('dashboard.feature_placeholder', [
+                'user' => $user,
+                'title' => 'WhatsApp Devices',
+                'icon' => 'message-square',
+                'description' => 'Hubungkan perangkat WhatsApp Anda ke NexaBot untuk mulai mengirim dan menerima pesan.',
+                'hasActiveSubscription' => false,
+            ]);
+        }
+
+        // 2. Limit validation based on package tier
+        $connectedCount = $user->devices()->where('status', 'connected')->count();
+        if ($device->status !== 'connected' && $connectedCount >= $user->whatsappDeviceLimit()) {
+            return view('dashboard.feature_placeholder', [
+                'user' => $user,
+                'title' => 'WhatsApp Devices',
+                'icon' => 'message-square',
+                'description' => 'Batas perangkat tercapai untuk paket Anda. Upgrade paket untuk menambah perangkat.',
+                'hasActiveSubscription' => true,
+            ]);
+        }
+
+        try {
+            // Re-create/ensure instance exists in Evolution API
+            $this->evolutionService->createInstance($device->session_name);
+
+            // Update status back to connecting
+            $device->update([
+                'status' => 'connecting',
+            ]);
+
+            return redirect()->route('dashboard.devices.connect', $device->id);
+        } catch (Exception $e) {
+            return redirect()->route('dashboard.devices.index')
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
      * Delete the instance and local DB device entry.
      */
     public function delete(Request $request, $id)

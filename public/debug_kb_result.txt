@@ -6,9 +6,11 @@ AI Priority Mode: knowledge_first
 KB ID: 37
 KB Total Chunks: 1
 KB Total Docs in DB: 1
-  - Doc ID: 21 | File: kak-rara-data-ai-harga 2506.docx | Status: completed | Chunks: 1 | Err: None
+  - Doc ID: 25 | File: kak-rara-data-ai-harga 0807.docx.pdf | Status: completed | Chunks: 1 | Err: None
     Actual chunks in database: 1
 Search 'Pegadaian' results count: 0
 Pending Jobs in DB: 0
-Failed Jobs in DB: 1
+Failed Jobs in DB: 3
+    - ID: 27 | Failed At: 2026-07-06 02:15:43 | Err: Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\ProcessAIAutoReplyJob has been attempted too many times. in /var/www/html/vendor/laravel/frame...
+    - ID: 26 | Failed At: 2026-07-06 02:10:56 | Err: Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\ProcessAIAutoReplyJob has been attempted too many times. in /var/www/html/vendor/laravel/frame...
     - ID: 25 | Failed At: 2026-06-23 11:04:03 | Err: Illuminate\Queue\MaxAttemptsExceededException: App\Jobs\ProcessAIAutoReplyJob has been attempted too many times. in /var/www/html/vendor/laravel/frame...

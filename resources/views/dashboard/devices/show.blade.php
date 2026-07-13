@@ -91,6 +91,14 @@
                        class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-extrabold text-xs transition duration-200">
                         Lanjutkan Scan QR Code
                     </a>
+                @else
+                    <form action="{{ route('dashboard.devices.reconnect', $device->id) }}" method="POST">
+                        @csrf
+                        <button type="submit"
+                                class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200">
+                            Hubungkan Perangkat
+                        </button>
+                    </form>
                 @endif
 
                 <form action="{{ route('dashboard.devices.delete', $device->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus perangkat ini?')">

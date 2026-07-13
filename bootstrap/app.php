@@ -8,8 +8,8 @@ $basePath = dirname(__DIR__);
 
 return Application::configure(basePath: $basePath)
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -17,11 +17,13 @@ return Application::configure(basePath: $basePath)
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([
+            'verified' => \App\Http\Middleware\EnforceEmailVerification::class,
             'active.subscription' => \App\Http\Middleware\ActiveSubscription::class,
             'check.feature' => \App\Http\Middleware\CheckFeature::class,
             'check.onboarding' => \App\Http\Middleware\CheckOnboarding::class,
             'workspace.context' => \App\Http\Middleware\WorkspaceContextMiddleware::class,
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
+            'client.portal' => \App\Http\Middleware\ClientPortalMiddleware::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/tripay/callback',

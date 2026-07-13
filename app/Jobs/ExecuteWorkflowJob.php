@@ -44,37 +44,50 @@ class ExecuteWorkflowJob implements ShouldQueue
      */
     public function handle(): void
     {
-        Log::info("Executing workflow: {$this->automation->name} for trigger: {$this->triggerType}");
+        $contactId = $this->context['contact_id'] ?? 'default';
+        $lockKey = "workflow_execution_lock_{$this->automation->id}_{$contactId}";
+        $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 15);
 
-        // Find or create execution track
-        if ($this->executionId) {
-            $execution = AutomationExecution::find($this->executionId);
-            if ($execution) {
-                $execution->update(['status' => 'running']);
-            }
-        } else {
-            $execution = AutomationExecution::create([
-                'automation_id' => $this->automation->id,
-                'status' => 'running',
-                'started_at' => now(),
-            ]);
-        }
-
-        if (!$execution) {
-            Log::error("Failed to find or create execution context for automation ID: {$this->automation->id}");
+        if (!$lock->get()) {
+            Log::info("ExecuteWorkflowJob: Workflow is already running for contact {$contactId} and automation {$this->automation->id}, skipping to prevent overlap.");
             return;
         }
 
         try {
-            $runner = new WorkflowRunner();
-            $runner->run($execution, $this->triggerType, $this->context, $this->resumeNodeId);
-        } catch (\Exception $e) {
-            Log::error("ExecuteWorkflowJob Failed: " . $e->getMessage());
-            $execution->update([
-                'status' => 'failed',
-                'completed_at' => now(),
-                'execution_time' => now()->diffInMilliseconds($execution->started_at)
-            ]);
+            Log::info("Executing workflow: {$this->automation->name} for trigger: {$this->triggerType}");
+
+            // Find or create execution track
+            if ($this->executionId) {
+                $execution = AutomationExecution::find($this->executionId);
+                if ($execution) {
+                    $execution->update(['status' => 'running']);
+                }
+            } else {
+                $execution = AutomationExecution::create([
+                    'automation_id' => $this->automation->id,
+                    'status' => 'running',
+                    'started_at' => now(),
+                ]);
+            }
+
+            if (!$execution) {
+                Log::error("Failed to find or create execution context for automation ID: {$this->automation->id}");
+                return;
+            }
+
+            try {
+                $runner = new WorkflowRunner();
+                $runner->run($execution, $this->triggerType, $this->context, $this->resumeNodeId);
+            } catch (\Exception $e) {
+                Log::error("ExecuteWorkflowJob Failed: " . $e->getMessage());
+                $execution->update([
+                    'status' => 'failed',
+                    'completed_at' => now(),
+                    'execution_time' => now()->diffInMilliseconds($execution->started_at)
+                ]);
+            }
+        } finally {
+            $lock->release();
         }
     }
 }

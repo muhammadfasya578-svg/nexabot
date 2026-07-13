@@ -69,6 +69,34 @@ class MessageService
             ['user_id' => $device->user_id]
         );
 
+        if ($direction === 'outbound' && $waMessageId) {
+            $pendingMessage = Message::where('conversation_id', $conversation->id)
+                ->where('direction', 'outbound')
+                ->where('status', 'pending')
+                ->whereNull('wa_message_id')
+                ->orderBy('created_at', 'desc')
+                ->first();
+
+            if ($pendingMessage) {
+                \Illuminate\Support\Facades\Log::info("MessageService: receiveMessage updating pending outbound message {$pendingMessage->id} with wa_message_id {$waMessageId}");
+                $pendingMessage->update([
+                    'wa_message_id' => $waMessageId,
+                    'status' => 'sent',
+                ]);
+
+                // Update conversation
+                (new ConversationService())->updateWithMessage($conversation, $pendingMessage);
+
+                // Update contact last interaction
+                $contact->update([
+                    'last_interaction' => now(),
+                    'total_messages' => $contact->total_messages + 1,
+                ]);
+
+                return $pendingMessage;
+            }
+        }
+
         // Create message
         $message = Message::create([
             'user_id' => $device->user_id,
@@ -156,6 +184,22 @@ class MessageService
      */
     public function markAsSent(Message $message, string $waMessageId = null): void
     {
+        if ($waMessageId) {
+            if ($message->wa_message_id === $waMessageId) {
+                $message->update(['status' => 'sent']);
+                return;
+            }
+
+            $existing = Message::where('wa_message_id', $waMessageId)
+                ->where('id', '!=', $message->id)
+                ->first();
+
+            if ($existing) {
+                \Illuminate\Support\Facades\Log::info("MessageService: markAsSent duplicate detected. Deleting duplicate message ID {$existing->id} and updating original message ID {$message->id}");
+                $existing->delete();
+            }
+        }
+
         $message->update([
             'status' => 'sent',
             'wa_message_id' => $waMessageId,

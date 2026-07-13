@@ -13,23 +13,13 @@ class GoogleDriver implements BYOKDriverInterface
     protected string $model;
     protected string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-    public function __construct(string $apiKey, string $model = 'gemini-1.5-flash-001')
+    public function __construct(string $apiKey, string $model = 'gemini-2.5-flash')
     {
         $this->apiKey = $apiKey;
-        $model = $model ?: 'gemini-1.5-flash-001';
+        $model = $model ?: 'gemini-2.5-flash';
         if (str_starts_with($model, 'models/')) {
             $model = substr($model, 7);
         }
-        
-        $modelLower = strtolower($model);
-        if (str_contains($modelLower, 'gemma') || !str_starts_with($modelLower, 'gemini')) {
-            Log::warning('GoogleDriver: invalid/unsupported model name detected, auto-correcting to gemini-1.5-flash', [
-                'invalid_model' => $model,
-                'corrected_to' => 'gemini-1.5-flash',
-            ]);
-            $model = 'gemini-1.5-flash';
-        }
-
         $this->model = $model;
     }
 
@@ -177,22 +167,57 @@ class GoogleDriver implements BYOKDriverInterface
                 ];
             }
 
-            $response = Http::timeout(30)
-                ->post("{$this->baseUrl}/{$this->model}:generateContent?key={$this->apiKey}", $payload);
+            $modelsToTry = array_unique([
+                $this->model,
+                'gemini-2.5-flash',
+                'gemini-2.0-flash',
+                'gemini-1.5-flash',
+                'gemini-2.5-pro',
+                'gemini-2.0-flash-lite'
+            ]);
 
-            if ($response->status() === 400 || $response->status() === 403) {
-                $body = $response->json();
-                if (str_contains(strtolower($body['error']['message'] ?? ''), 'api_key')) {
-                    throw new \Exception('API Key is invalid');
+            $response = null;
+            $success = false;
+            $lastException = null;
+
+            foreach ($modelsToTry as $currentModel) {
+                try {
+                    Log::info("GoogleDriver: trying model {$currentModel}");
+                    $response = Http::timeout(30)
+                        ->post("{$this->baseUrl}/{$currentModel}:generateContent?key={$this->apiKey}", $payload);
+
+                    if ($response->status() === 400 || $response->status() === 403) {
+                        $body = $response->json();
+                        $errMsg = $body['error']['message'] ?? '';
+                        if (str_contains(strtolower($errMsg), 'api_key')) {
+                            throw new \Exception('API Key is invalid');
+                        }
+                    }
+
+                    if ($response->status() === 429) {
+                        Log::warning("GoogleDriver: 429 rate limit/quota exceeded for model {$currentModel}");
+                        continue;
+                    }
+
+                    if (!$response->successful()) {
+                        Log::warning("GoogleDriver: failed for model {$currentModel}: " . ($response->json()['error']['message'] ?? $response->body()));
+                        continue;
+                    }
+
+                    $this->model = $currentModel;
+                    $success = true;
+                    break;
+                } catch (\Exception $reqEx) {
+                    if ($reqEx->getMessage() === 'API Key is invalid') {
+                        throw $reqEx;
+                    }
+                    $lastException = $reqEx;
+                    Log::warning("GoogleDriver exception for model {$currentModel}: " . $reqEx->getMessage());
                 }
             }
 
-            if ($response->status() === 429) {
-                throw new \Exception('Quota Exceeded or rate limited');
-            }
-
-            if (!$response->successful()) {
-                throw new \Exception('Google Gemini API Error: ' . ($response->json()['error']['message'] ?? $response->body()));
+            if (!$success) {
+                throw $lastException ?: new \Exception('Google Gemini API Error: All model endpoints failed or were exhausted.');
             }
 
             $data = $response->json();
@@ -247,8 +272,8 @@ class GoogleDriver implements BYOKDriverInterface
         // 1. Siapkan daftar model default/wajib yang pasti stabil dan terjangkau
         $defaultModels = [
             [
-                'id' => 'gemini-1.5-flash-001',
-                'name' => 'Gemini 1.5 Flash (Recommended)',
+                'id' => 'gemini-2.5-flash',
+                'name' => 'Gemini 2.5 Flash (Recommended)',
                 'context' => '1M tokens',
                 'pricing' => 'Murah & Cepat',
                 'speed' => 5,
@@ -256,8 +281,17 @@ class GoogleDriver implements BYOKDriverInterface
                 'filters' => ['all']
             ],
             [
-                'id' => 'gemini-1.5-pro-001',
-                'name' => 'Gemini 1.5 Pro',
+                'id' => 'gemini-2.0-flash',
+                'name' => 'Gemini 2.0 Flash',
+                'context' => '1M tokens',
+                'pricing' => 'Murah & Cepat',
+                'speed' => 5,
+                'recommended' => false,
+                'filters' => ['all']
+            ],
+            [
+                'id' => 'gemini-2.5-pro',
+                'name' => 'Gemini 2.5 Pro',
                 'context' => '2M tokens',
                 'pricing' => 'Standar',
                 'speed' => 4,

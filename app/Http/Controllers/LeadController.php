@@ -58,6 +58,7 @@ class LeadController extends Controller
         $search = $request->query('search');
         $tagId = $request->query('tag');
         $statusFilter = $request->query('status');
+        $deviceId = $request->query('device_id');
 
         // Build core query
         $query = Contact::where('user_id', $user->id)
@@ -84,6 +85,11 @@ class LeadController extends Controller
         // Status filter
         if ($statusFilter) {
             $query->where('lead_status_id', $statusFilter);
+        }
+
+        // Device filter
+        if ($deviceId) {
+            $query->where('device_id', $deviceId);
         }
 
         $allLeads = $query->orderBy('last_interaction', 'desc')->get();
@@ -155,24 +161,34 @@ class LeadController extends Controller
             }
         }
 
-        // Calculate statistics based on ALL user leads (unfiltered)
-        $totalLeads = Contact::where('user_id', $user->id)->count();
-        $totalPipelineValue = Contact::where('user_id', $user->id)->sum('lead_value');
+        // Calculate statistics based on filtered user leads
+        $totalLeadsQuery = Contact::where('user_id', $user->id);
+        $totalPipelineValueQuery = Contact::where('user_id', $user->id);
+        if ($deviceId) {
+            $totalLeadsQuery->where('device_id', $deviceId);
+            $totalPipelineValueQuery->where('device_id', $deviceId);
+        }
+        $totalLeads = $totalLeadsQuery->count();
+        $totalPipelineValue = $totalPipelineValueQuery->sum('lead_value');
 
         $stats = [];
         $valueStats = [];
         foreach (array_keys($stages) as $id) {
-            $stats[$id] = Contact::where('user_id', $user->id)
-                ->where('lead_status_id', $id)
-                ->count();
-
-            $valueStats[$id] = Contact::where('user_id', $user->id)
-                ->where('lead_status_id', $id)
-                ->sum('lead_value');
+            $stageStatsQuery = Contact::where('user_id', $user->id)->where('lead_status_id', $id);
+            $stageValueStatsQuery = Contact::where('user_id', $user->id)->where('lead_status_id', $id);
+            if ($deviceId) {
+                $stageStatsQuery->where('device_id', $deviceId);
+                $stageValueStatsQuery->where('device_id', $deviceId);
+            }
+            $stats[$id] = $stageStatsQuery->count();
+            $valueStats[$id] = $stageValueStatsQuery->sum('lead_value');
         }
 
         // All tags for filters
         $tags = ContactTag::where('user_id', $user->id)->get();
+
+        // Query user's WhatsApp devices for filtering
+        $devices = \App\Models\WhatsappDevice::where('user_id', $user->id)->get();
 
         // Upcoming reminders for the user (next 24 hours, unnotified)
         $upcomingReminders = ContactReminder::where('user_id', $user->id)
@@ -189,7 +205,7 @@ class LeadController extends Controller
 
         return view('dashboard.leads.index', compact(
             'stages', 'stats', 'totalLeads', 'totalPipelineValue', 'valueStats',
-            'tags', 'search', 'tagId', 'statusFilter', 'upcomingReminders', 'maxLeads', 'allLeads'
+            'tags', 'search', 'tagId', 'statusFilter', 'deviceId', 'devices', 'upcomingReminders', 'maxLeads', 'allLeads'
         ));
     }
 
@@ -204,6 +220,7 @@ class LeadController extends Controller
         $search = $request->query('search');
         $tagId = $request->query('tag');
         $statusFilter = $request->query('status');
+        $deviceId = $request->query('device_id');
 
         $query = Contact::where('user_id', $user->id)
             ->with(['tags', 'device', 'leadStatus', 'activities']);
@@ -228,8 +245,18 @@ class LeadController extends Controller
             $query->where('lead_status_id', $statusFilter);
         }
 
-        $totalLeads = Contact::where('user_id', $user->id)->count();
-        $totalPipelineValue = Contact::where('user_id', $user->id)->sum('lead_value');
+        if ($deviceId) {
+            $query->where('device_id', $deviceId);
+        }
+
+        $totalLeadsQuery = Contact::where('user_id', $user->id);
+        $totalPipelineValueQuery = Contact::where('user_id', $user->id);
+        if ($deviceId) {
+            $totalLeadsQuery->where('device_id', $deviceId);
+            $totalPipelineValueQuery->where('device_id', $deviceId);
+        }
+        $totalLeads = $totalLeadsQuery->count();
+        $totalPipelineValue = $totalPipelineValueQuery->sum('lead_value');
 
         $leads = $query->orderBy('last_interaction', 'desc')->get([
             'id',
@@ -250,6 +277,132 @@ class LeadController extends Controller
                 ];
             })->values(),
         ]);
+    }
+
+    public function export(Request $request)
+    {
+        $user = Auth::user();
+        $search = $request->query('search');
+        $tagId = $request->query('tag');
+        $statusFilter = $request->query('status');
+        $deviceId = $request->query('device_id');
+        $format = $request->query('format', 'csv');
+
+        $query = Contact::where('user_id', $user->id)
+            ->with(['tags', 'device', 'leadStatus']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone_number', 'like', "%{$search}%")
+                    ->orWhere('whatsapp_lid', 'like', "%{$search}%")
+                    ->orWhereHas('tags', function ($tagQuery) use ($search) {
+                        $tagQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($tagId) {
+            $query->whereHas('tags', function ($q) use ($tagId) {
+                $q->where('contact_tags.id', $tagId);
+            });
+        }
+
+        if ($statusFilter) {
+            $query->where('lead_status_id', $statusFilter);
+        }
+
+        if ($deviceId) {
+            $query->where('device_id', $deviceId);
+        }
+
+        $leads = $query->orderBy('last_interaction', 'desc')->get();
+
+        $rows = $leads->map(function (Contact $lead) {
+            return [
+                'name' => $lead->name ?: '',
+                'phone' => $lead->display_phone ?: '',
+                'status' => $lead->leadStatus?->name ?: $lead->lead_status ?: '',
+                'label' => $lead->tags->pluck('name')->join(', '),
+                'value' => $lead->lead_value ?? 0,
+                'messages' => $lead->total_messages ?? 0,
+                'last_interaction' => $lead->last_interaction?->format('Y-m-d H:i:s') ?: '',
+                'agent' => $lead->agent_name ?: '',
+                'device' => $lead->device?->session_name ?: '',
+            ];
+        })->all();
+
+        if ($format === 'xlsx') {
+            if (!class_exists('\ZipArchive')) {
+                return $this->downloadCsv($rows, 'leads-export.csv');
+            }
+
+            $tmpPath = tempnam(sys_get_temp_dir(), 'leads-export');
+            $zip = new \ZipArchive();
+            $zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+            $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Leads" sheetId="1" r:id="rId1"/></sheets></workbook>');
+            $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+            $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+            $zip->addFromString('xl/worksheets/sheet1.xml', $this->buildXlsxSheet($rows));
+            $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+            $zip->close();
+
+            return response()->download($tmpPath, 'leads-export.xlsx')->deleteFileAfterSend(true);
+        }
+
+        $filename = 'leads-export-' . now()->format('YmdHi') . '.csv';
+        $path = storage_path('app/' . $filename);
+
+        $handle = fopen($path, 'w');
+        fputcsv($handle, ['name', 'phone', 'status', 'labels', 'value', 'messages', 'last_interaction', 'agent', 'device']);
+
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
+
+        fclose($handle);
+
+        return response()->download($path, $filename)->deleteFileAfterSend(true);
+    }
+
+    protected function downloadCsv(array $rows, string $filename)
+    {
+        $path = storage_path('app/' . $filename);
+        $handle = fopen($path, 'w');
+        fputcsv($handle, ['name', 'phone', 'status', 'labels', 'value', 'messages', 'last_interaction', 'agent', 'device']);
+
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
+
+        fclose($handle);
+
+        return response()->download($path, $filename)->deleteFileAfterSend(true);
+    }
+
+    protected function buildXlsxSheet(array $rows): string
+    {
+        $xml = [];
+        $xml[] = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+        $headers = ['name', 'phone', 'status', 'labels', 'value', 'messages', 'last_interaction', 'agent', 'device'];
+        $xml[] = '<row>';
+        foreach ($headers as $header) {
+            $xml[] = '<c t="inlineStr"><is><t>' . htmlspecialchars($header, ENT_QUOTES) . '</t></is></c>';
+        }
+        $xml[] = '</row>';
+
+        foreach ($rows as $row) {
+            $xml[] = '<row>';
+            foreach ($headers as $header) {
+                $value = $row[$header] ?? '';
+                $xml[] = '<c t="inlineStr"><is><t>' . htmlspecialchars((string) $value, ENT_QUOTES) . '</t></is></c>';
+            }
+            $xml[] = '</row>';
+        }
+
+        $xml[] = '</sheetData></worksheet>';
+
+        return implode('', $xml);
     }
 
     /**

@@ -19,7 +19,7 @@
                 <h3 class="text-2xl font-black mb-1">Lepaskan File di Sini</h3>
                 <p class="text-sm text-green-200/90 leading-relaxed">Letakkan file dokumen Anda di mana saja untuk langsung memulai proses upload otomatis.</p>
                 <div class="mt-6 flex flex-wrap gap-2 justify-center">
-                    @foreach(['PDF', 'DOCX', 'TXT', 'CSV', 'XLSX', 'JSON', 'MD'] as $ext)
+                    @foreach(['PDF', 'DOCX', 'TXT', 'CSV', 'XLSX', 'XLS', 'JSON', 'MD', 'HTML', 'RTF', 'ODT', 'PPT', 'PPTX', 'XML', 'LOG'] as $ext)
                         <span class="px-2.5 py-1 bg-white/10 text-white text-[10px] font-bold rounded-lg">{{ $ext }}</span>
                     @endforeach
                 </div>
@@ -80,9 +80,9 @@
                             <i data-lucide="upload-cloud" class="w-8 h-8 text-green-600"></i>
                         </div>
                         <h3 class="text-lg font-extrabold text-slate-900 mb-1">Pilih File untuk Diupload</h3>
-                        <p class="text-sm text-slate-500 mb-4">PDF, DOCX, TXT, CSV, XLSX, JSON, atau MD — maksimal 20 MB</p>
+                        <p class="text-sm text-slate-500 mb-4">PDF, DOCX, TXT, CSV, XLSX, XLS, JSON, MD, HTML, RTF, ODT, PPT, PPTX, XML, atau LOG — maksimal 20 MB</p>
 
-                        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.csv,.xlsx,.json,.md" class="hidden">
+                        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.csv,.xlsx,.xls,.json,.md,.html,.htm,.rtf,.odt,.ppt,.pptx,.xml,.log" class="hidden">
                         <button type="button"
                             onclick="event.stopPropagation(); document.getElementById('fileInput').click()"
                             class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition shadow-sm shadow-green-600/20 text-sm">
@@ -113,67 +113,65 @@
                         @if($documents->count() > 0)
                             <div class="divide-y divide-slate-50">
                                 @foreach($documents as $doc)
-                                    <div class="flex items-start gap-4 px-5 py-4 hover:bg-slate-50 transition group">
-                                        {{-- File icon --}}
-                                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0
-                                                @if(str_contains($doc->file_name, '.pdf')) bg-red-50 text-red-600
-                                                @elseif(str_contains($doc->file_name, '.docx') || str_contains($doc->file_name, '.doc')) bg-blue-50 text-blue-600
-                                                @elseif(str_contains($doc->file_name, '.xlsx') || str_contains($doc->file_name, '.csv')) bg-green-50 text-green-600
-                                                @else bg-slate-100 text-slate-500
-                                                @endif">
-                                            <i data-lucide="file-text" class="w-5 h-5"></i>
-                                        </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50 transition group">
+                                        <div class="flex items-center gap-4 min-w-0">
+                                            {{-- File icon --}}
+                                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0
+                                                    @if(str_contains($doc->file_name, '.pdf')) bg-red-50 text-red-600
+                                                    @elseif(str_contains($doc->file_name, '.docx') || str_contains($doc->file_name, '.doc')) bg-blue-50 text-blue-600
+                                                    @elseif(str_contains($doc->file_name, '.xlsx') || str_contains($doc->file_name, '.csv')) bg-green-50 text-green-600
+                                                    @else bg-slate-100 text-slate-500
+                                                    @endif">
+                                                <i data-lucide="file-text" class="w-5 h-5"></i>
+                                            </div>
 
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm font-bold text-slate-800 truncate">{{ $doc->file_name }}</p>
-                                            <p class="text-[11px] text-slate-400 mt-0.5">
-                                                {{ $doc->getFileTypeLabel() }} • {{ $doc->getFormattedFileSize() }}
-                                                @if($doc->chunk_count > 0)
-                                                    • {{ $doc->chunk_count }} bagian info
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-bold text-slate-800 truncate">{{ $doc->file_name }}</p>
+                                                <p class="text-[11px] text-slate-400 mt-0.5">
+                                                    {{ $doc->getFileTypeLabel() }} • {{ $doc->getFormattedFileSize() }}
+                                                    @if($doc->chunk_count > 0)
+                                                        • {{ $doc->chunk_count }} bagian info
+                                                    @endif
+                                                </p>
+                                                @if($doc->status === 'failed' && $doc->error_message)
+                                                    <div class="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mt-2 font-medium">
+                                                        ❌ {{ $doc->error_message }}
+                                                    </div>
                                                 @endif
-                                            </p>
-                                            @if($doc->status === 'failed' && $doc->error_message)
-                                                <div
-                                                    class="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mt-2 font-medium">
-                                                    ❌ {{ $doc->error_message }}
-                                                </div>
-                                            @endif
+                                            </div>
                                         </div>
 
-                                        <div class="flex items-center gap-3 shrink-0">
+                                        <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-14 sm:pl-0">
                                             {{-- Status badge --}}
                                             @if($doc->status === 'completed')
-                                                <span
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Digunakan AI
                                                 </span>
                                             @elseif($doc->status === 'processing')
-                                                <span
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> Sedang
-                                                    Diproses
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> Sedang Diproses
                                                 </span>
                                             @elseif($doc->status === 'failed')
-                                                <span
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">
                                                     ✕ Gagal
                                                 </span>
                                             @else
-                                                <span
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
                                                     ⏳ Menunggu
                                                 </span>
                                             @endif
 
                                             {{-- Actions --}}
-                                            <button onclick="reindexDocument({{ $doc->id }})" title="Perbarui Data AI"
-                                                class="opacity-0 group-hover:opacity-100 transition w-8 h-8 flex items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg">
-                                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                            <button onclick="deleteDocument({{ $doc->id }})" title="Hapus"
-                                                class="opacity-0 group-hover:opacity-100 transition w-8 h-8 flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-600 rounded-lg">
-                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                            </button>
+                                            <div class="flex items-center gap-2">
+                                                <button onclick="reindexDocument({{ $doc->id }})" title="Perbarui Data AI"
+                                                    class="md:opacity-0 md:group-hover:opacity-100 transition-all duration-150 w-8 h-8 flex items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg">
+                                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                                <button onclick="deleteDocument({{ $doc->id }})" title="Hapus"
+                                                    class="md:opacity-0 md:group-hover:opacity-100 transition-all duration-150 w-8 h-8 flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-600 rounded-lg">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 @endforeach
@@ -270,7 +268,7 @@
                     <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
                         <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3">📁 Format Didukung</h4>
                         <div class="flex flex-wrap gap-2">
-                            @foreach(['PDF', 'DOCX', 'TXT', 'CSV', 'XLSX', 'JSON', 'MD'] as $ext)
+                            @foreach(['PDF', 'DOCX', 'TXT', 'CSV', 'XLSX', 'XLS', 'JSON', 'MD', 'HTML', 'RTF', 'ODT', 'PPT', 'PPTX', 'XML', 'LOG'] as $ext)
                                 <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-lg">{{ $ext }}</span>
                             @endforeach
                         </div>
@@ -387,8 +385,12 @@
                     if (xhr.status === 200) {
                         const response = JSON.parse(xhr.responseText);
                         if (response.status === 'success') {
-                            progressText.textContent = '✓ Upload berhasil! Menyegarkan halaman...';
-                            setTimeout(() => location.reload(), 1500);
+                            progressText.textContent = '✓ Upload berhasil! Menyegarkan daftar...';
+                            const docItem = document.querySelector('[data-doc-id]');
+                            if (docItem) {
+                                docItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                            setTimeout(() => location.reload(), 1200);
                         } else {
                             alert('Error: ' + response.error);
                             progressDiv.classList.add('hidden');

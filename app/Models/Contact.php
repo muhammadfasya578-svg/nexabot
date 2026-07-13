@@ -22,18 +22,35 @@ class Contact extends Model
         'status',
         'lead_status',
         'lead_status_id',
+        'agent_id',
+        'agent_name',
+        'claimed_by',
+        'claimed_at',
+        'released_at',
+        'transfer_by',
+        'transfer_status',
+        'transfer_requested_to',
+        'transfer_requested_by',
+        'transfer_requested_at',
+        'lead_label',
         'lead_value',
         'reset_ai_at',
         'ai_recommended_status',
         'ai_confidence',
         'ai_recommendation_reason',
         'ai_recommendation_status',
+        'telegram_id',
+        'telegram_username',
+        'channel',
     ];
 
     protected $casts = [
         'last_interaction' => 'datetime',
         'is_blocked' => 'boolean',
         'total_messages' => 'integer',
+        'claimed_at' => 'datetime',
+        'released_at' => 'datetime',
+        'transfer_requested_at' => 'datetime',
         'reset_ai_at' => 'datetime',
     ];
 
@@ -56,6 +73,31 @@ class Contact extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'agent_id');
+    }
+
+    public function assignedAgent(): BelongsTo
+    {
+        return $this->agent();
+    }
+
+    public function claimedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'claimed_by');
+    }
+
+    public function transferRequestedToUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'transfer_requested_to');
+    }
+
+    public function transferRequestedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'transfer_requested_by');
     }
 
     /**
@@ -163,7 +205,8 @@ class Contact extends Model
             return $clean;
         }
 
-        if (str_contains($this->phone_number, '@lid') 
+        if (
+            str_contains($this->phone_number, '@lid')
             || (!empty($this->whatsapp_lid) && $clean === $this->whatsapp_lid)
             || strlen($clean) >= 14
         ) {

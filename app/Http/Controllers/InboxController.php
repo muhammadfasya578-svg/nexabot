@@ -61,13 +61,13 @@ class InboxController extends Controller
 
         // Get conversations
         if ($search) {
-            $conversations = $this->conversationService->search($user->id, $search);
+            $conversations = $this->conversationService->search($user->id, $search, $deviceId);
         } else {
             $conversations = $this->conversationService->getUserConversations($user->id, $deviceId, $filter);
         }
 
         // Get user devices
-        $devices = $user->whatsappDevices()->where('status', 'connected')->get();
+        $devices = $user->whatsappDevices()->get();
 
         // Get statistics
         $stats = $this->conversationService->getStatistics($user->id);
@@ -102,13 +102,13 @@ class InboxController extends Controller
         $search = $request->query('search');
 
         if ($search) {
-            $conversations = $this->conversationService->search($user->id, $search);
+            $conversations = $this->conversationService->search($user->id, $search, $deviceId);
         } else {
             $conversations = $this->conversationService->getUserConversations($user->id, $deviceId, $filter);
         }
 
         // Get user devices
-        $devices = $user->whatsappDevices()->where('status', 'connected')->get();
+        $devices = $user->whatsappDevices()->get();
 
         // Get statistics
         $stats = $this->conversationService->getStatistics($user->id);
@@ -117,15 +117,15 @@ class InboxController extends Controller
         $activeConversation = $conversation;
 
         return view('dashboard.inbox.index', compact(
-            'conversations', 
-            'devices', 
-            'stats', 
-            'messageStats', 
-            'filter', 
-            'search', 
-            'deviceId', 
-            'activeConversation', 
-            'messages', 
+            'conversations',
+            'devices',
+            'stats',
+            'messageStats',
+            'filter',
+            'search',
+            'deviceId',
+            'activeConversation',
+            'messages',
             'contact'
         ));
     }
@@ -199,7 +199,7 @@ class InboxController extends Controller
         // Handle attachment file upload
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
-            
+
             // Extract metadata BEFORE moving the file
             $originalName = $file->getClientOriginalName();
             $mimeType = $file->getMimeType();
@@ -255,12 +255,12 @@ class InboxController extends Controller
         try {
             $evolutionService = app(\App\Services\EvolutionApiService::class);
             $recipient = $conversation->contact->whatsappRecipient();
-            
+
             if ($attachmentData) {
                 $waMediaUrl = $attachmentData['url'];
                 $parsedUrl = parse_url($waMediaUrl);
                 $path = $parsedUrl['path'] ?? '';
-                
+
                 // Read local file and encode to base64 to avoid single-threaded deadlocks
                 $localFilePath = public_path(ltrim(rawurldecode($path), '/'));
                 if (file_exists($localFilePath)) {
@@ -315,14 +315,14 @@ class InboxController extends Controller
             Log::error('Evolution API Send Message Exception', [
                 'error' => $e->getMessage(),
             ]);
-            
+
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error' => $e->getMessage(),
                 ], 500);
             }
-            
+
             return redirect()->back()->with('error', 'Gagal mengirim pesan: ' . $e->getMessage());
         }
 
@@ -466,31 +466,38 @@ class InboxController extends Controller
     {
         $user = Auth::user();
         $deviceId = $request->query('device');
-        $filter   = $request->query('filter', 'all');
-        $search   = $request->query('search');
+        $filter = $request->query('filter', 'all');
+        $search = $request->query('search');
         // Timestamp: only return conversations whose last_message_at is after this
-        $since    = $request->query('since'); // ISO8601 string
+        $since = $request->query('since'); // ISO8601 string
 
         if ($search) {
-            $conversations = $this->conversationService->search($user->id, $search);
+            $conversations = $this->conversationService->search($user->id, $search, $deviceId);
         } else {
             $conversations = $this->conversationService->getUserConversations($user->id, $deviceId, $filter);
         }
 
+        if ($since) {
+            $conversations = $conversations->filter(function ($c) use ($since) {
+                return !$c->last_message_at || $c->last_message_at->greaterThan($since);
+            });
+        }
+
         $data = $conversations->map(function ($c) {
             return [
-                'id'               => $c->id,
-                'contact_name'     => $c->contact->name ?? 'Unknown',
-                'contact_phone'    => $c->contact->display_phone ?? '',
-                'contact_avatar'   => $c->contact->profile_picture,
-                'last_message'     => \Illuminate\Support\Str::limit($c->last_message, 50) ?? '',
-                'last_message_at'  => $c->last_message_at?->toIso8601String(),
+                'id' => $c->id,
+                'contact_name' => $c->contact->name ?? 'Unknown',
+                'contact_phone' => $c->contact->display_phone ?? '',
+                'contact_avatar' => $c->contact->profile_picture,
+                'last_message' => \Illuminate\Support\Str::limit($c->last_message, 50) ?? '',
+                'last_message_at' => $c->last_message_at?->toIso8601String(),
                 'last_message_human' => $c->last_message_at?->diffForHumans() ?? '-',
-                'unread_count'     => $c->unread_count,
-                'is_pinned'        => (bool) $c->is_pinned,
-                'is_muted'         => (bool) $c->is_muted,
-                'is_archived'      => (bool) $c->is_archived,
-                'is_ai_paused'     => (bool) $c->is_ai_paused,
+                'unread_count' => $c->unread_count,
+                'is_pinned' => (bool) $c->is_pinned,
+                'is_muted' => (bool) $c->is_muted,
+                'is_archived' => (bool) $c->is_archived,
+                'is_ai_paused' => (bool) $c->is_ai_paused,
+                'device_name' => $c->device ? ($c->device->profile_name ?: $c->device->session_name) : null,
             ];
         });
 
@@ -525,26 +532,26 @@ class InboxController extends Controller
 
         $data = $allMessages->map(function ($m) {
             return [
-                'id'              => $m->id,
-                'direction'       => $m->direction,
-                'message_text'    => $m->message_text,
-                'message_type'    => $m->message_type,
-                'status'          => $m->status,
-                'ai_reply'        => (bool) $m->ai_reply,
-                'created_at'      => $m->created_at->format('H:i'),
-                'is_revoked'      => $m->message_type === 'revoke',
-                'attachments'     => $m->attachments->map(fn($a) => [
-                    'file_url'  => $a->file_url,
+                'id' => $m->id,
+                'direction' => $m->direction,
+                'message_text' => $m->message_text,
+                'message_type' => $m->message_type,
+                'status' => $m->status,
+                'ai_reply' => (bool) $m->ai_reply,
+                'created_at' => $m->created_at->format('H:i'),
+                'is_revoked' => $m->message_type === 'revoke',
+                'attachments' => $m->attachments->map(fn($a) => [
+                    'file_url' => $a->file_url,
                     'file_name' => $a->file_name,
                     'mime_type' => $a->mime_type,
                     'file_size' => $a->getFormattedFileSize(),
-                    'is_image'  => $a->isImage(),
-                    'is_audio'  => $a->isAudio(),
+                    'is_image' => $a->isImage(),
+                    'is_audio' => $a->isAudio(),
                 ]),
                 'reply_to_message_id' => $m->reply_to_message_id,
-                'reply_to_message'    => $m->replyTo ? [
-                    'id'          => $m->replyTo->id,
-                    'text'        => $m->replyTo->message_text,
+                'reply_to_message' => $m->replyTo ? [
+                    'id' => $m->replyTo->id,
+                    'text' => $m->replyTo->message_text,
                     'is_outbound' => $m->replyTo->isOutbound(),
                 ] : null,
             ];

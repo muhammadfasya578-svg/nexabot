@@ -79,9 +79,9 @@
 
         <!-- Filters & Search Bar -->
         <div
-            class="bg-white rounded-2xl border border-slate-100 p-4 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            class="bg-white rounded-2xl border border-slate-100 p-4 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <form method="GET" action="{{ route('dashboard.leads.index') }}"
-                class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:max-w-2xl">
+                class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:max-w-2xl xl:max-w-3xl">
                 <!-- Search -->
                 <div class="relative flex-1">
                     <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
@@ -116,7 +116,22 @@
                         class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
                 </div>
 
-                @if($search || $tagId || $statusFilter)
+                <!-- Device Filter -->
+                <div class="relative">
+                    <select name="device_id" onchange="this.form.submit()"
+                        class="w-full pl-3 pr-8 py-2 bg-slate-55/40 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
+                        <option value="">Semua Device</option>
+                        @foreach($devices as $dev)
+                            <option value="{{ $dev->id }}" {{ $deviceId == $dev->id ? 'selected' : '' }}>
+                                {{ $dev->profile_name ?: $dev->session_name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <i data-lucide="chevron-down"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
+                </div>
+
+                @if($search || $tagId || $statusFilter || $deviceId)
                     <a href="{{ route('dashboard.leads.index') }}"
                         class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold text-center transition">
                         Reset
@@ -124,12 +139,37 @@
                 @endif
             </form>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap lg:justify-end shrink-0">
                 <a href="{{ route('dashboard.leads.pipeline') }}"
                     class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition border border-slate-200">
                     <i data-lucide="settings" class="w-4 h-4"></i>
                     Kelola Pipeline
                 </a>
+
+                <!-- Export Dropdown -->
+                <div class="relative" x-data="{ open: false }">
+                    <button type="button" @click="open = !open" @click.outside="open = false"
+                        class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition border border-slate-200">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Export
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+                    <div x-show="open" x-transition
+                        class="absolute right-0 mt-1.5 w-36 bg-white border border-slate-150 rounded-xl shadow-lg z-50 py-1"
+                        style="display: none;">
+                        <a href="{{ route('dashboard.leads.export', array_merge(request()->query(), ['format' => 'csv'])) }}"
+                            class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400"></i>
+                            Export CSV
+                        </a>
+                        <a href="{{ route('dashboard.leads.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}"
+                            class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-green-600"></i>
+                            Export XLSX
+                        </a>
+                    </div>
+                </div>
+
                 <a href="{{ route('dashboard.contacts.create') }}"
                     class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
                     <i data-lucide="plus" class="w-4 h-4"></i>
@@ -181,6 +221,17 @@
                                                 class="text-[10px] font-extrabold text-emerald-600 shrink-0">Rp{{ number_format($lead->lead_value, 0, ',', '.') }}</span>
                                         @endif
                                     </div>
+
+                                    @if($lead->device)
+                                        <div class="flex items-center gap-1.5 text-[9px] font-bold text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-2 py-0.5 w-fit mb-3">
+                                            <i data-lucide="smartphone" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                            <span class="truncate max-w-[120px]">{{ $lead->device->profile_name ?: $lead->device->session_name }}</span>
+                                            @if($lead->device->phone_number)
+                                                <span class="text-slate-300">|</span>
+                                                <span class="text-[8px] font-medium text-slate-400 shrink-0">{{ $lead->device->phone_number }}</span>
+                                            @endif
+                                        </div>
+                                    @endif
 
                                     <!-- Tags inside card -->
                                     @if($lead->tags->count() > 0)
@@ -263,7 +314,7 @@
                                     </div>
 
                                     <!-- Quick Actions Panel (always visible on mobile, hover-only on desktop) -->
-                                    <div class="absolute inset-x-0 bottom-0 bg-slate-50 border-t border-slate-100 rounded-b-xl px-3 py-2 flex items-center justify-between opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 z-20"
+                                    <div class="absolute inset-x-0 bottom-0 bg-slate-50 border-t border-slate-100 rounded-b-xl px-3 py-2 flex items-center justify-between opacity-100 transition-opacity duration-200 z-20"
                                         onclick="event.stopPropagation()">
                                         <div class="flex items-center gap-2">
                                             <!-- WhatsApp Chat Link in Inbox -->
@@ -1337,6 +1388,7 @@
             search: @json($search),
             tag: @json($tagId),
             status: @json($statusFilter),
+            device_id: @json($deviceId),
         };
         for (const [key, value] of Object.entries(pollData)) {
             if (value !== null && value !== undefined && value !== '') {
@@ -1398,6 +1450,6 @@
                 .catch(err => console.error("Error polling leads:", err));
         }
 
-        setInterval(checkForLeadUpdates, 15000);
+        setInterval(checkForLeadUpdates, 3000);
     </script>
 @endsection

@@ -113,17 +113,16 @@
                     <div class="flex items-center gap-3">
                         <div
                             class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/5 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
-                            <i data-lucide="cpu" class="h-5 w-5"></i>
+                            <i data-lucide="users" class="h-5 w-5"></i>
                         </div>
                         <span
-                            class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Workflow
-                            System</span>
+                            class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Users Registered</span>
                     </div>
                     <div class="mt-4">
-                        <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 font-sans">AI
-                            Powered</span>
-                        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Sistem cerdas berbasis kecerdasan buatan.
-                        </p>
+                        <span
+                            class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 font-sans counter-value"
+                            data-target="{{ $userCount ?? 0 }}">0</span>
+                        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Pengguna Terdaftar</p>
                     </div>
                 </div>
 
@@ -136,19 +135,16 @@
                     <div class="flex items-center gap-3">
                         <div
                             class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/5 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
-                            <i data-lucide="layers" class="h-5 w-5"></i>
+                            <i data-lucide="activity" class="h-5 w-5"></i>
                         </div>
                         <span
-                            class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Platform
-                            Platform</span>
+                            class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">Active Accounts</span>
                     </div>
                     <div class="mt-4">
                         <span
                             class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 font-sans counter-value"
-                            data-target="10">0</span><span
-                            class="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-600">+</span>
-                        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Satu dashboard untuk seluruh operasional bisnis Anda.
-                        </p>
+                            data-target="{{ $activeSubscriptionCount ?? 0 }}">0</span>
+                        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Akun Aktif saat ini</p>
                     </div>
                 </div>
             </div>

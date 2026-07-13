@@ -169,7 +169,7 @@
                                 ];
                             } elseif ($pkg->slug === 'pro') {
                                 $features = [
-                                    '1 WhatsApp Device',
+                                    '2 WhatsApp Devices',
                                     'AI Chatbot',
                                     'CRM Leads & AI Lead Assistant',
                                     'Broadcast & Follow Up',
@@ -185,7 +185,7 @@
                                 ];
                             } elseif ($pkg->slug === 'pro-ai') {
                                 $features = [
-                                    '1 WhatsApp Device',
+                                    '2 WhatsApp Devices',
                                     'AI Chatbot',
                                     'CRM Leads & AI Lead Assistant',
                                     'Broadcast & Follow Up',
@@ -205,7 +205,7 @@
                                     'Multi User & Permission Management',
                                     'Audit Log & Workspace Activity',
                                     'Team Performance Monitoring',
-                                    '1 WhatsApp Device',
+                                    '5 WhatsApp Devices',
                                     'Menggunakan API AI milik sendiri (BYOK)'
                                 ];
                                 $notIncluded = [
@@ -217,7 +217,7 @@
                                     'Multi User & Permission Management',
                                     'Audit Log & Workspace Activity',
                                     'Team Performance Monitoring',
-                                    '1 WhatsApp Device',
+                                    '5 WhatsApp Devices',
                                     'Termasuk 33.300.000 Token AI / Bulan'
                                 ];
                                 $notIncluded = [
@@ -331,7 +331,7 @@
                                     'Semua Fitur Pro',
                                     'AI Included (10 Juta Token / Bulan)',
                                     'Tampilkan badge AI Included',
-                                    '1 WhatsApp Device',
+                                    '2 WhatsApp Devices',
                                     'CRM Leads & AI Lead Assistant',
                                     'Broadcast & Follow Up',
                                     'Workflow Automation & Knowledge Base'
@@ -343,7 +343,7 @@
                                     'Tampilkan badge AI Included',
                                     'Multi User & Permission Management',
                                     'Audit Log & Workspace Activity',
-                                    '1 WhatsApp Device'
+                                    '5 WhatsApp Devices'
                                 ];
                             }
 

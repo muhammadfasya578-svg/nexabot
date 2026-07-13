@@ -31,6 +31,9 @@ class AISetting extends Model
         'fallback_api_key',
         'fallback_base_url',
         'context_limit',
+        'ai_engine',
+        'local_server_url',
+        'local_server_model',
     ];
 
     protected $casts = [
@@ -40,6 +43,37 @@ class AISetting extends Model
         'auto_reply_delay' => 'integer',
         'context_limit' => 'integer',
     ];
+
+    /**
+     * Get the active connection accessor to seamlessly support local server engine.
+     */
+    public function getActiveConnectionAttribute()
+    {
+        if (($this->attributes['ai_engine'] ?? 'byok') === 'nexabot_ai_server') {
+            $localUrl = $this->attributes['local_server_url'] ?? 'http://100.100.10.10:11434';
+            if (empty($localUrl)) {
+                $localUrl = 'http://100.100.10.10:11434';
+            }
+            if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
+                $localUrl = rtrim($localUrl, '/') . '/v1';
+            }
+            $connection = new UserAIConnection();
+            $connection->provider = 'openai_compatible';
+            $connection->api_key = '';
+            $connection->custom_url = $localUrl;
+            $connection->selected_model = $this->attributes['local_server_model'] ?? null;
+            $connection->status = 'connected';
+            return $connection;
+        }
+
+        if ($this->relationLoaded('activeConnection')) {
+            return $this->getRelation('activeConnection');
+        }
+
+        $connection = $this->getRelationshipFromMethod('activeConnection');
+        $this->setRelation('activeConnection', $connection);
+        return $connection;
+    }
 
     /**
      * Get the active connection for the AI settings.

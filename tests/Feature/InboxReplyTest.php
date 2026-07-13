@@ -173,4 +173,95 @@ class InboxReplyTest extends TestCase
         $this->assertNotNull($replyMessage);
         $this->assertEquals($original->id, $replyMessage->reply_to_message_id);
     }
+
+    public function test_inbox_device_filtering()
+    {
+        $user = User::create([
+            'name' => 'Test User',
+            'email' => 'john@nexabot.click',
+            'google_id' => 'google_john_123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $package = Package::create([
+            'name' => 'Business',
+            'slug' => 'business',
+            'description' => 'Business package',
+            'price' => 500000,
+            'features' => json_encode(['whatsapp_limit' => 5]),
+        ]);
+
+        Subscription::create([
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+        
+        $device1 = WhatsappDevice::create([
+            'user_id' => $user->id,
+            'session_name' => 'session-1',
+            'phone_number' => '628123456781',
+            'status' => 'connected'
+        ]);
+
+        $device2 = WhatsappDevice::create([
+            'user_id' => $user->id,
+            'session_name' => 'session-2',
+            'phone_number' => '628123456782',
+            'status' => 'connected'
+        ]);
+
+        $contact1 = Contact::create([
+            'user_id' => $user->id,
+            'phone_number' => '628123456789',
+            'name' => 'Alice Smith'
+        ]);
+
+        $contact2 = Contact::create([
+            'user_id' => $user->id,
+            'phone_number' => '628123456790',
+            'name' => 'Bob Jones'
+        ]);
+
+        $conversation1 = Conversation::create([
+            'user_id' => $user->id,
+            'contact_id' => $contact1->id,
+            'device_id' => $device1->id,
+            'last_message_at' => now()
+        ]);
+
+        $conversation2 = Conversation::create([
+            'user_id' => $user->id,
+            'contact_id' => $contact2->id,
+            'device_id' => $device2->id,
+            'last_message_at' => now()
+        ]);
+
+        // 1. Fetch conversations filtering by device1
+        $response1 = $this->actingAs($user)
+            ->get(route('dashboard.inbox', ['device' => $device1->id]));
+
+        $response1->assertStatus(200);
+        $response1->assertSee($contact1->name);
+        $response1->assertDontSee($contact2->name);
+
+        // 2. Fetch conversations filtering by device2
+        $response2 = $this->actingAs($user)
+            ->get(route('dashboard.inbox', ['device' => $device2->id]));
+
+        $response2->assertStatus(200);
+        $response2->assertSee($contact2->name);
+        $response2->assertDontSee($contact1->name);
+
+        // 3. Poll conversations filtering by device1
+        $pollResponse = $this->actingAs($user)
+            ->getJson(route('dashboard.inbox.poll', ['device' => $device1->id]));
+
+        $pollResponse->assertStatus(200);
+        $pollResponse->assertJsonFragment(['contact_name' => $contact1->name]);
+        $pollResponse->assertJsonMissing(['contact_name' => $contact2->name]);
+    }
 }

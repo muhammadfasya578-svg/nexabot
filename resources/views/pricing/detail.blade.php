@@ -57,6 +57,7 @@
             'description' => 'Paket WhatsApp Automation dan AI Chatbot untuk bisnis yang ingin melakukan follow up otomatis, meningkatkan closing penjualan, dan mengelola lead secara lebih efektif melalui WhatsApp.',
             'features' => [
                 'Semua Fitur Paket Free',
+                'Koneksi 2 nomor WhatsApp aktif',
                 'Follow Up Otomatis (Mengirim pengingat terjadwal)',
                 'Deteksi Intent & Keyword AI yang natural',
                 'Notifikasi Order Masuk otomatis ke WhatsApp',
@@ -104,6 +105,7 @@
             'description' => 'Solusi WhatsApp Chatbot AI dan Business Automation lengkap dengan dashboard monitoring, WhatsApp Broadcast, Lead Management, serta integrasi Google Sheets untuk kebutuhan bisnis yang berkembang.',
             'features' => [
                 'Semua Fitur Paket Pro',
+                'Koneksi 5 nomor WhatsApp aktif',
                 'Dashboard Analitik Performa Closing & Chat',
                 'Sistem Multi-Admin (Hak akses tim CS tak terbatas)',
                 'Penyimpanan database pelanggan tersentralisasi',
@@ -151,6 +153,7 @@
             'description' => 'Paket WhatsApp Automation dan AI Chatbot dengan kuota AI bawaan sebesar 10 juta token per bulan. Anda tidak perlu repot melakukan setup API AI sendiri.',
             'features' => [
                 'Semua Fitur Paket Pro',
+                'Koneksi 2 nomor WhatsApp aktif',
                 'AI Included (Kuota 10.000.000 Token / Bulan)',
                 'Tidak perlu menyiapkan API AI sendiri (BYOK)',
                 'Deteksi Intent & Keyword AI yang natural',
@@ -186,6 +189,7 @@
             'description' => 'Solusi WhatsApp Chatbot AI lengkap dengan kuota AI bawaan sebesar 33,3 juta token per bulan untuk kebutuhan tim CS dan kolaborasi bisnis berkembang.',
             'features' => [
                 'Semua Fitur Paket Business',
+                'Koneksi 5 nomor WhatsApp aktif',
                 'AI Included (Kuota 33.300.000 Token / Bulan)',
                 'Tidak perlu menyiapkan API AI sendiri (BYOK)',
                 'Sistem Multi-Admin (Hak akses tim CS tak terbatas)',

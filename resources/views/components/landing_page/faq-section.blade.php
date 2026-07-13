@@ -28,14 +28,14 @@
             perusahaan yang membutuhkan sistem customer service otomatis 24 jam.
         </p>
     </div>
-    <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 justify-center">
         @php
             $plans = [
                 ['slug' => 'Basic Chatbot', 'name' => 'Free', 'price' => 'Gratis/bulan', 'original_price' => null, 'features' => ['Auto reply', 'Keyword response', 'Template chat', '1 nomor WhatsApp'], 'highlight' => false , 'url' => 'basic', 'coming_soon' => false],
-                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp149.000/bulan', 'original_price' => 'Rp299.000/bulan', 'features' => ['Semua fitur Free', 'Follow up otomatis', 'AI keyword', 'Custom flow', 'Manajemen Tim (2 Anggota)'], 'highlight' => false, 'url' => 'pro', 'coming_soon' => false],
-                ['slug' => 'Pro + AI', 'name' => 'Pro + AI', 'price' => 'Rp249.000/bulan', 'original_price' => 'Rp499.000/bulan', 'features' => ['Semua fitur Pro', 'AI Included (10M Token)', 'Tidak perlu setup API AI sendiri'], 'highlight' => true, 'url' => 'pro-ai', 'coming_soon' => false],
-                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp349.000/bulan', 'original_price' => 'Rp699.000/bulan', 'features' => ['Semua fitur Pro', 'Analytics & Live Monitor', 'Broadcast WhatsApp', 'Akses Tim Granular (10 Anggota)', 'Audit Logs'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
-                ['slug' => 'Business + AI', 'name' => 'Business + AI', 'price' => 'Rp499.000/bulan', 'original_price' => 'Rp999.000/bulan', 'features' => ['Semua fitur Business', 'AI Included (33.3M Token)', 'Tidak perlu setup API AI sendiri'], 'highlight' => false, 'url' => 'business-ai', 'coming_soon' => false],
+                ['slug' => 'Pro Automation', 'name' => 'Pro', 'price' => 'Rp149.000/bulan', 'original_price' => 'Rp299.000/bulan', 'features' => ['Semua fitur Free', '2 nomor WhatsApp', 'Follow up otomatis', 'AI keyword', 'Custom flow', 'Manajemen Tim (2 Anggota)'], 'highlight' => false, 'url' => 'pro', 'coming_soon' => false],
+                ['slug' => 'Pro + AI', 'name' => 'Pro + AI', 'price' => 'Rp249.000/bulan', 'original_price' => 'Rp499.000/bulan', 'features' => ['Semua fitur Pro', '2 nomor WhatsApp', 'AI Included (10M Token)', 'Tidak perlu setup API AI sendiri'], 'highlight' => true, 'url' => 'pro-ai', 'coming_soon' => false],
+                ['slug' => 'Business AI Suite', 'name' => 'Business', 'price' => 'Rp349.000/bulan', 'original_price' => 'Rp699.000/bulan', 'features' => ['Semua fitur Pro', '5 nomor WhatsApp', 'Analytics & Live Monitor', 'Broadcast WhatsApp', 'Akses Tim Granular (10 Anggota)', 'Audit Logs'], 'highlight' => false, 'url' => 'business', 'coming_soon' => false],
+                ['slug' => 'Business + AI', 'name' => 'Business + AI', 'price' => 'Rp499.000/bulan', 'original_price' => 'Rp999.000/bulan', 'features' => ['Semua fitur Business', '5 nomor WhatsApp', 'AI Included (33.3M Token)', 'Tidak perlu setup API AI sendiri'], 'highlight' => false, 'url' => 'business-ai', 'coming_soon' => false],
             ];
         @endphp
         @foreach ($plans as $plan)
@@ -45,7 +45,7 @@
                     : ($plan['coming_soon'] ? 'border border-amber-200 bg-amber-50/40' : 'bg-white');
             @endphp
             <div
-                class="rounded-[2rem] p-8 shadow-[0_30px_100px_rgba(15,23,42,0.1)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 hover:shadow-[0_40px_80px_rgba(15,23,42,0.15)] {{ $cardClass }} flex flex-col justify-between">
+                class="w-full max-w-md mx-auto rounded-[2rem] p-8 shadow-[0_30px_100px_rgba(15,23,42,0.1)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 hover:shadow-[0_40px_80px_rgba(15,23,42,0.15)] {{ $cardClass }} flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between gap-3">
                         <div>

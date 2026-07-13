@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'status', 'onboarding_completed', 'onboarding_completed_at', 'dashboard_tour_completed', 'dashboard_tour_completed_at', 'business_type', 'business_goal', 'checklist_completed', 'checklist_completed_at'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'google_id', 'avatar', 'status', 'onboarding_completed', 'onboarding_completed_at', 'dashboard_tour_completed', 'dashboard_tour_completed_at', 'business_type', 'business_goal', 'checklist_completed', 'checklist_completed_at'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasRoles;
 
     /**
      * Get the attributes that should be cast.
@@ -41,22 +42,22 @@ class User extends Authenticatable
                 if (!$value) {
                     return null;
                 }
-                
+
                 // If already a full URL, return as is
                 if (str_starts_with($value, 'http')) {
                     return $value;
                 }
-                
+
                 // If it's just a filename, generate storage URL
                 if (!str_contains($value, '/')) {
                     return asset('storage/avatars/' . $value);
                 }
-                
+
                 // If it contains storage/ path
                 if (str_contains($value, 'storage/')) {
                     return asset($value);
                 }
-                
+
                 // Default: treat as avatar subdirectory filename
                 return asset('storage/avatars/' . $value);
             }
@@ -96,7 +97,7 @@ class User extends Authenticatable
             ->where('status', 'active')
             ->where(function ($query) {
                 $query->whereNull('expired_at')
-                      ->orWhere('expired_at', '>', now());
+                    ->orWhere('expired_at', '>', now());
             })
             ->first();
     }
@@ -110,7 +111,7 @@ class User extends Authenticatable
             ->where('status', 'active')
             ->where(function ($query) {
                 $query->whereNull('expired_at')
-                      ->orWhere('expired_at', '>', now());
+                    ->orWhere('expired_at', '>', now());
             })
             ->exists();
     }
@@ -145,9 +146,9 @@ class User extends Authenticatable
 
         return match ($packageSlug) {
             'basic' => 1,
-            'pro', 'pro-ai' => 1,
+            'pro', 'pro-ai' => 2,
+            'business', 'business-ai' => 5,
             'smart-admission' => 5,
-            'business', 'business-ai' => 1,
             default => 1,
         };
     }
@@ -159,6 +160,34 @@ class User extends Authenticatable
             return false;
         }
         return in_array($sub->package->slug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
+    }
+
+    /**
+     * Check if the user is authorized to use the NexaBot AI Server engine.
+     * Normally only for AI-included packages (pro-ai, business-ai).
+     * Bypassed/opened for all packages for a duration of 1 month (30 days) from subscription start.
+     */
+    public function canAccessAIServer(): bool
+    {
+        $sub = $this->activeSubscription();
+        if (!$sub) {
+            return false;
+        }
+
+        $packageSlug = $sub->package->slug;
+
+        // AI-included packages have unlimited access
+        if (in_array($packageSlug, ['pro-ai', 'business-ai'])) {
+            return true;
+        }
+
+        // Other packages get a 1-month trial (30 days) starting from the subscription start date
+        $startedAt = $sub->started_at ?? $sub->created_at;
+        if ($startedAt) {
+            return $startedAt->diffInDays(now()) <= 30;
+        }
+
+        return false;
     }
 
     /**

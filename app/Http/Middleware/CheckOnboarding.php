@@ -44,6 +44,7 @@ class CheckOnboarding
                 'dashboard.billing',
                 'dashboard.profile',
                 'dashboard.profile.update',
+                'dashboard.profile.logout-others',
                 'logout',
             ];
 

@@ -134,6 +134,11 @@
                             onmouseover="this.style.color='#16a34a'" onmouseout="this.style.color='#64748b'"><span
                                 style="width:6px;height:6px;border-radius:50%;background:#cbd5e1;flex-shrink:0;"></span>Fitur</a>
                     </li>
+                    <li><a href="{{ url('/#testimonials') }}"
+                            style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:#64748b; text-decoration:none;"
+                            onmouseover="this.style.color='#16a34a'" onmouseout="this.style.color='#64748b'"><span
+                                style="width:6px;height:6px;border-radius:50%;background:#cbd5e1;flex-shrink:0;"></span>Testimoni</a>
+                    </li>
                     <li><a href="{{ url('/#pricing') }}"
                             style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:#64748b; text-decoration:none;"
                             onmouseover="this.style.color='#16a34a'" onmouseout="this.style.color='#64748b'"><span
@@ -197,9 +202,8 @@
                             <p
                                 style="margin:0 0 2px 0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8;">
                                 Email</p>
-                            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=muhammadfasya578@gmail.com&su=Halo"
-                                target="_blank" style="font-size:13.5px; color:#64748b; text-decoration:none;">Email
-                                Kami</a>
+                            <a href="mailto:nexabot.click@gmail.com"
+                                style="font-size:13.5px; color:#64748b; text-decoration:none;">nexabot.click@gmail.com</a>
                         </div>
                     </div>
 

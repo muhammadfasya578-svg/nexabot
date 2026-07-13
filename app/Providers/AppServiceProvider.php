@@ -52,6 +52,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register Super Admin bypass gate
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return $user->hasRole('Super Admin') ? true : null;
+        });
+
         // Force HTTPS in production
         if (str_starts_with(config('app.url'), 'https://') && !app()->isLocal()) {
             \Illuminate\Support\Facades\URL::forceScheme('https');

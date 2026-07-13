@@ -549,9 +549,9 @@
                             @endcan
 
                             @can('partner.view')
-                                <a href="{{ route('admin.founding-partners') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.founding-partners') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
+                                <a href="{{ route('admin.founding-partners.index') }}"
+                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.founding-partners*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                                    <i data-lucide="handshake" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Founding Partner</span>
                                 </a>
                             @endcan
@@ -594,6 +594,11 @@
                                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.cms') ? 'sidebar-active' : 'sidebar-inactive' }}">
                                     <i data-lucide="layout-template" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Landing Page</span>
+                                </a>
+                                <a href="{{ route('admin.testimonials.index') }}"
+                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.testimonials*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                                    <i data-lucide="star" class="w-4 h-4 shrink-0"></i>
+                                    <span x-show="!sidebarCollapsed">Testimonials</span>
                                 </a>
                             @endcan
 
@@ -895,11 +900,14 @@
         </div>
     </div>
 
+    @yield('modals')
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     {{-- Initialize Lucide Icons --}}
     <script>
         lucide.createIcons();
     </script>
+    @yield('scripts')
 </body>
 
 </html>

@@ -54,6 +54,12 @@ class AIResponseService
             throw new \Exception('AI is not enabled for this user');
         }
 
+        if (($aiSetting->ai_engine ?? 'byok') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
+            throw new \Exception('Masa trial NexaBot AI Server Anda telah berakhir. Silakan upgrade paket Anda ke paket Pro + AI atau Business + AI.');
+        }
+
+        $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
+
         $connection = $aiSetting->activeConnection;
 
         // Check daily limit
@@ -259,7 +265,7 @@ class AIResponseService
             $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan. PENTING: Balas dengan SINGKAT, NATURAL, dan ON POINT. Maksimal 2-3 kalimat pendek. JANGAN mengirim pesan yang terlalu panjang. JANGAN memborbardir pelanggan dengan banyak pertanyaan sekaligus dalam bentuk list/angka (seperti 1. 2. 3.). Tanyakan informasi SATU PER SATU secara bertahap seperti manusia mengobrol biasa di WhatsApp. Anda BOLEH menggunakan tanda bintang (*) untuk bold penekanan kata penting.";
 
             // Inject Strict SOP compliance rules
-            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $aiSetting->fallback_message);
+            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $fallbackMessage);
 
             // Validate prompt length
             if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
@@ -295,9 +301,17 @@ class AIResponseService
             $connectionFailure = false;
             $response = null;
 
+            // Determine if we are using the local AI server engine.
+            // Local AI servers have no cloud rate limits, so the circuit breaker must never block them.
+            $isLocalAIEngine = ($aiSetting->ai_engine ?? 'byok') === 'nexabot_ai_server';
+
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
-                if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
+
+                // Only apply circuit-breaker for cloud providers, NOT for local AI server.
+                $cbActive = !$isLocalAIEngine && \Illuminate\Support\Facades\Cache::has($cbKey);
+
+                if ($cbActive) {
                     $connectionFailure = true;
                     Log::warning("AIResponseService: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
                         'user_id' => $user->id
@@ -348,15 +362,18 @@ class AIResponseService
                         // infrastructure failures. Client-side errors (401 invalid key, 422 provider
                         // validation) must NOT set the CB — they indicate a config issue, not an
                         // outage, and would permanently block the fallback chain if the CB fired.
+                        // Also never trip the CB for local AI server.
                         $errorMessage = $e->getMessage();
-                        $isCbWorthy = str_starts_with($errorMessage, '[rate_limit]') ||
+                        $isCbWorthy = !$isLocalAIEngine && (
+                            str_starts_with($errorMessage, '[rate_limit]') ||
                             str_starts_with($errorMessage, '[infra_error]') ||
                             // Legacy messages without tags (other drivers, Gemini, etc.)
                             (str_contains(strtolower($errorMessage), 'rate limit') ||
                              str_contains(strtolower($errorMessage), 'ratelimit') ||
                              str_contains(strtolower($errorMessage), 'quota') ||
                              str_contains(strtolower($errorMessage), '429') ||
-                             str_contains(strtolower($errorMessage), 'too many requests'));
+                             str_contains(strtolower($errorMessage), 'too many requests'))
+                        );
 
                         // Exclude tagged client errors from the CB even if they happen to
                         // contain keywords like "quota" in the body.
@@ -485,7 +502,7 @@ class AIResponseService
                     $responseTime = round((microtime(true) - $startTime) * 1000);
                     return [
                         'status'           => 'fallback',
-                        'response'         => $aiSetting->fallback_message,
+                        'response'         => $fallbackMessage,
                         'tokens_used'      => 0,
                         'response_time_ms' => $responseTime,
                         'error'            => 'All platform fallback keys are circuit-broken',
@@ -527,7 +544,7 @@ class AIResponseService
                     $responseTime = round((microtime(true) - $startTime) * 1000);
                     return [
                         'status'           => 'fallback',
-                        'response'         => $aiSetting->fallback_message,
+                        'response'         => $fallbackMessage,
                         'tokens_used'      => 0,
                         'response_time_ms' => $responseTime,
                         'error'            => $geminiEx->getMessage(),
@@ -543,7 +560,7 @@ class AIResponseService
                 $responseTime = round((microtime(true) - $startTime) * 1000);
                 return [
                     'status'          => 'fallback',
-                    'response'        => $aiSetting->fallback_message,
+                    'response'        => $fallbackMessage,
                     'tokens_used'     => 0,
                     'response_time_ms'=> $responseTime,
                     'error'           => 'All providers returned empty content',
@@ -563,7 +580,7 @@ class AIResponseService
                 $responseTime = round((microtime(true) - $startTime) * 1000);
                 return [
                     'status'          => 'fallback',
-                    'response'        => $aiSetting->fallback_message,
+                    'response'        => $fallbackMessage,
                     'tokens_used'     => 0,
                     'response_time_ms'=> $responseTime,
                     'error'           => 'Response was empty after cleaning',
@@ -660,7 +677,7 @@ class AIResponseService
             // Return fallback message
             return [
                 'status' => 'fallback',
-                'response' => $aiSetting->fallback_message,
+                'response' => $fallbackMessage,
                 'tokens_used' => 0,
                 'response_time_ms' => $responseTime,
                 'error' => $e->getMessage(),
@@ -679,6 +696,13 @@ class AIResponseService
             return [
                 'status' => 'error',
                 'message' => 'AI is not enabled',
+            ];
+        }
+
+        if (($aiSetting->ai_engine ?? 'byok') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
+            return [
+                'status' => 'error',
+                'message' => 'Masa trial NexaBot AI Server Anda telah berakhir. Silakan upgrade paket Anda ke paket Pro + AI atau Business + AI.',
             ];
         }
 

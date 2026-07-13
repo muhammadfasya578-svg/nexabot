@@ -1,48 +1,65 @@
 @extends('dashboard.layout')
 
-@section('title', 'My Profile')
+@section('title', 'Profil Saya')
 @section('page_title', 'Profil Saya')
 
 @section('content')
 <div class="space-y-8 animate-fadeIn">
     
-    {{-- Profile Details --}}
+    {{-- Toast/Flash Messages --}}
+    @if (session('success'))
+        <div class="max-w-2xl p-4 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+            <div>{{ session('success') }}</div>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="max-w-2xl p-4 bg-red-50 border border-red-100 text-red-800 rounded-2xl text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-red-600"></i>
+            <div>{{ session('error') }}</div>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="max-w-2xl p-4 bg-red-50 border border-red-100 text-red-800 rounded-2xl text-xs font-semibold space-y-1">
+            <ul class="list-disc pl-4 space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    {{-- Profile Details Card --}}
     <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl">
         <div class="p-6 md:p-8 border-b border-slate-50">
             <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Detail Profil Akun</h3>
-            <p class="text-xs text-slate-400 mt-1 font-medium">Perbarui profil tampilan Anda atau kelola akun Anda.</p>
+            <p class="text-xs text-slate-400 mt-1 font-medium">Perbarui informasi profil Anda atau kelola kontak terdaftar.</p>
         </div>
 
         <form action="{{ route('dashboard.profile.update') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="p-6 md:p-8 space-y-6">
                 
-                {{-- Error Alert --}}
-                @if ($errors->any())
-                    <div class="p-4 bg-red-50 border border-red-100 text-red-700 rounded-2xl text-xs font-semibold space-y-1">
-                        @foreach ($errors->all() as $error)
-                            <p>{{ $error }}</p>
-                        @endforeach
-                    </div>
-                @endif
-
                 {{-- Photo Section --}}
                 <div class="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-50">
                     <div class="relative group">
                         @php
                             $userInitial = substr($user->name ?? 'U', 0, 1);
+                            $avatarUrl = $user->avatar ? (filter_var($user->avatar, FILTER_VALIDATE_URL) ? $user->avatar : asset('storage/avatars/' . $user->avatar)) : null;
                         @endphp
                         <div class="relative h-24 w-24 rounded-full border-4 border-slate-50 shadow-md shrink-0 overflow-hidden">
-                            @if ($user->avatar)
+                            @if ($avatarUrl)
                                 <img id="avatar-preview" 
-                                     src="{{ $user->avatar }}" 
+                                     src="{{ $avatarUrl }}" 
                                      class="h-full w-full object-cover" 
                                      alt="{{ $user->name }}"
-                                     onerror="console.log('Image failed to load'); document.getElementById('avatar-fallback').style.display='flex'">
+                                     onerror="console.log('Image failed to load'); this.style.display='none'; document.getElementById('avatar-fallback').style.display='flex'">
                             @endif
                             <div id="avatar-fallback" 
-                                 class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-2xl {{ $user->avatar ? 'hidden' : '' }}"
-                                 style="{{ $user->avatar ? 'display:none' : '' }}">
+                                 class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-2xl {{ $avatarUrl ? 'hidden' : '' }}"
+                                 style="{{ $avatarUrl ? 'display:none' : '' }}">
                                 {{ $userInitial }}
                             </div>
                         </div>
@@ -67,14 +84,16 @@
                     </div>
 
                     <div>
-                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Alamat Email (Tidak dapat diubah)</label>
-                        <div class="relative">
-                            <input type="email" readonly value="{{ $user->email }}" 
-                                   class="w-full bg-slate-50 border border-slate-100 text-slate-400 text-sm font-bold pl-4 pr-10 py-3 rounded-2xl cursor-not-allowed">
-                            <div class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-                                <i data-lucide="lock" class="w-4 h-4"></i>
-                            </div>
-                        </div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Nomor HP / WhatsApp</label>
+                        <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" placeholder="Contoh: 081234567890"
+                               class="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring focus:ring-emerald-500/10 text-slate-800 text-sm font-bold px-4 py-3 rounded-2xl transition duration-200 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Alamat Email</label>
+                        <input type="email" name="email" value="{{ old('email', $user->email) }}" required
+                               class="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring focus:ring-emerald-500/10 text-slate-800 text-sm font-bold px-4 py-3 rounded-2xl transition duration-200 outline-none">
+                        <p class="text-[10px] text-amber-600 font-medium mt-1">💡 Catatan: Mengubah email akan mewajibkan verifikasi ulang alamat email baru sebelum dapat mengakses dashboard.</p>
                     </div>
 
                     <div>
@@ -88,7 +107,7 @@
             </div>
 
             <div class="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
-                <span class="text-xs text-slate-400 font-medium">Dihubungkan melalui Google login.</span>
+                <span class="text-xs text-slate-400 font-medium">Lengkapi profil Anda untuk integrasi penuh.</span>
                 <button type="submit" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-500/10 flex items-center gap-2">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     Simpan Perubahan
@@ -97,11 +116,101 @@
         </form>
     </div>
 
+    {{-- Change Password Card --}}
+    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl mt-8">
+        <div class="p-6 md:p-8 border-b border-slate-50">
+            <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Keamanan & Ubah Password</h3>
+            <p class="text-xs text-slate-400 mt-1 font-medium">Perbarui sandi akun Anda secara berkala untuk menjaga keamanan data.</p>
+        </div>
+
+        <form action="{{ route('dashboard.profile.update') }}" method="POST">
+            @csrf
+            <input type="hidden" name="name" value="{{ $user->name }}">
+            <input type="hidden" name="email" value="{{ $user->email }}">
+            <input type="hidden" name="phone" value="{{ $user->phone }}">
+
+            <div class="p-6 md:p-8 space-y-4">
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Password Saat Ini</label>
+                    <input type="password" name="current_password" required
+                           class="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring focus:ring-emerald-500/10 text-slate-800 text-sm font-bold px-4 py-3 rounded-2xl transition duration-200 outline-none">
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Password Baru</label>
+                    <input type="password" name="password" required
+                           class="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring focus:ring-emerald-500/10 text-slate-800 text-sm font-bold px-4 py-3 rounded-2xl transition duration-200 outline-none">
+                    <div class="text-[10px] text-slate-400 font-semibold mt-1">
+                        Sandi harus minimal 8 karakter, mengandung huruf besar, huruf kecil, angka, dan simbol.
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-1">Konfirmasi Password Baru</label>
+                    <input type="password" name="password_confirmation" required
+                           class="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring focus:ring-emerald-500/10 text-slate-800 text-sm font-bold px-4 py-3 rounded-2xl transition duration-200 outline-none">
+                </div>
+            </div>
+
+            <div class="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center justify-end">
+                <button type="submit" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-500/10 flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    Ubah Password
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {{-- Active Sessions / Session Management Card --}}
+    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl mt-8">
+        <div class="p-6 md:p-8 border-b border-slate-50">
+            <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Sesi & Perangkat Aktif</h3>
+            <p class="text-xs text-slate-400 mt-1 font-medium">Daftar browser dan perangkat yang sedang mengakses akun Anda saat ini.</p>
+        </div>
+
+        <div class="p-6 md:p-8 space-y-4">
+            @foreach ($sessions as $session)
+                <div class="flex items-center justify-between p-4 rounded-2xl border {{ $session->is_current ? 'border-emerald-100 bg-emerald-50/10' : 'border-slate-100 bg-slate-50/30' }}">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ $session->is_current ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500' }}">
+                            @if ($session->platform === 'Windows' || $session->platform === 'macOS' || $session->platform === 'Linux')
+                                <i data-lucide="monitor" class="w-5 h-5"></i>
+                            @else
+                                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                            @endif
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">
+                                {{ $session->browser }} di {{ $session->platform }}
+                                @if ($session->is_current)
+                                    <span class="ml-1.5 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 text-emerald-700 uppercase tracking-wider">Perangkat Ini</span>
+                                @endif
+                            </div>
+                            <div class="text-[10px] text-slate-400 font-semibold mt-0.5">
+                                IP: {{ $session->ip_address }} &bull; Aktif: {{ $session->last_active->diffForHumans() }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+
+            @if (count($sessions) > 1)
+                <form action="{{ route('dashboard.profile.logout-others') }}" method="POST" class="pt-4 border-t border-slate-50">
+                    @csrf
+                    <button type="submit" class="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-red-500/10 flex items-center gap-2">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        Logout dari Perangkat Lain
+                    </button>
+                </form>
+            @endif
+        </div>
+    </div>
+
     {{-- Connect With NexaBot Section --}}
     <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl mt-8">
         <div class="p-6 md:p-8 border-b border-slate-50">
-            <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Connect With NexaBot</h3>
-            <p class="text-xs text-slate-400 mt-1 font-medium">Stay connected with NexaBot and get the latest updates about AI Chatbot, WhatsApp Automation, AI Follow Up, Broadcast, and Business Automation.</p>
+            <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Hubungkan dengan NexaBot</h3>
+            <p class="text-xs text-slate-400 mt-1 font-medium">Tetap terhubung untuk mendapatkan pembaruan tentang AI Chatbot, WhatsApp Automation, dan lainnya.</p>
         </div>
 
         <div class="p-6 md:p-8">

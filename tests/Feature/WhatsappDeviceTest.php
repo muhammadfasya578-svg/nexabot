@@ -213,4 +213,82 @@ class WhatsappDeviceTest extends TestCase
 
         $this->assertDatabaseMissing('whatsapp_devices', ['id' => $device->id]);
     }
+
+    /**
+     * Test device limit verification on Pro and Business package.
+     */
+    public function test_device_limit_validation_on_pro_and_business_packages(): void
+    {
+        $user = $this->subscriber;
+
+        // Upgrade subscriber subscription to Pro Package
+        $user->subscription()->delete();
+        Subscription::create([
+            'user_id' => $user->id,
+            'package_id' => $this->proPackage->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
+        $this->assertEquals(2, $user->whatsappDeviceLimit());
+        $this->assertFalse($user->hasReachedWhatsappDeviceLimit());
+
+        // Create 2 devices for Pro (limit is 2)
+        WhatsappDevice::create([
+            'user_id' => $user->id,
+            'subscription_id' => $user->activeSubscription()->id,
+            'session_name' => 'session_user_' . $user->id . '_001_mock',
+            'status' => 'connected',
+        ]);
+        $this->assertFalse($user->hasReachedWhatsappDeviceLimit());
+
+        WhatsappDevice::create([
+            'user_id' => $user->id,
+            'subscription_id' => $user->activeSubscription()->id,
+            'session_name' => 'session_user_' . $user->id . '_002_mock',
+            'status' => 'connected',
+        ]);
+        $this->assertTrue($user->hasReachedWhatsappDeviceLimit());
+
+        // Upgrade subscriber subscription to Business Package (limit: 5)
+        $businessPkg = Package::create([
+            'name' => 'Business',
+            'slug' => 'business',
+            'description' => 'Business package',
+            'price' => 500000,
+        ]);
+
+        $user->subscription()->delete();
+        Subscription::create([
+            'user_id' => $user->id,
+            'package_id' => $businessPkg->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
+        $this->assertEquals(5, $user->whatsappDeviceLimit());
+        $this->assertFalse($user->hasReachedWhatsappDeviceLimit());
+    }
+
+    /**
+     * Test reconnecting a disconnected device.
+     */
+    public function test_reconnect_disconnected_device(): void
+    {
+        $user = $this->subscriber;
+        $device = WhatsappDevice::create([
+            'user_id' => $user->id,
+            'subscription_id' => $user->activeSubscription()->id,
+            'session_name' => 'session_user_' . $user->id . '_001_mock',
+            'status' => 'disconnected',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('dashboard.devices.reconnect', $device->id));
+        $response->assertRedirect(route('dashboard.devices.connect', $device->id));
+
+        $device->refresh();
+        $this->assertEquals('connecting', $device->status);
+    }
 }

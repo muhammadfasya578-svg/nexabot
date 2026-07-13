@@ -132,6 +132,14 @@
                                         Disconnect
                                     </button>
                                 </form>
+                            @else
+                                <form action="{{ route('dashboard.devices.reconnect', $device->id) }}" method="POST">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-extrabold text-xs transition duration-200">
+                                        Connect
+                                    </button>
+                                </form>
                             @endif
 
                             <form action="{{ route('dashboard.devices.delete', $device->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus perangkat ini secara permanen?')">

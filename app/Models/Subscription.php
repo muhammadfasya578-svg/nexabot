@@ -14,11 +14,19 @@ class Subscription extends Model
         'started_at',
         'expired_at',
         'status',
+        'client_id',
+        'plan_id',
+        'start_date',
+        'end_date',
+        'auto_renew',
     ];
 
     protected $casts = [
         'started_at' => 'datetime',
         'expired_at' => 'datetime',
+        'start_date' => 'datetime',
+        'end_date' => 'datetime',
+        'auto_renew' => 'boolean',
     ];
 
     /**
@@ -67,5 +75,29 @@ class Subscription extends Model
     public function automations(): HasMany
     {
         return $this->hasMany(Automation::class);
+    }
+
+    /**
+     * Get the client associated with the subscription.
+     */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * Get the subscription plan associated with the subscription.
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
+
+    /**
+     * Get the invoices associated with the subscription.
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
     }
 }

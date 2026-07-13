@@ -69,8 +69,18 @@ class WebhookAndAutoReplyTest extends TestCase
         ]);
         cache()->put("mock_conn_state_session_test_123", 2, 120);
 
+        // Dynamically add schema fields if running in sqlite memory
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'ai_engine')) {
+            \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
+                $table->string('ai_engine')->default('byok')->nullable();
+                $table->string('local_server_url')->default('http://100.100.10.10:11434')->nullable();
+                $table->string('local_server_model')->nullable();
+            });
+        }
+
         // Create AI settings
         AISetting::create([
+
             'user_id' => $this->user->id,
             'bot_name' => 'NexaBot AI',
             'language' => 'indonesian',
@@ -213,9 +223,10 @@ class WebhookAndAutoReplyTest extends TestCase
 
         $this->mock(EvolutionApiService::class, function ($mock) {
             $mock->shouldReceive('sendPresenceUpdate')
-                ->twice()
+                ->times(3)
                 ->with('session_test_123', '63261043122385@lid', \Mockery::type('string'))
                 ->andReturn(['success' => true]);
+
             $mock->shouldReceive('sendMessage')
                 ->once()
                 ->with('session_test_123', '63261043122385@lid', 'Halo Kak, ada yang bisa kami bantu?')
@@ -668,6 +679,49 @@ class WebhookAndAutoReplyTest extends TestCase
         Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
     }
 
+    public function test_webhook_skips_ai_reply_when_workflow_matches_even_if_local_ai_selected(): void
+    {
+        Queue::fake();
+
+        // Configure AI setting to use local server
+        $aiSetting = AISetting::where('user_id', $this->user->id)->first();
+        $aiSetting->update([
+            'ai_engine' => 'nexabot_ai_server',
+            'local_server_url' => 'http://100.100.10.10:11434',
+            'local_server_model' => 'qwen2.5:0.5b',
+        ]);
+
+        // Create automation
+        $automation = \App\Models\Automation::create([
+            'user_id' => $this->user->id,
+            'name' => 'Keyword Automation Test',
+            'status' => 'active',
+        ]);
+
+        // Create trigger
+        \App\Models\AutomationTrigger::create([
+            'automation_id' => $automation->id,
+            'node_id' => 'node_trigger',
+            'trigger_type' => 'message_received',
+            'configuration' => [],
+        ]);
+
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_123',
+            'senderPhone' => '628999999999',
+            'senderName' => 'Customer User',
+            'text' => 'Hello Bot!',
+            'messageType' => 'text',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+
+        // Verify that ProcessAIAutoReplyJob was NOT dispatched
+        Queue::assertNotPushed(ProcessAIAutoReplyJob::class);
+    }
+
+
     public function test_webhook_handles_whatsapp_lid_correctly(): void
     {
         Queue::fake();
@@ -896,6 +950,154 @@ class WebhookAndAutoReplyTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonPath('success', true);
         $response->assertJsonPath('action', 'message_not_found');
+    }
+
+    /**
+     * Test that webhook triggers are strictly isolated per device.
+     */
+    public function test_webhook_multi_device_isolation(): void
+    {
+        // 1. Create a second device for the user
+        $deviceB = WhatsappDevice::create([
+            'user_id' => $this->user->id,
+            'name' => 'Device B',
+            'phone_number' => '6289999999999',
+            'session_name' => 'session_test_456',
+            'status' => 'connected',
+        ]);
+        cache()->put("mock_conn_state_session_test_456", 2, 120);
+
+        // 2. Create keyword automation for Device A (original device)
+        $automationA = \App\Models\Automation::create([
+            'user_id' => $this->user->id,
+            'name' => 'Device A Automation',
+            'status' => 'active',
+        ]);
+
+        // Create trigger and set device_id in configuration to Device A
+        \App\Models\AutomationTrigger::create([
+            'automation_id' => $automationA->id,
+            'node_id' => 'node_trigger_a',
+            'trigger_type' => 'message_received',
+            'configuration' => [
+                'device_id' => $this->device->id,
+            ],
+        ]);
+
+        // 3. Trigger webhook with "halo" on Device B (should NOT trigger Device A's automation)
+        $response = $this->postJson(route('api.whatsapp.webhook'), [
+            'sessionId' => 'session_test_456',
+            'senderPhone' => '628777777777',
+            'senderName' => 'Customer B',
+            'text' => 'halo',
+            'messageType' => 'text',
+        ]);
+
+        $response->assertStatus(200);
+        // triggered_workflows is only set if a matching automation workflow runs
+        $this->assertEquals(0, $response->json('triggered_workflows'));
+    }
+
+    public function test_mark_as_sent_handles_duplicate_message_by_deleting_duplicate_and_updating_original(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Race Condition Customer',
+            'phone_number' => '628999999123',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+        ]);
+
+        // 1. Pending outbound message created by ProcessAIAutoReplyJob or CS controller
+        $pendingOutbound = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'Outbound message text',
+            'status' => 'pending',
+        ]);
+
+        // 2. Webhook received outbound message confirmation and created a new message record with the wa_message_id
+        $webhookDuplicate = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'Outbound message text',
+            'wa_message_id' => 'wa_msg_id_race_123',
+            'status' => 'sent',
+        ]);
+
+        // Call markAsSent on the pending message. This should resolve the duplicate by deleting it and updating the original message.
+        $messageService = new MessageService();
+        $messageService->markAsSent($pendingOutbound, 'wa_msg_id_race_123');
+
+        // Assert duplicate was deleted
+        $this->assertDatabaseMissing('messages', [
+            'id' => $webhookDuplicate->id,
+        ]);
+
+        // Assert original was updated successfully
+        $pendingOutbound->refresh();
+        $this->assertEquals('sent', $pendingOutbound->status);
+        $this->assertEquals('wa_msg_id_race_123', $pendingOutbound->wa_message_id);
+    }
+
+    public function test_receive_message_updates_pending_outbound_instead_of_creating_duplicate(): void
+    {
+        $contact = Contact::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'name' => 'Race Condition Customer 2',
+            'phone_number' => '628999999124',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $this->user->id,
+            'device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+        ]);
+
+        // 1. Pending outbound message
+        $pendingOutbound = Message::create([
+            'user_id' => $this->user->id,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $this->device->id,
+            'contact_id' => $contact->id,
+            'direction' => 'outbound',
+            'message_text' => 'Outbound text 2',
+            'status' => 'pending',
+        ]);
+
+        $messageService = new MessageService();
+
+        // 2. Webhook comes in and processes outbound message. It should update the existing pending message instead of inserting a new one.
+        $message = $messageService->receiveMessage(
+            $this->device,
+            $contact,
+            'Outbound text 2',
+            'text',
+            'wa_msg_id_race_456',
+            'outbound'
+        );
+
+        // Verify it returned the pending message updated
+        $this->assertEquals($pendingOutbound->id, $message->id);
+        $this->assertEquals('sent', $message->status);
+        $this->assertEquals('wa_msg_id_race_456', $message->wa_message_id);
+
+        // Verify database has only 1 message record (no duplicate was inserted)
+        $this->assertEquals(1, Message::where('conversation_id', $conversation->id)->count());
     }
 }
 

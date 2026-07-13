@@ -268,4 +268,134 @@ class BYOKTest extends TestCase
         $responseOllamaSave->assertStatus(200);
         $responseOllamaSave->assertJsonPath('status', 'success');
     }
+
+    /**
+     * Test local server validation endpoint.
+     */
+    public function test_validate_local_server_endpoint(): void
+    {
+        $user = $this->subscriber;
+
+        // Validation should NOT fail if url is missing, because it defaults to the background IP
+        $responseFail = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.validate'), []);
+        $responseFail->assertStatus(200);
+        $this->assertContains($responseFail->json('status'), ['offline', 'connected']);
+
+        // Validation should fail if url is invalid format
+        $responseInvalidFormat = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.validate'), [
+                'local_server_url' => 'not-a-url',
+            ]);
+        $responseInvalidFormat->assertStatus(422);
+
+        // Validation with a valid URL format but offline server should return offline status
+        $responseOffline = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.validate'), [
+                'local_server_url' => 'http://offline-server-url:11434',
+            ]);
+        $responseOffline->assertStatus(200);
+        $responseOffline->assertJsonPath('status', 'offline');
+    }
+
+    /**
+     * Test save local server endpoint.
+     */
+    public function test_save_local_server_endpoint(): void
+    {
+        $user = $this->subscriber;
+
+        // Validation should fail if engine is missing
+        $responseFail = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.save'), []);
+        $responseFail->assertStatus(422);
+
+        // Save valid Local Server Settings (should default to http://100.100.10.10:11434 if URL is missing or empty)
+        $responseSuccess = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.save'), [
+                'ai_engine' => 'nexabot_ai_server',
+                'local_server_url' => '',
+                'local_server_model' => 'llama3:latest',
+            ]);
+
+        $responseSuccess->assertStatus(200);
+        $responseSuccess->assertJsonPath('status', 'success');
+
+        // Check DB updates
+        $setting = AISetting::where('user_id', $user->id)->first();
+        $this->assertEquals('nexabot_ai_server', $setting->ai_engine);
+        $this->assertEquals('http://100.100.10.10:11434', $setting->local_server_url);
+        $this->assertEquals('llama3:latest', $setting->local_server_model);
+
+        // Check activeConnection virtual model accessor
+        $activeConnection = $setting->activeConnection;
+        $this->assertNotNull($activeConnection);
+        $this->assertEquals('openai_compatible', $activeConnection->provider);
+        $this->assertEquals('llama3:latest', $activeConnection->selected_model);
+        $this->assertEquals('http://100.100.10.10:11434/v1', $activeConnection->custom_url);
+    }
+
+    /**
+     * Test nexabot_ai_server trial access and expiration conditions.
+     */
+    public function test_nexabot_ai_server_trial_access_rules(): void
+    {
+        $user = $this->subscriber;
+
+        // 1. If basic subscription is active and within 30 days (started_at is now() -SetUp sets it to now())
+        $this->assertTrue($user->canAccessAIServer());
+
+        $responseSuccess = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.save'), [
+                'ai_engine' => 'nexabot_ai_server',
+                'local_server_url' => '',
+                'local_server_model' => 'llama3:latest',
+            ]);
+        $responseSuccess->assertStatus(200);
+
+        // 2. If basic subscription is active but trial is expired (started_at = 31 days ago)
+        $sub = $user->activeSubscription();
+        $sub->update([
+            'started_at' => now()->subDays(31),
+            'created_at' => now()->subDays(31),
+        ]);
+
+        // Refresh user and sub
+        $user = $user->fresh();
+        $this->assertFalse($user->canAccessAIServer());
+
+        $responseFail = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.save'), [
+                'ai_engine' => 'nexabot_ai_server',
+                'local_server_url' => '',
+                'local_server_model' => 'llama3:latest',
+            ]);
+        $responseFail->assertStatus(403);
+        $this->assertStringContainsString('masa trial NexaBot AI Server Anda telah berakhir', $responseFail->json('message'));
+
+        // 3. Upgrade package to pro-ai (which includes AI)
+        $aiPackage = Package::create([
+            'name' => 'Pro AI',
+            'slug' => 'pro-ai',
+            'description' => 'Pro AI package',
+            'price' => 350000,
+            'features' => json_encode(['whatsapp_limit' => 3]),
+        ]);
+
+        $sub->update([
+            'package_id' => $aiPackage->id,
+            'started_at' => now()->subDays(31), // Even if started 31 days ago, AI-included packages always have access!
+        ]);
+
+        $user = $user->fresh();
+        $this->assertTrue($user->canAccessAIServer());
+
+        $responseSuccessUpgrade = $this->actingAs($user)
+            ->postJson(route('dashboard.ai-settings.local-server.save'), [
+                'ai_engine' => 'nexabot_ai_server',
+                'local_server_url' => '',
+                'local_server_model' => 'llama3:latest',
+            ]);
+        $responseSuccessUpgrade->assertStatus(200);
+    }
 }

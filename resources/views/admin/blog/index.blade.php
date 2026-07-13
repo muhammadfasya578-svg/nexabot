@@ -1,77 +1,78 @@
-<!DOCTYPE html>
-<html lang="id">
+@extends('layouts.admin')
 
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Admin Blog NexaBot</title>
-    @vite(['resources/css/app.css'])
-</head>
+@section('title', 'Kelola Artikel Blog')
 
-<body class="bg-[#F8FAFC] text-[#0F172A]">
-    <div class="min-h-screen">
-        <header class="border-b border-gray-200 bg-white shadow-sm">
-            <div class="container mx-auto px-4 py-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <p class="text-xs uppercase tracking-[0.28em] text-[#16a34a]">Admin Blog</p>
-                    <h1 class="mt-2 text-3xl font-semibold">Kelola Artikel Blog</h1>
-                    <p class="mt-2 text-sm text-gray-600">Tambah, edit, hapus, dan terbitkan artikel blog untuk NexaBot.</p>
-                </div>
-                <a href="{{ route('admin.blog.create') }}"
-                    class="inline-flex items-center justify-center rounded-full bg-[#16a34a] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#15803d]">Tambah Artikel</a>
-            </div>
-        </header>
-
-        <main class="container mx-auto px-4 py-10">
-            @if(session('success'))
-                <div class="rounded-3xl border border-[#d1fae5] bg-[#ecfdf5] p-4 text-sm text-[#166534] shadow-sm">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            <div class="mt-6 overflow-hidden rounded-[32px] border border-gray-200 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
-                <table class="w-full min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="bg-[#f8fafc] text-left text-xs uppercase tracking-[0.18em] text-gray-500">
-                        <tr>
-                            <th class="px-6 py-4">Judul</th>
-                            <th class="px-6 py-4">Status</th>
-                            <th class="px-6 py-4">Publish</th>
-                            <th class="px-6 py-4">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @forelse ($posts as $post)
-                            <tr class="hover:bg-[#f8fdf4] transition">
-                                <td class="px-6 py-5">
-                                    <a href="{{ route('blog.show', $post) }}" class="font-semibold text-[#0f172a] hover:text-[#16a34a]">{{ $post->title }}</a>
-                                    <p class="mt-1 text-xs text-gray-500">{{ $post->excerpt }}</p>
-                                </td>
-                                <td class="px-6 py-5">
-                                    <span class="rounded-full bg-[#ecfccb] px-3 py-1 text-xs font-semibold text-[#365314]">{{ $post->published_at ? 'Published' : 'Draft' }}</span>
-                                </td>
-                                <td class="px-6 py-5 text-sm text-gray-600">{{ $post->published_at?->format('d M Y H:i') ?? '-' }}</td>
-                                <td class="px-6 py-5 space-x-2">
-                                    <a href="{{ route('admin.blog.edit', $post) }}"
-                                        class="inline-flex rounded-full border border-[#16a34a] px-4 py-2 text-xs font-semibold text-[#16a34a] transition hover:bg-[#ecfdf5]">Edit</a>
-                                    <form action="{{ route('admin.blog.destroy', $post) }}" method="POST" class="inline-block"
-                                        onsubmit="return confirm('Yakin ingin menghapus artikel ini?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                            class="inline-flex rounded-full bg-[#fef3f2] px-4 py-2 text-xs font-semibold text-[#b91c1c] transition hover:bg-[#fee2e2]">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada artikel blog. Mulai dengan menambahkan artikel baru.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </main>
+@section('content')
+<div class="space-y-6 animate-fadeIn">
+    
+    {{-- Header --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Kelola Artikel Blog</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Tambah, edit, hapus, dan terbitkan artikel blog untuk landing page NexaBot.</p>
+        </div>
+        <a href="{{ route('admin.blog.create') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah Artikel</span>
+        </a>
     </div>
-</body>
 
-</html>
+    @if(session('success'))
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- Table Panel --}}
+    <div class="overflow-hidden rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm">
+        <table class="w-full min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            <thead class="bg-slate-50/50 dark:bg-slate-900/50 text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-extrabold">
+                <tr>
+                    <th class="px-6 py-4">Judul</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4">Publish</th>
+                    <th class="px-6 py-4 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                @forelse ($posts as $post)
+                    <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition">
+                        <td class="px-6 py-5">
+                            <a href="{{ route('blog.show', $post) }}" target="_blank" class="font-bold text-slate-800 dark:text-slate-200 hover:text-emerald-500 transition">{{ $post->title }}</a>
+                            <p class="mt-1 text-xs text-slate-400 dark:text-slate-500 line-clamp-1">{{ $post->excerpt }}</p>
+                        </td>
+                        <td class="px-6 py-5">
+                            @if($post->published_at)
+                                <span class="px-2.5 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-450 text-[10px] font-extrabold rounded-full">PUBLISHED</span>
+                            @else
+                                <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-extrabold rounded-full">DRAFT</span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-5 text-xs text-slate-500 dark:text-slate-400">
+                            {{ $post->published_at?->format('d M Y H:i') ?? '-' }}
+                        </td>
+                        <td class="px-6 py-5 text-right space-x-2">
+                            <a href="{{ route('admin.blog.edit', $post) }}" class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                <span>Edit</span>
+                            </a>
+                            <form action="{{ route('admin.blog.destroy', $post) }}" method="POST" class="inline-block" onsubmit="return confirm('Yakin ingin menghapus artikel ini?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="inline-flex items-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 px-3.5 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-450 transition cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Hapus</span>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500">Belum ada artikel blog. Mulai dengan menambahkan artikel baru.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection

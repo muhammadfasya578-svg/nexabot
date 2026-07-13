@@ -14,6 +14,10 @@ class ContactActivity extends Model
         'description',
     ];
 
+    protected $casts = [
+        'created_at' => 'datetime',
+    ];
+
     /**
      * Get the contact associated with this activity.
      */

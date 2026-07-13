@@ -307,6 +307,9 @@
         <!-- hero section -->
         @include('components.landing_page.hero-section')
 
+        <!-- Trusted Companies & Institutions Section -->
+        @include('components.landing_page.trusted-companies-section')
+
         <!-- Trust & Credibility Section -->
         @include('components.landing_page.trush-section')
 
@@ -334,8 +337,14 @@
         <!-- Interactive Demo Preview Section -->
         @include('components.landing_page.why-choose-us-section')
 
+        <!-- Testimonials Section -->
+        @include('components.landing_page.testimonials-section')
+
         <!-- Pricing Section -->
         @include('components.landing_page.faq-section')
+
+        <!-- Founding Partner Portal Section -->
+        @include('components.landing_page.founding-partner-portal-section')
 
         <!-- Call to Action Section -->
         @include('components.landing_page.cta-section')

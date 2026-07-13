@@ -163,9 +163,14 @@ class FollowUpEngine
             $connectionFailure = false;
             $response = null;
 
+            // Local AI server has no cloud rate limits — never apply circuit breaker to it.
+            $isLocalAIEngine = ($aiSetting?->ai_engine ?? 'byok') === 'nexabot_ai_server';
+
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
-                if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
+                $cbActive = !$isLocalAIEngine && \Illuminate\Support\Facades\Cache::has($cbKey);
+
+                if ($cbActive) {
                     $connectionFailure = true;
                     Log::warning("FollowUpEngine: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
                         'user_id' => $user->id
@@ -195,12 +200,15 @@ class FollowUpEngine
                             'error' => $e->getMessage(),
                         ]);
 
+                        // Only trip CB for cloud providers, never for local AI.
                         $errorMessage = $e->getMessage();
-                        $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                        $isRateLimit = !$isLocalAIEngine && (
+                            str_contains(strtolower($errorMessage), 'rate limit') ||
                             str_contains(strtolower($errorMessage), 'ratelimit') ||
                             str_contains(strtolower($errorMessage), 'quota') ||
                             str_contains(strtolower($errorMessage), '429') ||
-                            str_contains(strtolower($errorMessage), 'too many requests');
+                            str_contains(strtolower($errorMessage), 'too many requests')
+                        );
 
                         if ($isRateLimit) {
                             \Illuminate\Support\Facades\Cache::put(
@@ -375,9 +383,14 @@ class FollowUpEngine
             $connectionFailure = null;
             $response = null;
 
+            // Local AI server has no cloud rate limits — never apply circuit breaker to it.
+            $isLocalAIEngine = ($aiSetting?->ai_engine ?? 'byok') === 'nexabot_ai_server';
+
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
-                if (\Illuminate\Support\Facades\Cache::has($cbKey)) {
+                $cbActive = !$isLocalAIEngine && \Illuminate\Support\Facades\Cache::has($cbKey);
+
+                if ($cbActive) {
                     $connectionFailure = new \Exception("Circuit breaker active");
                     Log::warning("FollowUpEngine Preview: Skipping primary provider {$connection->provider} due to active 5-minute circuit breaker.", [
                         'user_id' => $user->id
@@ -394,12 +407,15 @@ class FollowUpEngine
                     } catch (\Exception $e) {
                         $connectionFailure = $e;
 
+                        // Only trip CB for cloud providers, never for local AI.
                         $errorMessage = $e->getMessage();
-                        $isRateLimit = str_contains(strtolower($errorMessage), 'rate limit') ||
+                        $isRateLimit = !$isLocalAIEngine && (
+                            str_contains(strtolower($errorMessage), 'rate limit') ||
                             str_contains(strtolower($errorMessage), 'ratelimit') ||
                             str_contains(strtolower($errorMessage), 'quota') ||
                             str_contains(strtolower($errorMessage), '429') ||
-                            str_contains(strtolower($errorMessage), 'too many requests');
+                            str_contains(strtolower($errorMessage), 'too many requests')
+                        );
 
                         if ($isRateLimit) {
                             \Illuminate\Support\Facades\Cache::put(

@@ -393,7 +393,8 @@ class DashboardController extends Controller
 
     public function readAllNotifications(Request $request)
     {
-        $request->user()->notifications()->whereNull('read_at')->update(['read_at' => now()]);
+        $user = $request->attributes->get('original_user') ?? $request->user();
+        $user->notifications()->whereNull('read_at')->update(['read_at' => now()]);
         return back()->with('success', 'Semua notifikasi ditandai sebagai dibaca.');
     }
 
@@ -402,7 +403,7 @@ class DashboardController extends Controller
      */
     public function pollNotifications(Request $request)
     {
-        $user = $request->user();
+        $user = $request->attributes->get('original_user') ?? $request->user();
         if (!$user) {
             return response()->json(['unread_count' => 0, 'notifications' => []]);
         }
@@ -451,11 +452,17 @@ class DashboardController extends Controller
      */
     public function goNotification(Request $request, \App\Models\Notification $notification)
     {
-        if ($notification->user_id !== $request->user()->id) {
+        $user = $request->attributes->get('original_user') ?? $request->user();
+        if ($notification->user_id !== $user->id) {
             abort(403);
         }
 
         $notification->markAsRead();
+
+        // Redirect lead transfer notifications to Live Monitor
+        if (in_array($notification->type, ['lead_transfer_pending', 'lead_transfer_approved', 'lead_transfer_rejected'])) {
+            return redirect()->route('dashboard.live-monitor');
+        }
 
         // If it's a workflow/admin notification targeting a contact
         $data = $notification->data;

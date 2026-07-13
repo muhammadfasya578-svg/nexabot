@@ -3,12 +3,39 @@
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\Admin\BlogPostController;
+use App\Http\Controllers\TestimonialController;
 use Illuminate\Support\Facades\Route;
 
-// Homepage
 Route::get('/', function () {
-    return view('landing_page.app');
+    $userCount = 0;
+    $activeSubscriptionCount = 0;
+    if (\Illuminate\Support\Facades\Schema::hasTable('users')) {
+        $userCount = \App\Models\User::count();
+    }
+    if (\Illuminate\Support\Facades\Schema::hasTable('subscriptions')) {
+        $activeSubscriptionCount = \App\Models\Subscription::where('status', 'active')->count();
+    }
+    
+    $testimonials = [];
+    $testimonialCount = 0;
+    $averageRating = 5.0;
+    if (\Illuminate\Support\Facades\Schema::hasTable('testimonials')) {
+        $testimonials = \App\Models\Testimonial::approved()->latest()->get();
+        $testimonialCount = \App\Models\Testimonial::approved()->count();
+        $averageRating = round(\App\Models\Testimonial::approved()->avg('rating') ?? 5.0, 1);
+    }
+    
+    return view('landing_page.app', compact('userCount', 'activeSubscriptionCount', 'testimonials', 'testimonialCount', 'averageRating'));
 })->name('home');
+
+Route::get('/founding-partner', function () {
+    return view('landing_page.founding-partner');
+})->name('founding-partner');
+
+Route::post('/founding-partner', [\App\Http\Controllers\Admin\FoundingPartnerController::class, 'storePublic'])->name('founding-partner.store');
+
+// Testimonial Form (Landing Page)
+Route::post('/testimonials', [TestimonialController::class, 'store'])->name('testimonials.store');
 
 // Solutions Landing Pages
 Route::get('/whatsapp-chatbot', function () {
@@ -41,28 +68,40 @@ Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
 
 // Admin Routes
-Route::prefix('admin')->name('admin.')->group(function () {
-    Route::resource('blog', BlogPostController::class)->except(['show']);
-    
-    // Billing Management
-    Route::get('/billing', [\App\Http\Controllers\Admin\BillingManagementController::class, 'index'])->name('billing.index');
-    Route::post('/billing/{transaction}/confirm', [\App\Http\Controllers\Admin\BillingManagementController::class, 'confirmPayment'])->name('billing.confirm');
-});
+Route::prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
+
+// Client Portal Routes
+Route::prefix('client')->group(base_path('routes/client.php'));
 
 // Pricing Routes
 Route::get('/pricing/{package}', [PackageController::class, 'index'])->name('pricing.detail');
 
-// Google Authentication
+// Authentication & Core System Routes
 use App\Http\Controllers\AuthController;
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 Route::get('/register', [AuthController::class, 'showLogin'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Google OAuth
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 Route::get('/auth/bypass', [AuthController::class, 'localBypass'])->name('auth.bypass');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Team Login Submission
 Route::post('/login/team', [AuthController::class, 'initTeamLogin'])->name('login.team.submit');
+
+// Forgot & Reset Password
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+
+// Email Verification
+Route::get('/email/verify', [AuthController::class, 'showVerificationNotice'])->middleware(['auth'])->name('verification.notice');
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])->middleware(['auth', 'signed', 'throttle:6,1'])->name('verification.verify');
+Route::post('/email/verification-notification', [AuthController::class, 'resendVerificationEmail'])->middleware(['auth', 'throttle:6,1'])->name('verification.send');
 
 // Workspace Selector
 Route::middleware(['auth'])->group(function () {
@@ -78,7 +117,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BillingController;
 
-Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('dashboard')->group(function () {
+Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])->prefix('dashboard')->group(function () {
     // Overview (Accessible even without active subscription in Phase 3)
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -90,6 +129,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
     Route::middleware(['permission:billing'])->get('/billing', [BillingController::class, 'index'])->name('dashboard.billing');
     Route::get('/profile', [ProfileController::class, 'index'])->name('dashboard.profile');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('dashboard.profile.update');
+    Route::post('/profile/logout-others', [ProfileController::class, 'logoutOtherDevices'])->name('dashboard.profile.logout-others');
     Route::post('/notifications/read-all', [DashboardController::class, 'readAllNotifications'])->name('dashboard.notifications.read-all');
     Route::get('/notifications/{notification}/go', [DashboardController::class, 'goNotification'])->name('dashboard.notifications.go');
     Route::get('/notifications/poll', [DashboardController::class, 'pollNotifications'])->name('dashboard.notifications.poll');
@@ -163,6 +203,8 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
             Route::post('/ai-settings/fallback', [\App\Http\Controllers\AISettingController::class, 'saveFallback'])->name('dashboard.ai-settings.save-fallback');
             Route::post('/ai-settings/test-chat', [\App\Http\Controllers\AISettingController::class, 'testChat'])->name('dashboard.ai-settings.test-chat');
             Route::post('/ai-settings/apply-template', [\App\Http\Controllers\AISettingController::class, 'applyTemplate'])->name('dashboard.ai-settings.apply-template');
+            Route::post('/ai-settings/local-server/validate', [\App\Http\Controllers\AISettingController::class, 'validateLocalServer'])->name('dashboard.ai-settings.local-server.validate');
+            Route::post('/ai-settings/local-server/save', [\App\Http\Controllers\AISettingController::class, 'saveLocalServer'])->name('dashboard.ai-settings.local-server.save');
         });
 
         // AI Follow Up
@@ -191,6 +233,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
             Route::post('/devices/connect/{id}/pairing-code', [\App\Http\Controllers\DeviceController::class, 'requestPairingCodeAjax'])->name('dashboard.devices.connect.pairing-code');
             Route::get('/devices/{id}', [\App\Http\Controllers\DeviceController::class, 'show'])->name('dashboard.devices.show');
             Route::post('/devices/{id}/disconnect', [\App\Http\Controllers\DeviceController::class, 'disconnect'])->name('dashboard.devices.disconnect');
+            Route::post('/devices/{id}/reconnect', [\App\Http\Controllers\DeviceController::class, 'reconnect'])->name('dashboard.devices.reconnect');
             Route::delete('/devices/{id}/delete', [\App\Http\Controllers\DeviceController::class, 'delete'])->name('dashboard.devices.delete');
         });
 
@@ -221,6 +264,7 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
         Route::middleware(['permission:leads_crm'])->group(function () {
             Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
             Route::get('/leads/poll', [\App\Http\Controllers\LeadController::class, 'pollLeads'])->name('dashboard.leads.poll');
+            Route::get('/leads/export', [\App\Http\Controllers\LeadController::class, 'export'])->name('dashboard.leads.export');
             Route::get('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineIndex'])->name('dashboard.leads.pipeline');
             Route::post('/leads/pipeline', [\App\Http\Controllers\LeadController::class, 'pipelineStore'])->name('dashboard.leads.pipeline.store');
             Route::put('/leads/pipeline/{status}', [\App\Http\Controllers\LeadController::class, 'pipelineUpdate'])->name('dashboard.leads.pipeline.update');
@@ -288,7 +332,23 @@ Route::middleware(['auth', 'check.onboarding', 'workspace.context'])->prefix('da
 
         // Analytics & Live Monitor
         Route::middleware(['permission:analytics_dashboard'])->get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
-        Route::middleware(['permission:live_monitoring'])->get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
+        Route::middleware(['permission:live_monitoring'])->group(function () {
+            Route::get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
+            Route::post('/live-monitor/{contact}/claim', [\App\Http\Controllers\LiveMonitorController::class, 'claim'])->name('dashboard.live-monitor.claim-by-id');
+            Route::post('/live-monitor/{contact}/release', [\App\Http\Controllers\LiveMonitorController::class, 'release'])->name('dashboard.live-monitor.release-by-id');
+            Route::post('/live-monitor/{contact}/transfer', [\App\Http\Controllers\LiveMonitorController::class, 'transfer'])->name('dashboard.live-monitor.transfer-by-id');
+            Route::post('/live-monitor/{contact}/transfer/approve', [\App\Http\Controllers\LiveMonitorController::class, 'approveTransfer'])->name('dashboard.live-monitor.transfer-approve-by-id');
+            Route::post('/live-monitor/{contact}/transfer/reject', [\App\Http\Controllers\LiveMonitorController::class, 'rejectTransfer'])->name('dashboard.live-monitor.transfer-reject-by-id');
+            Route::post('/live-monitor/contacts/{contact}/claim', [\App\Http\Controllers\LiveMonitorController::class, 'claim'])->name('dashboard.live-monitor.claim');
+            Route::post('/live-monitor/contacts/{contact}/release', [\App\Http\Controllers\LiveMonitorController::class, 'release'])->name('dashboard.live-monitor.release');
+            Route::post('/live-monitor/contacts/{contact}/transfer', [\App\Http\Controllers\LiveMonitorController::class, 'transfer'])->name('dashboard.live-monitor.transfer');
+            Route::post('/live-monitor/contacts/{contact}/transfer/approve', [\App\Http\Controllers\LiveMonitorController::class, 'approveTransfer'])->name('dashboard.live-monitor.transfer-approve');
+            Route::post('/live-monitor/contacts/{contact}/transfer/reject', [\App\Http\Controllers\LiveMonitorController::class, 'rejectTransfer'])->name('dashboard.live-monitor.transfer-reject');
+            Route::post('/live-monitor/contacts/{contact}/status', [\App\Http\Controllers\LiveMonitorController::class, 'updateStatus'])->name('dashboard.live-monitor.status');
+            Route::post('/live-monitor/contacts/{contact}/label', [\App\Http\Controllers\LiveMonitorController::class, 'updateLabel'])->name('dashboard.live-monitor.label');
+            Route::get('/live-monitor/contacts/{contact}/activity', [\App\Http\Controllers\LiveMonitorController::class, 'activity'])->name('dashboard.live-monitor.activity');
+            Route::get('/live-monitor/export', [\App\Http\Controllers\LiveMonitorController::class, 'export'])->name('dashboard.live-monitor.export');
+        });
 
         // Team Management (Settings -> Team Management)
         Route::middleware(['permission:team_management'])->group(function () {

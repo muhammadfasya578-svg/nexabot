@@ -95,10 +95,9 @@ services:
     queue-worker:
         cpu_shares: 50
         command:
-            - php
-            - artisan
-            - queue:work
-            - --queue=default
+            - /bin/sh
+            - -c
+            - "php artisan queue:work --queue=default --sleep=3 --tries=3 & php artisan queue:work --queue=default --sleep=3 --tries=3 & php artisan queue:work --queue=default --sleep=3 --tries=3 & exec php artisan queue:work --queue=default --sleep=3 --tries=3"
         container_name: nexabot-queue-worker
         dns:
             - 8.8.8.8
