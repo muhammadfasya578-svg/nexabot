@@ -1477,4 +1477,134 @@ class AIResponseService
             $conversation->refresh();
         }
     }
+
+    /**
+     * Generate 3 reply suggestions for a conversation
+     */
+    public function generateSuggestions(User $user, Conversation $conversation): array
+    {
+        // Get AI settings
+        $aiSetting = $user->aiSetting;
+        if (!$aiSetting || !$aiSetting->is_suggestions_enabled) {
+            return [];
+        }
+        
+        $connection = $aiSetting->activeConnection;
+        
+        // Build the system prompt specifically for suggestions
+        $systemPrompt = "Anda adalah asisten AI yang membantu Agen Customer Service (CS).
+Tugas Anda adalah membaca riwayat percakapan WhatsApp di bawah ini, lalu buatlah TIGA (3) rekomendasi draf balasan pesan yang sangat relevan, ramah, profesional, singkat (maksimal 1-2 kalimat), dan langsung siap dikirim oleh agen CS.
+
+Ketentuan:
+1. Rekomendasi 1: Balasan standar/formal yang sopan untuk menjawab pesan pelanggan secara langsung.
+2. Rekomendasi 2: Balasan alternatif yang lebih kasual, ramah, atau menawarkan bantuan lebih lanjut.
+3. Rekomendasi 3: Balasan cepat berupa tindak lanjut (misalnya meminta detail tambahan, konfirmasi, atau mengakhiri obrolan dengan sopan jika selesai).
+
+Format output MUST be a valid JSON array of strings like this:
+[\"Rekomendasi Balasan 1\", \"Rekomendasi Balasan 2\", \"Rekomendasi Balasan 3\"]
+
+Jangan sertakan markdown formatting seperti ```json atau ``` di awal dan akhir output. Cukup kirimkan string JSON murni. Jangan menambahkan teks penjelasan, analisis, atau kata pengantar apapun.";
+
+        // Incorporate business context (Knowledge Base) if enabled
+        if ($user->canAccessKnowledgeBase() && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge') {
+            $knowledgeBase = $user->knowledgeBases()->first();
+            if ($knowledgeBase) {
+                // Get last message to search knowledge
+                $lastMsg = $conversation->messages()->where('direction', 'inbound')->orderBy('id', 'desc')->first();
+                $lastMsgText = $lastMsg ? $lastMsg->message_text : '';
+                if ($lastMsgText) {
+                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
+                    $searchResults = $searchEngine->search($lastMsgText, $knowledgeBase->id, 3);
+                    $relevantChunks = $searchResults['combined'] ?? [];
+                    if (!empty($relevantChunks)) {
+                        $knowledgeContext = "\n\n--- Referensi Informasi Bisnis ---\n";
+                        foreach ($relevantChunks as $idx => $chunk) {
+                            $knowledgeContext .= "[" . ($idx + 1) . "] " . $chunk['content'] . "\n";
+                        }
+                        $knowledgeContext .= "--- Akhir Referensi ---\n";
+                        $systemPrompt .= $knowledgeContext;
+                    }
+                }
+            }
+        }
+
+        // Get recent conversation history (max 8 messages for context)
+        $promptData = PromptBuilder::buildPrompt(
+            $systemPrompt,
+            $conversation,
+            8,
+            5000
+        );
+
+        $responseContent = null;
+
+        // Try primary AI connection
+        if ($connection) {
+            try {
+                $driver = BYOKProviderManager::makeDriver($connection);
+                $res = $driver->generateResponse(
+                    $promptData['system_prompt'],
+                    $promptData['message_history'],
+                    "Buatkan 3 rekomendasi draf balasan untuk pesan terakhir di atas dalam format array JSON.",
+                    $aiSetting->temperature,
+                    500
+                );
+                if (self::isValidAIResponse($res)) {
+                    $responseContent = $res['content'];
+                }
+            } catch (\Exception $e) {
+                Log::warning('AIResponseService: suggestion generation via connection failed', ['error' => $e->getMessage()]);
+            }
+        }
+
+        // Try fallback if connection failed or not configured
+        if (!$responseContent) {
+            try {
+                if ($this->fallbackProvider->isAvailable()) {
+                    $res = $this->fallbackProvider->generateResponse(
+                        $promptData['system_prompt'],
+                        $promptData['message_history'],
+                        "Buatkan 3 rekomendasi draf balasan untuk pesan terakhir di atas dalam format array JSON.",
+                        $aiSetting->temperature,
+                        500
+                    );
+                    if (self::isValidAIResponse($res)) {
+                        $responseContent = $res['content'];
+                    }
+                }
+            } catch (\Exception $fallbackEx) {
+                Log::error('AIResponseService: suggestion generation via platform fallback failed', ['error' => $fallbackEx->getMessage()]);
+            }
+        }
+
+        if ($responseContent) {
+            // Clean up the JSON content from markdown block indicators
+            $cleaned = trim($responseContent);
+            if (str_starts_with($cleaned, '```')) {
+                $lines = explode("\n", $cleaned);
+                if (str_starts_with($lines[0], '```')) {
+                    array_shift($lines);
+                }
+                if (str_ends_with(end($lines), '```')) {
+                    array_pop($lines);
+                }
+                $cleaned = trim(implode("\n", $lines));
+            }
+            $cleaned = preg_replace('/^```(?:json)?\s*/i', '', $cleaned);
+            $cleaned = preg_replace('/\s*```$/', '', $cleaned);
+            $cleaned = trim($cleaned);
+
+            $arr = json_decode($cleaned, true);
+            if (is_array($arr)) {
+                return array_slice($arr, 0, 3);
+            }
+        }
+
+        // Fallback default suggestions if AI is rate-limited, quota exhausted or offline
+        return [
+            "Halo, ada yang bisa kami bantu?",
+            "Baik, mohon tunggu sebentar ya kak.",
+            "Terima kasih, informasi ini akan segera kami proses."
+        ];
+    }
 }

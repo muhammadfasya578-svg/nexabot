@@ -632,4 +632,100 @@ class AIResponseServiceFallbackTest extends TestCase
 
         $service->generateResponse($user, $conversation, 'Halo', null, 'auto_reply');
     }
+
+    public function test_generate_suggestions_returns_three_options(): void
+    {
+        $package = Package::create([
+            'name' => 'Business',
+            'slug' => 'business',
+            'description' => 'Business package',
+            'price' => 500000,
+            'features' => json_encode(['whatsapp_limit' => 5]),
+        ]);
+
+        $user = User::create([
+            'name' => 'Suggestion User',
+            'email' => 'suggest@example.com',
+            'google_id' => 'suggest-user',
+            'status' => 'active',
+        ]);
+
+        Subscription::create([
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
+        $aiSetting = AISetting::create([
+            'user_id' => $user->id,
+            'bot_name' => 'NexaBot AI',
+            'language' => 'indonesian',
+            'system_prompt' => 'Be helpful.',
+            'temperature' => 0.7,
+            'max_tokens' => 300,
+            'fallback_message' => 'Maaf.',
+            'is_enabled' => true,
+        ]);
+
+        $device = \App\Models\WhatsappDevice::create([
+            'user_id' => $user->id,
+            'session_name' => 'session-suggest-test',
+            'phone_number' => '628222222222',
+            'status' => 'connected',
+        ]);
+
+        $contact = \App\Models\Contact::create([
+            'user_id' => $user->id,
+            'device_id' => $device->id,
+            'phone_number' => '628333333333',
+            'name' => 'Suggest Contact',
+            'status' => 'active',
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $user->id,
+            'device_id' => $device->id,
+            'contact_id' => $contact->id,
+            'last_message' => 'Halo',
+        ]);
+
+        $fallbackProvider = new class extends GeminiProvider {
+            public function isAvailable(): bool
+            {
+                return true;
+            }
+
+            public function generateResponse(
+                string $systemPrompt,
+                array $messageHistory,
+                string $userMessage,
+                float $temperature = 0.7,
+                int $maxTokens = 300,
+                ?string $imageUrl = null
+            ): array {
+                return [
+                    'content' => '["Balasan 1", "Balasan 2", "Balasan 3"]',
+                    'input_tokens' => 1,
+                    'output_tokens' => 1,
+                    'total_tokens' => 2,
+                    'model' => 'gemini-1.5-flash',
+                ];
+            }
+        };
+
+        $service = new AIResponseService();
+        $reflection = new \ReflectionClass($service);
+        $providerProperty = $reflection->getProperty('fallbackProvider');
+        $providerProperty->setAccessible(true);
+        $providerProperty->setValue($service, $fallbackProvider);
+
+        $result = $service->generateSuggestions($user, $conversation);
+
+        $this->assertCount(3, $result);
+        $this->assertSame('Balasan 1', $result[0]);
+        $this->assertSame('Balasan 2', $result[1]);
+        $this->assertSame('Balasan 3', $result[2]);
+    }
 }

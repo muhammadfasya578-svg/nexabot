@@ -23,6 +23,7 @@ class AISetting extends Model
         'response_length',
         'fallback_message',
         'is_enabled',
+        'is_suggestions_enabled',
         'auto_reply_delay',
         'knowledge_source',
         'priority_mode',
@@ -38,6 +39,7 @@ class AISetting extends Model
 
     protected $casts = [
         'is_enabled' => 'boolean',
+        'is_suggestions_enabled' => 'boolean',
         'temperature' => 'float',
         'max_tokens' => 'integer',
         'auto_reply_delay' => 'integer',

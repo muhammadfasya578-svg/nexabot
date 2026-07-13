@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Services\ConversationService;
 use App\Services\MessageService;
 use App\Services\ContactService;
+use App\Services\AI\AIResponseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -138,6 +139,35 @@ class InboxController extends Controller
         $this->authorize('view', $conversation);
 
         $user = Auth::user();
+
+        // Handle internal notes
+        $isNote = $request->input('is_note') || $request->input('message_type') === 'note';
+        if ($isNote) {
+            $validated = $request->validate([
+                'message' => 'required|string|max:4096',
+            ]);
+
+            $message = $this->messageService->createNote(
+                $conversation,
+                $validated['message'],
+                $user->id
+            );
+
+            \App\Services\AuditLogger::log('Menambahkan catatan internal', 'inbox', [
+                'to' => $conversation->contact->name ?? $conversation->contact->phone_number,
+                'note' => \Illuminate\Support\Str::limit($validated['message'], 100),
+            ]);
+
+            if ($request->wantsJson()) {
+                $message->load('user');
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                ]);
+            }
+
+            return redirect()->back()->with('success', 'Catatan internal ditambahkan.');
+        }
 
         // Ensure the conversation uses an active connected device if the current one is disconnected or null
         $device = $conversation->device;
@@ -516,7 +546,7 @@ class InboxController extends Controller
 
         // New messages (id > afterId)
         $newMessages = $conversation->messages()
-            ->with(['attachments', 'replyTo'])
+            ->with(['attachments', 'replyTo', 'user'])
             ->where('id', '>', $afterId)
             ->orderBy('id', 'asc')
             ->get();
@@ -524,6 +554,7 @@ class InboxController extends Controller
         // Recently revoked messages — updated in last 30 seconds with message_type = revoke
         // These may have id <= afterId but need to be reflected in the UI in real-time
         $revokedMessages = $conversation->messages()
+            ->with(['attachments', 'replyTo', 'user'])
             ->where('message_type', 'revoke')
             ->where('updated_at', '>=', now()->subSeconds(30))
             ->get();
@@ -540,6 +571,7 @@ class InboxController extends Controller
                 'ai_reply' => (bool) $m->ai_reply,
                 'created_at' => $m->created_at->format('H:i'),
                 'is_revoked' => $m->message_type === 'revoke',
+                'agent_name' => $m->user?->name ?? 'Agen',
                 'attachments' => $m->attachments->map(fn($a) => [
                     'file_url' => $a->file_url,
                     'file_name' => $a->file_name,
@@ -580,5 +612,74 @@ class InboxController extends Controller
         }
 
         return redirect()->back()->with('success', $conversation->is_ai_paused ? 'AI Auto Reply berhasil dijeda' : 'AI Auto Reply berhasil diaktifkan kembali');
+    }
+
+    /**
+     * Get suggested replies for the active conversation
+     */
+    public function suggestReplies(Conversation $conversation, AIResponseService $aiResponseService)
+    {
+        $this->authorize('view', $conversation);
+        
+        $user = Auth::user();
+        
+        try {
+            $suggestions = $aiResponseService->generateSuggestions($user, $conversation);
+            
+            return response()->json([
+                'success' => true,
+                'suggestions' => $suggestions,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error generating reply suggestions', [
+                'conversation_id' => $conversation->id,
+                'error' => $e->getMessage(),
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+                'suggestions' => [],
+            ], 500);
+        }
+    }
+
+    public function toggleSuggestions(\Illuminate\Http\Request $request)
+    {
+        $user = Auth::user();
+        $aiSetting = $user->aiSetting;
+        if (!$aiSetting) {
+            $aiSetting = \App\Models\AISetting::create([
+                'user_id' => $user->id,
+                'bot_name' => 'NexaBot Assistant',
+                'language' => 'indonesian',
+                'system_prompt' => 'You are a professional customer service assistant. Always answer politely and keep responses concise.',
+                'temperature' => 0.7,
+                'max_tokens' => 800,
+                'response_length' => 'medium',
+                'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
+                'is_enabled' => false,
+                'is_suggestions_enabled' => true,
+                'auto_reply_delay' => 0,
+                'knowledge_source' => 'use_knowledge',
+                'priority_mode' => 'balanced',
+                'context_limit' => 50,
+            ]);
+        }
+
+        $aiSetting->is_suggestions_enabled = !$aiSetting->is_suggestions_enabled;
+        $aiSetting->save();
+
+        \App\Services\AuditLogger::log(
+            $aiSetting->is_suggestions_enabled ? 'Mengaktifkan Asisten CS' : 'Menonaktifkan Asisten CS',
+            'ai',
+            ['is_suggestions_enabled' => $aiSetting->is_suggestions_enabled]
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Status Asisten CS ' . ($aiSetting->is_suggestions_enabled ? 'diaktifkan' : 'dinonaktifkan'),
+            'is_suggestions_enabled' => $aiSetting->is_suggestions_enabled,
+        ]);
     }
 }

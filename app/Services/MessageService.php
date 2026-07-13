@@ -272,4 +272,30 @@ class MessageService
             'this_week' => $thisWeekMessages,
         ];
     }
+
+    /**
+     * Create an internal note (for CS team)
+     */
+    public function createNote(
+        Conversation $conversation,
+        string $messageText,
+        int $userId
+    ): Message {
+        // Create note message
+        $message = Message::create([
+            'user_id' => $userId,
+            'conversation_id' => $conversation->id,
+            'whatsapp_device_id' => $conversation->device_id,
+            'contact_id' => $conversation->contact_id,
+            'direction' => 'outbound',
+            'message_text' => $messageText,
+            'message_type' => 'note',
+            'status' => 'sent',
+        ]);
+
+        // Update conversation
+        (new ConversationService())->updateWithMessage($conversation, $message);
+
+        return $message;
+    }
 }

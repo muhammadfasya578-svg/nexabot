@@ -251,7 +251,14 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
             Route::post('/inbox/{conversation}/mark-read', [\App\Http\Controllers\InboxController::class, 'markAsRead'])->name('dashboard.inbox.mark-read');
             Route::post('/inbox/{conversation}/reset-ai', [\App\Http\Controllers\InboxController::class, 'resetAI'])->name('dashboard.inbox.reset-ai');
             Route::post('/inbox/{conversation}/toggle-ai-pause', [\App\Http\Controllers\InboxController::class, 'toggleAiPause'])->name('dashboard.inbox.toggle-ai-pause');
+            Route::get('/inbox/{conversation}/suggest-replies', [\App\Http\Controllers\InboxController::class, 'suggestReplies'])->name('dashboard.inbox.suggest-replies');
+            Route::post('/inbox/toggle-suggestions', [\App\Http\Controllers\InboxController::class, 'toggleSuggestions'])->name('dashboard.inbox.toggle-suggestions');
             Route::delete('/inbox/{conversation}', [\App\Http\Controllers\InboxController::class, 'delete'])->name('dashboard.inbox.delete');
+
+            // Canned Replies management
+            Route::get('/inbox-canned-replies', [\App\Http\Controllers\CannedReplyController::class, 'index'])->name('dashboard.canned-replies.index');
+            Route::post('/inbox-canned-replies', [\App\Http\Controllers\CannedReplyController::class, 'store'])->name('dashboard.canned-replies.store');
+            Route::delete('/inbox-canned-replies/{cannedReply}', [\App\Http\Controllers\CannedReplyController::class, 'destroy'])->name('dashboard.canned-replies.destroy');
         });
 
         // AI Lead Assistant

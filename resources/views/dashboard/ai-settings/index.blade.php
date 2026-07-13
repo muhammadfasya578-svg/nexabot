@@ -256,6 +256,15 @@
                         </h2>
 
                         <div class="space-y-4">
+                            <!-- Limit Warning Banner -->
+                            <div x-show="hasReachedLimit()" x-transition class="p-4 bg-amber-50/70 border border-amber-200/80 rounded-xl text-amber-800 text-xs flex items-start gap-2.5 mb-4 shadow-sm">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5 animate-pulse"></i>
+                                <div>
+                                    <span class="font-bold block text-sm mb-0.5 text-amber-900">Batas Provider Tercapai</span>
+                                    Anda memiliki <span class="font-bold text-slate-900" x-text="Object.keys(connections).length"></span> koneksi aktif dari maksimal <span class="font-bold text-slate-900" x-text="providerLimit"></span> yang diperbolehkan. Silakan hapus koneksi provider lain terlebih dahulu untuk menyimpan koneksi <span class="font-bold text-emerald-700" x-text="getCurrentProviderName()"></span>.
+                                </div>
+                            </div>
+
                             <!-- Custom URL for OpenAI Compatible & Ollama -->
                             <div x-show="['openai_compatible', 'ollama'].includes(selectedProvider)" x-transition>
                                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5"
@@ -265,23 +274,25 @@
                                     class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
                             </div>
 
-                            <!-- API Key Input -->
-                            <div x-show="selectedProvider !== 'ollama'" x-transition>
-                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">🔑
-                                    API Key</label>
-                                <div class="relative">
-                                    <input :type="showKey ? 'text' : 'password'" x-model="apiKey"
-                                        placeholder="Paste your API key here"
-                                        class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
+                             <!-- API Key Input -->
+                             <div x-show="selectedProvider !== 'ollama'" x-transition>
+                                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">🔑
+                                     API Key</label>
+                                 <div class="relative">
+                                     <input type="text" x-model="apiKey"
+                                         placeholder="Paste your API key here"
+                                         autocomplete="off"
+                                         :style="showKey ? '' : '-webkit-text-security: disc; text-security: disc;'"
+                                         class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
 
-                                    <button type="button" @click="showKey = !showKey"
-                                        class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
-                                        <i :data-lucide="showKey ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                                <p class="text-[11px] text-slate-500 mt-1.5">Your API key is encrypted and stored securely
-                                </p>
-                            </div>
+                                     <button type="button" @click="showKey = !showKey"
+                                         class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
+                                         <i :data-lucide="showKey ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                     </button>
+                                 </div>
+                                 <p class="text-[11px] text-slate-500 mt-1.5">Your API key is encrypted and stored securely
+                                 </p>
+                             </div>
                         </div>
 
                         <!-- Action Buttons and Status -->
@@ -321,6 +332,12 @@
                                             Network error
                                         </span>
                                     </template>
+                                    <template x-if="saveErrorMessage">
+                                        <span class="inline-flex items-center text-xs text-red-600 font-semibold gap-1.5">
+                                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                            <span x-text="saveErrorMessage"></span>
+                                        </span>
+                                    </template>
                                 </div>
                                 <div class="flex items-center gap-2 ml-auto">
                                     <template x-if="connections[selectedProvider]">
@@ -337,7 +354,7 @@
                                         Validate
                                     </button>
                                     <button @click="saveConnection()"
-                                        :disabled="!apiKey || validationStatus === 'validating'"
+                                        :disabled="!apiKey || validationStatus === 'validating' || hasReachedLimit()"
                                         class="px-5 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 disabled:cursor-not-allowed transition border border-transparent shadow-sm">
                                         <i data-lucide="save" class="w-3.5 h-3.5 inline mr-1.5"></i>
                                         Save
@@ -637,8 +654,10 @@
                                             class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Fallback
                                             API Key</label>
                                         <div class="relative">
-                                            <input :type="showKey ? 'text' : 'password'" x-model="fallbackApiKey"
+                                            <input type="text" x-model="fallbackApiKey"
                                                 placeholder="Paste fallback API key here"
+                                                autocomplete="off"
+                                                :style="showKey ? '' : '-webkit-text-security: disc; text-security: disc;'"
                                                 class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm font-mono transition shadow-sm">
                                             <button type="button" @click="showKey = !showKey"
                                                 class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
@@ -929,6 +948,25 @@
                                         <input type="number" min="0" max="60" x-model="autoReplyDelay"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
                                         <span class="text-[10px] text-slate-500 mt-1.5 block">Seconds (0–60)</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- CS Suggestions Toggle Option -->
+                                <div class="pt-4 border-t border-slate-100">
+                                    <div class="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
+                                        <div class="flex items-start gap-3">
+                                            <div class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0 mt-0.5">
+                                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                            </div>
+                                            <div>
+                                                <p class="text-sm font-semibold text-slate-800">Saran Balasan AI (Asisten CS)</p>
+                                                <p class="text-xs text-slate-500 mt-0.5 font-medium">Tampilkan rekomendasi draf balasan pesan otomatis dari AI di Inbox untuk membantu Agen CS membalas cepat.</p>
+                                            </div>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" x-model="isSuggestionsEnabled" class="sr-only peer">
+                                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                        </label>
                                     </div>
                                 </div>
                             </div>
@@ -1579,6 +1617,7 @@
                 },
                 // Core Configurations from Backend
                 isEnabled: @json($aiSetting->is_enabled),
+                isSuggestionsEnabled: @json($aiSetting->is_suggestions_enabled),
                 botName: @json($aiSetting->bot_name) || '',
                 language: @json($aiSetting->language) || 'indonesian',
                 systemPrompt: @json($aiSetting->system_prompt) || '',
@@ -1636,6 +1675,7 @@
                 customUrl: '',
                 showKey: false,
                 validationStatus: '', // validating, connected, invalid_key, quota_exceeded, network_error
+                saveErrorMessage: '',
                 activeFilter: 'all',
                 providerModels: {},
                 stats: @json($stats),
@@ -1680,6 +1720,12 @@
                         }
                     } catch (e) { alert('Network error.'); }
                     this.applyingTemplate = false;
+                },
+
+                hasReachedLimit() {
+                    const isAlreadyConnected = !!this.connections[this.selectedProvider];
+                    const activeCount = Object.keys(this.connections).length;
+                    return !isAlreadyConnected && activeCount >= this.providerLimit;
                 },
 
                 // Supported Provider metadata
@@ -1773,6 +1819,7 @@
                 selectProvider(providerId) {
                     this.selectedProvider = providerId;
                     this.validationStatus = '';
+                    this.saveErrorMessage = '';
                     this.showKey = false;
                     this.providerSearch = '';
                     this.showAllModels = false;
@@ -1872,12 +1919,7 @@
                     if (!this.apiKey && this.selectedProvider !== 'ollama') return;
 
                     this.validationStatus = 'validating';
-
-                    // If the user hasn't changed the masked password, we cannot revalidate without a real key.
-                    if (this.apiKey === '••••••••••••••••') {
-                        this.validationStatus = 'invalid_key';
-                        return;
-                    }
+                    this.saveErrorMessage = '';
 
                     try {
                         const response = await fetch('{{ route("dashboard.ai-settings.validate") }}', {
@@ -1932,6 +1974,7 @@
                         if (data.status === 'success') {
                             this.connections[this.selectedProvider] = data.connection;
                             this.validationStatus = 'connected';
+                            this.saveErrorMessage = '';
                             if (data.models && data.models.length) {
                                 this.providerModels[this.selectedProvider] = data.models;
                             }
@@ -1947,8 +1990,7 @@
 
                             alert('✓ Provider saved and active');
                         } else {
-                            alert('Error: ' + (data.message || 'Failed to save provider connection'));
-                            this.validationStatus = 'invalid_key';
+                            this.saveErrorMessage = data.message || 'Failed to save provider connection';
                         }
                     } catch (err) {
                         console.error(err);
@@ -2045,6 +2087,7 @@
                                 knowledge_source: this.knowledgeSource,
                                 priority_mode: this.priorityMode,
                                 is_enabled: this.isEnabled,
+                                is_suggestions_enabled: this.isSuggestionsEnabled,
                                 context_limit: this.contextLimit
                             })
                         });

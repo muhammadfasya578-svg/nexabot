@@ -10,6 +10,7 @@ use App\Models\Package;
 use App\Models\Subscription;
 use App\Models\WhatsappDevice;
 use App\Services\EvolutionApiService;
+use App\Services\AI\AIResponseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Mockery;
@@ -263,5 +264,69 @@ class InboxReplyTest extends TestCase
         $pollResponse->assertStatus(200);
         $pollResponse->assertJsonFragment(['contact_name' => $contact1->name]);
         $pollResponse->assertJsonMissing(['contact_name' => $contact2->name]);
+    }
+
+    public function test_suggest_replies_endpoint_returns_suggestions()
+    {
+        $package = Package::create([
+            'name' => 'Business',
+            'slug' => 'business',
+            'description' => 'Business package',
+            'price' => 500000,
+            'features' => json_encode(['whatsapp_limit' => 5]),
+        ]);
+
+        $user = User::create([
+            'name' => 'CS Agent',
+            'email' => 'cs@nexabot.click',
+            'google_id' => 'cs-google-123',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        Subscription::create([
+            'user_id' => $user->id,
+            'package_id' => $package->id,
+            'status' => 'active',
+            'started_at' => now(),
+            'expired_at' => now()->addMonth(),
+        ]);
+
+        $device = WhatsappDevice::create([
+            'user_id' => $user->id,
+            'session_name' => 'test-session',
+            'phone_number' => '628123456780',
+            'status' => 'connected'
+        ]);
+
+        $contact = Contact::create([
+            'user_id' => $user->id,
+            'phone_number' => '628123456789',
+            'name' => 'Customer'
+        ]);
+
+        $conversation = Conversation::create([
+            'user_id' => $user->id,
+            'contact_id' => $contact->id,
+            'device_id' => $device->id
+        ]);
+
+        // Mock AIResponseService
+        $mockService = Mockery::mock(AIResponseService::class);
+        $mockService->shouldReceive('generateSuggestions')
+            ->once()
+            ->with(Mockery::on(fn($u) => $u->id === $user->id), Mockery::on(fn($c) => $c->id === $conversation->id))
+            ->andReturn(['Option 1', 'Option 2', 'Option 3']);
+
+        $this->app->instance(AIResponseService::class, $mockService);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('dashboard.inbox.suggest-replies', $conversation));
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'suggestions' => ['Option 1', 'Option 2', 'Option 3']
+        ]);
     }
 }

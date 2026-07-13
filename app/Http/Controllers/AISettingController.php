@@ -429,6 +429,7 @@ class AISettingController extends Controller
             'min_confidence' => 'nullable|integer|min:0|max:100',
             'fallback_message' => 'required|string|max:1000',
             'is_enabled' => 'boolean',
+            'is_suggestions_enabled' => 'boolean',
             'knowledge_source' => 'required|string|in:use_knowledge,ignore_knowledge',
             'priority_mode' => 'required|string|in:knowledge_first,balanced,ai_first',
             'context_limit' => 'required|integer|in:0,10,50',
@@ -462,8 +463,9 @@ class AISettingController extends Controller
 
             $aiSetting->fill($validated);
 
-            // Handle is_enabled since checkbox doesn't send false if unchecked
+            // Handle booleans since checkbox/json might need explicit conversion
             $aiSetting->is_enabled = $request->boolean('is_enabled');
+            $aiSetting->is_suggestions_enabled = $request->boolean('is_suggestions_enabled');
             $aiSetting->save();
 
             \App\Services\AuditLogger::log('Mengubah AI Settings', 'ai', [
@@ -980,6 +982,7 @@ class AISettingController extends Controller
             'response_length' => 'medium',
             'fallback_message' => 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.',
             'is_enabled' => false,
+            'is_suggestions_enabled' => true,
             'auto_reply_delay' => 0,
             'knowledge_source' => 'use_knowledge',
             'priority_mode' => 'balanced',

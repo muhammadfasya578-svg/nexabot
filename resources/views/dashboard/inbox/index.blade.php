@@ -25,6 +25,20 @@
 
         /* Mobile responsive chat constraints */
         @media (max-width: 1023px) {
+            /* Lock page height and disable outer scrolling to make chat input sticky */
+            html, body {
+                height: 100% !important;
+                height: -webkit-fill-available !important;
+                overflow: hidden !important;
+            }
+
+            body > div.flex-1.flex.flex-col.min-w-0 {
+                height: 100% !important;
+                height: -webkit-fill-available !important;
+                height: 100dvh !important;
+                overflow: hidden !important;
+            }
+
             html body main.flex-1.overflow-y-auto {
                 display: flex !important;
                 flex-direction: column !important;
@@ -222,16 +236,16 @@
             <div
                 class="col-span-1 lg:col-span-2 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm h-full min-h-0">
                 {{-- Header --}}
-                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
+                <div class="p-3 sm:p-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white z-10">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
                         <a href="{{ route('dashboard.inbox') }}"
-                            class="lg:hidden p-2 hover:bg-slate-50 rounded-lg mr-1 transition text-slate-500 shrink-0">
+                            class="lg:hidden p-2 hover:bg-slate-50 rounded-lg transition text-slate-500 shrink-0">
                             <i data-lucide="arrow-left" class="w-5 h-5"></i>
                         </a>
-                        <div class="h-10 w-10 rounded-full overflow-hidden">
+                        <div class="h-10 w-10 rounded-full overflow-hidden shrink-0 border border-slate-100">
                             @if($activeConversation->contact->profile_picture)
                                 <img src="{{ $activeConversation->contact->profile_picture }}" class="h-full w-full object-cover"
-                                    alt="{{ $activeConversation->contact->name }}">
+                                     alt="{{ $activeConversation->contact->name }}">
                             @else
                                 <div
                                     class="h-full w-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold">
@@ -239,66 +253,90 @@
                                 </div>
                             @endif
                         </div>
-                        <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h3 class="font-bold text-slate-900">{{ $activeConversation->contact->name }}</h3>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate leading-tight" title="{{ $activeConversation->contact->name }}">
+                                {{ $activeConversation->contact->name }}
+                            </h3>
+                            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-slate-500 mt-0.5 leading-none">
+                                <span class="font-medium shrink-0">{{ $activeConversation->contact->display_phone }}</span>
+                                @if($activeConversation->is_ai_paused || $activeConversation->device)
+                                    <span class="text-slate-300 select-none shrink-0">•</span>
+                                @endif
                                 @if($activeConversation->is_ai_paused)
-                                    <span
-                                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    <span class="inline-flex items-center gap-0.5 text-[9px] font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/20 px-1.5 py-0.5 rounded border border-amber-200/50 shrink-0">
+                                        <span class="w-1 h-1 rounded-full bg-amber-500"></span>
                                         AI Jeda
                                     </span>
                                 @else
-                                    <span
-                                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="inline-flex items-center gap-0.5 text-[9px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 px-1.5 py-0.5 rounded border border-emerald-200/50 shrink-0">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                         AI Aktif
                                     </span>
                                 @endif
                                 @if($activeConversation->device)
-                                    <span
-                                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-50 text-slate-600 border border-slate-200"
-                                        title="{{ $activeConversation->device->phone_number }}">
-                                        <i data-lucide="smartphone" class="w-3 h-3 text-slate-400"></i>
-                                        Device:
-                                        {{ $activeConversation->device->profile_name ?: $activeConversation->device->session_name }}
+                                    <span class="text-slate-300 select-none shrink-0">•</span>
+                                    <span class="inline-flex items-center gap-0.5 text-[9px] font-semibold text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200/50 max-w-[120px] shrink-0" title="Device: {{ $activeConversation->device->phone_number }}">
+                                        <i data-lucide="smartphone" class="w-2.5 h-2.5 text-slate-450"></i>
+                                        <span class="truncate">{{ $activeConversation->device->profile_name ?: $activeConversation->device->session_name }}</span>
                                     </span>
                                 @endif
                             </div>
-                            <p class="text-xs text-slate-500">{{ $activeConversation->contact->display_phone }}</p>
                         </div>
                     </div>
 
                     {{-- Actions --}}
-                    <div class="flex items-center gap-1">
-                        <form action="{{ route('dashboard.inbox.toggle-pin', $activeConversation) }}" method="POST"
-                            class="inline">
-                            @csrf
-                            <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition"
-                                title="{{ $activeConversation->is_pinned ? 'Batal Pin' : 'Sematkan Chat' }}">
-                                <i data-lucide="pin"
-                                    class="w-4 h-4 {{ $activeConversation->is_pinned ? 'text-emerald-600 fill-emerald-600' : 'text-slate-500' }}"></i>
+                    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                        <div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 select-none shrink-0"
+                             title="Nyalakan/matikan Saran Balasan AI (Asisten CS)">
+                             <i data-lucide="sparkles" class="w-3 h-3 text-emerald-500 animate-pulse shrink-0"></i>
+                             <span class="hidden sm:inline">Asisten CS</span>
+                             <label class="relative inline-flex items-center cursor-pointer ml-1">
+                                  <input type="checkbox" id="toggle-inbox-suggestions" class="sr-only peer">
+                                  <div class="w-6 h-3.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[1px] after:left-[1px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-2.5 after:w-2.5 after:transition-all peer-checked:bg-emerald-600"></div>
+                             </label>
+                        </div>
+
+                        <!-- Dropdown Actions Menu using Alpine.js -->
+                        <div x-data="{ open: false }" class="relative inline-block text-left">
+                            <button @click="open = !open" @click.outside="open = false" type="button" class="p-2 hover:bg-slate-100 rounded-lg transition text-slate-500" title="Pilihan Lainnya">
+                                <i data-lucide="more-vertical" class="w-5 h-5"></i>
                             </button>
-                        </form>
-                        <form action="{{ route('dashboard.inbox.toggle-mute', $activeConversation) }}" method="POST"
-                            class="inline">
-                            @csrf
-                            <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition"
-                                title="{{ $activeConversation->is_muted ? 'Batal Bisukan' : 'Bisukan Chat' }}">
-                                <i data-lucide="bell-off"
-                                    class="w-4 h-4 {{ $activeConversation->is_muted ? 'text-amber-500 fill-amber-500' : 'text-slate-500' }}"></i>
-                            </button>
-                        </form>
-                        <form
-                            action="{{ $activeConversation->is_archived ? route('dashboard.inbox.unarchive', $activeConversation) : route('dashboard.inbox.archive', $activeConversation) }}"
-                            method="POST" class="inline">
-                            @csrf
-                            <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition"
-                                title="{{ $activeConversation->is_archived ? 'Batal Arsipkan' : 'Arsipkan Chat' }}">
-                                <i data-lucide="archive"
-                                    class="w-4 h-4 {{ $activeConversation->is_archived ? 'text-blue-600 fill-blue-600' : 'text-slate-500' }}"></i>
-                            </button>
-                        </form>
+                            
+                            <div x-show="open"
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="transform opacity-0 scale-95"
+                                 x-transition:enter-end="transform opacity-100 scale-100"
+                                 x-transition:leave="transition ease-in duration-75"
+                                 x-transition:leave-start="transform opacity-100 scale-100"
+                                 x-transition:leave-end="transform opacity-0 scale-95"
+                                 class="absolute right-0 mt-2 w-48 origin-top-right rounded-xl bg-white border border-slate-100 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 py-1"
+                                 style="display: none;">
+                                
+                                <form action="{{ route('dashboard.inbox.toggle-pin', $activeConversation) }}" method="POST" class="block w-full">
+                                    @csrf
+                                    <button type="submit" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition text-left">
+                                        <i data-lucide="pin" class="w-4 h-4 {{ $activeConversation->is_pinned ? 'text-emerald-600 fill-emerald-600' : 'text-slate-500' }}"></i>
+                                        <span>{{ $activeConversation->is_pinned ? 'Batal Pin' : 'Sematkan Chat' }}</span>
+                                    </button>
+                                </form>
+
+                                <form action="{{ route('dashboard.inbox.toggle-mute', $activeConversation) }}" method="POST" class="block w-full">
+                                    @csrf
+                                    <button type="submit" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition text-left">
+                                        <i data-lucide="bell-off" class="w-4 h-4 {{ $activeConversation->is_muted ? 'text-amber-500 fill-amber-500' : 'text-slate-500' }}"></i>
+                                        <span>{{ $activeConversation->is_muted ? 'Batal Bisukan' : 'Bisukan Chat' }}</span>
+                                    </button>
+                                </form>
+
+                                <form action="{{ $activeConversation->is_archived ? route('dashboard.inbox.unarchive', $activeConversation) : route('dashboard.inbox.archive', $activeConversation) }}" method="POST" class="block w-full">
+                                    @csrf
+                                    <button type="submit" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition text-left">
+                                        <i data-lucide="archive" class="w-4 h-4 {{ $activeConversation->is_archived ? 'text-blue-600 fill-blue-600' : 'text-slate-500' }}"></i>
+                                        <span>{{ $activeConversation->is_archived ? 'Batal Arsipkan' : 'Arsipkan Chat' }}</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -306,120 +344,169 @@
                 <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-6"
                     style="background-color: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; background-size: 360px;">
                     @forelse($messages as $message)
-                        <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }} items-center gap-2 group/msg"
-                            data-msg-id="{{ $message->id }}">
-                            @if($message->isOutbound())
-                                <button type="button"
-                                    class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8 order-first"
-                                    onclick="setReplyTo('{{ $message->id }}')" title="Balas">
-                                    <i data-lucide="reply" class="w-4 h-4"></i>
-                                </button>
-                            @endif
-                            <div
-                                class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none' : 'bg-white text-[#111b21] rounded-2xl rounded-tl-none' }} px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
-                                @if($message->replyTo)
-                                    <div onclick="scrollToMessage('{{ $message->reply_to_message_id }}')"
-                                        class="cursor-pointer mb-2 bg-black/[0.03] hover:bg-black/[0.06] border-l-4 {{ $message->replyTo->isOutbound() ? 'border-emerald-600' : 'border-emerald-500' }} rounded-r-lg p-2 text-xs flex flex-col gap-0.5 select-none transition-colors">
-                                        <span
-                                            class="font-semibold text-[11px] {{ $message->replyTo->isOutbound() ? 'text-emerald-700' : 'text-emerald-600' }}">
-                                            {{ $message->replyTo->isOutbound() ? 'Anda' : ($activeConversation->contact->name ?? 'Customer') }}
-                                        </span>
-                                        <span
-                                            class="text-slate-500 text-[11px] truncate">{{ $message->replyTo->message_text ?: '[Gambar/Media]' }}</span>
+                        @if($message->message_type === 'note')
+                            <div class="flex justify-center w-full my-1.5" data-msg-id="{{ $message->id }}">
+                                <div class="max-w-[85%] md:max-w-md bg-amber-50/95 backdrop-blur-sm border border-amber-200/80 text-amber-900 rounded-2xl px-4 py-2.5 shadow-sm text-xs flex flex-col gap-1">
+                                    <div class="flex items-center gap-1.5 font-bold text-amber-800">
+                                        <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Catatan Internal: {{ $message->user->name ?? 'Agen' }}</span>
                                     </div>
+                                    <p class="leading-relaxed whitespace-pre-wrap text-slate-700 text-sm mt-0.5">{{ $message->message_text }}</p>
+                                    <span class="text-[9px] text-amber-600/80 text-right mt-1">{{ $message->created_at->format('H:i') }}</span>
+                                </div>
+                            </div>
+                        @else
+                            <div class="flex {{ $message->isOutbound() ? 'justify-end' : 'justify-start' }} items-center gap-2 group/msg"
+                                data-msg-id="{{ $message->id }}">
+                                @if($message->isOutbound())
+                                    <button type="button"
+                                        class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8 order-first"
+                                        onclick="setReplyTo('{{ $message->id }}')" title="Balas">
+                                        <i data-lucide="reply" class="w-4 h-4"></i>
+                                    </button>
                                 @endif
-                                @if($message->message_type === 'revoke')
-                                    <p class="text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5">
-                                        <i data-lucide="ban" class="w-3.5 h-3.5 shrink-0"></i>
-                                        Pesan ini telah dihapus
-                                    </p>
-                                @else
-                                    @php
-                                        $hasOnlyAudio = $message->attachments->count() > 0 && $message->attachments->every(fn($a) => $a->isAudio());
-                                        $isAudioPlaceholder = empty($message->message_text) || str_contains($message->message_text, '[Customer mengirim audio]') || str_contains($message->message_text, '[Audio]');
-                                        $hideText = $hasOnlyAudio && $isAudioPlaceholder;
-                                    @endphp
-                                    @if(!$hideText)
-                                        <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
+                                <div
+                                    class="max-w-[75%] md:max-w-md {{ $message->isOutbound() ? 'bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-none' : 'bg-white text-[#111b21] rounded-2xl rounded-tl-none' }} px-4 py-2 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]">
+                                    @if($message->replyTo)
+                                        <div onclick="scrollToMessage('{{ $message->reply_to_message_id }}')"
+                                            class="cursor-pointer mb-2 bg-black/[0.03] hover:bg-black/[0.06] border-l-4 {{ $message->replyTo->isOutbound() ? 'border-emerald-600' : 'border-emerald-500' }} rounded-r-lg p-2 text-xs flex flex-col gap-0.5 select-none transition-colors">
+                                            <span
+                                                class="font-semibold text-[11px] {{ $message->replyTo->isOutbound() ? 'text-emerald-700' : 'text-emerald-600' }}">
+                                                {{ $message->replyTo->isOutbound() ? 'Anda' : ($activeConversation->contact->name ?? 'Customer') }}
+                                            </span>
+                                            <span
+                                                class="text-slate-500 text-[11px] truncate">{{ $message->replyTo->message_text ?: '[Gambar/Media]' }}</span>
+                                        </div>
                                     @endif
-                                @endif
-                                <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
-                                    <span>{{ $message->created_at->format('H:i') }}</span>
-                                    @if($message->isOutbound())
-                                        @if($message->status === 'delivered')
-                                            <i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>
-                                        @else
-                                            <i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>
+                                    @if($message->message_type === 'revoke')
+                                        <p class="text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5">
+                                            <i data-lucide="ban" class="w-3.5 h-3.5 shrink-0"></i>
+                                            Pesan ini telah dihapus
+                                        </p>
+                                    @else
+                                        @php
+                                            $hasOnlyAudio = $message->attachments->count() > 0 && $message->attachments->every(fn($a) => $a->isAudio());
+                                            $isAudioPlaceholder = empty($message->message_text) || str_contains($message->message_text, '[Customer mengirim audio]') || str_contains($message->message_text, '[Audio]');
+                                            $hideText = $hasOnlyAudio && $isAudioPlaceholder;
+                                        @endphp
+                                        @if(!$hideText)
+                                            <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ $message->message_text }}</p>
                                         @endif
                                     @endif
-                                </div>
-
-                                {{-- Attachments --}}
-                                @if($message->attachments->count() > 0)
-                                    <div class="mt-2 space-y-1">
-                                        @foreach($message->attachments as $attachment)
-                                            @if($attachment->isImage())
-                                                <a href="{{ $attachment->file_url }}" data-lightbox="true"
-                                                    download="{{ basename($attachment->file_name) }}"
-                                                    class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
-                                                    <img src="{{ $attachment->file_url }}"
-                                                        class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
-                                                    <div
-                                                        class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                        <div class="bg-white/20 backdrop-blur-md p-2 rounded-full text-white shadow-lg">
-                                                            <i data-lucide="download" class="w-6 h-6"></i>
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                            @elseif($attachment->isAudio())
-                                                {{-- Audio Player Bubble with inline Download --}}
-                                                <div class="mt-2 flex items-center gap-2" style="max-width:320px;">
-                                                    <audio controls preload="metadata" class="flex-1 rounded-xl focus:outline-none"
-                                                        style="height:36px; min-width:200px;">
-                                                        <source src="{{ $attachment->file_url }}"
-                                                            type="{{ $attachment->mime_type ?: 'audio/ogg' }}">
-                                                    </audio>
-                                                    <a href="{{ $attachment->file_url }}" download="{{ $attachment->file_name ?: 'audio' }}"
-                                                        title="Download Audio"
-                                                        class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
-                                                        <i data-lucide="download" class="w-4 h-4"></i>
-                                                    </a>
-                                                </div>
+                                    <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-[#667781]">
+                                        <span>{{ $message->created_at->format('H:i') }}</span>
+                                        @if($message->isOutbound())
+                                            @if($message->status === 'delivered')
+                                                <i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>
                                             @else
-                                                <a href="{{ $attachment->file_url }}" target="_blank"
-                                                    class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
-                                                    <div
-                                                        class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                                                        <i data-lucide="file-text" class="w-5 h-5"></i>
-                                                    </div>
-                                                    <div class="flex-1 min-w-0">
-                                                        <p
-                                                            class="text-xs font-semibold text-slate-800 truncate group-hover:text-emerald-700 transition-colors">
-                                                            {{ $attachment->file_name }}
-                                                        </p>
-                                                        <p class="text-[10px] text-slate-500 mt-0.5 uppercase">
-                                                            {{ pathinfo($attachment->file_name, PATHINFO_EXTENSION) ?: 'Document' }} •
-                                                            {{ $attachment->getFormattedFileSize() }}
-                                                        </p>
-                                                    </div>
-                                                    <div
-                                                        class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100/80 text-slate-600 flex items-center justify-center group-hover:bg-slate-200/80 transition-colors">
-                                                        <i data-lucide="download" class="w-4 h-4"></i>
-                                                    </div>
-                                                </a>
+                                                <i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>
                                             @endif
-                                        @endforeach
+                                        @endif
                                     </div>
+
+                                    {{-- Attachments --}}
+                                    @if($message->attachments->count() > 0)
+                                        <div class="mt-2 space-y-1">
+                                            @foreach($message->attachments as $attachment)
+                                                @if($attachment->isImage())
+                                                    <a href="{{ $attachment->file_url }}" data-lightbox="true"
+                                                        download="{{ basename($attachment->file_name) }}"
+                                                        class="block relative group overflow-hidden rounded-xl mt-1.5 max-w-[240px] border border-slate-200/50 shadow-sm">
+                                                        <img src="{{ $attachment->file_url }}"
+                                                            class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
+                                                        <div
+                                                            class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                            <div class="bg-white/20 backdrop-blur-md p-2 rounded-full text-white shadow-lg">
+                                                                <i data-lucide="download" class="w-6 h-6"></i>
+                                                            </div>
+                                                        </div>
+                                                    </a>
+                                                @elseif($attachment->isAudio())
+                                                    {{-- Custom WhatsApp-style Voice Note Player --}}
+                                                    <div class="mt-2 flex items-center gap-2">
+                                                        @php
+                                                            $avatarUrl = $message->isOutbound() 
+                                                                ? ($message->user->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($message->user->email ?? ''))) . '?d=mp') 
+                                                                : ($activeConversation->contact->profile_picture ?? 'https://www.gravatar.com/avatar/?d=mp');
+                                                            $unplayedClass = $message->isOutbound() ? 'bg-emerald-700/30' : 'bg-slate-350';
+                                                        @endphp
+                                                        <div class="custom-voice-note-player flex items-center gap-3 py-2 px-3 rounded-2xl select-none w-full max-w-[280px]" data-src="{{ $attachment->file_url }}" style="direction: ltr;">
+                                                            <audio class="hidden-native-audio" src="{{ $attachment->file_url }}" preload="metadata"></audio>
+                                                            
+                                                            <div class="relative flex-shrink-0 w-10 h-10">
+                                                                <img class="w-full h-full rounded-full object-cover border border-white/10" src="{{ $avatarUrl }}" alt="Avatar" onerror="this.onerror=null; this.src='https://www.gravatar.com/avatar/?d=mp';">
+                                                                <div class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-600 rounded-full flex items-center justify-center border border-white dark:border-slate-800">
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-2.5 h-2.5 text-white">
+                                                                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                                                        <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+                                                                        <line x1="12" x2="12" y1="19" y2="22"/>
+                                                                    </svg>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <button type="button" class="play-pause-btn flex-shrink-0 w-8 h-8 flex items-center justify-center text-slate-650 hover:scale-105 transition-transform focus:outline-none">
+                                                                <svg class="play-icon w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                                                    <path d="M8 5v14l11-7z"/>
+                                                                </svg>
+                                                                <svg class="pause-icon w-5 h-5 fill-current hidden" viewBox="0 0 24 24">
+                                                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                                                </svg>
+                                                            </button>
+                                                            
+                                                            <div class="flex-1 min-w-0 flex flex-col justify-center">
+                                                                <div class="waveform-progress-container relative h-5 flex items-center cursor-pointer">
+                                                                    <div class="custom-waveform flex items-end gap-[1.5px] w-full h-[14px]">
+                                                                        @foreach([15, 30, 45, 20, 35, 60, 80, 50, 40, 65, 90, 75, 45, 60, 85, 95, 55, 30, 45, 60, 40, 35, 25, 15, 10] as $h)
+                                                                            <div class="waveform-bar w-[2.5px] rounded-full {{ $unplayedClass }} transition-colors duration-100" style="height: {{ $h }}%;"></div>
+                                                                        @endforeach
+                                                                    </div>
+                                                                    <div class="slider-dot absolute w-2.5 h-2.5 bg-sky-500 rounded-full shadow-sm -ml-1 pointer-events-none transition-all duration-75" style="left: 0%;"></div>
+                                                                </div>
+                                                                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 vn-duration">0:00</div>
+                                                            </div>
+                                                        </div>
+                                                        <a href="{{ $attachment->file_url }}" download="{{ $attachment->file_name ?: 'audio' }}"
+                                                            title="Download Audio"
+                                                            class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
+                                                            <i data-lucide="download" class="w-4 h-4"></i>
+                                                        </a>
+                                                    </div>
+                                                @else
+                                                    <a href="{{ $attachment->file_url }}" target="_blank"
+                                                        class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/60 bg-white/70 hover:bg-slate-50 transition-all shadow-sm max-w-[240px] group mt-2">
+                                                        <div
+                                                            class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                                            <i data-lucide="file-text" class="w-5 h-5"></i>
+                                                        </div>
+                                                        <div class="flex-1 min-w-0">
+                                                            <p
+                                                                class="text-xs font-semibold text-slate-800 truncate group-hover:text-emerald-700 transition-colors">
+                                                                {{ $attachment->file_name }}
+                                                            </p>
+                                                            <p class="text-[10px] text-slate-500 mt-0.5 uppercase">
+                                                                {{ pathinfo($attachment->file_name, PATHINFO_EXTENSION) ?: 'Document' }} •
+                                                                {{ $attachment->getFormattedFileSize() }}
+                                                            </p>
+                                                        </div>
+                                                        <div
+                                                            class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100/80 text-slate-600 flex items-center justify-center group-hover:bg-slate-200/80 transition-colors">
+                                                            <i data-lucide="download" class="w-4 h-4"></i>
+                                                        </div>
+                                                    </a>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                                @if(!$message->isOutbound())
+                                    <button type="button"
+                                        class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8"
+                                        onclick="setReplyTo('{{ $message->id }}')" title="Balas">
+                                        <i data-lucide="reply" class="w-4 h-4"></i>
+                                    </button>
                                 @endif
                             </div>
-                            @if(!$message->isOutbound())
-                                <button type="button"
-                                    class="reply-button p-2 bg-white/90 hover:bg-white text-slate-500 hover:text-emerald-600 shadow-sm border border-slate-200/50 rounded-full shrink-0 flex items-center justify-center w-8 h-8"
-                                    onclick="setReplyTo('{{ $message->id }}')" title="Balas">
-                                    <i data-lucide="reply" class="w-4 h-4"></i>
-                                </button>
-                            @endif
-                        </div>
+                        @endif
                     @empty
                         <div class="text-center py-12 bg-white/80 backdrop-blur-sm rounded-xl p-6">
                             <i data-lucide="message-circle" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
@@ -433,6 +520,31 @@
                     enctype="multipart/form-data" class="p-4 border-t border-slate-100 space-y-3">
                     @csrf
                     <input type="hidden" name="reply_to_message_id" id="reply-to-message-id" value="">
+
+                    {{-- Mode Switcher: WhatsApp vs Catatan Internal --}}
+                    <div class="flex items-center gap-1.5 border-b border-slate-100/80 pb-2 select-none">
+                        <button type="button" id="mode-whatsapp" class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/50 flex items-center gap-1 transition-all duration-200 shadow-sm" title="Kirim Pesan ke WhatsApp Customer">
+                            <i data-lucide="message-square" class="w-3 h-3"></i> WhatsApp
+                        </button>
+                        <button type="button" id="mode-note" class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-slate-50 text-slate-500 border border-slate-200/20 hover:bg-slate-100/60 flex items-center gap-1 transition-all duration-200" title="Catatan Tim Internal (Hanya dilihat oleh Agen)">
+                            <i data-lucide="sticky-note" class="w-3 h-3"></i> Catatan Internal
+                        </button>
+                        <input type="hidden" name="message_type" id="composer-message-type" value="text">
+                    </div>
+
+                    {{-- AI Reply Suggestions --}}
+                    <div id="ai-suggestions-container" class="hidden space-y-2 border-b border-slate-50 pb-2">
+                        <div class="flex items-center gap-1.5 text-xs text-emerald-600 font-semibold select-none">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500 animate-pulse"></i>
+                            <span>Saran Balasan AI:</span>
+                            <button type="button" id="refresh-ai-suggestions" class="ml-auto text-[10px] text-slate-400 hover:text-emerald-600 flex items-center gap-0.5" title="Muat ulang saran">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Muat Ulang
+                            </button>
+                        </div>
+                        <div id="ai-suggestions-list" class="flex flex-wrap gap-2 py-1">
+                            {{-- Suggestions pills will go here --}}
+                        </div>
+                    </div>
 
                     {{-- Reply Preview Area --}}
                     <div id="reply-preview"
@@ -465,31 +577,31 @@
                         class="hidden flex items-center gap-3 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
                         <div class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></div>
                         <span id="recording-timer" class="text-xs font-semibold text-rose-600">0:00</span>
-                        <div class="flex-1 flex items-center gap-1 h-5">
-                            <canvas id="recording-waveform" class="w-full h-5"></canvas>
+                        <div class="flex-1 min-w-0 h-5 flex items-center">
+                            <canvas id="recording-waveform" class="w-full h-full block" style="min-width: 120px;"></canvas>
                         </div>
                         <button type="button" id="cancel-recording-btn" class="text-rose-400 hover:text-rose-600 p-1 rounded">
                             <i data-lucide="x" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
 
-                    <div class="flex items-end gap-3">
+                    <div class="flex items-end gap-1.5 sm:gap-3">
                         {{-- Hidden file input (supports image, doc, audio) --}}
                         <input type="file" id="attachment-input" name="attachment" class="hidden"
                             accept="image/*,audio/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
 
-                        <button type="button" id="paperclip-btn" class="p-2 hover:bg-slate-50 rounded-lg transition"
+                        <button type="button" id="paperclip-btn" class="p-1.5 sm:p-2 hover:bg-slate-50 rounded-lg transition shrink-0"
                             title="Tambah Lampiran">
                             <i data-lucide="paperclip" class="w-4 h-4 text-slate-500"></i>
                         </button>
 
                         <textarea name="message" id="message-input" placeholder="Ketik pesan..." rows="1"
-                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 resize-none overflow-y-auto max-h-32 transition-all duration-150"
-                            style="min-height: 40px; height: 40px;"></textarea>
+                            class="flex-1 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 resize-none overflow-y-auto max-h-32 transition-all duration-150"
+                            style="min-height: 38px; height: 38px;"></textarea>
 
                         {{-- Emoji Button with Popover --}}
-                        <div class="relative">
-                            <button type="button" id="emoji-btn" class="p-2 hover:bg-slate-50 rounded-lg transition"
+                        <div class="relative shrink-0">
+                            <button type="button" id="emoji-btn" class="p-1.5 sm:p-2 hover:bg-slate-50 rounded-lg transition"
                                 title="Emoji">
                                 <i data-lucide="smile" class="w-4 h-4 text-slate-500"></i>
                             </button>
@@ -526,20 +638,41 @@
                             </div>
                         </div>
 
+                        {{-- Quick Replies / Canned Replies Button --}}
+                        <div class="relative shrink-0" id="quick-reply-wrapper">
+                            <button type="button" id="quick-reply-btn" class="p-1.5 sm:p-2 hover:bg-slate-50 rounded-lg transition"
+                                title="Balasan Cepat (Canned Reply)">
+                                <i data-lucide="zap" class="w-4 h-4 text-slate-500"></i>
+                            </button>
+                            {{-- Canned Replies Popover --}}
+                            <div id="quick-reply-picker"
+                                class="hidden absolute bottom-12 right-0 bg-white border border-slate-200 rounded-xl shadow-lg p-3 w-72 z-50 flex flex-col gap-2">
+                                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                                    <span class="text-xs font-semibold text-slate-600">Balasan Cepat</span>
+                                    <button type="button" id="manage-canned-replies-btn" class="text-[10px] text-emerald-600 hover:text-emerald-700 font-bold flex items-center gap-0.5">
+                                        <i data-lucide="plus-circle" class="w-3 h-3"></i> Kelola
+                                    </button>
+                                </div>
+                                <div id="canned-replies-list" class="max-h-48 overflow-y-auto space-y-1 py-1">
+                                    <div class="text-center py-4 text-xs text-slate-400">Loading...</div>
+                                </div>
+                            </div>
+                        </div>
+
                         {{-- Mic / Stop recording button --}}
-                        <button type="button" id="mic-btn" class="p-2 hover:bg-slate-50 rounded-lg transition"
+                        <button type="button" id="mic-btn" class="p-1.5 sm:p-2 hover:bg-slate-50 rounded-lg transition shrink-0"
                             title="Rekam Audio">
                             <i data-lucide="mic" class="w-4 h-4 text-slate-500" id="mic-icon"></i>
                         </button>
 
                         <button type="submit" id="send-btn"
-                            class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+                            class="p-1.5 sm:p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shrink-0">
                             <i data-lucide="send" class="w-4 h-4"></i>
                         </button>
 
                         {{-- Send recorded audio button (hidden by default) --}}
                         <button type="button" id="send-audio-btn"
-                            class="hidden p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition"
+                            class="hidden p-1.5 sm:p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shrink-0"
                             title="Kirim Audio">
                             <i data-lucide="send" class="w-4 h-4"></i>
                         </button>
@@ -654,6 +787,7 @@
                 class="max-w-[95vw] max-h-[90vh] object-contain rounded-xl shadow-2xl border border-white/10">
         </div>
     </div>
+    </div>
 
     <script>
         lucide.createIcons();
@@ -665,7 +799,81 @@
             const POLL_MESSAGES_URL = '{{ route("dashboard.inbox.poll-messages", $activeConversation) }}';
         @else
                 const ACTIVE_CONVERSATION_ID = null;
+
+        if (messageContainer) {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        // Attachment Input & Preview Handler
+        const paperclipBtn = document.getElementById('paperclip-btn');
+    <div id="canned-replies-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9998] flex items-center justify-center p-4 transition-opacity duration-300 opacity-0">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] transform scale-95 transition-transform duration-300">
+            {{-- Modal Header --}}
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <i data-lucide="zap" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-800 text-lg">Kelola Balasan Cepat</h3>
+                </div>
+                <button type="button" id="close-canned-modal-btn" class="p-1.5 hover:bg-slate-50 text-slate-400 hover:text-slate-600 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            {{-- Modal Content (Split: Add New Form & Existing List) --}}
+            <div class="p-6 overflow-y-auto space-y-6 flex-1">
+                {{-- Form: Add New --}}
+                <form id="add-canned-form" class="space-y-4 bg-slate-50/70 p-4 rounded-xl border border-slate-200/50">
+                    <div class="font-semibold text-xs text-slate-600 uppercase tracking-wider">Tambah Baru</div>
+                    <div class="grid grid-cols-1 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Shortcut (Kata Kunci)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-bold font-sans">/</span>
+                                <input type="text" id="canned-shortcut" placeholder="contoh: salam" class="w-full pl-6 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 font-sans" required>
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-1">Gunakan huruf kecil, angka, atau tanda hubung (-). Ketik "/" di chat untuk memicu.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Pesan Balasan</label>
+                            <textarea id="canned-text" rows="3" placeholder="Tulis isi pesan balasan cepat..." class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 resize-none" required></textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition shadow-sm flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Simpan Balasan
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                {{-- Existing List --}}
+                <div class="space-y-3">
+                    <div class="font-semibold text-xs text-slate-600 uppercase tracking-wider">Daftar Balasan Cepat</div>
+                    <div id="canned-modal-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        {{-- Items dynamically appended here --}}
+                        <div class="text-center py-6 text-slate-400 text-xs">Memuat daftar...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ── Server-side data for polling ──────────────────────────────────────────
+        const POLL_CONVERSATIONS_URL = '{{ route("dashboard.inbox.poll") }}';
+        @isset($activeConversation)
+            const ACTIVE_CONVERSATION_ID = {{ $activeConversation->id }};
+            const POLL_MESSAGES_URL = '{{ route("dashboard.inbox.poll-messages", $activeConversation) }}';
+            const CUSTOMER_AVATAR_URL = "{{ $activeConversation->contact->profile_picture ?? 'https://www.gravatar.com/avatar/?d=mp' }}";
+            const AGENT_AVATAR_URL = "{{ Auth::user()->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim(Auth::user()->email))) . '?d=mp' }}";
+        @else
+            const ACTIVE_CONVERSATION_ID = null;
             const POLL_MESSAGES_URL = null;
+            const CUSTOMER_AVATAR_URL = 'https://www.gravatar.com/avatar/?d=mp';
+            const AGENT_AVATAR_URL = 'https://www.gravatar.com/avatar/?d=mp';
         @endisset
             const CURRENT_FILTER = '{{ request("filter", "all") }}';
         const CURRENT_SEARCH = '{{ request("search", "") }}';
@@ -744,12 +952,18 @@
         let source = null;
         let animationFrameId = null;
         let isRecording = false;
+        let shouldSendAudio = false;
+        let recordedVolumes = [];
+        let lastSampleTime = 0;
 
         async function startRecording() {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 audioChunks = [];
                 isRecording = true;
+                shouldSendAudio = false;
+                recordedVolumes = [];
+                lastSampleTime = Date.now();
 
                 // Detect supported mime type
                 let options = { mimeType: 'audio/webm' };
@@ -783,27 +997,17 @@
                     // Clean up stream tracks
                     stream.getTracks().forEach(track => track.stop());
 
-                    // If not cancelled, trigger form submit via sendAudioBtn click
-                    if (isRecording === false) {
-                        // User cancelled
+                    if (!shouldSendAudio) {
                         attachmentInput.value = '';
+                    } else {
+                        const form = attachmentInput.closest('form');
+                        if (form) {
+                            form.dispatchEvent(new Event('submit', { cancelable: true }));
+                        }
                     }
                 };
 
                 // Setup Web Audio API visualizer
-                try {
-                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                    analyser = audioContext.createAnalyser();
-                    source = audioContext.createMediaStreamSource(stream);
-                    source.connect(analyser);
-                    analyser.fftSize = 64;
-                    const bufferLength = analyser.frequencyBinCount;
-                    dataArray = new Uint8Array(bufferLength);
-                    drawWaveform();
-                } catch (audioErr) {
-                    console.warn('AudioContext failed:', audioErr);
-                }
-
                 // Show recording UI
                 recordingPreview.classList.remove('hidden');
                 messageInput.classList.add('hidden');
@@ -811,6 +1015,22 @@
                 if (emojiBtnEl) emojiBtnEl.classList.add('hidden');
                 sendBtn.classList.add('hidden');
                 sendAudioBtn.classList.remove('hidden');
+
+                // Setup Web Audio API visualizer
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume();
+                    }
+                    analyser = audioContext.createAnalyser();
+                    source = audioContext.createMediaStreamSource(stream);
+                    source.connect(analyser);
+                    analyser.fftSize = 2048;
+                    dataArray = new Uint8Array(analyser.fftSize);
+                    drawWaveform();
+                } catch (audioErr) {
+                    console.warn('AudioContext failed:', audioErr);
+                }
 
                 // Toggle Mic Icon and Color to red
                 if (micIcon) {
@@ -836,6 +1056,7 @@
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
             if (audioContext) audioContext.close();
 
+            shouldSendAudio = shouldSend;
             if (!shouldSend) {
                 isRecording = false; // Flag to skip sending
             }
@@ -845,6 +1066,7 @@
         }
 
         function resetRecordingUI() {
+            isRecording = false;
             clearInterval(recordingInterval);
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
 
@@ -870,30 +1092,99 @@
             recordingTimer.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
         }
 
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+            ctx.fill();
+        }
+
         function drawWaveform() {
             if (!recordingWaveform) return;
             const canvas = recordingWaveform;
             const ctx = canvas.getContext('2d');
-            const width = canvas.width = canvas.offsetWidth;
-            const height = canvas.height = canvas.offsetHeight;
 
             function render() {
-                if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+                if (!isRecording) return;
                 animationFrameId = requestAnimationFrame(render);
-                analyser.getByteFrequencyData(dataArray);
 
-                ctx.fillStyle = '#fff5f5'; // Bg matches preview color
-                ctx.fillRect(0, 0, width, height);
+                const width = canvas.width = canvas.offsetWidth || 300;
+                const height = canvas.height = canvas.offsetHeight || 20;
 
-                const barWidth = (width / dataArray.length) * 1.5;
-                let barHeight;
-                let x = 0;
+                ctx.clearRect(0, 0, width, height);
 
-                for (let i = 0; i < dataArray.length; i++) {
-                    barHeight = (dataArray[i] / 255) * height * 0.8;
+                const barWidth = 4.5;
+                const gap = 2.5;
+                const barSpacing = barWidth + gap;
+                const maxBars = Math.floor((width + gap) / barSpacing);
+
+                // Sample volume every 100ms
+                const now = Date.now();
+                if (now - lastSampleTime >= 100) {
+                    let volume = 0;
+                    if (analyser && dataArray) {
+                        analyser.getByteTimeDomainData(dataArray);
+                        let sum = 0;
+                        for (let i = 0; i < dataArray.length; i++) {
+                            sum += Math.abs(dataArray[i] - 128);
+                        }
+                        const avgDev = sum / dataArray.length;
+                        // Map avgDev (0 to 45) to volume (0.02 to 1.0)
+                        if (avgDev < 1.0) {
+                            volume = 0.02;
+                        } else {
+                            volume = avgDev / 40;
+                            if (volume > 1.0) volume = 1.0;
+                            volume = Math.pow(volume, 0.95);
+                        }
+                    } else {
+                        // Ambient simulation (extremely quiet random fluctuation)
+                        volume = 0.02 + Math.random() * 0.03;
+                    }
+
+                    // Apply smooth envelope decay to avoid unrealistic spiky drops
+                    if (recordedVolumes.length > 0) {
+                        const prevVolume = recordedVolumes[recordedVolumes.length - 1];
+                        if (volume < prevVolume) {
+                            volume = prevVolume * 0.55 + volume * 0.45;
+                        }
+                    }
+
+                    recordedVolumes.push(volume);
+                    lastSampleTime = now;
+                }
+
+                // If no bars recorded yet, add a tiny silent bar
+                if (recordedVolumes.length === 0) {
+                    recordedVolumes.push(0.02);
+                }
+
+                // Slice the volumes to show only what fits
+                let displayVolumes = recordedVolumes;
+                if (recordedVolumes.length > maxBars) {
+                    displayVolumes = recordedVolumes.slice(recordedVolumes.length - maxBars);
+                }
+
+                // Draw the bars
+                for (let i = 0; i < displayVolumes.length; i++) {
+                    const volume = displayVolumes[i];
+                    
+                    // Height calculation: volume mapped to height (minimum 3px, max height * 0.75)
+                    let displayHeight = volume * height * 1.5; // Responsive multiplier
+                    displayHeight = Math.max(3, displayHeight);
+                    displayHeight = Math.min(height * 0.75, displayHeight);
+
+                    const x = i * barSpacing;
+                    const y = (height - displayHeight) / 2;
+
                     ctx.fillStyle = '#e11d48'; // Rose-600
-                    ctx.fillRect(x, (height - barHeight) / 2, barWidth - 1, barHeight);
-                    x += barWidth;
+                    drawRoundedRect(ctx, x, y, barWidth, displayHeight, 1.5);
                 }
             }
             render();
@@ -904,11 +1195,6 @@
                 const recordingActive = mediaRecorder && mediaRecorder.state === 'recording';
                 if (recordingActive) {
                     stopRecording(true);
-                    // Wait brief moment for blob to save and then submit form
-                    setTimeout(() => {
-                        const form = micBtn.closest('form');
-                        if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
-                    }, 200);
                 } else {
                     startRecording();
                 }
@@ -924,11 +1210,6 @@
         if (sendAudioBtn) {
             sendAudioBtn.addEventListener('click', () => {
                 stopRecording(true);
-                // Wait brief moment and submit form
-                setTimeout(() => {
-                    const form = sendAudioBtn.closest('form');
-                    if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
-                }, 200);
             });
         }
 
@@ -938,17 +1219,83 @@
 
             const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
+            const messageTypeInput = document.getElementById('composer-message-type');
+            const isNote = messageTypeInput && messageTypeInput.value === 'note';
+
+            if (isNote) {
+                const escapedText = text ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+                const bubbleHtml = `
+                    <div class="flex justify-center w-full my-1.5" data-msg-id="__TEMP_ID__">
+                        <div class="max-w-[85%] md:max-w-md bg-amber-50/90 backdrop-blur-sm border border-amber-200/80 text-amber-900 rounded-2xl px-4 py-2.5 shadow-sm text-xs flex flex-col gap-1 opacity-70 animate-pulse">
+                            <div class="flex items-center gap-1.5 font-bold text-amber-800">
+                                <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Catatan Internal</span>
+                            </div>
+                            <p class="leading-relaxed whitespace-pre-wrap text-slate-700 text-sm mt-0.5">${escapedText}</p>
+                            <span class="text-[9px] text-amber-600/80 text-right mt-1">${timeStr}</span>
+                        </div>
+                    </div>`;
+                const tempContainer = document.createElement('div');
+                tempContainer.innerHTML = bubbleHtml.trim();
+                const bubbleElement = tempContainer.firstChild;
+
+                const emptyState = messageContainer.querySelector('.text-center.py-12');
+                if (emptyState) {
+                    emptyState.remove();
+                }
+
+                messageContainer.appendChild(bubbleElement);
+                lucide.createIcons();
+                messageContainer.scrollTop = messageContainer.scrollHeight;
+
+                return bubbleElement;
+            }
+
             let attachmentHtml = '';
             if (attachmentName) {
                 if (isAudio) {
                     const src = attachmentUrl || '#';
+                    const waveHeights = [15, 30, 45, 20, 35, 60, 80, 50, 40, 65, 90, 75, 45, 60, 85, 95, 55, 30, 45, 60, 40, 35, 25, 15, 10];
+                    let barsHtml = '';
+                    waveHeights.forEach((h, idx) => {
+                        barsHtml += `<div class="waveform-bar w-[2.5px] rounded-full bg-emerald-700/30 transition-colors duration-100" style="height: ${h}%;" data-index="${idx}"></div>`;
+                    });
+
                     attachmentHtml = `
-                            <div class="mt-2 flex items-center gap-2 audio-attachment-wrap" style="max-width:320px;">
-                                <audio controls preload="metadata"
-                                    class="flex-1 rounded-xl focus:outline-none audio-player-el"
-                                    style="height:36px; min-width:200px;">
-                                    <source src="${src}" type="audio/webm">
-                                </audio>
+                            <div class="mt-2 flex items-center gap-2 audio-attachment-wrap">
+                                <div class="custom-voice-note-player flex items-center gap-3 py-2 px-3 rounded-2xl select-none w-full max-w-[280px]" data-src="${src}" style="direction: ltr;">
+                                    <audio class="hidden-native-audio" src="${src}" preload="metadata"></audio>
+                                    
+                                    <div class="relative flex-shrink-0 w-10 h-10">
+                                        <img class="w-full h-full rounded-full object-cover border border-white/10" src="${AGENT_AVATAR_URL}" alt="Avatar" onerror="this.onerror=null; this.src='https://www.gravatar.com/avatar/?d=mp';">
+                                        <div class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-600 rounded-full flex items-center justify-center border border-white dark:border-slate-800">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-2.5 h-2.5 text-white">
+                                                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                                <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+                                                <line x1="12" x2="12" y1="19" y2="22"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    
+                                    <button type="button" class="play-pause-btn flex-shrink-0 w-8 h-8 flex items-center justify-center text-slate-650 hover:scale-105 transition-transform focus:outline-none">
+                                        <svg class="play-icon w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                            <path d="M8 5v14l11-7z"/>
+                                        </svg>
+                                        <svg class="pause-icon w-5 h-5 fill-current hidden" viewBox="0 0 24 24">
+                                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <div class="flex-1 min-w-0 flex flex-col justify-center">
+                                        <div class="waveform-progress-container relative h-5 flex items-center cursor-pointer">
+                                            <div class="custom-waveform flex items-end gap-[1.5px] w-full h-[14px]">
+                                                ${barsHtml}
+                                            </div>
+                                            <div class="slider-dot absolute w-2.5 h-2.5 bg-sky-500 rounded-full shadow-sm -ml-1 pointer-events-none transition-all duration-75" style="left: 0%;"></div>
+                                        </div>
+                                        <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 vn-duration">0:00</div>
+                                    </div>
+                                </div>
                                 <a href="${src}" download="${attachmentName}" title="Download Audio"
                                     class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100 audio-dl-link">
                                     <i data-lucide="download" class="w-4 h-4"></i>
@@ -1088,6 +1435,13 @@
                 let isImage = false;
                 let isAudio = false;
                 let fileObjectURL = null;
+            const escapedText = text ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+
+            const bubbleHtml = `
+
+                let isImage = false;
+                let isAudio = false;
+                let fileObjectURL = null;
 
                 if (hasFile) {
                     const file = attachmentInput.files[0];
@@ -1131,6 +1485,20 @@
                     })
                     .then(data => {
                         if (data.success) {
+                            // If it is a note, remove pulse animation and update text
+                            const noteBubble = bubbleElement.querySelector('.bg-amber-50\\/90');
+                            if (noteBubble) {
+                                noteBubble.classList.remove('opacity-70', 'animate-pulse');
+                                const titleSpan = noteBubble.querySelector('.text-amber-800 span');
+                                if (titleSpan) {
+                                    const agentName = (data.message && data.message.user && data.message.user.name) ? data.message.user.name : 'Anda';
+                                    titleSpan.textContent = `Catatan Internal: ${agentName}`;
+                                }
+                                if (typeof modeWhatsapp !== 'undefined' && modeWhatsapp) {
+                                    modeWhatsapp.click();
+                                }
+                            }
+
                             if (data.message && data.message.id) {
                                 bubbleElement.dataset.msgId = data.message.id;
                                 const savedId = parseInt(data.message.id, 10);
@@ -1455,6 +1823,22 @@
         }
 
         function renderMessageBubble(m) {
+            if (m.message_type === 'note') {
+                const escapedText = m.message_text ? m.message_text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+                const agentName = m.agent_name || 'Agen';
+                return `
+                    <div class="flex justify-center w-full my-1.5" data-msg-id="${m.id}">
+                        <div class="max-w-[85%] md:max-w-md bg-amber-50/95 backdrop-blur-sm border border-amber-200/80 text-amber-900 rounded-2xl px-4 py-2.5 shadow-sm text-xs flex flex-col gap-1">
+                            <div class="flex items-center gap-1.5 font-bold text-amber-800">
+                                <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Catatan Internal: ${agentName}</span>
+                            </div>
+                            <p class="leading-relaxed whitespace-pre-wrap text-slate-700 text-sm mt-0.5">${escapedText}</p>
+                            <span class="text-[9px] text-amber-600/80 text-right mt-1">${m.created_at}</span>
+                        </div>
+                    </div>`;
+            }
+
             const isOutbound = m.direction === 'outbound';
             const side = isOutbound ? 'justify-end' : 'justify-start';
             const bubble = isOutbound
@@ -1475,11 +1859,49 @@
                                     <img src="${a.file_url}" class="max-w-full max-h-[180px] object-cover hover:scale-105 transition-transform duration-300">
                                 </a>`;
                     } else if (a.is_audio) {
+                        const avatarUrl = isOutbound ? AGENT_AVATAR_URL : CUSTOMER_AVATAR_URL;
+                        const unplayedColorClass = isOutbound ? 'bg-emerald-700/30' : 'bg-slate-350';
+                        const waveHeights = [15, 30, 45, 20, 35, 60, 80, 50, 40, 65, 90, 75, 45, 60, 85, 95, 55, 30, 45, 60, 40, 35, 25, 15, 10];
+                        let barsHtml = '';
+                        waveHeights.forEach((h, idx) => {
+                            barsHtml += `<div class="waveform-bar w-[2.5px] rounded-full ${unplayedColorClass} transition-colors duration-100" style="height: ${h}%;" data-index="${idx}"></div>`;
+                        });
+
                         attHtml += `
-                                <div class="mt-2 flex items-center gap-2" style="max-width:320px;">
-                                    <audio controls preload="metadata" class="flex-1 rounded-xl focus:outline-none" style="height:36px; min-width:200px;">
-                                        <source src="${a.file_url}" type="${a.mime_type || 'audio/ogg'}">
-                                    </audio>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <div class="custom-voice-note-player flex items-center gap-3 py-2 px-3 rounded-2xl select-none w-full max-w-[280px]" data-src="${a.file_url}" style="direction: ltr;">
+                                        <audio class="hidden-native-audio" src="${a.file_url}" preload="metadata"></audio>
+                                        
+                                        <div class="relative flex-shrink-0 w-10 h-10">
+                                            <img class="w-full h-full rounded-full object-cover border border-white/10" src="${avatarUrl || 'https://www.gravatar.com/avatar/?d=mp'}" alt="Avatar" onerror="this.onerror=null; this.src='https://www.gravatar.com/avatar/?d=mp';">
+                                            <div class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-600 rounded-full flex items-center justify-center border border-white dark:border-slate-800">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-2.5 h-2.5 text-white">
+                                                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                                    <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+                                                    <line x1="12" x2="12" y1="19" y2="22"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="button" class="play-pause-btn flex-shrink-0 w-8 h-8 flex items-center justify-center text-slate-650 hover:scale-105 transition-transform focus:outline-none">
+                                            <svg class="play-icon w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                                <path d="M8 5v14l11-7z"/>
+                                            </svg>
+                                            <svg class="pause-icon w-5 h-5 fill-current hidden" viewBox="0 0 24 24">
+                                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                            </svg>
+                                        </button>
+                                        
+                                        <div class="flex-1 min-w-0 flex flex-col justify-center">
+                                            <div class="waveform-progress-container relative h-5 flex items-center cursor-pointer">
+                                                <div class="custom-waveform flex items-end gap-[1.5px] w-full h-[14px]">
+                                                    ${barsHtml}
+                                                </div>
+                                                <div class="slider-dot absolute w-2.5 h-2.5 bg-sky-500 rounded-full shadow-sm -ml-1 pointer-events-none transition-all duration-75" style="left: 0%;"></div>
+                                            </div>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 vn-duration">0:00</div>
+                                        </div>
+                                    </div>
                                     <a href="${a.file_url}" download="${a.file_name || 'audio'}" title="Download Audio"
                                         class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
                                         <i data-lucide="download" class="w-4 h-4"></i>
@@ -1552,6 +1974,94 @@
                         </div>
                         ${replyButton}
                     </div>`;
+        // ═══════════════════════════════════════════════════════════════
+        //  CUSTOM AUDIO PLAYER — WhatsApp-style voice note initializer
+        // ═══════════════════════════════════════════════════════════════
+        function fmtTime(sec) {
+            if (!isFinite(sec)) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return m + ':' + String(s).padStart(2, '0');
+        }
+
+        let _vnActive = null; // track currently playing audio
+
+        function initCustomAudioPlayers(root) {
+            root = root || document;
+            root.querySelectorAll('.vn-player:not([data-vn-init])').forEach(function(wrap) {
+                wrap.setAttribute('data-vn-init', '1');
+
+                const audio     = wrap.querySelector('audio');
+                const playBtn   = wrap.querySelector('.vn-play-btn');
+                const iconPlay  = wrap.querySelector('.vn-icon-play');
+                const iconPause = wrap.querySelector('.vn-icon-pause');
+                const waveEl    = wrap.querySelector('.vn-waveform');
+                const bars      = wrap.querySelectorAll('.vn-bar');
+                const curEl     = wrap.querySelector('.vn-current');
+                const durEl     = wrap.querySelector('.vn-duration');
+
+                if (!audio || !playBtn) return;
+
+                // Duration display when loaded
+                audio.addEventListener('loadedmetadata', function() {
+                    if (durEl) durEl.textContent = fmtTime(audio.duration);
+                });
+
+                // Sync progress on timeupdate
+                audio.addEventListener('timeupdate', function() {
+                    if (curEl) curEl.textContent = fmtTime(audio.currentTime);
+                    if (!audio.duration) return;
+                    const pct = audio.currentTime / audio.duration;
+                    bars.forEach(function(bar, i) {
+                        const threshold = i / bars.length;
+                        bar.style.opacity = threshold <= pct ? '1' : '0.4';
+                    });
+                });
+
+                // Reset on end
+                audio.addEventListener('ended', function() {
+                    iconPlay.classList.remove('hidden');
+                    iconPause.classList.add('hidden');
+                    if (curEl) curEl.textContent = '0:00';
+                    bars.forEach(function(bar) { bar.style.opacity = '0.7'; });
+                    _vnActive = null;
+                });
+
+                // Play/Pause button
+                playBtn.addEventListener('click', function() {
+                    if (_vnActive && _vnActive !== audio) {
+                        // Pause the previously playing note
+                        _vnActive.pause();
+                        const prevWrap = _vnActive.closest('.vn-player');
+                        if (prevWrap) {
+                            prevWrap.querySelector('.vn-icon-play').classList.remove('hidden');
+                            prevWrap.querySelector('.vn-icon-pause').classList.add('hidden');
+                        }
+                    }
+                    if (audio.paused) {
+                        audio.play().catch(function() {});
+                        iconPlay.classList.add('hidden');
+                        iconPause.classList.remove('hidden');
+                        _vnActive = audio;
+                    } else {
+                        audio.pause();
+                        iconPlay.classList.remove('hidden');
+                        iconPause.classList.add('hidden');
+                        _vnActive = null;
+                    }
+                });
+
+                // Click on waveform to seek
+                if (waveEl) {
+                    waveEl.addEventListener('click', function(e) {
+                        if (!audio.duration) return;
+                        const rect = waveEl.getBoundingClientRect();
+                        const pct  = (e.clientX - rect.left) / rect.width;
+                        audio.currentTime = pct * audio.duration;
+                    });
+                }
+            });
+        }
         }
 
         async function pollNewMessages() {
@@ -1568,6 +2078,7 @@
                 if (!messages || messages.length === 0) return;
 
                 let changed = false;
+                let hasNewInbound = false;
 
                 messages.forEach(m => {
                     // --- Handle REVOKED messages (in-place update) ---
@@ -1598,6 +2109,9 @@
                         tmp.innerHTML = renderMessageBubble(m).trim();
                         messageContainer.appendChild(tmp.firstElementChild);
                         changed = true;
+                        if (m.direction === 'inbound') {
+                            hasNewInbound = true;
+                        }
                     }
                 });
 
@@ -1611,6 +2125,10 @@
                     messageContainer.scrollTop = messageContainer.scrollHeight;
                     // Also refresh sidebar since the latest message changed
                     pollConversationList();
+
+                    if (hasNewInbound && typeof fetchReplySuggestions === 'function') {
+                        fetchReplySuggestions();
+                    }
                 }
             } catch (err) {
                 console.warn('Poll messages error:', err);
@@ -1675,6 +2193,361 @@
         // Start message thread polling every 3 seconds
         if (POLL_MESSAGES_URL) {
             setInterval(pollNewMessages, 3000);
+        }
+
+        // AI REPLY SUGGESTIONS SYSTEM
+        const suggestionsContainer = document.getElementById('ai-suggestions-container');
+        const suggestionsList = document.getElementById('ai-suggestions-list');
+        const refreshSuggestionsBtn = document.getElementById('refresh-ai-suggestions');
+        const toggleInboxSuggestions = document.getElementById('toggle-inbox-suggestions');
+        
+        let isSuggestionsEnabled = @json(auth()->user()->aiSetting?->is_suggestions_enabled ?? true);
+
+        if (toggleInboxSuggestions) {
+            toggleInboxSuggestions.checked = isSuggestionsEnabled;
+            toggleInboxSuggestions.addEventListener('change', async function() {
+                isSuggestionsEnabled = this.checked;
+                
+                if (!isSuggestionsEnabled) {
+                    suggestionsContainer.classList.add('hidden');
+                } else {
+                    window.fetchReplySuggestions();
+                }
+
+                try {
+                    const response = await fetch('{{ route("dashboard.inbox.toggle-suggestions") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+                    const data = await response.json();
+                    if (data.status !== 'success') {
+                        console.error('Failed to toggle suggestions:', data.message);
+                    }
+                } catch (err) {
+                    console.error('Failed to toggle suggestions:', err);
+                }
+            });
+        }
+
+        window.fetchReplySuggestions = async function() {
+            if (!ACTIVE_CONVERSATION_ID || !suggestionsList || !suggestionsContainer) return;
+            
+            if (!isSuggestionsEnabled) {
+                suggestionsContainer.classList.add('hidden');
+                return;
+            }
+
+            suggestionsContainer.classList.remove('hidden');
+            
+            // Show loading state
+            suggestionsList.innerHTML = `
+                <div class="flex items-center gap-1.5 py-1 text-xs text-slate-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span>Merumuskan saran balasan...</span>
+                </div>
+            `;
+            
+            try {
+                const response = await fetch(`/dashboard/inbox/${ACTIVE_CONVERSATION_ID}/suggest-replies`);
+                const data = await response.json();
+                
+                if (!isSuggestionsEnabled) return;
+                
+                if (data.success && data.suggestions && data.suggestions.length > 0) {
+                    suggestionsList.innerHTML = '';
+                    data.suggestions.forEach(suggestion => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs rounded-xl border border-emerald-100 text-left transition duration-200 hover:scale-[1.02] active:scale-[0.98] max-w-full truncate';
+                        btn.textContent = suggestion;
+                        btn.title = suggestion;
+                        btn.addEventListener('click', () => {
+                            if (messageInput) {
+                                messageInput.value = suggestion;
+                                autoGrowTextarea();
+                                messageInput.focus();
+                            }
+                        });
+                        suggestionsList.appendChild(btn);
+                    });
+                } else {
+                    suggestionsContainer.classList.add('hidden');
+                }
+            } catch (err) {
+                console.error('Failed to fetch suggestions:', err);
+                suggestionsContainer.classList.add('hidden');
+            }
+        }
+
+        if (refreshSuggestionsBtn) {
+            refreshSuggestionsBtn.addEventListener('click', window.fetchReplySuggestions);
+        }
+
+        // ── Note / WhatsApp Switcher ─────────────────────────────────────────────
+        const modeWhatsapp = document.getElementById('mode-whatsapp');
+        const modeNote = document.getElementById('mode-note');
+        const composerMessageType = document.getElementById('composer-message-type');
+        const paperclipBtnElement = document.getElementById('paperclip-btn');
+        const micBtnElement = document.getElementById('mic-btn');
+        const sendBtnElement = document.getElementById('send-btn');
+        const sendAudioBtnElement = document.getElementById('send-audio-btn');
+
+        if (modeWhatsapp && modeNote && composerMessageType) {
+            modeWhatsapp.addEventListener('click', () => {
+                modeWhatsapp.className = "px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/50 flex items-center gap-1 transition-all duration-200 shadow-sm";
+                modeNote.className = "px-2.5 py-1 text-[11px] font-bold rounded-full bg-slate-50 text-slate-500 border border-slate-200/20 hover:bg-slate-100/60 flex items-center gap-1 transition-all duration-200";
+                composerMessageType.value = "text";
+                if (messageInput) {
+                    messageInput.placeholder = "Ketik pesan...";
+                    messageInput.classList.remove('border-amber-300', 'bg-amber-50/20', 'focus:border-amber-500');
+                    messageInput.classList.add('border-slate-200', 'focus:border-emerald-500');
+                }
+                if (sendBtnElement) {
+                    sendBtnElement.className = "p-1.5 sm:p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shrink-0";
+                }
+                if (sendAudioBtnElement) {
+                    sendAudioBtnElement.className = "hidden p-1.5 sm:p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shrink-0";
+                }
+                if (paperclipBtnElement) paperclipBtnElement.classList.remove('hidden');
+                if (micBtnElement) micBtnElement.classList.remove('hidden');
+                if (isSuggestionsEnabled && suggestionsContainer) {
+                    suggestionsContainer.classList.remove('hidden');
+                }
+            });
+
+            modeNote.addEventListener('click', () => {
+                modeNote.className = "px-2.5 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200/50 flex items-center gap-1 transition-all duration-200 shadow-sm";
+                modeWhatsapp.className = "px-2.5 py-1 text-[11px] font-bold rounded-full bg-slate-50 text-slate-500 border border-slate-200/20 hover:bg-slate-100/60 flex items-center gap-1 transition-all duration-200";
+                composerMessageType.value = "note";
+                if (messageInput) {
+                    messageInput.placeholder = "Tulis Catatan Internal (Hanya dilihat tim CS)...";
+                    messageInput.classList.remove('border-slate-200', 'focus:border-emerald-500');
+                    messageInput.classList.add('border-amber-300', 'bg-amber-50/20', 'focus:border-amber-500');
+                }
+                if (sendBtnElement) {
+                    sendBtnElement.className = "p-1.5 sm:p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition shrink-0";
+                }
+                if (sendAudioBtnElement) {
+                    sendAudioBtnElement.className = "hidden p-1.5 sm:p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition shrink-0";
+                }
+                if (paperclipBtnElement) paperclipBtnElement.classList.add('hidden');
+                if (micBtnElement) micBtnElement.classList.add('hidden');
+                if (suggestionsContainer) {
+                    suggestionsContainer.classList.add('hidden');
+                }
+            });
+        }
+
+        // ── Canned Replies System ────────────────────────────────────────────────
+        const quickReplyBtn = document.getElementById('quick-reply-btn');
+        const quickReplyPicker = document.getElementById('quick-reply-picker');
+        const cannedRepliesList = document.getElementById('canned-replies-list');
+        const manageCannedRepliesBtn = document.getElementById('manage-canned-replies-btn');
+        const cannedModal = document.getElementById('canned-replies-modal');
+        const closeCannedModalBtn = document.getElementById('close-canned-modal-btn');
+        const addCannedForm = document.getElementById('add-canned-form');
+        const cannedShortcutInput = document.getElementById('canned-shortcut');
+        const cannedTextInput = document.getElementById('canned-text');
+        const cannedModalList = document.getElementById('canned-modal-list');
+
+        let cannedReplies = [];
+
+        if (quickReplyBtn && quickReplyPicker) {
+            quickReplyBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                quickReplyPicker.classList.toggle('hidden');
+                const emojiPicker = document.getElementById('emoji-picker');
+                if (emojiPicker) emojiPicker.classList.add('hidden');
+                loadCannedReplies();
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!quickReplyPicker.classList.contains('hidden') && !e.target.closest('#quick-reply-wrapper')) {
+                    quickReplyPicker.classList.add('hidden');
+                }
+            });
+        }
+
+        async function loadCannedReplies() {
+            try {
+                const res = await fetch('{{ route("dashboard.canned-replies.index") }}');
+                const data = await res.json();
+                cannedReplies = data;
+                renderCannedRepliesDropdown();
+                renderCannedRepliesModalList();
+            } catch (err) {
+                console.error('Failed to load canned replies:', err);
+            }
+        }
+
+        function renderCannedRepliesDropdown() {
+            if (!cannedRepliesList) return;
+            if (cannedReplies.length === 0) {
+                cannedRepliesList.innerHTML = `<div class="text-center py-4 text-xs text-slate-400">Belum ada balasan cepat.</div>`;
+                return;
+            }
+            cannedRepliesList.innerHTML = '';
+            cannedReplies.forEach(reply => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 transition border border-transparent hover:border-slate-100 flex flex-col gap-0.5 group';
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="font-bold text-xs text-emerald-700 font-sans">/${reply.shortcut}</span>
+                        <span class="text-[9px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity font-sans font-normal">Klik untuk pakai</span>
+                    </div>
+                    <span class="text-[11px] text-slate-600 truncate w-full font-sans">${reply.text}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    if (messageInput) {
+                        messageInput.value = reply.text;
+                        autoGrowTextarea();
+                        messageInput.focus();
+                    }
+                    quickReplyPicker.classList.add('hidden');
+                });
+                cannedRepliesList.appendChild(btn);
+            });
+        }
+
+        if (messageInput) {
+            messageInput.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Tab') {
+                    const text = messageInput.value;
+                    const words = text.split(/\s+/);
+                    const lastWord = words[words.length - 1];
+                    if (lastWord.startsWith('/')) {
+                        const shortcut = lastWord.substring(1).toLowerCase();
+                        const match = cannedReplies.find(r => r.shortcut === shortcut);
+                        if (match) {
+                            e.preventDefault();
+                            const startPos = text.lastIndexOf(lastWord);
+                            const endPos = startPos + lastWord.length;
+                            messageInput.value = text.substring(0, startPos) + match.text + (e.key === ' ' ? ' ' : '');
+                            autoGrowTextarea();
+                        }
+                    }
+                }
+            });
+        }
+
+        if (manageCannedRepliesBtn && cannedModal) {
+            manageCannedRepliesBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (quickReplyPicker) quickReplyPicker.classList.add('hidden');
+                cannedModal.classList.remove('hidden');
+                setTimeout(() => {
+                    cannedModal.classList.remove('opacity-0');
+                    cannedModal.firstElementChild.classList.remove('scale-95');
+                }, 10);
+                loadCannedReplies();
+            });
+        }
+
+        const closeCannedModal = () => {
+            if (!cannedModal) return;
+            cannedModal.classList.add('opacity-0');
+            cannedModal.firstElementChild.classList.add('scale-95');
+            setTimeout(() => {
+                cannedModal.classList.add('hidden');
+            }, 300);
+        };
+
+        if (closeCannedModalBtn) {
+            closeCannedModalBtn.addEventListener('click', closeCannedModal);
+        }
+
+        if (cannedModal) {
+            cannedModal.addEventListener('click', (e) => {
+                if (e.target === cannedModal) {
+                    closeCannedModal();
+                }
+            });
+        }
+
+        if (addCannedForm) {
+            addCannedForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const shortcut = cannedShortcutInput.value.trim();
+                const text = cannedTextInput.value.trim();
+                try {
+                    const response = await fetch('{{ route("dashboard.canned-replies.store") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ shortcut, text })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        alert(data.error || 'Gagal menyimpan balasan cepat.');
+                        return;
+                    }
+                    cannedShortcutInput.value = '';
+                    cannedTextInput.value = '';
+                    loadCannedReplies();
+                } catch (err) {
+                    console.error('Error adding canned reply:', err);
+                    alert('Terjadi kesalahan saat menyimpan.');
+                }
+            });
+        }
+
+        window.deleteCannedReply = async function(id) {
+            if (!confirm('Apakah Anda yakin ingin menghapus balasan cepat ini?')) return;
+            try {
+                const response = await fetch(`/dashboard/inbox-canned-replies/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+                if (response.ok) {
+                    loadCannedReplies();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Gagal menghapus balasan cepat.');
+                }
+            } catch (err) {
+                console.error('Error deleting canned reply:', err);
+            }
+        };
+
+        function renderCannedRepliesModalList() {
+            if (!cannedModalList) return;
+            if (cannedReplies.length === 0) {
+                cannedModalList.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Belum ada balasan cepat.</div>`;
+                return;
+            }
+            cannedModalList.innerHTML = '';
+            cannedReplies.forEach(reply => {
+                const div = document.createElement('div');
+                div.className = 'flex items-start justify-between p-3 rounded-xl border border-slate-100 hover:border-slate-200/80 hover:bg-slate-50/50 transition-all';
+                div.innerHTML = `
+                    <div class="flex-1 min-w-0 pr-3">
+                        <div class="font-bold text-xs text-emerald-700 font-sans">/${reply.shortcut}</div>
+                        <div class="text-xs text-slate-600 mt-1 whitespace-pre-wrap leading-relaxed font-sans">${reply.text}</div>
+                    </div>
+                    <button type="button" class="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded transition-colors" onclick="deleteCannedReply(${reply.id})">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                cannedModalList.appendChild(div);
+            });
+            lucide.createIcons();
+        }
+
+        // Fetch on load
+        if (ACTIVE_CONVERSATION_ID) {
+            window.fetchReplySuggestions();
+            loadCannedReplies();
         }
     </script>
 @endsection
