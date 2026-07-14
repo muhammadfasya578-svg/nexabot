@@ -1793,8 +1793,8 @@
             }
         }
 
-        // Start sidebar polling every 30 seconds (fallback when WebSocket is inactive)
-        setInterval(pollConversationList, 30000);
+        // Start sidebar polling every 10 seconds (fallback when WebSocket is inactive)
+        setInterval(pollConversationList, 10000);
 
         // ═══════════════════════════════════════════════════════════════
         //  AUTO POLLING — Active Message Thread (every 3 seconds)
@@ -2180,8 +2180,44 @@
                 if (changed) {
                     lucide.createIcons();
                     initCustomAudioPlayers(messageContainer);
-                    messageContainer.scrollTop = messageContainer.scrollHeight;
-                    // Also refresh sidebar since the latest message changed
+
+                    // Smart scroll: only auto-scroll if user is near the bottom (within 120px)
+                    const distFromBottom = messageContainer.scrollHeight - messageContainer.scrollTop - messageContainer.clientHeight;
+                    if (distFromBottom < 120) {
+                        messageContainer.scrollTop = messageContainer.scrollHeight;
+                        const nudge = document.getElementById('new-msg-nudge');
+                        if (nudge) nudge.classList.add('hidden');
+                    } else if (hasNewInbound) {
+                        // Show a floating "Pesan baru" bounce nudge so user knows to scroll down
+                        let nudge = document.getElementById('new-msg-nudge');
+                        if (!nudge) {
+                            nudge = document.createElement('button');
+                            nudge.id = 'new-msg-nudge';
+                            nudge.type = 'button';
+                            nudge.className = 'absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-full shadow-lg z-20 animate-bounce cursor-pointer';
+                            nudge.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7 13 5 5 5-5"/><path d="m7 6 5 5 5-5"/></svg>&nbsp;Pesan baru';
+                            nudge.addEventListener('click', () => {
+                                messageContainer.scrollTop = messageContainer.scrollHeight;
+                                nudge.classList.add('hidden');
+                            });
+                            const containerParent = messageContainer.parentElement;
+                            if (containerParent) {
+                                containerParent.style.position = 'relative';
+                                containerParent.appendChild(nudge);
+                            }
+                        }
+                        nudge.classList.remove('hidden');
+
+                        // Auto-hide nudge when user scrolls to bottom
+                        messageContainer.addEventListener('scroll', function hideNudge() {
+                            const dist2 = messageContainer.scrollHeight - messageContainer.scrollTop - messageContainer.clientHeight;
+                            if (dist2 < 30) {
+                                nudge.classList.add('hidden');
+                            }
+                        }, { passive: true });
+                    }
+
+                    // Refresh sidebar since the latest message changed
                     pollConversationList();
 
                     if (hasNewInbound && typeof fetchReplySuggestions === 'function') {
@@ -2248,9 +2284,11 @@
             removeReplyBtn.addEventListener('click', window.clearReplyTo);
         }
 
-        // Start message thread polling every 30 seconds (fallback when WebSocket is inactive)
+        // Start message thread polling every 3 seconds (fast real-time fallback)
         if (POLL_MESSAGES_URL) {
-            setInterval(pollNewMessages, 30000);
+            // Immediately poll on load to catch messages that arrived since page render
+            pollNewMessages();
+            setInterval(pollNewMessages, 3000);
         }
 
         // ── Laravel Echo Real-time Integration (using Reverb) ─────────────────────
