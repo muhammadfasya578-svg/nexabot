@@ -8,6 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Message extends Model
 {
+    protected static function booted()
+    {
+        static::created(function ($message) {
+            event(new \App\Events\MessageSent($message));
+        });
+
+        static::updated(function ($message) {
+            if ($message->wasChanged(['status', 'message_text', 'message_type', 'reply_to_message_id'])) {
+                event(new \App\Events\MessageSent($message));
+            }
+        });
+    }
+
     protected $fillable = [
         'user_id',
         'conversation_id',

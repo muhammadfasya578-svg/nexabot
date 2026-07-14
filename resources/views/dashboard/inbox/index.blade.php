@@ -854,6 +854,7 @@
 
         // ── Server-side data for polling ──────────────────────────────────────────
         const POLL_CONVERSATIONS_URL = '{{ route("dashboard.inbox.poll") }}';
+        const USER_ID = {{ Auth::id() }};
         @isset($activeConversation)
             const ACTIVE_CONVERSATION_ID = {{ $activeConversation->id }};
             const POLL_MESSAGES_URL = '{{ route("dashboard.inbox.poll-messages", $activeConversation) }}';
@@ -1792,8 +1793,8 @@
             }
         }
 
-        // Start sidebar polling every 5 seconds
-        setInterval(pollConversationList, 5000);
+        // Start sidebar polling every 30 seconds (fallback when WebSocket is inactive)
+        setInterval(pollConversationList, 30000);
 
         // ═══════════════════════════════════════════════════════════════
         //  AUTO POLLING — Active Message Thread (every 3 seconds)
@@ -2177,10 +2178,107 @@
             removeReplyBtn.addEventListener('click', window.clearReplyTo);
         }
 
-        // Start message thread polling every 3 seconds
+        // Start message thread polling every 30 seconds (fallback when WebSocket is inactive)
         if (POLL_MESSAGES_URL) {
-            setInterval(pollNewMessages, 3000);
+            setInterval(pollNewMessages, 30000);
         }
+
+        // ── Laravel Echo Real-time Integration (using Reverb) ─────────────────────
+        function initRealtime() {
+            if (typeof window.Echo === 'undefined') {
+                setTimeout(initRealtime, 100);
+                return;
+            }
+
+            console.log('Laravel Echo initialized, subscribing to channels...');
+
+            // 1. Subscribe to User channel for real-time sidebar conversation updates
+            if (USER_ID) {
+                window.Echo.private(`App.Models.User.${USER_ID}`)
+                    .listen('.MessageSent', (e) => {
+                        console.log('Real-time sidebar update:', e);
+                        if (e.conversation && typeof pollConversationList === 'function') {
+                            pollConversationList();
+                        }
+                    });
+            }
+
+            // 2. Subscribe to Active Conversation channel for real-time message bubble updates
+            if (ACTIVE_CONVERSATION_ID) {
+                window.Echo.private(`conversation.${ACTIVE_CONVERSATION_ID}`)
+                    .listen('.MessageSent', (e) => {
+                        console.log('Real-time message received:', e);
+                        if (e.message && typeof handleRealtimeMessage === 'function') {
+                            handleRealtimeMessage(e.message);
+                        }
+                    });
+            }
+        }
+
+        function handleRealtimeMessage(m) {
+            if (!messageContainer) return;
+
+            // --- Handle REVOKED messages (in-place update) ---
+            if (m.is_revoked || m.message_type === 'revoke') {
+                const existingBubble = messageContainer.querySelector(`[data-msg-id="${m.id}"]`);
+                if (existingBubble) {
+                    const pEl = existingBubble.querySelector('p.text-sm');
+                    if (pEl && !pEl.classList.contains('italic')) {
+                        pEl.className = 'text-sm leading-relaxed italic text-slate-400 flex items-center gap-1.5';
+                        pEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Pesan ini telah dihapus`;
+                        const attContainer = existingBubble.querySelector('.mt-2.space-y-1');
+                        if (attContainer) attContainer.remove();
+                    }
+                }
+                return;
+            }
+
+            // Update lastMessageId if newer
+            if (m.id > lastMessageId) lastMessageId = m.id;
+
+            const existingBubble = messageContainer.querySelector(`[data-msg-id="${m.id}"]`);
+            if (!existingBubble) {
+                // Render new message bubble
+                const tmp = document.createElement('div');
+                tmp.innerHTML = renderMessageBubble(m).trim();
+                messageContainer.appendChild(tmp.firstElementChild);
+
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+                messageContainer.scrollTop = messageContainer.scrollHeight;
+
+                // Initialize custom audio players for new voice notes if present
+                if (typeof initCustomAudioPlayers === 'function') {
+                    initCustomAudioPlayers(messageContainer);
+                }
+
+                // If inbound message, fetch reply suggestions
+                if (m.direction === 'inbound' && typeof fetchReplySuggestions === 'function') {
+                    fetchReplySuggestions();
+                }
+            } else {
+                // Message already exists: check if status changed
+                const isOutbound = m.direction === 'outbound';
+                const statusContainer = existingBubble.querySelector('.flex.items-center.justify-end.gap-1.mt-1');
+                if (statusContainer && isOutbound) {
+                    const checkIcon = m.status === 'delivered'
+                        ? `<i data-lucide="check-check" class="w-3.5 h-3.5 text-[#53bdeb]"></i>`
+                        : `<i data-lucide="check" class="w-3.5 h-3.5 text-[#8696a0]"></i>`;
+                    
+                    const oldIcon = statusContainer.querySelector('svg, i');
+                    if (oldIcon) oldIcon.remove();
+
+                    const temp = document.createElement('div');
+                    temp.innerHTML = checkIcon;
+                    if (temp.firstElementChild) {
+                        statusContainer.appendChild(temp.firstElementChild);
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                }
+            }
+        }
+
+        // Initialize Echo setup
+        initRealtime();
 
         // AI REPLY SUGGESTIONS SYSTEM
         const suggestionsContainer = document.getElementById('ai-suggestions-container');

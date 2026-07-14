@@ -1,5 +1,16 @@
 <?php
 
+// Define signal constants if pcntl extension is not enabled/loaded
+if (!defined('SIGINT')) {
+    define('SIGINT', 2);
+}
+if (!defined('SIGTERM')) {
+    define('SIGTERM', 15);
+}
+if (!defined('SIGTSTP')) {
+    define('SIGTSTP', 20);
+}
+
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -8,6 +19,7 @@ $basePath = dirname(__DIR__);
 
 return Application::configure(basePath: $basePath)
     ->withRouting(
+        channels: __DIR__.'/../routes/channels.php',
         web: __DIR__ . '/../routes/web.php',
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',

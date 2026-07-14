@@ -113,6 +113,35 @@ services:
               target: /var/www/html
               bind:
                 create_host_path: true
+    reverb:
+        cpu_shares: 90
+        command:
+            - php
+            - artisan
+            - reverb:start
+            - --host=0.0.0.0
+            - --port=8080
+            - --debug
+        container_name: nexabot-reverb
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
+        hostname: nexabot-reverb
+        image: nexabot-base:latest
+        networks:
+            mariadb_default: null
+        ports:
+            - mode: ingress
+              target: 8080
+              published: "8080"
+              protocol: tcp
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: /home/blehkenzz/Docker/nexabot
+              target: /var/www/html
+              bind:
+                create_host_path: true
     wa-engine:
         build:
             context: /home/blehkenzz/Docker/wa-engine
