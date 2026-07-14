@@ -25,45 +25,51 @@
 
         /* Mobile responsive chat constraints */
         @media (max-width: 1023px) {
-            /* Lock page height and disable outer scrolling to make chat input sticky */
+            /* Lock page scroll on mobile */
             html, body {
                 height: 100% !important;
-                height: -webkit-fill-available !important;
+                min-height: 100% !important;
                 overflow: hidden !important;
             }
 
-            body > div.flex-1.flex.flex-col.min-w-0 {
-                height: 100% !important;
-                height: -webkit-fill-available !important;
-                height: 100dvh !important;
-                overflow: hidden !important;
-            }
-
-            html body main.flex-1.overflow-y-auto {
+            /* Make the active chat card/sidebar fixed below the main header */
+            html body main.flex-1.overflow-y-auto>div.grid>div:not(.hidden) {
+                position: fixed !important;
+                top: 5rem !important; /* height of header (h-20 is 5rem) */
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                height: calc(100vh - 5rem) !important; /* fallback */
+                height: calc(100dvh - 5rem) !important;
                 display: flex !important;
                 flex-direction: column !important;
                 overflow: hidden !important;
-                height: calc(100vh - 5rem) !important;
-                height: calc(100dvh - 5rem) !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
-
-            /* Make the grid fill the container */
-            html body main.flex-1.overflow-y-auto>div.grid {
-                flex: 1 1 0% !important;
-                min-height: 0 !important;
-                height: 100% !important;
-                gap: 0 !important;
-            }
-
-            /* Make the chat card and sidebar full screen on mobile */
-            html body main.flex-1.overflow-y-auto>div.grid>div {
-                height: 100% !important;
-                min-height: 0 !important;
+                z-index: 30 !important;
+                background-color: white !important;
                 border-radius: 0 !important;
                 border: none !important;
                 box-shadow: none !important;
+            }
+
+            /* Ensure chat panel flex column fills correctly */
+            html body main.flex-1.overflow-y-auto>div.grid>div.flex.flex-col {
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+            }
+
+            /* Message thread scrollable area should grow */
+            #message-thread-container {
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+                overflow-y: auto !important;
+            }
+
+            /* Composer form must NOT shrink — always visible at bottom */
+            #message-thread-container ~ form {
+                flex-shrink: 0 !important;
+                /* Respect Android navigation bar / home indicator */
+                padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
             }
         }
 
@@ -772,7 +778,7 @@
 
     {{-- Image Lightbox Modal --}}
     <div id="image-lightbox"
-        class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+        class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[9999] items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
         <button id="close-lightbox-btn"
             class="absolute top-4 right-4 text-white/80 hover:text-white p-2 rounded-full hover:bg-white/10 transition-colors">
             <i data-lucide="x" class="w-8 h-8"></i>
@@ -789,24 +795,8 @@
     </div>
     </div>
 
-    <script>
-        lucide.createIcons();
 
-        // ── Server-side data for polling ──────────────────────────────────────────
-        const POLL_CONVERSATIONS_URL = '{{ route("dashboard.inbox.poll") }}';
-        @isset($activeConversation)
-            const ACTIVE_CONVERSATION_ID = {{ $activeConversation->id }};
-            const POLL_MESSAGES_URL = '{{ route("dashboard.inbox.poll-messages", $activeConversation) }}';
-        @else
-                const ACTIVE_CONVERSATION_ID = null;
-
-        if (messageContainer) {
-            messageContainer.scrollTop = messageContainer.scrollHeight;
-        }
-
-        // Attachment Input & Preview Handler
-        const paperclipBtn = document.getElementById('paperclip-btn');
-    <div id="canned-replies-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9998] flex items-center justify-center p-4 transition-opacity duration-300 opacity-0">
+    <div id="canned-replies-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9998] items-center justify-center p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] transform scale-95 transition-transform duration-300">
             {{-- Modal Header --}}
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -1435,13 +1425,6 @@
                 let isImage = false;
                 let isAudio = false;
                 let fileObjectURL = null;
-            const escapedText = text ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
-
-            const bubbleHtml = `
-
-                let isImage = false;
-                let isAudio = false;
-                let fileObjectURL = null;
 
                 if (hasFile) {
                     const file = attachmentInput.files[0];
@@ -1627,7 +1610,9 @@
             if (!src || src === '#') return;
             lightboxImg.src = src;
             pendingLightboxSrc = src;
+            lightbox.classList.add('flex');
             lightbox.classList.remove('hidden');
+            lightbox.classList.remove('pointer-events-none');
             setTimeout(() => lightbox.classList.remove('opacity-0'), 10);
         }
 
@@ -1645,8 +1630,10 @@
 
             const closeLightbox = () => {
                 lightbox.classList.add('opacity-0');
+                lightbox.classList.add('pointer-events-none');
                 setTimeout(() => {
                     lightbox.classList.add('hidden');
+                    lightbox.classList.remove('flex');
                     lightboxImg.src = '';
                 }, 300);
             };
@@ -2439,7 +2426,9 @@
             manageCannedRepliesBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (quickReplyPicker) quickReplyPicker.classList.add('hidden');
+                cannedModal.classList.add('flex');
                 cannedModal.classList.remove('hidden');
+                cannedModal.classList.remove('pointer-events-none');
                 setTimeout(() => {
                     cannedModal.classList.remove('opacity-0');
                     cannedModal.firstElementChild.classList.remove('scale-95');
@@ -2451,9 +2440,11 @@
         const closeCannedModal = () => {
             if (!cannedModal) return;
             cannedModal.classList.add('opacity-0');
+            cannedModal.classList.add('pointer-events-none');
             cannedModal.firstElementChild.classList.add('scale-95');
             setTimeout(() => {
                 cannedModal.classList.add('hidden');
+                cannedModal.classList.remove('flex');
             }, 300);
         };
 
