@@ -2292,19 +2292,44 @@
         }
 
         // ── Laravel Echo Real-time Integration (using Reverb) ─────────────────────
+        // Track whether WebSocket is connected so we can skip redundant polling
+        let wsConnected = false;
+
         function initRealtime() {
             if (typeof window.Echo === 'undefined') {
                 setTimeout(initRealtime, 100);
                 return;
             }
 
-            console.log('Laravel Echo initialized, subscribing to channels...');
+            // Silence Pusher.js internal logs to keep console clean
+            if (typeof window.Pusher !== 'undefined') {
+                window.Pusher.logToConsole = false;
+            }
+
+            // Monitor the underlying socket connection state
+            const socket = window.Echo.connector?.socket || window.Echo.connector?.pusher;
+            if (socket) {
+                socket.connection?.bind('connected', () => {
+                    wsConnected = true;
+                    console.info('[Reverb] WebSocket connected ✓');
+                });
+                socket.connection?.bind('disconnected', () => {
+                    wsConnected = false;
+                    console.info('[Reverb] WebSocket disconnected — polling fallback active');
+                });
+                socket.connection?.bind('failed', () => {
+                    wsConnected = false;
+                    // Suppress the native console error; polling already covers this
+                });
+                socket.connection?.bind('error', () => {
+                    wsConnected = false;
+                });
+            }
 
             // 1. Subscribe to User channel for real-time sidebar conversation updates
             if (USER_ID) {
                 window.Echo.private(`App.Models.User.${USER_ID}`)
                     .listen('.MessageSent', (e) => {
-                        console.log('Real-time sidebar update:', e);
                         if (e.conversation && typeof pollConversationList === 'function') {
                             pollConversationList();
                         }
@@ -2315,9 +2340,12 @@
             if (ACTIVE_CONVERSATION_ID) {
                 window.Echo.private(`conversation.${ACTIVE_CONVERSATION_ID}`)
                     .listen('.MessageSent', (e) => {
-                        console.log('Real-time message received:', e);
                         if (e.message && typeof handleRealtimeMessage === 'function') {
                             handleRealtimeMessage(e.message);
+                            // Advance lastMessageId so the next poll doesn't re-append this message
+                            if (e.message.id && e.message.id > lastMessageId) {
+                                lastMessageId = e.message.id;
+                            }
                         }
                     });
             }
