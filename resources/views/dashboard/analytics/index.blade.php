@@ -50,7 +50,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['chats_today']) }}</h3>
+                <h3 id="metric-chats-today" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['chats_today']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Interaksi hari ini</p>
             </div>
         </div>
@@ -64,7 +64,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['chats_week']) }}</h3>
+                <h3 id="metric-chats-week" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['chats_week']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">7 hari terakhir</p>
             </div>
         </div>
@@ -78,7 +78,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['chats_month']) }}</h3>
+                <h3 id="metric-chats-month" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['chats_month']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">30 hari terakhir</p>
             </div>
         </div>
@@ -92,7 +92,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['contacts_active']) }}</h3>
+                <h3 id="metric-contacts-active" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['contacts_active']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Total database kontak</p>
             </div>
         </div>
@@ -106,7 +106,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['leads_new']) }}</h3>
+                <h3 id="metric-leads-new" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['leads_new']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Ditambahkan hari ini</p>
             </div>
         </div>
@@ -120,7 +120,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['follow_ups_sent']) }}</h3>
+                <h3 id="metric-follow-ups-sent" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['follow_ups_sent']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Pesan pengingat otomatis</p>
             </div>
         </div>
@@ -134,7 +134,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['broadcasts_sent']) }}</h3>
+                <h3 id="metric-broadcasts-sent" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['broadcasts_sent']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Kampanye broadcast</p>
             </div>
         </div>
@@ -148,7 +148,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['automations_running']) }}</h3>
+                <h3 id="metric-automations-running" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['automations_running']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Alur kerja aktif</p>
             </div>
         </div>
@@ -162,7 +162,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['ai_responses']) }}</h3>
+                <h3 id="metric-ai-responses" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['ai_responses']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Dibalas otomatis oleh AI</p>
             </div>
         </div>
@@ -176,7 +176,7 @@
                 </div>
             </div>
             <div>
-                <h3 class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['whatsapp_connected']) }}</h3>
+                <h3 id="metric-whatsapp-connected" class="text-xl font-extrabold text-slate-900 leading-none">{{ number_format($metrics['whatsapp_connected']) }}</h3>
                 <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Device berstatus online</p>
             </div>
         </div>
@@ -226,7 +226,7 @@
                         </div>
                         <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Top Broadcast</h3>
                     </div>
-                    <div class="space-y-3">
+                    <div id="top-broadcasts-list" class="space-y-3">
                         @foreach($topBroadcasts as $b)
                             <div class="p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition">
                                 <h4 class="text-xs font-bold text-slate-800 truncate">{{ $b['name'] }}</h4>
@@ -247,7 +247,7 @@
                         </div>
                         <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Top Automation</h3>
                     </div>
-                    <div class="space-y-3">
+                    <div id="top-automations-list" class="space-y-3">
                         @foreach($topAutomations as $a)
                             <div class="p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition">
                                 <h4 class="text-xs font-bold text-slate-800 truncate">{{ $a['name'] }}</h4>
@@ -268,7 +268,7 @@
                         </div>
                         <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Top Follow Up</h3>
                     </div>
-                    <div class="space-y-3">
+                    <div id="top-follow-ups-list" class="space-y-3">
                         @foreach($topFollowUps as $f)
                             <div class="p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition">
                                 <h4 class="text-xs font-bold text-slate-800 truncate">{{ $f['name'] }}</h4>
@@ -305,7 +305,7 @@
                             <p class="text-[9px] text-slate-450 font-medium">Percakapan masuk</p>
                         </div>
                     </div>
-                    <span class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['chats_today']) }}</span>
+                    <span id="summary-chats-today" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['chats_today']) }}</span>
                 </div>
 
                 {{-- Row 2: Leads Baru --}}
@@ -319,7 +319,7 @@
                             <p class="text-[9px] text-slate-450 font-medium">Kontak didaftarkan</p>
                         </div>
                     </div>
-                    <span class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['leads_new']) }}</span>
+                    <span id="summary-leads-new" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['leads_new']) }}</span>
                 </div>
 
                 {{-- Row 3: Follow Up --}}
@@ -333,7 +333,7 @@
                             <p class="text-[9px] text-slate-450 font-medium">Pesan terpicu</p>
                         </div>
                     </div>
-                    <span class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['follow_ups']) }}</span>
+                    <span id="summary-follow-ups" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['follow_ups']) }}</span>
                 </div>
 
                 {{-- Row 4: Broadcast --}}
@@ -347,7 +347,7 @@
                             <p class="text-[9px] text-slate-450 font-medium">Pesan dikirim</p>
                         </div>
                     </div>
-                    <span class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['broadcasts']) }}</span>
+                    <span id="summary-broadcasts" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['broadcasts']) }}</span>
                 </div>
             </div>
         </div>
@@ -365,7 +365,7 @@
         gradient.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
         gradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
 
-        new Chart(ctx, {
+        window.chatsTrendChart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: {!! json_encode($chartData['labels']) !!},
@@ -435,6 +435,121 @@
                 }
             }
         });
+
+        // Function to format numbers with commas
+        function formatNumber(num) {
+            return new Intl.NumberFormat().format(num);
+        }
+
+        // Real-time polling function
+        function fetchLatestAnalytics() {
+            // Forward current query parameters (like ?demo=1)
+            const url = '{{ route("dashboard.analytics.data") }}' + window.location.search;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    return response.json();
+                })
+                .then(data => {
+                    // 1. Update 10 Metrics cards
+                    if (data.metrics) {
+                        const mapping = {
+                            'metric-chats-today': data.metrics.chats_today,
+                            'metric-chats-week': data.metrics.chats_week,
+                            'metric-chats-month': data.metrics.chats_month,
+                            'metric-contacts-active': data.metrics.contacts_active,
+                            'metric-leads-new': data.metrics.leads_new,
+                            'metric-follow-ups-sent': data.metrics.follow_ups_sent,
+                            'metric-broadcasts-sent': data.metrics.broadcasts_sent,
+                            'metric-automations-running': data.metrics.automations_running,
+                            'metric-ai-responses': data.metrics.ai_responses,
+                            'metric-whatsapp-connected': data.metrics.whatsapp_connected
+                        };
+                        for (const [id, val] of Object.entries(mapping)) {
+                            const el = document.getElementById(id);
+                            if (el && val !== undefined) {
+                                el.textContent = formatNumber(val);
+                            }
+                        }
+                    }
+
+                    // 2. Update Quick Summary
+                    if (data.quickSummary) {
+                        const mapping = {
+                            'summary-chats-today': data.quickSummary.chats_today,
+                            'summary-leads-new': data.quickSummary.leads_new,
+                            'summary-follow-ups': data.quickSummary.follow_ups,
+                            'summary-broadcasts': data.quickSummary.broadcasts
+                        };
+                        for (const [id, val] of Object.entries(mapping)) {
+                            const el = document.getElementById(id);
+                            if (el && val !== undefined) {
+                                el.textContent = '+' + formatNumber(val);
+                            }
+                        }
+                    }
+
+                    // 3. Update Top Performers lists
+                    if (data.topBroadcasts && document.getElementById('top-broadcasts-list')) {
+                        let html = '';
+                        data.topBroadcasts.forEach(b => {
+                            html += `
+                                <div class="p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition">
+                                    <h4 class="text-xs font-bold text-slate-800 truncate">${b.name}</h4>
+                                    <div class="flex justify-between items-center mt-2 text-[10px] text-slate-500 font-medium">
+                                        <span>${formatNumber(b.sent_count)} Sent</span>
+                                        <span class="text-emerald-600 font-bold">${b.interaction_rate} Rate</span>
+                                    </div>
+                                </div>`;
+                        });
+                        document.getElementById('top-broadcasts-list').innerHTML = html;
+                    }
+
+                    if (data.topAutomations && document.getElementById('top-automations-list')) {
+                        let html = '';
+                        data.topAutomations.forEach(a => {
+                            html += `
+                                <div class="p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition">
+                                    <h4 class="text-xs font-bold text-slate-800 truncate">${a.name}</h4>
+                                    <div class="flex justify-between items-center mt-2 text-[10px] text-slate-500 font-medium">
+                                        <span>${formatNumber(a.executions)} Runs</span>
+                                        <span class="text-emerald-600 font-bold">${a.success_rate} Success</span>
+                                    </div>
+                                </div>`;
+                        });
+                        document.getElementById('top-automations-list').innerHTML = html;
+                    }
+
+                    if (data.topFollowUps && document.getElementById('top-follow-ups-list')) {
+                        let html = '';
+                        data.topFollowUps.forEach(f => {
+                            html += `
+                                <div class="p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition">
+                                    <h4 class="text-xs font-bold text-slate-800 truncate">${f.name}</h4>
+                                    <div class="flex justify-between items-center mt-2 text-[10px] text-slate-500 font-medium">
+                                        <span>${formatNumber(f.target_count)} Targets</span>
+                                        <span class="text-emerald-600 font-bold">${f.response_rate} Response</span>
+                                    </div>
+                                </div>`;
+                        });
+                        document.getElementById('top-follow-ups-list').innerHTML = html;
+                    }
+
+                    // 4. Update Line Chart/Diagram dynamically
+                    if (data.chartData && window.chatsTrendChart) {
+                        window.chatsTrendChart.data.labels = data.chartData.labels;
+                        window.chatsTrendChart.data.datasets[0].data = data.chartData.values;
+                        window.chatsTrendChart.update();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error polling analytics data:', error);
+                });
+        }
+
+        // Poll every 10 seconds for instant responsiveness
+        setInterval(fetchLatestAnalytics, 10000);
     });
 </script>
 @endsection

@@ -339,6 +339,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
 
         // Analytics & Live Monitor
         Route::middleware(['permission:analytics_dashboard'])->get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
+        Route::middleware(['permission:analytics_dashboard'])->get('/analytics/data', [\App\Http\Controllers\AnalyticsController::class, 'apiData'])->name('dashboard.analytics.data');
         Route::middleware(['permission:live_monitoring'])->group(function () {
             Route::get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
             Route::post('/live-monitor/{contact}/claim', [\App\Http\Controllers\LiveMonitorController::class, 'claim'])->name('dashboard.live-monitor.claim-by-id');

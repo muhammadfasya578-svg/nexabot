@@ -1962,6 +1962,7 @@
                         </div>
                         ${replyButton}
                     </div>`;
+        }
         // ═══════════════════════════════════════════════════════════════
         //  CUSTOM AUDIO PLAYER — WhatsApp-style voice note initializer
         // ═══════════════════════════════════════════════════════════════
@@ -1976,33 +1977,71 @@
 
         function initCustomAudioPlayers(root) {
             root = root || document;
-            root.querySelectorAll('.vn-player:not([data-vn-init])').forEach(function(wrap) {
+            root.querySelectorAll('.custom-voice-note-player:not([data-vn-init])').forEach(function(wrap) {
                 wrap.setAttribute('data-vn-init', '1');
 
-                const audio     = wrap.querySelector('audio');
-                const playBtn   = wrap.querySelector('.vn-play-btn');
-                const iconPlay  = wrap.querySelector('.vn-icon-play');
-                const iconPause = wrap.querySelector('.vn-icon-pause');
-                const waveEl    = wrap.querySelector('.vn-waveform');
-                const bars      = wrap.querySelectorAll('.vn-bar');
-                const curEl     = wrap.querySelector('.vn-current');
+                const audio     = wrap.querySelector('audio.hidden-native-audio');
+                const playBtn   = wrap.querySelector('.play-pause-btn');
+                const iconPlay  = wrap.querySelector('.play-icon');
+                const iconPause = wrap.querySelector('.pause-icon');
+                const waveEl    = wrap.querySelector('.waveform-progress-container');
+                const sliderDot = wrap.querySelector('.slider-dot');
+                const bars      = wrap.querySelectorAll('.waveform-bar');
                 const durEl     = wrap.querySelector('.vn-duration');
 
                 if (!audio || !playBtn) return;
 
-                // Duration display when loaded
-                audio.addEventListener('loadedmetadata', function() {
-                    if (durEl) durEl.textContent = fmtTime(audio.duration);
-                });
+                // Determine active/inactive color classes based on the initial class of the first bar
+                const firstBar = bars[0];
+                let inactiveColorClass = 'bg-slate-350';
+                let activeColorClass = 'bg-[#53bdeb]'; // Inbound blue play color
+                
+                if (firstBar) {
+                    if (firstBar.classList.contains('bg-emerald-700/30')) {
+                        inactiveColorClass = 'bg-emerald-700/30';
+                        activeColorClass = 'bg-emerald-600'; // Outbound green play color
+                    } else if (firstBar.classList.contains('bg-slate-350')) {
+                        inactiveColorClass = 'bg-slate-350';
+                        activeColorClass = 'bg-[#53bdeb]';
+                    }
+                }
+
+                // Duration display when loaded or immediately if already loaded
+                function updateDurationDisplay() {
+                    if (durEl && audio.duration) {
+                        durEl.textContent = fmtTime(audio.duration);
+                    }
+                }
+                
+                if (audio.readyState >= 1) {
+                    updateDurationDisplay();
+                }
+                audio.addEventListener('loadedmetadata', updateDurationDisplay);
+                audio.addEventListener('durationchange', updateDurationDisplay);
 
                 // Sync progress on timeupdate
                 audio.addEventListener('timeupdate', function() {
-                    if (curEl) curEl.textContent = fmtTime(audio.currentTime);
                     if (!audio.duration) return;
+                    
+                    // Show current time when playing/paused instead of total duration
+                    if (durEl) {
+                        durEl.textContent = fmtTime(audio.currentTime);
+                    }
+                    
                     const pct = audio.currentTime / audio.duration;
+                    if (sliderDot) {
+                        sliderDot.style.left = (pct * 100) + '%';
+                    }
+                    
                     bars.forEach(function(bar, i) {
                         const threshold = i / bars.length;
-                        bar.style.opacity = threshold <= pct ? '1' : '0.4';
+                        if (threshold <= pct) {
+                            bar.classList.remove(inactiveColorClass);
+                            bar.classList.add(activeColorClass);
+                        } else {
+                            bar.classList.remove(activeColorClass);
+                            bar.classList.add(inactiveColorClass);
+                        }
                     });
                 });
 
@@ -2010,9 +2049,22 @@
                 audio.addEventListener('ended', function() {
                     iconPlay.classList.remove('hidden');
                     iconPause.classList.add('hidden');
-                    if (curEl) curEl.textContent = '0:00';
-                    bars.forEach(function(bar) { bar.style.opacity = '0.7'; });
+                    if (durEl) durEl.textContent = fmtTime(audio.duration);
+                    if (sliderDot) sliderDot.style.left = '0%';
+                    bars.forEach(function(bar) {
+                        bar.classList.remove(activeColorClass);
+                        bar.classList.add(inactiveColorClass);
+                    });
                     _vnActive = null;
+                });
+
+                // Handle Audio loading errors
+                audio.addEventListener('error', function() {
+                    console.error('Audio error event. Source:', audio.src, audio.error);
+                    if (durEl) {
+                        durEl.textContent = 'Error';
+                        durEl.classList.add('text-red-500');
+                    }
                 });
 
                 // Play/Pause button
@@ -2020,21 +2072,39 @@
                     if (_vnActive && _vnActive !== audio) {
                         // Pause the previously playing note
                         _vnActive.pause();
-                        const prevWrap = _vnActive.closest('.vn-player');
+                        const prevWrap = _vnActive.closest('.custom-voice-note-player');
                         if (prevWrap) {
-                            prevWrap.querySelector('.vn-icon-play').classList.remove('hidden');
-                            prevWrap.querySelector('.vn-icon-pause').classList.add('hidden');
+                            prevWrap.querySelector('.play-icon').classList.remove('hidden');
+                            prevWrap.querySelector('.pause-icon').classList.add('hidden');
+                            // Reset text back to total duration
+                            const prevDurEl = prevWrap.querySelector('.vn-duration');
+                            if (prevDurEl && _vnActive.duration) {
+                                prevDurEl.textContent = fmtTime(_vnActive.duration);
+                            }
                         }
                     }
                     if (audio.paused) {
-                        audio.play().catch(function() {});
                         iconPlay.classList.add('hidden');
                         iconPause.classList.remove('hidden');
                         _vnActive = audio;
+                        
+                        audio.play().catch(function(e) {
+                            console.error('Audio play failed:', e);
+                            iconPlay.classList.remove('hidden');
+                            iconPause.classList.add('hidden');
+                            if (durEl) {
+                                durEl.textContent = 'Error';
+                                durEl.classList.add('text-red-550');
+                            }
+                            _vnActive = null;
+                        });
                     } else {
                         audio.pause();
                         iconPlay.classList.remove('hidden');
                         iconPause.classList.add('hidden');
+                        if (durEl && audio.duration) {
+                            durEl.textContent = fmtTime(audio.duration);
+                        }
                         _vnActive = null;
                     }
                 });
@@ -2049,7 +2119,6 @@
                     });
                 }
             });
-        }
         }
 
         async function pollNewMessages() {
@@ -2110,6 +2179,7 @@
 
                 if (changed) {
                     lucide.createIcons();
+                    initCustomAudioPlayers(messageContainer);
                     messageContainer.scrollTop = messageContainer.scrollHeight;
                     // Also refresh sidebar since the latest message changed
                     pollConversationList();
@@ -2637,6 +2707,7 @@
         if (ACTIVE_CONVERSATION_ID) {
             window.fetchReplySuggestions();
             loadCannedReplies();
+            initCustomAudioPlayers();
         }
     </script>
 @endsection
