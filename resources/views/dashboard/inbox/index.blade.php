@@ -429,14 +429,14 @@
                                                     </a>
                                                 @elseif($attachment->isAudio())
                                                     {{-- Custom WhatsApp-style Voice Note Player --}}
-                                                    <div class="mt-2 flex items-center gap-2">
+                                                    <div class="mt-2">
                                                         @php
                                                             $avatarUrl = $message->isOutbound() 
                                                                 ? ($message->user->avatar ?? 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($message->user->email ?? ''))) . '?d=mp') 
                                                                 : ($activeConversation->contact->profile_picture ?? 'https://www.gravatar.com/avatar/?d=mp');
-                                                            $unplayedClass = $message->isOutbound() ? 'bg-emerald-700/30' : 'bg-slate-350';
+                                                            $unplayedClass = $message->isOutbound() ? 'bg-emerald-700/30' : 'bg-slate-300';
                                                         @endphp
-                                                        <div class="custom-voice-note-player flex items-center gap-3 py-2 px-3 rounded-2xl select-none w-full max-w-[280px]" data-src="{{ $attachment->file_url }}" style="direction: ltr;">
+                                                        <div class="custom-voice-note-player flex items-center gap-2 py-2 px-3 rounded-2xl select-none max-w-[280px]" data-src="{{ $attachment->file_url }}" style="direction: ltr;">
                                                             <audio class="hidden-native-audio" src="{{ $attachment->file_url }}" preload="metadata"></audio>
                                                             
                                                             <div class="relative flex-shrink-0 w-10 h-10">
@@ -470,12 +470,18 @@
                                                                 </div>
                                                                 <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 vn-duration">0:00</div>
                                                             </div>
+
+                                                            {{-- Download button inside the player to prevent overflow on mobile --}}
+                                                            <a href="{{ $attachment->file_url }}" download="{{ $attachment->file_name ?: 'audio' }}"
+                                                                title="Download Audio"
+                                                                class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-emerald-600 transition-colors">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5">
+                                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                                                    <polyline points="7 10 12 15 17 10"/>
+                                                                    <line x1="12" x2="12" y1="15" y2="3"/>
+                                                                </svg>
+                                                            </a>
                                                         </div>
-                                                        <a href="{{ $attachment->file_url }}" download="{{ $attachment->file_name ?: 'audio' }}"
-                                                            title="Download Audio"
-                                                            class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
-                                                            <i data-lucide="download" class="w-4 h-4"></i>
-                                                        </a>
                                                     </div>
                                                 @else
                                                     <a href="{{ $attachment->file_url }}" target="_blank"
@@ -1253,8 +1259,8 @@
                     });
 
                     attachmentHtml = `
-                            <div class="mt-2 flex items-center gap-2 audio-attachment-wrap">
-                                <div class="custom-voice-note-player flex items-center gap-3 py-2 px-3 rounded-2xl select-none w-full max-w-[280px]" data-src="${src}" style="direction: ltr;">
+                            <div class="mt-2 audio-attachment-wrap">
+                                <div class="custom-voice-note-player flex items-center gap-2 py-2 px-3 rounded-2xl select-none max-w-[280px]" data-src="${src}" style="direction: ltr;">
                                     <audio class="hidden-native-audio" src="${src}" preload="metadata"></audio>
                                     
                                     <div class="relative flex-shrink-0 w-10 h-10">
@@ -1286,11 +1292,16 @@
                                         </div>
                                         <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 vn-duration">0:00</div>
                                     </div>
+
+                                    <a href="${src}" download="${attachmentName}" title="Download Audio"
+                                        class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-emerald-600 transition-colors audio-dl-link">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                            <polyline points="7 10 12 15 17 10"/>
+                                            <line x1="12" x2="12" y1="15" y2="3"/>
+                                        </svg>
+                                    </a>
                                 </div>
-                                <a href="${src}" download="${attachmentName}" title="Download Audio"
-                                    class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100 audio-dl-link">
-                                    <i data-lucide="download" class="w-4 h-4"></i>
-                                </a>
                             </div>
                         `;
                 } else if (isImage) {
@@ -1848,7 +1859,7 @@
                                 </a>`;
                     } else if (a.is_audio) {
                         const avatarUrl = isOutbound ? AGENT_AVATAR_URL : CUSTOMER_AVATAR_URL;
-                        const unplayedColorClass = isOutbound ? 'bg-emerald-700/30' : 'bg-slate-350';
+                        const unplayedColorClass = isOutbound ? 'bg-emerald-700/30' : 'bg-slate-300';
                         const waveHeights = [15, 30, 45, 20, 35, 60, 80, 50, 40, 65, 90, 75, 45, 60, 85, 95, 55, 30, 45, 60, 40, 35, 25, 15, 10];
                         let barsHtml = '';
                         waveHeights.forEach((h, idx) => {
@@ -1856,8 +1867,8 @@
                         });
 
                         attHtml += `
-                                <div class="mt-2 flex items-center gap-2">
-                                    <div class="custom-voice-note-player flex items-center gap-3 py-2 px-3 rounded-2xl select-none w-full max-w-[280px]" data-src="${a.file_url}" style="direction: ltr;">
+                                <div class="mt-2">
+                                    <div class="custom-voice-note-player flex items-center gap-2 py-2 px-3 rounded-2xl select-none max-w-[280px]" data-src="${a.file_url}" style="direction: ltr;">
                                         <audio class="hidden-native-audio" src="${a.file_url}" preload="metadata"></audio>
                                         
                                         <div class="relative flex-shrink-0 w-10 h-10">
@@ -1889,11 +1900,16 @@
                                             </div>
                                             <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 vn-duration">0:00</div>
                                         </div>
+
+                                        <a href="${a.file_url}" download="${a.file_name || 'audio'}" title="Download Audio"
+                                            class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-emerald-600 transition-colors">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                                <polyline points="7 10 12 15 17 10"/>
+                                                <line x1="12" x2="12" y1="15" y2="3"/>
+                                            </svg>
+                                        </a>
                                     </div>
-                                    <a href="${a.file_url}" download="${a.file_name || 'audio'}" title="Download Audio"
-                                        class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shadow-sm border border-emerald-100">
-                                        <i data-lucide="download" class="w-4 h-4"></i>
-                                    </a>
                                 </div>`;
                     } else {
                         const ext = (a.file_name || '').split('.').pop().toUpperCase() || 'DOC';
@@ -1993,15 +2009,15 @@
 
                 // Determine active/inactive color classes based on the initial class of the first bar
                 const firstBar = bars[0];
-                let inactiveColorClass = 'bg-slate-350';
+                let inactiveColorClass = 'bg-slate-300';
                 let activeColorClass = 'bg-[#53bdeb]'; // Inbound blue play color
                 
                 if (firstBar) {
                     if (firstBar.classList.contains('bg-emerald-700/30')) {
                         inactiveColorClass = 'bg-emerald-700/30';
                         activeColorClass = 'bg-emerald-600'; // Outbound green play color
-                    } else if (firstBar.classList.contains('bg-slate-350')) {
-                        inactiveColorClass = 'bg-slate-350';
+                    } else if (firstBar.classList.contains('bg-slate-300')) {
+                        inactiveColorClass = 'bg-slate-300';
                         activeColorClass = 'bg-[#53bdeb]';
                     }
                 }
