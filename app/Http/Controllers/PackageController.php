@@ -6,7 +6,7 @@ class PackageController extends Controller
 {
     public function index($package)
     {
-        $validPackages = ['basic', 'pro', 'pro-ai', 'business', 'business-ai'];
+        $validPackages = ['starter', 'professional', 'business', 'enterprise', 'ai-subscription'];
 
         if (!in_array($package, $validPackages)) {
             abort(404);

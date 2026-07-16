@@ -21,6 +21,18 @@ class CheckFeature
 
         $subscription = $user->activeSubscription();
         
+        // Decoupled AI feature check
+        if (in_array($feature, ['knowledge_base', 'ai_reply', 'ai_follow_up', 'ai_lead_assistant'])) {
+            if (!$user->hasActiveAISubscription()) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['error' => 'Fitur ini memerlukan AI Add-on Subscription yang aktif.'], 403);
+                }
+                return redirect()->route('dashboard.subscription')
+                    ->with('error', 'Fitur ini memerlukan AI Add-on Subscription yang aktif.');
+            }
+            return $next($request);
+        }
+
         if (!$subscription) {
             return redirect()->route('dashboard.subscription')
                 ->with('error', 'Anda memerlukan paket aktif untuk mengakses fitur ini.');
@@ -71,6 +83,29 @@ class CheckFeature
     private function hasFeature(string $packageSlug, string $feature): bool
     {
         $features = [
+            'starter' => [
+                'broadcast',
+                'automation',
+            ],
+            'professional' => [
+                'broadcast',
+                'automation',
+                'team_members',
+            ],
+            'business' => [
+                'broadcast',
+                'automation',
+                'api_access',
+                'analytics',
+                'team_members',
+            ],
+            'enterprise' => [
+                'broadcast',
+                'automation',
+                'api_access',
+                'analytics',
+                'team_members',
+            ],
             'basic' => [
                 'ai_reply',
                 'device_limit_1',
@@ -102,17 +137,6 @@ class CheckFeature
                 'knowledge_base',
                 'broadcast',
                 'automation',
-            ],
-            'business' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_unlimited',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
             ],
             'business-ai' => [
                 'ai_reply',

@@ -1,6 +1,6 @@
 === DEBUG FOR USER 50 ===
 Name: AI Customer Service Tebus Emas
-Can Access KB: YES
+Can Access KB: NO
 AI Setting Mode: use_knowledge
 AI Priority Mode: knowledge_first
 KB ID: 37

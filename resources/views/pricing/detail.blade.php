@@ -1,74 +1,97 @@
 @php
     $packageData = [
-        'basic' => [
-            'title' => 'WhatsApp Chatbot AI untuk UMKM - NexaBot AI',
-            'name' => 'Free',
-            'badge' => 'WhatsApp Chatbot AI',
-            'price' => 'Gratis',
-            'original_price' => null,
+        'starter' => [
+            'title' => 'WhatsApp Chatbot AI Starter - NexaBot AI',
+            'name' => 'Starter',
+            'badge' => 'Starter Package',
+            'price' => 'Rp99.000',
+            'original_price' => 'Rp199.000',
             'period' => '/bulan',
-            'description' => 'Paket WhatsApp Chatbot AI untuk UMKM dan bisnis kecil yang ingin membalas chat pelanggan secara otomatis, meningkatkan respon customer, dan menjalankan WhatsApp Automation 24 jam nonstop.',
+            'description' => 'Paket Starter sangat cocok untuk personal brand, bisnis kecil, atau UMKM pemula yang ingin mengotomatisasi percakapan WhatsApp dasar dengan 1 device.',
             'features' => [
                 'Auto Reply WhatsApp 24/7 otomatis',
-                'Response berdasarkan Keyword (10 keyword kustom)',
+                'Response berdasarkan Keyword',
                 'Template chat default & personalisasi nama',
                 'Koneksi 1 nomor WhatsApp aktif',
-                'Penyimpanan database kontak dasar',
+                'Penyimpanan database kontak (hingga 100 Lead)',
                 'Response instan tanpa delay',
                 'Anti-blocking delay management standar'
             ],
             'benefits' => [
-                'Menghemat waktu admin hingga 5+ jam setiap hari.',
+                'Menghemat waktu admin hingga 3+ jam setiap hari.',
                 'Customer langsung dilayani seketika tanpa perlu antre.',
                 'Menghindari resiko kehilangan prospek potensial di luar jam kerja.'
             ],
             'workflow' => [
                 'trigger' => 'Pesan Masuk WhatsApp',
-                'trigger_desc' => 'Customer bertanya "Halo, apa produk ready?"',
-                'action' => 'Response Instan AI',
-                'action_desc' => 'Sistem otomatis mendeteksi kata kunci "ready" dan membalas: "Halo Kak! Produk kami ready stock melimpah. Silakan pesan lewat link ini ya."'
+                'trigger_desc' => 'Customer bertanya "Halo, jam buka toko?"',
+                'action' => 'Response Instan Otomatis',
+                'action_desc' => 'Sistem mendeteksi kata kunci "jam buka" dan membalas secara instan: "Halo Kak! Toko kami buka setiap hari jam 08.00 - 21.00 WIB. Silakan berkunjung!"'
             ],
             'faqs' => [
-                [
-                    'q' => 'Apa itu WhatsApp Chatbot AI?',
-                    'a' => 'WhatsApp Chatbot AI adalah sistem otomatis yang dapat membalas pesan pelanggan, menjawab pertanyaan, dan membantu bisnis melayani customer selama 24 jam.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot cocok untuk UMKM?',
-                    'a' => 'Ya. NexaBot dirancang untuk UMKM, toko online, sekolah, klinik, dan berbagai jenis bisnis yang ingin meningkatkan pelayanan pelanggan melalui WhatsApp.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot mendukung WhatsApp Automation?',
-                    'a' => 'Ya. NexaBot mendukung auto reply, follow up otomatis, broadcast WhatsApp, lead management, dan integrasi Google Sheets.'
-                ],
-                ['q' => 'Apakah nomor WhatsApp saya aman dari ban?', 'a' => 'Sangat aman selama digunakan wajar. Sistem kami dilengkapi fitur jeda pengiriman alami yang menyerupai cara mengetik manusia.'],
-                ['q' => 'Apakah saya bisa mengganti nomor WhatsApp yang terhubung?', 'a' => 'Tentu saja. Anda bisa memindahkan atau mengganti nomor WhatsApp terhubung kapan saja melalui dashboard.'],
-                ['q' => 'Berapa lama proses aktivasinya?', 'a' => 'Hanya butuh 5-10 menit. Setelah registrasi, sistem Anda langsung aktif dan siap digunakan.']
+                ['q' => 'Berapa banyak nomor WhatsApp yang bisa dihubungkan?', 'a' => 'Untuk paket Starter, Anda bisa menghubungkan 1 nomor WhatsApp aktif.'],
+                ['q' => 'Apakah ada batasan jumlah admin/tim?', 'a' => 'Paket Starter dibatasi untuk 1 anggota tim (owner sendiri).'],
+                ['q' => 'Apakah paket ini mendukung fitur AI?', 'a' => 'Tidak, paket Starter adalah paket dasar non-AI. Untuk mengaktifkan fitur AI, Anda dapat membeli AI Add-on secara terpisah.']
             ],
-            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Free'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Starter'
         ],
-        'pro' => [
-            'name' => 'Pro',
-            'title' => 'WhatsApp Automation & AI Follow Up - NexaBot AI',
-            'badge' => 'WhatsApp Automation',
-            'price' => 'Rp149.000',
-            'original_price' => 'Rp299.000',
+        'professional' => [
+            'title' => 'WhatsApp Chatbot AI Professional - NexaBot AI',
+            'name' => 'Professional',
+            'badge' => 'Professional Package',
+            'price' => 'Rp299.000',
+            'original_price' => 'Rp499.000',
             'period' => '/bulan',
-            'description' => 'Paket WhatsApp Automation dan AI Chatbot untuk bisnis yang ingin melakukan follow up otomatis, meningkatkan closing penjualan, dan mengelola lead secara lebih efektif melalui WhatsApp.',
+            'description' => 'Paket Professional didesain untuk bisnis yang berkembang pesat yang membutuhkan kolaborasi tim kecil dan multi-device WhatsApp.',
             'features' => [
-                'Semua Fitur Paket Free',
+                'Semua Fitur Paket Starter',
                 'Koneksi 2 nomor WhatsApp aktif',
-                'Follow Up Otomatis (Mengirim pengingat terjadwal)',
-                'Deteksi Intent & Keyword AI yang natural',
-                'Notifikasi Order Masuk otomatis ke WhatsApp',
-                'Rancang Alur Percakapan Mandiri (Custom Flow)',
-                'Dedicated prioritas Customer Support',
-                'Koneksi stabil database awan'
+                'Kolaborasi Tim (Maksimal 3 Anggota)',
+                'Custom Variables & Advanced Prompting',
+                'Custom Response Style & Length',
+                'Penyimpanan database kontak (hingga 1000 Lead)',
+                'Prioritas prioritas Customer Support'
             ],
             'benefits' => [
-                'Meningkatkan persentase Closing Penjualan hingga 40%.',
-                'Mengirim pesan follow up otomatis secara sopan jika customer belum bayar.',
-                'Membangun alur chat interaktif yang natural seolah-olah mengobrol dengan manusia.'
+                'Kolaborasi tim CS kecil menjadi lebih mudah dan terorganisir.',
+                'Menggunakan dua nomor WhatsApp secara bersamaan untuk pembagian tugas.',
+                'Kustomisasi gaya respon chat agar sesuai dengan tone of voice brand Anda.'
+            ],
+            'workflow' => [
+                'trigger' => 'Pesan Masuk Multi-Device',
+                'trigger_desc' => 'Customer mengirimkan chat ke salah satu nomor WhatsApp terhubung.',
+                'action' => 'Response & CS Routing',
+                'action_desc' => 'Pesan dibalas otomatis sesuai custom rules, dan dapat dipantau langsung oleh 3 anggota tim dari dashboard.'
+            ],
+            'faqs' => [
+                ['q' => 'Berapa banyak nomor WhatsApp yang bisa dihubungkan?', 'a' => 'Untuk paket Professional, Anda bisa menghubungkan hingga 2 nomor WhatsApp aktif.'],
+                ['q' => 'Berapa jumlah anggota tim yang didukung?', 'a' => 'Paket Professional mendukung hingga 3 anggota tim.'],
+                ['q' => 'Bagaimana cara menambahkan AI ke paket ini?', 'a' => 'Anda bisa mengaktifkan AI Add-on seharga Rp149.000/bulan untuk mendapatkan akses ke semua fitur kecerdasan buatan.']
+            ],
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Professional'
+        ],
+        'business' => [
+            'title' => 'WhatsApp Chatbot AI Business - NexaBot AI',
+            'name' => 'Business',
+            'badge' => 'Business Package',
+            'price' => 'Rp699.000',
+            'original_price' => 'Rp1.199.000',
+            'period' => '/bulan',
+            'description' => 'Solusi terlengkap untuk manajemen CS skala menengah, kampanye follow-up otomatis, analitik performa closing, dan broadcast massal.',
+            'features' => [
+                'Semua Fitur Paket Professional',
+                'Koneksi 5 nomor WhatsApp aktif',
+                'Kolaborasi Tim (Maksimal 10 Anggota)',
+                'Campaign Follow Up Otomatis (Maks 5 Campaign, 5 Steps)',
+                'WhatsApp Broadcast Massal Terjadwal',
+                'Dashboard Analitik Performa Closing & Chat',
+                'Akses Tim Granular & Audit Logs',
+                'API Webhook Premium & Zapier integration'
+            ],
+            'benefits' => [
+                'Meningkatkan persentase Closing Penjualan hingga 40% dengan follow-up otomatis.',
+                'Mengirim pesan promosi massal (broadcast) dengan aman menggunakan algoritma anti-ban.',
+                'Pantau kinerja seluruh staf CS Anda lewat dashboard analitik terpadu.'
             ],
             'workflow' => [
                 'trigger' => 'Pesan Masuk & Delay Event',
@@ -77,148 +100,86 @@
                 'action_desc' => 'Sistem mengirimkan pesan otomatis: "Halo Kak! Keranjang belanjanya masih menanti nih. Ada yang bisa kami bantu untuk menyelesaikan orderan?"'
             ],
             'faqs' => [
-                [
-                    'q' => 'Apa itu WhatsApp Chatbot AI?',
-                    'a' => 'WhatsApp Chatbot AI adalah sistem otomatis yang dapat membalas pesan pelanggan, menjawab pertanyaan, dan membantu bisnis melayani customer selama 24 jam.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot cocok untuk UMKM?',
-                    'a' => 'Ya. NexaBot dirancang untuk UMKM, toko online, sekolah, klinik, dan berbagai jenis bisnis yang ingin meningkatkan pelayanan pelanggan melalui WhatsApp.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot mendukung WhatsApp Automation?',
-                    'a' => 'Ya. NexaBot mendukung auto reply, follow up otomatis, broadcast WhatsApp, lead management, dan integrasi Google Sheets.'
-                ],
-                ['q' => 'Bagaimana cara kerja Follow Up otomatis?', 'a' => 'Sistem akan menunggu sesuai durasi delay yang Anda atur (misal 2 jam atau 1 hari), jika status customer belum checkout, pesan follow up kustom akan terkirim secara otomatis.'],
-                ['q' => 'Apakah alur percakapan (Custom Flow) bisa diubah sendiri?', 'a' => 'Ya, Anda dibekali editor alur percakapan di dashboard untuk membuat diagram alur chat kustom sesuai keinginan.'],
-                ['q' => 'Bisa integrasi dengan sistem penjualan saya?', 'a' => 'Sangat bisa. Paket Pro mendukung integrasi webhook dasar untuk menerima data pesanan dari website toko online Anda.']
-            ],
-            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Pro'
-        ],
-        'business' => [
-            'name' => 'Business',
-            'title' => 'Business Automation, WhatsApp Broadcast & Google Sheets - NexaBot AI',
-            'badge' => 'Business Automation',
-            'price' => 'Rp349.000',
-            'original_price' => 'Rp699.000',
-            'period' => '/bulan',
-            'description' => 'Solusi WhatsApp Chatbot AI dan Business Automation lengkap dengan dashboard monitoring, WhatsApp Broadcast, Lead Management, serta integrasi Google Sheets untuk kebutuhan bisnis yang berkembang.',
-            'features' => [
-                'Semua Fitur Paket Pro',
-                'Koneksi 5 nomor WhatsApp aktif',
-                'Dashboard Analitik Performa Closing & Chat',
-                'Sistem Multi-Admin (Hak akses tim CS tak terbatas)',
-                'Penyimpanan database pelanggan tersentralisasi',
-                'Fitur Broadcast Massal WhatsApp massal terjadwal',
-                'Integrasi Otomatis Google Sheet real-time',
-                'API Webhook Premium & Zapier integration'
-            ],
-            'benefits' => [
-                'Kolaborasi tim CS menjadi mudah karena terpantau di satu dashboard.',
-                'Semua leads & data penjualan tersimpan rapi secara otomatis di Google Sheet tanpa copas.',
-                'Mengirim pengumuman promo ke ribuan customer secara aman dengan anti-ban algoritma canggih.'
-            ],
-            'workflow' => [
-                'trigger' => 'Order Transaksi Baru',
-                'trigger_desc' => 'Customer melakukan pembelian produk di WhatsApp.',
-                'action' => 'Pencatatan Data & Invoice',
-                'action_desc' => 'NexaBot otomatis mencatat nama/nomor customer ke baris baru di Google Sheet, mengirim invoice PDF, dan memberikan pesan notifikasi sukses.'
-            ],
-            'faqs' => [
-                [
-                    'q' => 'Apa itu WhatsApp Chatbot AI?',
-                    'a' => 'WhatsApp Chatbot AI adalah sistem otomatis yang dapat membalas pesan pelanggan, menjawab pertanyaan, dan membantu bisnis melayani customer selama 24 jam.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot cocok untuk UMKM?',
-                    'a' => 'Ya. NexaBot dirancang untuk UMKM, toko online, sekolah, klinik, dan berbagai jenis bisnis yang ingin meningkatkan pelayanan pelanggan melalui WhatsApp.'
-                ],
-                [
-                    'q' => 'Apakah NexaBot mendukung WhatsApp Automation?',
-                    'a' => 'Ya. NexaBot mendukung auto reply, follow up otomatis, broadcast WhatsApp, lead management, dan integrasi Google Sheets.'
-                ],
-                ['q' => 'Berapa banyak admin yang bisa login bersamaan?', 'a' => 'Tidak terbatas! Anda bisa menambahkan seluruh staf Customer Service Anda tanpa biaya tambahan.'],
-                ['q' => 'Apakah Google Sheet sinkron secara instan?', 'a' => 'Ya, sinkronisasi berjalan real-time dalam hitungan milidetik setelah customer mengirimkan data di WhatsApp.'],
-                ['q' => 'Apakah ada limit pengiriman pesan broadcast?', 'a' => 'Kami tidak membatasi kuota broadcast, namun sistem dilengkapi pembatasan pintar (rate limit) agar pengiriman tetap aman dari spam filter.']
+                ['q' => 'Berapa banyak nomor WhatsApp yang bisa dihubungkan?', 'a' => 'Untuk paket Business, Anda bisa menghubungkan hingga 5 nomor WhatsApp aktif.'],
+                ['q' => 'Berapa jumlah anggota tim yang didukung?', 'a' => 'Paket Business mendukung hingga 10 anggota tim.'],
+                ['q' => 'Apakah follow-up otomatis sudah termasuk?', 'a' => 'Ya, paket Business menyertakan fitur Campaign Follow Up otomatis hingga 5 campaign aktif dengan masing-masing 5 langkah pesan.']
             ],
             'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Business'
         ],
-        'pro-ai' => [
-            'name' => 'Pro + AI',
-            'title' => 'WhatsApp Automation & AI Included (10M Token) - NexaBot AI',
-            'badge' => 'WhatsApp Automation + AI',
-            'price' => 'Rp249.000',
-            'original_price' => 'Rp499.000',
-            'period' => '/bulan',
-            'description' => 'Paket WhatsApp Automation dan AI Chatbot dengan kuota AI bawaan sebesar 10 juta token per bulan. Anda tidak perlu repot melakukan setup API AI sendiri.',
-            'features' => [
-                'Semua Fitur Paket Pro',
-                'Koneksi 2 nomor WhatsApp aktif',
-                'AI Included (Kuota 10.000.000 Token / Bulan)',
-                'Tidak perlu menyiapkan API AI sendiri (BYOK)',
-                'Deteksi Intent & Keyword AI yang natural',
-                'Follow Up Otomatis (Mengirim pengingat terjadwal)',
-                'Rancang Alur Percakapan Mandiri (Custom Flow)',
-                'Dedicated prioritas Customer Support'
-            ],
-            'benefits' => [
-                'Meningkatkan persentase Closing Penjualan hingga 40%.',
-                'Menggunakan infrastruktur AI bawaan NexaBot yang cepat dan stabil.',
-                'Menghemat waktu pendaftaran, konfigurasi, dan biaya API AI eksternal.'
-            ],
-            'workflow' => [
-                'trigger' => 'Pesan Masuk WhatsApp',
-                'trigger_desc' => 'Customer bertanya tentang produk Anda.',
-                'action' => 'Response AI Otomatis',
-                'action_desc' => 'NexaBot AI memproses pesan menggunakan token bawaan dan menjawab secara instan dan natural tanpa perlu setup API key.'
-            ],
-            'faqs' => [
-                ['q' => 'Apa itu paket Pro + AI?', 'a' => 'Paket Pro + AI adalah paket Pro yang sudah dilengkapi kuota token AI gratis dari kami sebanyak 10 juta token per bulan.'],
-                ['q' => 'Apakah 10 juta token itu banyak?', 'a' => 'Sangat banyak! 10 juta token setara dengan puluhan ribu percakapan panjang per bulan untuk melayani pembeli.'],
-                ['q' => 'Apakah saya harus mendaftar API AI eksternal?', 'a' => 'Tidak perlu. Semua infrastruktur AI sudah kami sediakan secara instan.']
-            ],
-            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Pro%20AI'
-        ],
-        'business-ai' => [
-            'name' => 'Business + AI',
-            'title' => 'Business Automation & AI Included (33.3M Token) - NexaBot AI',
-            'badge' => 'Business Automation + AI',
-            'price' => 'Rp499.000',
-            'original_price' => 'Rp999.000',
-            'period' => '/bulan',
-            'description' => 'Solusi WhatsApp Chatbot AI lengkap dengan kuota AI bawaan sebesar 33,3 juta token per bulan untuk kebutuhan tim CS dan kolaborasi bisnis berkembang.',
+        'enterprise' => [
+            'title' => 'WhatsApp Chatbot AI Enterprise - NexaBot AI',
+            'name' => 'Enterprise',
+            'badge' => 'Enterprise Package',
+            'price' => 'Custom',
+            'original_price' => null,
+            'period' => '',
+            'description' => 'Paket khusus untuk perusahaan besar, instansi, atau korporasi yang membutuhkan kapasitas tidak terbatas, integrasi khusus, dan dukungan SLA prioritas.',
             'features' => [
                 'Semua Fitur Paket Business',
-                'Koneksi 5 nomor WhatsApp aktif',
-                'AI Included (Kuota 33.300.000 Token / Bulan)',
-                'Tidak perlu menyiapkan API AI sendiri (BYOK)',
-                'Sistem Multi-Admin (Hak akses tim CS tak terbatas)',
-                'Dashboard Analitik Performa Closing & Chat',
-                'Fitur Broadcast Massal WhatsApp massal terjadwal',
-                'Integrasi Otomatis Google Sheet real-time'
+                'Koneksi Nomor WhatsApp Unlimited',
+                'Anggota Tim/User Unlimited',
+                'Campaign Follow Up Unlimited',
+                'Advanced Analytics & Segmentation',
+                'Multi-Agent & AI Routing',
+                'SLA & Dedicated Account Manager',
+                'Custom Integrasi Sistem Internal'
             ],
             'benefits' => [
-                'Kolaborasi tim CS menjadi mudah karena terpantau di satu dashboard.',
-                'Menggunakan infrastruktur AI bawaan NexaBot dengan kuota sangat melimpah.',
-                'Semua leads & data penjualan tersimpan rapi secara otomatis di Google Sheet tanpa copas.'
+                'Kapasitas tanpa batas untuk menangani volume pesan skala korporasi.',
+                'Dukungan dedicated engineering team untuk kustomisasi dan integrasi API.',
+                'Jaminan uptime tinggi dengan SLA resmi.'
             ],
             'workflow' => [
-                'trigger' => 'Order Transaksi Baru',
-                'trigger_desc' => 'Customer melakukan pembelian produk di WhatsApp.',
-                'action' => 'Pencatatan Data & Invoice',
-                'action_desc' => 'NexaBot AI memproses transaksi, mencatat data ke Google Sheet, dan mengirim invoice dengan token bawaan.'
+                'trigger' => 'Integrasi API internal / Custom Event',
+                'trigger_desc' => 'Sistem ERP perusahaan memicu pengiriman notifikasi pengiriman barang.',
+                'action' => 'Broadcast Custom Real-time',
+                'action_desc' => 'NexaBot otomatis mengirim pesan notifikasi lengkap dengan resi dan link tracking secara aman ke pelanggan.'
             ],
             'faqs' => [
-                ['q' => 'Apa keuntungan paket Business + AI?', 'a' => 'Paket ini memberikan kuota token AI super besar (33,3 juta token) dan dukungan multi-user untuk tim CS Anda.'],
-                ['q' => 'Apakah ada limit broadcast?', 'a' => 'Kami tidak membatasi kuota broadcast, namun dilengkapi rate limit pintar agar pengiriman tetap aman.'],
-                ['q' => 'Apakah Google Sheet sinkron secara instan?', 'a' => 'Ya, sinkronisasi berjalan real-time setelah data customer diterima.']
+                ['q' => 'Bagaimana cara mendaftar paket Enterprise?', 'a' => 'Silakan klik tombol Konsultasi untuk berdiskusi dengan tim sales kami guna menyusun penawaran custom sesuai kebutuhan Anda.'],
+                ['q' => 'Apakah bisa diintegrasikan dengan CRM/ERP kami?', 'a' => 'Sangat bisa. Kami menyediakan custom API integration khusus untuk pelanggan Enterprise.']
             ],
-            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Business%20AI'
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20Enterprise'
+        ],
+        'ai-subscription' => [
+            'title' => 'NexaBot AI Add-on - NexaBot AI',
+            'name' => 'AI Add-on',
+            'badge' => 'Decoupled AI Add-on',
+            'price' => 'Rp149.000',
+            'original_price' => 'Rp299.000',
+            'period' => '/bulan',
+            'description' => 'Aktifkan kecerdasan buatan super canggih untuk NexaBot Anda. AI Add-on ini dapat digabungkan dengan paket Starter, Professional, maupun Business secara independen.',
+            'features' => [
+                'Akses Penuh Fitur AI Center',
+                'Smart AI Auto Reply & Contextual Responses',
+                'RAG Knowledge Base Integration (Markdown & JSON)',
+                'AI Follow Up Campaign generator',
+                'AI Lead Assistant Gating',
+                'AI Reply Suggestions di Inbox Agent',
+                'Anti-Down Fallback AI system'
+            ],
+            'benefits' => [
+                'Membantu membalas chat secara natural layaknya CS manusia profesional.',
+                'Melatih bot menggunakan data produk Anda sendiri via Knowledge Base.',
+                'Meningkatkan efisiensi agen CS dengan saran balasan cerdas.'
+            ],
+            'workflow' => [
+                'trigger' => 'Pesan Masuk tentang Produk/Layanan',
+                'trigger_desc' => 'Customer bertanya spesifikasi detail produk atau kebijakan retur.',
+                'action' => 'AI RAG Response',
+                'action_desc' => 'AI membaca dokumen di Knowledge Base Anda, mengekstrak informasi yang relevan, dan membalas secara akurat dan sopan dalam hitungan milidetik.'
+            ],
+            'faqs' => [
+                ['q' => 'Apakah AI Add-on memerlukan paket dasar?', 'a' => 'Ya, AI Add-on bekerja berdampingan dengan paket dasar (Starter, Professional, atau Business) untuk mengaktifkan kecerdasan buatan.'],
+                ['q' => 'Bagaimana jika masa aktif AI Add-on habis?', 'a' => 'Fitur-fitur AI akan terkunci sementara, namun fitur dasar paket utama Anda (seperti WhatsApp device & team member) tetap berjalan normal.'],
+                ['q' => 'Apakah saya bisa menggunakan API Key sendiri?', 'a' => 'Ya, sistem mendukung Bring Your Own Key (BYOK) untuk fleksibilitas maksimal.']
+            ],
+            'cta_url' => 'https://wa.me/628132024295?text=Halo%20NexaBot%20AI%2C%20saya%20tertarik%20dengan%20paket%20AI%20Add-on'
         ]
     ];
 
-    $packageKey = (isset($package) && is_string($package)) ? $package : 'basic';
-    $data = $packageData[$packageKey] ?? $packageData['basic'];
+    $packageKey = (isset($package) && is_string($package)) ? $package : 'starter';
+    $data = $packageData[$packageKey] ?? $packageData['starter'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">

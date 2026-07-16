@@ -12,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'google_id', 'avatar', 'status', 'onboarding_completed', 'onboarding_completed_at', 'dashboard_tour_completed', 'dashboard_tour_completed_at', 'business_type', 'business_goal', 'checklist_completed', 'checklist_completed_at'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'google_id', 'avatar', 'status', 'onboarding_completed', 'onboarding_completed_at', 'dashboard_tour_completed', 'dashboard_tour_completed_at', 'business_type', 'business_goal', 'checklist_completed', 'checklist_completed_at', 'ai_expired_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -29,6 +29,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'ai_expired_at' => 'datetime',
         ];
     }
 
@@ -95,6 +96,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->subscription()
             ->where('status', 'active')
+            ->whereHas('package', function ($query) {
+                $query->where('slug', '!=', 'ai-subscription');
+            })
             ->where(function ($query) {
                 $query->whereNull('expired_at')
                     ->orWhere('expired_at', '>', now());
@@ -109,11 +113,22 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->subscription()
             ->where('status', 'active')
+            ->whereHas('package', function ($query) {
+                $query->where('slug', '!=', 'ai-subscription');
+            })
             ->where(function ($query) {
                 $query->whereNull('expired_at')
                     ->orWhere('expired_at', '>', now());
             })
             ->exists();
+    }
+
+    /**
+     * Check if the user has an active AI subscription.
+     */
+    public function hasActiveAISubscription(): bool
+    {
+        return (bool) ($this->ai_expired_at && $this->ai_expired_at->isFuture());
     }
 
     /**
@@ -145,49 +160,45 @@ class User extends Authenticatable implements MustVerifyEmail
         $packageSlug = $activeSub->package->slug;
 
         return match ($packageSlug) {
+            'starter' => 1,
+            'professional' => 2,
+            'business' => 5,
+            'enterprise' => 999999, // custom/unlimited
+            // Keep old package slugs for compatibility:
             'basic' => 1,
             'pro', 'pro-ai' => 2,
-            'business', 'business-ai' => 5,
+            'business-ai' => 5,
             'smart-admission' => 5,
             default => 1,
         };
     }
 
+    /**
+     * Get the team member limit based on active subscription package.
+     */
+    public function teamMemberLimit(): int
+    {
+        $activeSub = $this->activeSubscription();
+        if (!$activeSub) {
+            return 0;
+        }
+
+        $packageSlug = $activeSub->package->slug;
+        $features = config('package_features.' . $packageSlug, config('package_features.default'));
+        return $features['team_members_max'] ?? 0;
+    }
+
     public function canAccessKnowledgeBase(): bool
     {
-        $sub = $this->activeSubscription();
-        if (!$sub) {
-            return false;
-        }
-        return in_array($sub->package->slug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
+        return $this->hasActiveAISubscription();
     }
 
     /**
      * Check if the user is authorized to use the NexaBot AI Server engine.
-     * Normally only for AI-included packages (pro-ai, business-ai).
-     * Bypassed/opened for all packages for a duration of 1 month (30 days) from subscription start.
      */
     public function canAccessAIServer(): bool
     {
-        $sub = $this->activeSubscription();
-        if (!$sub) {
-            return false;
-        }
-
-        $packageSlug = $sub->package->slug;
-
-        // AI-included packages have unlimited access
-        if (in_array($packageSlug, ['pro-ai', 'business-ai'])) {
-            return true;
-        }
-
-        // Other packages get a 1-month trial (30 days) starting from the subscription start date
-        $startedAt = $sub->started_at ?? $sub->created_at;
-        if ($startedAt) {
-            return $startedAt->diffInDays(now()) <= 30;
-        }
-
-        return false;
+        return $this->hasActiveAISubscription();
     }
 
     /**
@@ -352,5 +363,147 @@ class User extends Authenticatable implements MustVerifyEmail
                 'analyze_pipeline_status' => true,
             ]
         );
+    }
+
+    // ─── AI Subscription System (Decoupled from Platform) ──────────────
+
+    /**
+     * Get the latest AI subscription for the user.
+     */
+    public function aiSubscription()
+    {
+        return $this->hasOne(AiSubscription::class)->latestOfMany();
+    }
+
+    /**
+     * Get all AI subscriptions for the user.
+     */
+    public function aiSubscriptions()
+    {
+        return $this->hasMany(AiSubscription::class);
+    }
+
+    /**
+     * Get all AI transactions for the user.
+     */
+    public function aiTransactions()
+    {
+        return $this->hasMany(AiTransaction::class);
+    }
+
+    /**
+     * Get AI usage records for the user.
+     */
+    public function aiUsageRecords()
+    {
+        return $this->hasMany(AiUsage::class);
+    }
+
+    /**
+     * Get the active AI subscription model (fully loaded).
+     */
+    public function activeAiSubscription()
+    {
+        return $this->aiSubscriptions()
+            ->with('aiPlan')
+            ->where('status', 'active')
+            ->where(function ($query) {
+                $query->whereNull('expired_at')
+                    ->orWhere('expired_at', '>', now());
+            })
+            ->latest()
+            ->first();
+    }
+
+    /**
+     * Check if user has an active AI subscription (new system).
+     * Falls back to legacy ai_expired_at for backward compatibility.
+     */
+    public function hasActiveAiPlan(): bool
+    {
+        // Check new AI subscription system first
+        $hasNewAiSub = $this->aiSubscriptions()
+            ->where('status', 'active')
+            ->where(function ($query) {
+                $query->whereNull('expired_at')
+                    ->orWhere('expired_at', '>', now());
+            })
+            ->exists();
+
+        if ($hasNewAiSub) {
+            return true;
+        }
+
+        // Fallback to legacy ai_expired_at field for backward compatibility
+        return $this->hasActiveAISubscription();
+    }
+
+    /**
+     * Get the active AI plan details.
+     */
+    public function getActiveAiPlan(): ?AiPlan
+    {
+        $sub = $this->activeAiSubscription();
+        return $sub ? $sub->aiPlan : null;
+    }
+
+    /**
+     * Get vision usage count for this billing period.
+     */
+    public function getAiVisionUsageThisMonth(): int
+    {
+        $activeSub = $this->activeAiSubscription();
+        if (!$activeSub) {
+            return 0;
+        }
+
+        return AiUsage::where('user_id', $this->id)
+            ->where('usage_type', 'vision')
+            ->where('created_at', '>=', $activeSub->started_at ?? now()->startOfMonth())
+            ->count();
+    }
+
+    /**
+     * Get text usage count for this billing period.
+     */
+    public function getAiTextUsageThisMonth(): int
+    {
+        $activeSub = $this->activeAiSubscription();
+        if (!$activeSub) {
+            return 0;
+        }
+
+        return AiUsage::where('user_id', $this->id)
+            ->where('usage_type', 'text')
+            ->where('created_at', '>=', $activeSub->started_at ?? now()->startOfMonth())
+            ->count();
+    }
+
+    /**
+     * Check if user can use a specific AI feature based on their AI plan.
+     */
+    public function canUseAiFeature(string $feature): bool
+    {
+        $plan = $this->getActiveAiPlan();
+        if (!$plan) {
+            // Legacy fallback: if user has ai_expired_at, grant basic AI
+            return $this->hasActiveAISubscription();
+        }
+
+        $column = 'has_' . $feature;
+        return isset($plan->$column) && (bool) $plan->$column;
+    }
+
+    /**
+     * Check if user's AI vision limit is reached.
+     */
+    public function isAiVisionLimitReached(): bool
+    {
+        $activeSub = $this->activeAiSubscription();
+        if (!$activeSub) {
+            return true;
+        }
+
+        return $activeSub->isVisionLimitReached();
     }
 }

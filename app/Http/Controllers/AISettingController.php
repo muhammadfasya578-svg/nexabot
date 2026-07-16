@@ -31,10 +31,10 @@ class AISettingController extends Controller
 
         $this->ensureSchemaMigrated();
 
-        // Check subscription
-        if (!$user->hasActiveSubscription()) {
+        // Check AI subscription
+        if (!$user->hasActiveAISubscription()) {
             return redirect()->route('dashboard.subscription')
-                ->with('warning', 'Aktifkan subscription untuk menggunakan AI Settings');
+                ->with('warning', 'Silakan aktifkan Paket AI Subscription untuk menggunakan fitur AI Settings.');
         }
 
         // Get or create AI settings
@@ -55,18 +55,13 @@ class AISettingController extends Controller
 
         // Get package info
         $subscription = $user->activeSubscription();
-        $package = $subscription->package;
-        $packageSlug = $package->slug;
+        $package = $subscription?->package;
+        $packageSlug = 'ai-subscription';
 
         // Get package rules
         $providerLimit = 1; // Limit to 1 AI connection for all packages as requested
 
-        $modelLimitLabel = match ($packageSlug) {
-            'basic' => '1 Model',
-            'pro', 'pro-ai' => 'Multiple Models',
-            'business', 'business-ai', 'smart-admission' => 'Unlimited Models',
-            default => 'No Access',
-        };
+        $modelLimitLabel = 'Unlimited Models';
 
         // Model Catalog
         $modelCatalog = BYOKProviderManager::getModelCatalog();
@@ -414,8 +409,10 @@ class AISettingController extends Controller
     public function updateConfig(Request $request)
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        if (!$user->hasActiveAISubscription()) {
+            return response()->json(['status' => 'error', 'message' => 'Fitur ini memerlukan AI Add-on Subscription yang aktif.'], 403);
+        }
+        $packageSlug = 'ai-subscription';
         $features = config('package_features.' . $packageSlug, config('package_features.default'));
         $promptMax = $features['prompt_max_length'];
 
@@ -504,8 +501,10 @@ class AISettingController extends Controller
             ->firstOrFail();
 
         // Check package access
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        if (!$user->hasActiveAISubscription()) {
+            return response()->json(['status' => 'error', 'message' => 'Fitur ini memerlukan AI Add-on Subscription yang aktif.'], 403);
+        }
+        $packageSlug = 'ai-subscription';
         $features = config('package_features.' . $packageSlug, config('package_features.default'));
         $templateAccess = $features['template_access'];
 
@@ -916,16 +915,15 @@ class AISettingController extends Controller
     public function saveFallback(Request $request)
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription ? $subscription->package->slug : 'basic';
 
-        // Check if user has Pro or Business plan
-        if (!in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
+        // Check if user has AI subscription
+        if (!$user->hasActiveAISubscription()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Upgrade paket Anda! Fitur AI Fallback hanya tersedia untuk paket Pro dan Business.'
+                'message' => 'Fitur AI Fallback hanya tersedia untuk pengguna dengan AI Add-on Subscription yang aktif.'
             ], 403);
         }
+        $packageSlug = 'ai-subscription';
 
         $validated = $request->validate([
             'fallback_provider' => 'nullable|string|in:google,openrouter,openai,anthropic,groq,grok,deepseek,ollama,openai_compatible',
@@ -1062,7 +1060,7 @@ class AISettingController extends Controller
             if ($request->input('ai_engine') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Upgrade paket Anda! Fitur NexaBot AI Server hanya tersedia untuk paket dengan AI, atau masa trial NexaBot AI Server Anda telah berakhir.'
+                    'message' => 'Fitur NexaBot AI Server hanya tersedia untuk pengguna dengan AI Add-on Subscription yang aktif.'
                 ], 403);
             }
 

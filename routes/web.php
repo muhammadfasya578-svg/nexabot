@@ -158,14 +158,14 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
 
         // ─── Data AI (Sistem Catatan Informasi Bisnis) ─────────────────────────────
-        Route::middleware(['permission:knowledge_base'])->group(function () {
+        Route::middleware(['permission:knowledge_base', 'check.ai.subscription:knowledge_base'])->group(function () {
             Route::get('/knowledge-base', [\App\Http\Controllers\DataAIController::class, 'index'])->name('dashboard.knowledge-base');
             Route::post('/knowledge-base/data-ai', [\App\Http\Controllers\DataAIController::class, 'store'])->name('dashboard.data-ai.store');
             Route::get('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'show'])->name('dashboard.data-ai.show');
             Route::put('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'update'])->name('dashboard.data-ai.update');
             Route::delete('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'destroy'])->name('dashboard.data-ai.destroy');
             Route::get('/knowledge-base/data-ai-categories', [\App\Http\Controllers\DataAIController::class, 'categories'])->name('dashboard.data-ai.categories');
-
+ 
             // Legacy: Documents (still accessible via direct URL if needed)
             Route::get('/knowledge-base/statistics', [\App\Http\Controllers\KnowledgeBaseController::class, 'getStatistics'])->name('dashboard.knowledge-base.statistics');
             Route::get('/knowledge-base/documents', [\App\Http\Controllers\DocumentController::class, 'index'])->name('dashboard.knowledge-base.documents');
@@ -173,22 +173,22 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
             Route::delete('/knowledge-base/documents/{document}', [\App\Http\Controllers\DocumentController::class, 'delete'])->name('dashboard.knowledge-base.documents.delete');
             Route::get('/knowledge-base/documents/{document}/status', [\App\Http\Controllers\DocumentController::class, 'status'])->name('dashboard.knowledge-base.documents.status');
             Route::post('/knowledge-base/documents/{document}/reindex', [\App\Http\Controllers\DocumentController::class, 'reindex'])->name('dashboard.knowledge-base.documents.reindex');
-
+ 
             // Legacy: FAQ Management
             Route::get('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'index'])->name('dashboard.knowledge-base.faq');
             Route::post('/knowledge-base/faq', [\App\Http\Controllers\FAQController::class, 'store'])->name('dashboard.knowledge-base.faq.store');
             Route::put('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'update'])->name('dashboard.knowledge-base.faq.update');
             Route::delete('/knowledge-base/faq/{faq}', [\App\Http\Controllers\FAQController::class, 'delete'])->name('dashboard.knowledge-base.faq.delete');
             Route::get('/knowledge-base/faq/categories', [\App\Http\Controllers\FAQController::class, 'getCategories'])->name('dashboard.knowledge-base.faq.categories');
-
+ 
             // Legacy: Knowledge Search / Test
             Route::get('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'index'])->name('dashboard.knowledge-base.search');
             Route::post('/knowledge-base/search', [\App\Http\Controllers\KnowledgeSearchController::class, 'search'])->name('dashboard.knowledge-base.search.query');
             Route::post('/knowledge-base/search/test', [\App\Http\Controllers\KnowledgeSearchController::class, 'testResponse'])->name('dashboard.knowledge-base.search.test');
         });
-
+ 
         // AI Settings & Auto Reply (Phase 6)
-        Route::middleware(['permission:ai_settings'])->group(function () {
+        Route::middleware(['permission:ai_settings', 'check.ai.subscription:ai_auto_reply'])->group(function () {
             Route::get('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'index'])->name('dashboard.ai-settings');
             Route::post('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'update'])->name('dashboard.ai-settings.update');
             Route::post('/ai-settings/toggle', [\App\Http\Controllers\AISettingController::class, 'toggle'])->name('dashboard.ai-settings.toggle');
@@ -206,9 +206,9 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
             Route::post('/ai-settings/local-server/validate', [\App\Http\Controllers\AISettingController::class, 'validateLocalServer'])->name('dashboard.ai-settings.local-server.validate');
             Route::post('/ai-settings/local-server/save', [\App\Http\Controllers\AISettingController::class, 'saveLocalServer'])->name('dashboard.ai-settings.local-server.save');
         });
-
+ 
         // AI Follow Up
-        Route::middleware(['permission:ai_follow_up'])->group(function () {
+        Route::middleware(['permission:ai_follow_up', 'check.ai.subscription:ai_auto_reply'])->group(function () {
             Route::get('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'index'])->name('dashboard.follow-up.index');
             Route::get('/follow-up/create', [\App\Http\Controllers\FollowUpController::class, 'create'])->name('dashboard.follow-up.create');
             Route::post('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'store'])->name('dashboard.follow-up.store');
@@ -371,6 +371,15 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
 
     }); // end active.subscription group
 
+    // ─── AI Subscription Management (accessible even without platform sub) ───
+    Route::prefix('ai-subscription')->name('dashboard.ai-subscription.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\AiSubscriptionController::class, 'index'])->name('index');
+        Route::get('/data', [\App\Http\Controllers\AiSubscriptionController::class, 'getData'])->name('data');
+        Route::get('/billing', [\App\Http\Controllers\AiSubscriptionController::class, 'billing'])->name('billing');
+        Route::get('/analytics', [\App\Http\Controllers\AiSubscriptionController::class, 'analytics'])->name('analytics');
+        Route::get('/history', [\App\Http\Controllers\AiSubscriptionController::class, 'history'])->name('history');
+    });
+
     // FTUE Onboarding Routes
     Route::post('/onboarding/init-whatsapp', [DashboardController::class, 'initOnboardingWhatsapp'])->name('dashboard.onboarding.init-whatsapp');
     Route::post('/onboarding/request-pairing', [DashboardController::class, 'requestOnboardingPairingCode'])->name('dashboard.onboarding.request-pairing');
@@ -395,6 +404,16 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/payment/failed', [CheckoutController::class, 'paymentFailed'])->name('payment.failed');
     Route::get('/payment/pending', [CheckoutController::class, 'paymentPending'])->name('payment.pending');
     Route::post('/payment/simulate-confirm/{invoice}', [CheckoutController::class, 'simulateConfirm'])->name('payment.simulate-confirm');
+});
+
+// ─── AI Checkout & Payment (Separate from Platform) ───────────────────────
+use App\Http\Controllers\AiCheckoutController;
+Route::middleware(['auth'])->prefix('ai')->group(function () {
+    Route::get('/checkout/{aiPlan:slug}', [AiCheckoutController::class, 'showCheckout'])->name('ai.checkout');
+    Route::post('/checkout/{aiPlan:slug}/process', [AiCheckoutController::class, 'processCheckout'])->name('ai.checkout.process');
+    Route::get('/payment/success', [AiCheckoutController::class, 'paymentSuccess'])->name('ai.payment.success');
+    Route::get('/payment/failed', [AiCheckoutController::class, 'paymentFailed'])->name('ai.payment.failed');
+    Route::get('/payment/pending', [AiCheckoutController::class, 'paymentPending'])->name('ai.payment.pending');
 });
 
 // Payment Callback Webhooks (CSRF Excluded in bootstrap/app.php)

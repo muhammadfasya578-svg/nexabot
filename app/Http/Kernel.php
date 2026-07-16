@@ -70,5 +70,6 @@ class Kernel extends HttpKernel
         'tenant.isolation' => \App\Http\Middleware\TenantIsolation::class,
         'audit.log' => \App\Http\Middleware\AuditLog::class,
         'check.onboarding' => \App\Http\Middleware\CheckOnboarding::class,
+        'check.ai.subscription' => \App\Http\Middleware\CheckAiSubscription::class,
     ];
 }

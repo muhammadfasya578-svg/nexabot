@@ -65,6 +65,9 @@ class BYOKTest extends TestCase
             'started_at' => now(),
             'expired_at' => now()->addMonth(),
         ]);
+
+        $this->subscriber->ai_expired_at = \Illuminate\Support\Carbon::instance(now()->addMonth());
+        $this->subscriber->save();
     }
 
     /**
@@ -342,7 +345,7 @@ class BYOKTest extends TestCase
     {
         $user = $this->subscriber;
 
-        // 1. If basic subscription is active and within 30 days (started_at is now() -SetUp sets it to now())
+        // 1. If AI subscription is active
         $this->assertTrue($user->canAccessAIServer());
 
         $responseSuccess = $this->actingAs($user)
@@ -353,14 +356,11 @@ class BYOKTest extends TestCase
             ]);
         $responseSuccess->assertStatus(200);
 
-        // 2. If basic subscription is active but trial is expired (started_at = 31 days ago)
-        $sub = $user->activeSubscription();
-        $sub->update([
-            'started_at' => now()->subDays(31),
-            'created_at' => now()->subDays(31),
-        ]);
+        // 2. If AI subscription is expired
+        $user->ai_expired_at = \Illuminate\Support\Carbon::instance(now()->subDays(1));
+        $user->save();
 
-        // Refresh user and sub
+        // Refresh user
         $user = $user->fresh();
         $this->assertFalse($user->canAccessAIServer());
 
@@ -371,31 +371,11 @@ class BYOKTest extends TestCase
                 'local_server_model' => 'llama3:latest',
             ]);
         $responseFail->assertStatus(403);
-        $this->assertStringContainsString('masa trial NexaBot AI Server Anda telah berakhir', $responseFail->json('message'));
-
-        // 3. Upgrade package to pro-ai (which includes AI)
-        $aiPackage = Package::create([
-            'name' => 'Pro AI',
-            'slug' => 'pro-ai',
-            'description' => 'Pro AI package',
-            'price' => 350000,
-            'features' => json_encode(['whatsapp_limit' => 3]),
-        ]);
-
-        $sub->update([
-            'package_id' => $aiPackage->id,
-            'started_at' => now()->subDays(31), // Even if started 31 days ago, AI-included packages always have access!
-        ]);
-
-        $user = $user->fresh();
-        $this->assertTrue($user->canAccessAIServer());
-
-        $responseSuccessUpgrade = $this->actingAs($user)
-            ->postJson(route('dashboard.ai-settings.local-server.save'), [
-                'ai_engine' => 'nexabot_ai_server',
-                'local_server_url' => '',
-                'local_server_model' => 'llama3:latest',
-            ]);
-        $responseSuccessUpgrade->assertStatus(200);
+        
+        $errorMsg = $responseFail->json('message') ?? $responseFail->json('error') ?? '';
+        $this->assertTrue(
+            str_contains($errorMsg, 'NexaBot AI Server') || 
+            str_contains($errorMsg, 'AI Subscription')
+        );
     }
 }

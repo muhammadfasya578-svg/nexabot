@@ -514,6 +514,14 @@
                                     <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Subscriptions</span>
                                 </a>
+                                <a href="{{ route('admin.ai-packages.index') }}"
+                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.ai-packages*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                                    <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-purple-500"></i>
+                                    <span x-show="!sidebarCollapsed" class="flex items-center gap-2">
+                                        AI Packages
+                                        <span class="px-1 py-0.5 bg-purple-50 text-purple-600 border border-purple-100 text-[8px] font-extrabold rounded uppercase tracking-wider" x-show="!sidebarCollapsed">NEW</span>
+                                    </span>
+                                </a>
                             @endcan
 
                             @can('invoice.view')

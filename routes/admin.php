@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\FoundingPartnerController;
 use App\Http\Controllers\Admin\TestimonialAdminController;
+use App\Http\Controllers\Admin\AiPackageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -175,5 +176,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{testimonial}/reject', [TestimonialAdminController::class, 'reject'])->name('reject');
         Route::post('/{testimonial}/notes', [TestimonialAdminController::class, 'addNote'])->name('notes.store');
         Route::delete('/{testimonial}', [TestimonialAdminController::class, 'destroy'])->name('destroy');
+    });
+
+    // AI Packages Management
+    Route::prefix('ai-packages')->name('ai-packages.')->group(function () {
+        Route::get('/', [AiPackageController::class, 'index'])->name('index');
+        Route::get('/create', [AiPackageController::class, 'create'])->name('create');
+        Route::post('/', [AiPackageController::class, 'store'])->name('store');
+        Route::get('/analytics', [AiPackageController::class, 'analytics'])->name('analytics');
+        Route::get('/{aiPackage}/edit', [AiPackageController::class, 'edit'])->name('edit');
+        Route::put('/{aiPackage}', [AiPackageController::class, 'update'])->name('update');
+        Route::delete('/{aiPackage}', [AiPackageController::class, 'destroy'])->name('destroy');
+        Route::post('/{aiPackage}/toggle-coming-soon', [AiPackageController::class, 'toggleComingSoon'])->name('toggle-coming-soon');
     });
 });

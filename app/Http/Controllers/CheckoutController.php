@@ -64,6 +64,22 @@ class CheckoutController extends Controller
                 'paid_at' => now(),
             ]);
 
+            if ($package->slug === 'ai-subscription') {
+                $baseDate = ($user->ai_expired_at && $user->ai_expired_at->isFuture()) ? $user->ai_expired_at : now();
+                $user->ai_expired_at = \Illuminate\Support\Carbon::instance($baseDate->addDays($package->duration_days));
+                $user->save();
+
+                \App\Services\AuditLogger::log('Mengaktifkan paket free AI: ' . $package->name, 'billing', [
+                    'package' => $package->name,
+                    'invoice' => $transaction->invoice_number,
+                ]);
+
+                event(new \App\Events\PaymentSuccess($transaction));
+
+                return redirect()->route('dashboard')
+                    ->with('success', 'Paket Free AI berhasil diaktifkan! Selamat menikmati NexaBot AI.');
+            }
+
             // Expire existing subscription if any
             if ($user->subscription) {
                 $user->subscription->delete();
@@ -218,6 +234,31 @@ class CheckoutController extends Controller
 
                 $user = $transaction->user;
                 $package = $transaction->package;
+
+                if ($package->slug === 'ai-subscription') {
+                    $baseDate = ($user->ai_expired_at && $user->ai_expired_at->isFuture()) ? $user->ai_expired_at : now();
+                    $user->ai_expired_at = \Illuminate\Support\Carbon::instance($baseDate->addDays($package->duration_days));
+                    $user->save();
+
+                    $workspaceId = \App\Models\Workspace::where('owner_id', $user->id)->value('id');
+                    if ($workspaceId) {
+                        \App\Services\AuditLogger::log(
+                            'Pembayaran manual disimulasikan sukses & AI Add-on Aktif: ' . $package->name,
+                            'billing',
+                            [
+                                'package' => $package->name,
+                                'invoice' => $transaction->invoice_number,
+                                'amount' => $transaction->amount,
+                            ],
+                            $user->id,
+                            $workspaceId
+                        );
+                    }
+
+                    event(new \App\Events\PaymentSuccess($transaction));
+                    return;
+                }
+
                 $existingSub = $user->subscription;
 
                 if ($existingSub && $existingSub->status === 'active' && $existingSub->expired_at && $existingSub->expired_at->isFuture()) {

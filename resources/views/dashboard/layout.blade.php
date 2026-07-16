@@ -305,6 +305,18 @@
                             </a>
                         @endif
 
+                        {{-- AI Subscription --}}
+                        @if($hasLayoutPerm('subscription'))
+                            <a href="{{ route('dashboard.ai-subscription.index') }}" data-tour="ai-subscription"
+                                class="flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.ai-subscription.*') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">
+                                <div class="flex items-center gap-3">
+                                    <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-purple-500 animate-pulse"></i>
+                                    <span>AI Subscription</span>
+                                </div>
+                                <span class="px-1.5 py-0.5 text-[8px] font-extrabold bg-purple-50 text-purple-600 border border-purple-100 rounded uppercase tracking-wider scale-95 shrink-0">AI</span>
+                            </a>
+                        @endif
+
                         {{-- Profile --}}
                         <a href="{{ route('dashboard.profile') }}" data-tour="profile"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('dashboard.profile') ? 'sidebar-active' : 'sidebar-inactive' }} mt-1">

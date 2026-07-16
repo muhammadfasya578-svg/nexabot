@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Transaction;
+use App\Models\AiTransaction;
+use App\Services\AiSubscriptionService;
 use App\Services\Contracts\PaymentServiceInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,10 +52,8 @@ class WebhookController extends Controller
         $transaction = Transaction::where('invoice_number', $merchantRef)->first();
 
         if (!$transaction) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Transaksi tidak ditemukan.'
-            ], 404);
+            // Check if this is an AI subscription transaction
+            return $this->handleAiCallback($merchantRef, $reference, $status);
         }
 
         // Idempotency: If already paid, return success immediately
@@ -85,6 +85,36 @@ class WebhookController extends Controller
 
                     $user = $lockedTransaction->user;
                     $package = $lockedTransaction->package;
+
+                    if ($package->slug === 'ai-subscription') {
+                        // Activate/Extend AI Subscription
+                        if ($user->ai_expired_at && $user->ai_expired_at->isFuture()) {
+                            $user->ai_expired_at = $user->ai_expired_at->addDays($package->duration_days);
+                        } else {
+                            $user->ai_expired_at = now()->addDays($package->duration_days);
+                        }
+                        $user->save();
+
+                        // Retrieve user's workspace
+                        $workspaceId = \App\Models\Workspace::where('owner_id', $user->id)->value('id');
+                        if ($workspaceId) {
+                            \App\Services\AuditLogger::log(
+                                'Pembayaran berhasil & AI Add-on Aktif: ' . $package->name,
+                                'billing',
+                                [
+                                    'package' => $package->name,
+                                    'invoice' => $lockedTransaction->invoice_number,
+                                    'amount' => $lockedTransaction->amount,
+                                ],
+                                $user->id,
+                                $workspaceId
+                            );
+                        }
+
+                        // Dispatch Phase 3 events
+                        event(new \App\Events\PaymentSuccess($lockedTransaction));
+                        return;
+                    }
 
                     // Retrieve existing subscription (if any)
                     $existingSub = $user->subscription;
@@ -160,6 +190,84 @@ class WebhookController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status transaksi pending.'
+        ]);
+    }
+
+    /**
+     * Handle webhook callbacks specifically for AI subscription transactions.
+     */
+    protected function handleAiCallback($merchantRef, $reference, $status)
+    {
+        $transaction = AiTransaction::where('invoice_number', $merchantRef)->first();
+
+        if (!$transaction) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Transaksi tidak ditemukan.'
+            ], 404);
+        }
+
+        // Idempotency: If already paid, return success immediately
+        if ($transaction->status === 'paid') {
+            return response()->json(['success' => true]);
+        }
+
+        if ($status === 'PAID') {
+            try {
+                DB::transaction(function () use ($transaction, $reference) {
+                    $lockedTransaction = AiTransaction::where('id', $transaction->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($lockedTransaction->status === 'paid') {
+                        return;
+                    }
+
+                    // Update transaction state
+                    $lockedTransaction->update([
+                        'status' => 'paid',
+                        'reference' => $reference,
+                        'paid_at' => now(),
+                    ]);
+
+                    // Activate the AI Subscription using the service
+                    $service = app(AiSubscriptionService::class);
+                    $service->activateSubscription($lockedTransaction->user, $lockedTransaction->aiPlan, $lockedTransaction);
+
+                    // Log audit log
+                    $user = $lockedTransaction->user;
+                    $workspaceId = \App\Models\Workspace::where('owner_id', $user->id)->value('id');
+                    if ($workspaceId) {
+                        \App\Services\AuditLogger::log(
+                            'Pembayaran AI berhasil & AI Subscription Aktif: ' . $lockedTransaction->aiPlan->name,
+                            'billing',
+                            [
+                                'plan' => $lockedTransaction->aiPlan->name,
+                                'invoice' => $lockedTransaction->invoice_number,
+                                'amount' => $lockedTransaction->amount,
+                            ],
+                            $user->id,
+                            $workspaceId
+                        );
+                    }
+                });
+
+                return response()->json(['success' => true]);
+            } catch (\Exception $e) {
+                Log::error('Callback AI Subscription Activation Failed: ' . $e->getMessage());
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal memproses aktivasi paket AI.'
+                ], 500);
+            }
+        } elseif (in_array($status, ['EXPIRED', 'FAILED'])) {
+            $transaction->update(['status' => strtolower($status)]);
+            return response()->json(['success' => true]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status transaksi AI pending.'
         ]);
     }
 }

@@ -36,6 +36,7 @@ return Application::configure(basePath: $basePath)
             'workspace.context' => \App\Http\Middleware\WorkspaceContextMiddleware::class,
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
             'client.portal' => \App\Http\Middleware\ClientPortalMiddleware::class,
+            'check.ai.subscription' => \App\Http\Middleware\CheckAiSubscription::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/tripay/callback',

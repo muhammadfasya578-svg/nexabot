@@ -26,14 +26,17 @@ class TeamController extends Controller
         $owner = $workspace->owner;
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+        $features = config('package_features.' . $packageSlug, config('package_features.default'));
+        $teamMembersMax = $features['team_members_max'] ?? 0;
 
-        if (!in_array($packageSlug, ['business', 'business-ai'])) {
+        // Custom check for legacy basic package which had no team member feature
+        if ($teamMembersMax <= 0 && $packageSlug !== 'business' && $packageSlug !== 'business-ai') {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 
         $members = WorkspaceMember::where('workspace_id', $workspace->id)->get();
 
-        $maxUsers = in_array($packageSlug, ['pro', 'pro-ai']) ? 3 : 'Unlimited';
+        $maxUsers = $teamMembersMax >= 999999 ? 'Unlimited' : $teamMembersMax;
         $currentUsersCount = $members->count();
 
         // Available permission list
@@ -71,9 +74,11 @@ class TeamController extends Controller
         $owner = $workspace->owner;
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+        $features = config('package_features.' . $packageSlug, config('package_features.default'));
+        $teamMembersMax = $features['team_members_max'] ?? 0;
 
-        if (!in_array($packageSlug, ['business', 'business-ai'])) {
-            return redirect()->route('dashboard.subscription')->with('error', 'Fitur ini hanya tersedia untuk paket Business.');
+        if ($teamMembersMax <= 0 && $packageSlug !== 'business' && $packageSlug !== 'business-ai') {
+            return redirect()->route('dashboard.subscription')->with('error', 'Fitur ini tidak tersedia untuk paket Anda.');
         }
 
         $validated = $request->validate([
@@ -92,9 +97,16 @@ class TeamController extends Controller
             return redirect()->back()->with('error', 'Email ini sudah diundang ke workspace Anda.');
         }
 
-        // If Pro, automatically assign all permissions
+        // Check max invited users limit
+        $membersCount = WorkspaceMember::where('workspace_id', $workspace->id)->count();
+        if ($membersCount >= $teamMembersMax) {
+            return redirect()->back()->with('error', "Batas maksimal anggota tim untuk paket Anda ({$teamMembersMax}) telah tercapai.");
+        }
+
+        // Only allow customizing permissions on Business/Enterprise package
+        $hasCustomPermissions = in_array($packageSlug, ['business', 'enterprise', 'business-ai']);
         $permissions = $validated['permissions'] ?? [];
-        if (in_array($packageSlug, ['pro', 'pro-ai'])) {
+        if (!$hasCustomPermissions) {
             $permissions = [
                 'dashboard', 'inbox', 'contacts', 'whatsapp_devices', 'leads_crm',
                 'ai_lead_assistant', 'broadcast', 'ai_follow_up', 'analytics_dashboard',
@@ -158,8 +170,8 @@ class TeamController extends Controller
         $member->name = $validated['name'];
         $member->role = $validated['role'] ?? ($member->role ?? 'Tim');
 
-        // Only allow customizing permissions on Business package
-        if (in_array($packageSlug, ['business', 'business-ai'])) {
+        // Only allow customizing permissions on Business/Enterprise package
+        if (in_array($packageSlug, ['business', 'enterprise', 'business-ai'])) {
             $member->permissions = $validated['permissions'] ?? [];
         }
 
@@ -284,7 +296,7 @@ class TeamController extends Controller
         $activeSub = $owner->activeSubscription();
         $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
 
-        if (!in_array($packageSlug, ['business', 'business-ai'])) {
+        if (!in_array($packageSlug, ['business', 'enterprise', 'business-ai'])) {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 

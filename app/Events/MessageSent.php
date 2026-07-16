@@ -69,7 +69,7 @@ class MessageSent implements ShouldBroadcastNow
                 'last_message' => \Illuminate\Support\Str::limit($this->message->message_text, 50) ?? '',
                 'last_message_at' => $this->message->created_at->toIso8601String(),
                 'last_message_human' => $this->message->created_at->diffForHumans() ?? '-',
-                'unread_count' => $this->message->conversation->unread_count,
+                'unread_count' => $this->message->conversation?->unread_count ?? 0,
             ]
         ];
     }

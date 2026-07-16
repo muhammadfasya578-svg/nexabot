@@ -252,30 +252,20 @@ class DashboardController extends Controller
     public function subscription(Request $request)
     {
         $user = $request->user();
-        $subscription = $user->subscription()->with('package')->first();
+        $subscription = $user->activeSubscription();
         $packages = Package::whereIn('status', ['active', 'coming_soon'])->orderBy('price', 'asc')->get();
 
-        $aiIncluded = false;
-        $aiQuota = 'N/A';
-        $aiRemaining = 'N/A';
+        $aiIncluded = $user->hasActiveAISubscription();
+        $aiQuota = $aiIncluded ? 'Unlimited' : 'N/A';
+        $aiRemaining = $aiIncluded ? 'Unlimited' : 'N/A';
         $aiUsage = 0;
 
-        if ($subscription) {
-            $slug = $subscription->package->slug;
-            if (in_array($slug, ['pro-ai', 'business-ai'])) {
-                $aiIncluded = true;
-                $limit = ($slug === 'pro-ai') ? 10000000 : 33300000;
-                $aiQuota = number_format($limit, 0, ',', '.') . ' Token';
-                
-                $startDate = $subscription->started_at ?? now()->startOfMonth();
-                $tokensUsed = \App\Models\AIUsageLog::where('user_id', $user->id)
-                    ->where('created_at', '>=', $startDate)
-                    ->sum('total_tokens');
-                
-                $aiUsage = $tokensUsed;
-                $remaining = max(0, $limit - $tokensUsed);
-                $aiRemaining = number_format($remaining, 0, ',', '.') . ' Token';
-            }
+        if ($aiIncluded) {
+            $startDate = $user->ai_expired_at ? $user->ai_expired_at->copy()->subDays(30) : now()->startOfMonth();
+            $tokensUsed = \App\Models\AIUsageLog::where('user_id', $user->id)
+                ->where('created_at', '>=', $startDate)
+                ->sum('total_tokens');
+            $aiUsage = $tokensUsed;
         }
 
         return view('dashboard.subscription', compact('user', 'subscription', 'packages', 'aiIncluded', 'aiQuota', 'aiRemaining', 'aiUsage'));
