@@ -56,7 +56,8 @@ class AISettingController extends Controller
         // Get package info
         $subscription = $user->activeSubscription();
         $package = $subscription?->package;
-        $packageSlug = 'ai-subscription';
+        // Get package info — prefer platform subscription slug, fallback to 'ai-subscription'
+        $packageSlug = $subscription?->package?->slug ?? 'ai-subscription';
 
         // Get package rules
         $providerLimit = 1; // Limit to 1 AI connection for all packages as requested
@@ -86,7 +87,7 @@ class AISettingController extends Controller
         });
 
         $canAccessAIServer = $user->canAccessAIServer();
-        $isAIServerTrial = !in_array($packageSlug, ['pro-ai', 'business-ai']);
+        $isAIServerTrial = !in_array($packageSlug, ['pro-ai', 'business-ai', 'professional', 'business', 'enterprise']);
         $aiServerTrialDaysLeft = 0;
         if ($isAIServerTrial && $subscription) {
             $startedAt = $subscription->started_at ?? $subscription->created_at;
