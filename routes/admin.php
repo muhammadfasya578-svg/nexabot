@@ -52,6 +52,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('billing.confirm')
         ->middleware('can:billing.edit');
 
+    Route::post('/billing/ai/{transaction}/confirm', [BillingManagementController::class, 'confirmAiPayment'])
+        ->name('billing.ai.confirm')
+        ->middleware('can:billing.edit');
+
     // Subscription Plans CRUD
     Route::get('/plans', [SubscriptionPlanController::class, 'index'])->name('plans.index')->middleware('can:subscription.view');
     Route::get('/plans/create', [SubscriptionPlanController::class, 'create'])->name('plans.create')->middleware('can:subscription.create');

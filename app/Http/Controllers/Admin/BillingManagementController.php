@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
+use App\Models\AiTransaction;
 use App\Models\Subscription;
 use App\Models\Workspace;
 use App\Services\AuditLogger;
+use App\Services\AiSubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,8 +22,13 @@ class BillingManagementController extends Controller
     {
         $status = $request->query('status');
         $search = $request->query('search');
+        $type = $request->query('type', 'platform');
 
-        $query = Transaction::with(['user', 'package'])->orderByDesc('created_at');
+        if ($type === 'ai') {
+            $query = AiTransaction::with(['user', 'aiPlan'])->orderByDesc('created_at');
+        } else {
+            $query = Transaction::with(['user', 'package'])->orderByDesc('created_at');
+        }
 
         if ($status) {
             $query->where('status', $status);
@@ -40,7 +47,7 @@ class BillingManagementController extends Controller
 
         $transactions = $query->paginate(15)->withQueryString();
 
-        return view('admin.billing.index', compact('transactions', 'status', 'search'));
+        return view('admin.billing.index', compact('transactions', 'status', 'search', 'type'));
     }
 
     /**
@@ -129,6 +136,9 @@ class BillingManagementController extends Controller
                 // Dispatch Success events
                 event(new \App\Events\PaymentSuccess($lockedTransaction));
                 event(new \App\Events\SubscriptionActivated($subscription));
+
+                // Send WhatsApp notification
+                $this->sendWaNotification($user, 'Paket ' . $package->name, $lockedTransaction->invoice_number);
             });
 
             return redirect()->back()->with('success', 'Pembayaran transaksi #' . $transaction->invoice_number . ' berhasil dikonfirmasi sebagai PAID.');
@@ -136,6 +146,113 @@ class BillingManagementController extends Controller
         } catch (\Exception $e) {
             Log::error('Admin Payment Confirmation Failed: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Gagal mengonfirmasi pembayaran: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Confirm a pending manual/gateway AI transaction as paid.
+     */
+    public function confirmAiPayment(Request $request, AiTransaction $transaction)
+    {
+        if ($transaction->status === 'paid') {
+            return redirect()->back()->with('info', 'Transaksi AI ini sudah lunas.');
+        }
+
+        try {
+            DB::transaction(function () use ($transaction) {
+                // Reload transaction record with pessimistic lock
+                $lockedTransaction = AiTransaction::where('id', $transaction->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($lockedTransaction->status === 'paid') {
+                    return;
+                }
+
+                // Update Transaction Status to Paid
+                $lockedTransaction->update([
+                    'status' => 'paid',
+                    'reference' => 'ADMIN-AI-' . strtoupper(bin2hex(random_bytes(6))),
+                    'paid_at' => now(),
+                ]);
+
+                // Activate the AI Subscription using the service
+                $service = app(AiSubscriptionService::class);
+                $service->activateSubscription($lockedTransaction->user, $lockedTransaction->aiPlan, $lockedTransaction);
+
+                $user = $lockedTransaction->user;
+                $aiPlan = $lockedTransaction->aiPlan;
+
+                // Log audit trail
+                $workspaceId = Workspace::where('owner_id', $user->id)->value('id');
+                if ($workspaceId) {
+                    AuditLogger::log(
+                        'Pembayaran manual AI dikonfirmasi oleh Admin & Subscription AI Aktif: ' . $aiPlan->name,
+                        'billing',
+                        [
+                            'plan' => $aiPlan->name,
+                            'invoice' => $lockedTransaction->invoice_number,
+                            'amount' => $lockedTransaction->amount,
+                            'confirmed_by' => auth()->user()->name ?? 'System Admin',
+                        ],
+                        $user->id,
+                        $workspaceId
+                    );
+                }
+
+                // Send WhatsApp notification
+                $this->sendWaNotification($user, 'Paket AI ' . $aiPlan->name, $lockedTransaction->invoice_number);
+            });
+
+            return redirect()->back()->with('success', 'Pembayaran transaksi AI #' . $transaction->invoice_number . ' berhasil dikonfirmasi sebagai PAID.');
+
+        } catch (\Exception $e) {
+            Log::error('Admin AI Payment Confirmation Failed: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Gagal mengonfirmasi pembayaran AI: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Send WhatsApp notification if a connected device is available.
+     */
+    protected function sendWaNotification($user, $packageName, $invoiceNumber)
+    {
+        if (empty($user->phone)) {
+            return;
+        }
+
+        try {
+            // Find any active/connected WhatsApp device in the system to act as a sender
+            $device = \App\Models\WhatsappDevice::where('status', 'connected')->first();
+            if (!$device) {
+                Log::info("WhatsApp Notification skipped: No connected WhatsappDevice found in the system.");
+                return;
+            }
+
+            // Format phone number
+            $recipient = preg_replace('/[^0-9]/', '', $user->phone);
+            if (str_starts_with($recipient, '0')) {
+                $recipient = '62' . substr($recipient, 1);
+            } elseif (str_starts_with($recipient, '8')) {
+                $recipient = '62' . $recipient;
+            }
+
+            $message = "Halo *{$user->name}*,\n\n"
+                     . "Terima kasih! Pembayaran manual Anda untuk *{$packageName}* (Invoice: #{$invoiceNumber}) telah berhasil dikonfirmasi oleh Admin.\n\n"
+                     . "Paket Anda kini telah *AKTIF*. Silakan masuk ke dashboard Anda untuk mulai menggunakan layanan.\n\n"
+                     . "Salam,\n"
+                     . "Team NexaBot";
+
+            $apiService = app(\App\Services\EvolutionApiService::class);
+            $result = $apiService->sendMessage($device->session_name, $recipient, $message);
+            
+            if (!empty($result['success'])) {
+                Log::info("WhatsApp Notification sent to {$recipient} successfully via device {$device->session_name}.");
+            } else {
+                Log::error("WhatsApp Notification failed: " . json_encode($result));
+            }
+        } catch (\Exception $e) {
+            Log::error("Failed to send WhatsApp Notification: " . $e->getMessage());
         }
     }
 }

@@ -403,6 +403,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/payment/success', [CheckoutController::class, 'paymentSuccess'])->name('payment.success');
     Route::get('/payment/failed', [CheckoutController::class, 'paymentFailed'])->name('payment.failed');
     Route::get('/payment/pending', [CheckoutController::class, 'paymentPending'])->name('payment.pending');
+    Route::post('/payment/pending', [CheckoutController::class, 'uploadProof'])->name('payment.upload-proof');
     Route::post('/payment/simulate-confirm/{invoice}', [CheckoutController::class, 'simulateConfirm'])->name('payment.simulate-confirm');
 });
 
@@ -414,6 +415,7 @@ Route::middleware(['auth'])->prefix('ai')->group(function () {
     Route::get('/payment/success', [AiCheckoutController::class, 'paymentSuccess'])->name('ai.payment.success');
     Route::get('/payment/failed', [AiCheckoutController::class, 'paymentFailed'])->name('ai.payment.failed');
     Route::get('/payment/pending', [AiCheckoutController::class, 'paymentPending'])->name('ai.payment.pending');
+    Route::post('/payment/pending', [AiCheckoutController::class, 'uploadProof'])->name('ai.payment.upload-proof');
 });
 
 // Payment Callback Webhooks (CSRF Excluded in bootstrap/app.php)

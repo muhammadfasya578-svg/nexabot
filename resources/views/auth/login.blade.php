@@ -242,6 +242,16 @@
         </div>
 
         <div class="p-4">
+            {{-- Friendly Checkout Notice --}}
+            @if (session()->has('url.intended') && (str_contains(session()->get('url.intended'), '/checkout') || str_contains(session()->get('url.intended'), '/ai/checkout')))
+                <div class="alert alert-warning border-0 custom-alert d-flex align-items-start gap-2.5 mb-4" style="background: rgba(245, 158, 11, 0.1); color: #d97706; padding: 14px;">
+                    <i data-lucide="info" class="shrink-0 mt-0.5" style="width: 18px; height: 18px;"></i>
+                    <div style="font-size: 12px; line-height: 1.5; font-weight: 500;">
+                        <strong>Pemberitahuan:</strong> Silakan masuk atau daftar akun terlebih dahulu untuk melanjutkan pembelian paket pilihan Anda. Setelah masuk, Anda akan langsung diarahkan ke halaman checkout.
+                    </div>
+                </div>
+            @endif
+
             {{-- Flash Alert Messages --}}
             @if (session('error'))
                 <div class="alert alert-danger border-0 custom-alert d-flex align-items-center gap-2 mb-4">

@@ -539,6 +539,14 @@
                                     <span x-show="!sidebarCollapsed">Payments</span>
                                 </a>
                             @endcan
+
+                            @can('billing.view')
+                                <a href="{{ route('admin.billing.index') }}"
+                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.billing*') ? 'sidebar-active' : 'sidebar-inactive' }}">
+                                    <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+                                    <span x-show="!sidebarCollapsed">Billing Management</span>
+                                </a>
+                            @endcan
                         </div>
                     </div>
                 @endif

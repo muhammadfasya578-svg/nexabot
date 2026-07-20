@@ -20,6 +20,7 @@ class AiTransaction extends Model
         'status',
         'paid_at',
         'notes',
+        'proof_of_payment',
     ];
 
     protected $casts = [

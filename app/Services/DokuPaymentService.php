@@ -23,35 +23,20 @@ class DokuPaymentService implements PaymentServiceInterface
         $this->returnUrl = config('services.doku.return_url', url('/payment/success'));
     }
 
-    /**
-     * Get available payment channels shown on the checkout page.
-     */
     public function getPaymentChannels(): array
     {
         return [
             [
-                'code'  => 'doku_qris',
-                'name'  => 'QRIS (DOKU)',
-                'group' => 'DOKU Payment Gateway',
+                'code'  => 'manual_seabank',
+                'name'  => 'Transfer Bank SeaBank (Manual)',
+                'group' => 'Transfer Manual (Konfirmasi Instan)',
                 'fee'   => 0,
             ],
             [
-                'code'  => 'doku_va',
-                'name'  => 'Virtual Account (BCA, Mandiri, BRI, BNI)',
-                'group' => 'DOKU Payment Gateway',
-                'fee'   => 2000,
-            ],
-            [
-                'code'  => 'doku_ewallet',
-                'name'  => 'E-Wallet (OVO, ShopeePay)',
-                'group' => 'DOKU Payment Gateway',
-                'fee'   => 1500,
-            ],
-            [
-                'code'  => 'doku_card',
-                'name'  => 'Credit / Debit Card',
-                'group' => 'DOKU Payment Gateway',
-                'fee'   => 3000,
+                'code'  => 'manual_dana',
+                'name'  => 'E-Wallet DANA (Manual)',
+                'group' => 'Transfer Manual (Konfirmasi Instan)',
+                'fee'   => 0,
             ],
         ];
     }
@@ -65,10 +50,15 @@ class DokuPaymentService implements PaymentServiceInterface
 
         // Manual transfer — redirect to local pending instructions page
         if (str_starts_with($paymentMethod, 'manual_')) {
+            $isAi = request()->routeIs('ai.*') || request()->is('ai/*') || $package->slug === 'ai-subscription';
+            $paymentUrl = $isAi
+                ? route('ai.payment.pending', ['invoice' => $invoiceNumber])
+                : route('payment.pending', ['invoice' => $invoiceNumber]);
+
             return [
                 'success'     => true,
                 'reference'   => 'MANUAL-' . strtoupper(Str::random(10)),
-                'payment_url' => route('payment.pending', ['invoice' => $invoiceNumber]),
+                'payment_url' => $paymentUrl,
                 'amount'      => $amount,
                 'status'      => 'pending',
             ];

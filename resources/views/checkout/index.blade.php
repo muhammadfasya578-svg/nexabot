@@ -124,7 +124,15 @@
                     @if($package->price > 0)
                         <div>
                             <h2 class="text-lg font-extrabold text-slate-900">Pilih Metode Pembayaran</h2>
-                            <p class="text-xs text-slate-400 mt-0.5 font-medium">Semua saluran pembayaran terkonfirmasi otomatis.</p>
+                            <p class="text-xs text-slate-400 mt-0.5 font-medium">Saluran pembayaran transfer manual terkonfirmasi cepat.</p>
+                        </div>
+
+                        <div class="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-start gap-3 text-amber-700">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5 text-amber-500"></i>
+                            <div class="text-xs font-semibold leading-relaxed">
+                                <span class="font-bold block mb-1">Pemberitahuan: Layanan Pembayaran Otomatis Sedang Diperbarui</span>
+                                Kami memohon maaf atas ketidaknyamanannya. Saat ini sistem pembayaran otomatis (QRIS & Virtual Account) sedang dalam pemeliharaan berkala (*maintenance*). Anda tetap dapat melakukan transaksi dengan aman dan cepat melalui opsi **Transfer Manual (DANA / SeaBank)** di bawah ini.
+                            </div>
                         </div>
 
                         {{-- Grouped Payment Channels --}}

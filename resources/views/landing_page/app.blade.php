@@ -360,6 +360,9 @@
         
     </main>
 
+    <!-- Nexa Group Section -->
+    @include('components.landing_page.nexa-group')
+
     @include('components.landing_page.footer')
 
     <script type="application/ld+json">

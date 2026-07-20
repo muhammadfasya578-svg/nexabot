@@ -368,4 +368,37 @@ class CheckoutController extends Controller
         return redirect()->route('payment.success', ['invoice' => $invoice])
             ->with('success', 'Simulasi Pembayaran DOKU Berhasil! Paket Anda telah aktif secara otomatis.');
     }
+
+    /**
+     * Upload proof of payment.
+     */
+    public function uploadProof(Request $request)
+    {
+        $request->validate([
+            'invoice' => 'required|string|exists:transactions,invoice_number',
+            'proof_of_payment' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        $transaction = Transaction::where('invoice_number', $request->invoice)->firstOrFail();
+
+        if ($request->hasFile('proof_of_payment')) {
+            // Delete old proof if exists
+            if ($transaction->proof_of_payment) {
+                @unlink(public_path($transaction->proof_of_payment));
+            }
+
+            $file = $request->file('proof_of_payment');
+            $fileName = 'proof_' . $transaction->invoice_number . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('uploads/payment_proofs'), $fileName);
+            
+            $transaction->update([
+                'proof_of_payment' => 'uploads/payment_proofs/' . $fileName,
+                'status' => 'pending',
+            ]);
+
+            return redirect()->back()->with('success', 'Bukti transfer berhasil diunggah! Mohon tunggu konfirmasi admin.');
+        }
+
+        return redirect()->back()->with('error', 'Gagal mengunggah bukti transfer.');
+    }
 }

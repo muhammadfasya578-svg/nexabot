@@ -35,6 +35,22 @@
 
     <div class="w-full max-w-lg relative z-10 animate-fadeIn">
 
+        @if(session('success'))
+            <div
+                class="mb-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+                <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div
+                class="mb-4 flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
+                {{ session('error') }}
+            </div>
+        @endif
+
         @if(session('warning'))
             <div
                 class="mb-4 flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
@@ -72,11 +88,11 @@
                     </div>
                     <div class="flex justify-between items-center text-xs font-semibold">
                         <span class="text-slate-400">Metode Pembayaran</span>
-                        <span class="text-slate-800 font-extrabold uppercase">{{ $transaction->payment_method }}</span>
+                        <span class="text-slate-800 font-extrabold uppercase">{{ str_replace('_', ' ', $transaction->payment_method) }}</span>
                     </div>
                     <div class="flex justify-between items-center text-xs font-semibold">
                         <span class="text-slate-400">Total Nominal</span>
-                        <span class="text-slate-950 font-extrabold">Rp
+                        <span class="text-slate-950 font-extrabold text-sm">Rp
                             {{ number_format($transaction->amount, 0, ',', '.') }}</span>
                     </div>
                 </div>
@@ -88,24 +104,23 @@
                     </h3>
                     @if (str_starts_with($transaction->payment_method, 'manual_'))
                         <div class="bg-amber-50/50 rounded-2xl border border-amber-100 p-4 space-y-3">
-                            @if ($transaction->payment_method === 'manual_dana')
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-blue-600">DANA</span>
-                                    <span class="text-xs font-bold text-slate-800">Transfer Manual</span>
-                                </div>
-                                <div class="text-xs text-slate-600 font-semibold space-y-1">
-                                    <p>Nomor DANA: <span class="text-slate-900 font-bold">0812-3456-789</span></p>
-                                    <p>Atas Nama: <span class="text-slate-900 font-bold">NexaBot Payment</span></p>
-                                </div>
-                            @elseif ($transaction->payment_method === 'manual_seabank')
+                            @if ($transaction->payment_method === 'manual_seabank')
                                 <div class="flex items-center gap-2">
                                     <span class="text-xs font-bold text-orange-600">SeaBank</span>
                                     <span class="text-xs font-bold text-slate-800">Transfer Manual</span>
                                 </div>
                                 <div class="text-xs text-slate-600 font-semibold space-y-1">
-                                    <p>No. Rekening: <span class="text-slate-900 font-bold">901234567890</span></p>
-                                    <p>Atas Nama: <span class="text-slate-900 font-bold">PT NexaBot Teknologi Indonesia</span>
-                                    </p>
+                                    <p>No. Rekening: <span class="text-slate-900 font-bold">9013 36566350</span></p>
+                                    <p>Atas Nama: <span class="text-slate-900 font-bold">Muhammad Fasya'a Khoirul Jamil</span></p>
+                                </div>
+                            @elseif ($transaction->payment_method === 'manual_dana')
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-sky-500">DANA</span>
+                                    <span class="text-xs font-bold text-slate-800">Transfer Manual</span>
+                                </div>
+                                <div class="text-xs text-slate-600 font-semibold space-y-1">
+                                    <p>Nomor DANA: <span class="text-slate-900 font-bold">089605309300</span></p>
+                                    <p>Atas Nama: <span class="text-slate-900 font-bold">Muhammad Fasya'a Khoirul Jamil</span></p>
                                 </div>
                             @endif
                             <div class="text-[10px] text-slate-500 leading-relaxed pt-2 border-t border-amber-200/50">
@@ -113,10 +128,44 @@
                                 1. Transfer sesuai dengan nominal total <strong>Rp
                                     {{ number_format($transaction->amount, 0, ',', '.') }}</strong>.<br>
                                 2. Simpan bukti transfer Anda.<br>
-                                3. Hubungi Admin via WhatsApp atau tunggu Admin melakukan verifikasi pembayaran manual Anda
-                                di Billing Management.<br>
-                                4. Status akun Anda akan aktif segera setelah Admin menyetujui transfer tersebut.
+                                3. Unggah bukti transfer menggunakan formulir di bawah ini.<br>
+                                4. Tunggu verifikasi oleh Admin, atau hubungi CS WhatsApp untuk aktivasi lebih cepat.
                             </div>
+                        </div>
+
+                        {{-- Payment Proof Upload Form --}}
+                        <div class="border-t border-slate-100 pt-4">
+                            @if ($transaction->proof_of_payment)
+                                <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-2">
+                                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-xs">
+                                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                        Bukti Transfer Telah Diunggah
+                                    </div>
+                                    <p class="text-[10px] text-emerald-700/80 leading-relaxed">
+                                        Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh admin. Anda dapat mengunggah ulang jika bukti sebelumnya salah.
+                                    </p>
+                                    <a href="{{ asset($transaction->proof_of_payment) }}" target="_blank"
+                                        class="inline-flex items-center gap-1 text-[11px] text-emerald-600 hover:text-emerald-800 font-bold underline">
+                                        <i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Bukti Terunggah
+                                    </a>
+                                </div>
+                            @endif
+
+                            <form action="{{ route('payment.upload-proof') }}" method="POST" enctype="multipart/form-data" class="mt-4 space-y-3">
+                                @csrf
+                                <input type="hidden" name="invoice" value="{{ $transaction->invoice_number }}">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold text-slate-700">
+                                        {{ $transaction->proof_of_payment ? 'Ganti Bukti Transfer:' : 'Upload Bukti Transfer:' }}
+                                    </label>
+                                    <input type="file" name="proof_of_payment" accept="image/*" required 
+                                        class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-xl p-2 bg-slate-50 cursor-pointer">
+                                </div>
+                                <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition duration-200">
+                                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                                    Kirim Bukti Pembayaran
+                                </button>
+                            </form>
                         </div>
                     @else
                         <p class="text-xs text-slate-500 leading-relaxed font-medium">
