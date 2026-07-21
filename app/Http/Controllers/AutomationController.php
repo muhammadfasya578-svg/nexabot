@@ -1197,6 +1197,16 @@ class AutomationController extends Controller
                 if (!$automation)
                     continue;
 
+                // Check if this automation is already running for this contact
+                $inProgressKey = "workflow_in_progress_{$automation->id}_{$contact->id}";
+                if (\Illuminate\Support\Facades\Cache::has($inProgressKey)) {
+                    Log::info("Webhook: Skipping trigger because automation is already in progress for contact", [
+                        'automation_id' => $automation->id,
+                        'contact_id' => $contact->id,
+                    ]);
+                    continue;
+                }
+
                 $connections = $automation->connections()->where('source_node_id', $trigger->node_id)->get();
 
                 // FIX #6: trigger tanpa koneksi lanjutan tetap di-push (bukan skip)
@@ -1249,7 +1259,7 @@ class AutomationController extends Controller
                     ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                     ->with('automation')
                     ->get()
-                    ->filter(function ($trigger) use ($device) {
+                    ->filter(function ($trigger) use ($device, $contact) {
                         $triggerDeviceId = $trigger->configuration['device_id'] ?? null;
                         if ($triggerDeviceId) {
                             $deviceExists = \App\Models\WhatsappDevice::where('id', $triggerDeviceId)->exists();
@@ -1257,12 +1267,20 @@ class AutomationController extends Controller
                                     return false;
                             }
                         }
+
+                        // Check if this automation is already running for this contact
+                        $inProgressKey = "workflow_in_progress_{$trigger->automation_id}_{$contact->id}";
+                        if (\Illuminate\Support\Facades\Cache::has($inProgressKey)) {
+                            return false;
+                        }
+
                         return true;
                     });
             }
         }
 
         $hasActiveWorkflow = ($matchedMessageTriggers->count() > 0 || $contactTriggers->count() > 0);
+
         $aiSetting = $user->aiSetting;
 
         $isImageMessage = in_array($messageType, ['image', 'image_message', 'imageMessage', 'photo', 'picture', 'picture_message'])

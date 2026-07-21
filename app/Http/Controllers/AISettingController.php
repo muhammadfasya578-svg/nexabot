@@ -607,51 +607,21 @@ class AISettingController extends Controller
         $startTime = microtime(true);
 
         try {
-            $systemPrompt = $request->input('system_prompt') ?: $aiSetting->system_prompt;
-            $priorityMode = $request->input('priority_mode') ?: $aiSetting->priority_mode;
-            $knowledgeSource = $request->input('knowledge_source') ?: $aiSetting->knowledge_source;
+            $systemPromptOverride = $request->input('system_prompt');
+            $priorityModeOverride = $request->input('priority_mode');
+            $knowledgeSourceOverride = $request->input('knowledge_source');
 
-            // Search Knowledge Base if enabled
-            if (($knowledgeSource ?? 'use_knowledge') === 'use_knowledge') {
-                $knowledgeBase = $user->knowledgeBases()->first();
-                $relevantChunks = [];
-                if ($knowledgeBase) {
-                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
-                    $searchResults = $searchEngine->search($request->message, $knowledgeBase->id, 5);
-                    $relevantChunks = $searchResults['combined'] ?? [];
-                }
-
-                $knowledgeContext = "";
-                if (!empty($relevantChunks)) {
-                    $knowledgeContext = "Available Knowledge Base Information:\n";
-                    foreach ($relevantChunks as $idx => $chunk) {
-                        $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
-                    }
-                } else {
-                    $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
-                }
-
-                $priorityInstruction = match ($priorityMode ?? 'balanced') {
-                    'knowledge_first' => "\n\nCRITICAL: You MUST answer the user's question using ONLY the provided Knowledge Base Context. However, if the user greets you (e.g. Hello, Hi, etc.), reply with a friendly greeting according to your personality. If the answer to a question cannot be found in the context, you MUST reply EXACTLY with the fallback message: \"" . ($aiSetting->fallback_message ?? 'Maaf, saya tidak menemukan informasi tersebut.') . "\". Do not make up any details or answer from your general knowledge.",
-                    'ai_first' => "\n\nCRITICAL: You are an AI assistant with general knowledge. Use the provided Knowledge Base Context to answer any specific questions about our business, products, services, or policies. For any other general questions, greeting, or casual chat, you are free to answer using your general knowledge and system prompt instructions.",
-                    default => "\n\nCRITICAL: Answer the user's question using the provided Knowledge Base Context. If the information is not in the context, you may use your general knowledge to answer or guide the customer politely, but always prioritize the Knowledge Base facts for business-related questions. Merge this information naturally with your persona and system prompt instructions."
-                };
-
-                $systemPrompt = "Knowledge Base Context:\n" . $knowledgeContext . "\n\n" . $systemPrompt . $priorityInstruction;
-            }
-
-            // Append language instruction if configured and not 'custom'
-            if ($aiSetting->language && $aiSetting->language !== 'custom') {
-                $langName = match ($aiSetting->language) {
-                    'indonesian' => 'Indonesian',
-                    'english' => 'English',
-                    'malay' => 'Malay',
-                    default => null
-                };
-                if ($langName) {
-                    $systemPrompt .= "\n\nCRITICAL: You MUST write your response in {$langName}. Do not use any other language.";
-                }
-            }
+            $aiResponseService = app(\App\Services\AI\AIResponseService::class);
+            $promptBuild = $aiResponseService->buildSystemPrompt(
+                $user,
+                $request->message,
+                $systemPromptOverride,
+                $priorityModeOverride,
+                $knowledgeSourceOverride,
+                false,
+                false
+            );
+            $systemPrompt = $promptBuild['system_prompt'];
 
             Log::info('testChat System Prompt constructed:', ['systemPrompt' => $systemPrompt]);
 

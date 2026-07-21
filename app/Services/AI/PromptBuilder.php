@@ -64,15 +64,7 @@ class PromptBuilder
         foreach ($dbMessages as $msg) {
             $content = $msg->message_text;
             if ($content !== null && trim($content) !== '') {
-                // Skip fallback/error responses so the AI doesn't learn/repeat them in chat history
-                if ($msg->isOutbound()) {
-                    if ($fallbackMessage && trim($content) === trim($fallbackMessage)) {
-                        continue;
-                    }
-                    if (str_contains($content, 'hubungi admin') || str_contains($content, 'teruskan ke admin')) {
-                        continue;
-                    }
-                }
+
 
                 $msgLen = strlen($content);
                 if ($totalLength + $msgLen > $maxLengthLimit && !empty($allMessages)) {
@@ -127,7 +119,7 @@ class PromptBuilder
     /**
      * Build fallback message when AI fails
      */
-    public static function buildFallbackMessage(string $fallbackText, \Throwable $error = null): string
+    public static function buildFallbackMessage(string $fallbackText, ?\Throwable $error = null): string
     {
         $message = $fallbackText;
 

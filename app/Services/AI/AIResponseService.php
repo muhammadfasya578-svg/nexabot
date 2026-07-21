@@ -85,192 +85,22 @@ class AIResponseService
         }
 
         try {
-            $baseSystemPrompt = $aiSetting->system_prompt;
-
-            // Sanitize the base system prompt to remove any conflicting language directives (like "always respond in user's language")
-            $baseSystemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($baseSystemPrompt, $aiSetting->language);
-
             $isVisualPlaceholder = str_contains($userMessage, IncomingMessagePreprocessor::VISUAL_PLACEHOLDER);
             $isDocumentPlaceholder = str_contains($userMessage, IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER);
 
-            // Search Knowledge Base if enabled and supported by subscription package
-            $hasKnowledge = false;
-            $knowledgeContext = "";
-            if (
-                $user->canAccessKnowledgeBase()
-                && ($aiSetting->knowledge_source ?? 'use_knowledge') === 'use_knowledge'
-            ) {
-                $hasKnowledge = true;
-                $knowledgeBase = $user->knowledgeBases()->first();
-                $relevantChunks = [];
-                if ($knowledgeBase) {
-                    $searchQuery = $userMessage;
-                    $shouldSearch = true;
-
-                    if ($isVisualPlaceholder) {
-                        $cleanQuery = trim(str_replace(IncomingMessagePreprocessor::VISUAL_PLACEHOLDER, '', $userMessage));
-                        if ($cleanQuery !== '') {
-                            $searchQuery = $cleanQuery;
-                        } else {
-                            $shouldSearch = false;
-                        }
-                    } elseif ($isDocumentPlaceholder) {
-                        $cleanQuery = trim(str_replace(IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER, '', $userMessage));
-                        if (str_contains($cleanQuery, '--- Isi Dokumen ---')) {
-                            $parts = explode('--- Isi Dokumen ---', $cleanQuery);
-                            $beforeDoc = trim($parts[0]);
-                            if ($beforeDoc !== '') {
-                                $searchQuery = $beforeDoc;
-                            } else {
-                                $shouldSearch = false;
-                            }
-                        } else {
-                            if ($cleanQuery !== '') {
-                                $searchQuery = $cleanQuery;
-                            } else {
-                                $shouldSearch = false;
-                            }
-                        }
-                    }
-
-                    if ($shouldSearch) {
-                        $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
-                        $maxChunks = ($connection && $connection->provider === 'groq') ? 2 : 5;
-                        $searchResults = $searchEngine->search($searchQuery, $knowledgeBase->id, $maxChunks);
-                        $relevantChunks = $searchResults['combined'] ?? [];
-                    }
-                }
-
-                $detectedMedia = null;
-                if (!empty($relevantChunks)) {
-                    $knowledgeContext = "Available Knowledge Base Information:\n";
-                    foreach ($relevantChunks as $idx => $chunk) {
-                        $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
-                    }
-
-                    // Extract top matched source if it has media and relevance is high enough
-                    $topChunk = $relevantChunks[0];
-                    if ($topChunk['type'] === 'source' && $topChunk['relevance'] >= 0.40) {
-                        $matchedSource = \App\Models\KnowledgeSource::find($topChunk['id']);
-                        if ($matchedSource && $matchedSource->media_type && $matchedSource->media_type !== 'text') {
-                            $detectedMedia = [
-                                'media_type'    => $matchedSource->media_type,
-                                'media_file'    => $matchedSource->media_file,
-                                'media_url'     => $matchedSource->media_url,
-                                'media_caption' => $matchedSource->media_caption,
-                            ];
-                        }
-                    }
-                } else {
-                    $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
-                }
-            }
-
-            if ($hasKnowledge) {
-                // Determine target language name for knowledge instructions
-                $langName = null;
-                if ($aiSetting->language && $aiSetting->language !== 'custom') {
-                    $langName = match ($aiSetting->language) {
-                        'indonesian' => 'Indonesian',
-                        'english' => 'English',
-                        'malay' => 'Malay',
-                        default => null
-                    };
-                }
-
-                $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saya tidak menemukan informasi tersebut.';
-
-                if ($isVisualPlaceholder) {
-                    $priorityInstruction = "Berikan respons yang relevan terhadap kiriman foto/gambar pelanggan sesuai instruksi di atas.";
-                    if (!empty($relevantChunks)) {
-                        $priorityInstruction .= " Gunakan juga informasi bisnis di bawah untuk melengkapi jawaban jika relevan.";
-                    }
-                } elseif ($isDocumentPlaceholder) {
-                    $priorityInstruction = "Berikan respons yang relevan terhadap kiriman dokumen/file pelanggan sesuai instruksi di atas.";
-                    if (!empty($relevantChunks)) {
-                        $priorityInstruction .= " Gunakan juga informasi bisnis di bawah untuk melengkapi jawaban jika relevan.";
-                    }
-                } else {
-                    $priorityInstruction = match ($aiSetting->priority_mode ?? 'balanced') {
-                        'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\". Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
-                        'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
-                        default => "Gunakan informasi di bawah sebagai referensi utama untuk menjawab. Gabungkan informasi ini dengan instruksi, peran, dan gaya bahasamu secara natural. Jika informasi tidak ada di referensi, jawab dengan sopan sesuai pengetahuan umummu. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
-                    };
-                }
-
-                if ($langName) {
-                    $priorityInstruction .= " Selalu balas dalam bahasa {$langName}.";
-                }
-
-                // Structure: user persona FIRST, then KB data below — so the model knows its role before reading data
-                $baseSystemPrompt = $baseSystemPrompt
-                    . "\n\n--- Informasi Bisnis (Referensi) ---\n"
-                    . $knowledgeContext
-                    . "--- Akhir Informasi Bisnis ---\n\n"
-                    . $priorityInstruction;
-            } else {
-                // When Knowledge Base is disabled, explicitly instruct the model to ignore any business knowledge from the history.
-                $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
-                $baseSystemPrompt = $baseSystemPrompt
-                    . "\n\n[CRITICAL DIRECTIVE]\nDo not use or refer to any business details, services, products, pricing, or information from the previous conversation history if they are not explicitly provided in the current system prompt. If the user asks about the business, services, products, or pricing, you MUST reply with exactly: \"{$fallbackMessage}\"";
-            }
-
-            $shouldTreatAsVisualPlaceholder = $isVisualPlaceholder;
-
-            // Build prompt with context
-            $systemPrompt = PromptBuilder::addContactContext(
-                $baseSystemPrompt,
+            $promptBuild = $this->buildSystemPrompt(
+                $user,
+                $userMessage,
+                null,
+                null,
+                null,
+                $isVisualPlaceholder,
+                $isDocumentPlaceholder,
+                $imageUrl,
                 $conversation
             );
-            if ($imageUrl) {
-                $systemPrompt .= "\n\n[IMAGE] Customer mengirim gambar. Jangan menyapa pelanggan dengan kalimat tanya umum seperti 'Ada yang bisa saya bantu terkait gambar tersebut?' atau sejenisnya. Anda harus langsung menganalisis gambar, mengekstrak informasi penting di dalamnya (misal: rincian harga paket, produk, struk pembayaran, screenshot percakapan, dll), dan langsung memberikan respons, jawaban, atau penjelasan akhir yang konkrit, proaktif, dan solutif seolah-olah pelanggan menanyakan hal tersebut secara langsung tanpa bertanya kembali.";
-            } elseif ($shouldTreatAsVisualPlaceholder) {
-                $systemPrompt .= "\n\n[NOTIF] Customer baru saja mengirim foto/gambar. Ikuti instruksi respons foto/gambar di system prompt di atas. Jangan analisis, deskripsikan, atau ekstrak teks dari gambar.";
-            } elseif ($isDocumentPlaceholder) {
-                if (str_contains($userMessage, '--- Isi Dokumen ---')) {
-                    $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Konten teks dari dokumen tersebut telah berhasil diekstrak dan dilampirkan dalam pesan pengguna di bawah di antara penanda --- Isi Dokumen --- dan --- Akhir Isi Dokumen ---. Analisis dan pahami isi dokumen tersebut dengan seksama, lalu berikan jawaban, penjelasan, atau instruksi tindak lanjut yang tepat berdasarkan isi dokumen tersebut tanpa mengatakan bahwa Anda tidak dapat membuka file.";
-                } else {
-                    $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Karena Anda tidak dapat membuka file secara langsung, berikan respons yang sangat sopan dan tanyakan apakah dokumen tersebut merupakan surat gadai, rincian barang jaminan, atau dokumen lain yang ingin mereka tanyakan, atau tawarkan bantuan agar tim admin dapat membantunya mengecek dokumen tersebut.";
-                }
-            }
-
-            // Re-enforce language directive at the very end of the system prompt to override everything
-            if ($aiSetting->language && $aiSetting->language !== 'custom') {
-                $langName = match ($aiSetting->language) {
-                    'indonesian' => 'Indonesian',
-                    'english' => 'English',
-                    'malay' => 'Malay',
-                    default => null
-                };
-                if ($langName) {
-                    $systemPrompt .= "\n\nBahasa balasan: {$langName} saja.";
-                }
-            }
-
-            // Session state priority directive
-            if (!empty($conversation->current_city) || !empty($conversation->place_of_pawn)) {
-                $systemPrompt .= "\n\n[CRITICAL STATE DIRECTIVE]";
-                if (!empty($conversation->current_city)) {
-                    $systemPrompt .= "\n- Customer's current city is already KNOWN and CONFIRMED as: {$conversation->current_city}. Do NOT ask the customer for their city under any circumstances. Proceed directly to the next steps.";
-                }
-                if (!empty($conversation->place_of_pawn)) {
-                    $systemPrompt .= "\n- Customer's pawn location/shop is already KNOWN and CONFIRMED as: {$conversation->place_of_pawn}. Do NOT ask the customer where their gold is pawned. Proceed directly to asking for the gold details or photos.";
-                }
-            }
-
-            // Anti-reasoning directive: prevent the model from showing analysis/thinking steps in its reply.
-            // Some models (reasoning models, or models confused by complex prompts) output internal
-            // analysis before the actual answer. This stops that behavior.
-            // Also enforce plain-text WhatsApp style: no markdown bold (*text*) or numbered lists.
-            $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan. PENTING: Balas dengan SINGKAT, NATURAL, dan ON POINT. Maksimal 2-3 kalimat pendek. JANGAN mengirim pesan yang terlalu panjang. JANGAN memborbardir pelanggan dengan banyak pertanyaan sekaligus dalam bentuk list/angka (seperti 1. 2. 3.). Tanyakan informasi SATU PER SATU secara bertahap seperti manusia mengobrol biasa di WhatsApp. Anda BOLEH menggunakan tanda bintang (*) untuk bold penekanan kata penting.";
-
-            // Inject Strict SOP compliance rules
-            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $fallbackMessage);
-
-            // Validate prompt length
-            if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
-                $systemPrompt = PromptBuilder::truncatePrompt($systemPrompt, 50000);
-            }
+            $systemPrompt = $promptBuild['system_prompt'];
+            $detectedMedia = $promptBuild['detected_media'];
 
             Log::info('AIResponseService constructed system prompt:', [
                 'system_prompt' => $systemPrompt,
@@ -686,6 +516,212 @@ class AIResponseService
     }
 
     /**
+     * Standardized system prompt building pipeline.
+     */
+    public function buildSystemPrompt(
+        User $user,
+        string $userMessage,
+        ?string $systemPromptOverride = null,
+        ?string $priorityModeOverride = null,
+        ?string $knowledgeSourceOverride = null,
+        bool $isVisualPlaceholder = false,
+        bool $isDocumentPlaceholder = false,
+        ?string $imageUrl = null,
+        ?Conversation $conversation = null
+    ): array {
+        $aiSetting = $user->aiSetting;
+        $baseSystemPrompt = $systemPromptOverride !== null ? $systemPromptOverride : $aiSetting->system_prompt;
+        $priorityMode = $priorityModeOverride !== null ? $priorityModeOverride : ($aiSetting->priority_mode ?? 'balanced');
+        $knowledgeSource = $knowledgeSourceOverride !== null ? $knowledgeSourceOverride : ($aiSetting->knowledge_source ?? 'use_knowledge');
+        $connection = $aiSetting->activeConnection;
+
+        // Sanitize base prompt and enforce language
+        $baseSystemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($baseSystemPrompt, $aiSetting->language);
+
+        // Search Knowledge Base if enabled and supported by subscription package
+        $hasKnowledge = false;
+        $knowledgeContext = "";
+        $detectedMedia = null;
+
+        if (
+            $user->canAccessKnowledgeBase()
+            && ($knowledgeSource === 'use_knowledge')
+        ) {
+            $hasKnowledge = true;
+            $knowledgeBase = $user->knowledgeBases()->first();
+            $relevantChunks = [];
+            if ($knowledgeBase) {
+                $searchQuery = $userMessage;
+                $shouldSearch = true;
+
+                if ($isVisualPlaceholder) {
+                    $cleanQuery = trim(str_replace(IncomingMessagePreprocessor::VISUAL_PLACEHOLDER, '', $userMessage));
+                    if ($cleanQuery !== '') {
+                        $searchQuery = $cleanQuery;
+                    } else {
+                        $shouldSearch = false;
+                    }
+                } elseif ($isDocumentPlaceholder) {
+                    $cleanQuery = trim(str_replace(IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER, '', $userMessage));
+                    if (str_contains($cleanQuery, '--- Isi Dokumen ---')) {
+                        $parts = explode('--- Isi Dokumen ---', $cleanQuery);
+                        $beforeDoc = trim($parts[0]);
+                        if ($beforeDoc !== '') {
+                            $searchQuery = $beforeDoc;
+                        } else {
+                            $shouldSearch = false;
+                        }
+                    } else {
+                        if ($cleanQuery !== '') {
+                            $searchQuery = $cleanQuery;
+                        } else {
+                            $shouldSearch = false;
+                        }
+                    }
+                }
+
+                if ($shouldSearch) {
+                    $searchEngine = app(\App\Services\Knowledge\KnowledgeSearchEngine::class);
+                    $maxChunks = ($connection && $connection->provider === 'groq') ? 2 : 5;
+                    $searchResults = $searchEngine->search($searchQuery, $knowledgeBase->id, $maxChunks);
+                    $relevantChunks = $searchResults['combined'] ?? [];
+                }
+            }
+
+            if (!empty($relevantChunks)) {
+                $knowledgeContext = "Available Knowledge Base Information:\n";
+                foreach ($relevantChunks as $idx => $chunk) {
+                    $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . " (Source: " . $chunk['source'] . ")\n";
+                }
+
+                // Extract top matched source if it has media and relevance is high enough
+                $topChunk = $relevantChunks[0];
+                if ($topChunk['type'] === 'source' && $topChunk['relevance'] >= 0.40) {
+                    $matchedSource = \App\Models\KnowledgeSource::find($topChunk['id']);
+                    if ($matchedSource && $matchedSource->media_type && $matchedSource->media_type !== 'text') {
+                        $detectedMedia = [
+                            'media_type'    => $matchedSource->media_type,
+                            'media_file'    => $matchedSource->media_file,
+                            'media_url'     => $matchedSource->media_url,
+                            'media_caption' => $matchedSource->media_caption,
+                        ];
+                    }
+                }
+            } else {
+                $knowledgeContext = "Available Knowledge Base Information:\n[No matching information found in Knowledge Base for this query.]\n";
+            }
+        }
+
+        if ($hasKnowledge) {
+            // Determine target language name for knowledge instructions
+            $langName = null;
+            if ($aiSetting->language && $aiSetting->language !== 'custom') {
+                $langName = match ($aiSetting->language) {
+                    'indonesian' => 'Indonesian',
+                    'english' => 'English',
+                    'malay' => 'Malay',
+                    default => null
+                };
+            }
+
+            $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saya tidak menemukan informasi tersebut.';
+
+            if ($isVisualPlaceholder) {
+                $priorityInstruction = "Berikan respons yang relevan terhadap kiriman foto/gambar pelanggan sesuai instruksi di atas.";
+                if (!empty($relevantChunks)) {
+                    $priorityInstruction .= " Gunakan juga informasi bisnis di bawah untuk melengkapi jawaban jika relevan.";
+                }
+            } elseif ($isDocumentPlaceholder) {
+                $priorityInstruction = "Berikan respons yang relevan terhadap kiriman dokumen/file pelanggan sesuai instruksi di atas.";
+                if (!empty($relevantChunks)) {
+                    $priorityInstruction .= " Gunakan juga informasi bisnis di bawah untuk melengkapi jawaban jika relevan.";
+                }
+            } else {
+                $priorityInstruction = match ($priorityMode) {
+                    'knowledge_first' => "Gunakan informasi di bawah sebagai satu-satunya sumber jawaban untuk pertanyaan. Namun, jika pengguna menyapa (seperti Halo, Hai, P, dll), balas dengan sapaan ramah sesuai kepribadianmu. Jika informasi/jawaban tidak ditemukan di bawah, balas dengan pesan: \"{$fallbackMessage}\". Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                    'ai_first' => "Gunakan informasi di bawah untuk menjawab pertanyaan spesifik tentang bisnis. Untuk pertanyaan umum atau sapaan, jawab menggunakan pengetahuanmu sendiri. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                    default => "Gunakan informasi di bawah sebagai referensi utama untuk menjawab. Gabungkan informasi ini dengan instruksi, peran, dan gaya bahasamu secara natural. Jika informasi tidak ada di referensi, jawab dengan sopan sesuai pengetahuan umummu. Jangan mengarang informasi yang bertentangan dengan Knowledge Base.",
+                };
+            }
+
+            if ($langName) {
+                $priorityInstruction .= " Selalu balas dalam bahasa {$langName}.";
+            }
+
+            // Structure: user persona FIRST, then KB data below
+            $baseSystemPrompt = $baseSystemPrompt
+                . "\n\n--- Informasi Bisnis (Referensi) ---\n"
+                . $knowledgeContext
+                . "--- Akhir Informasi Bisnis ---\n\n"
+                . $priorityInstruction;
+        } else {
+            // When Knowledge Base is disabled, explicitly instruct the model to ignore any business knowledge from the history.
+            $baseSystemPrompt = $baseSystemPrompt
+                . "\n\n[CRITICAL DIRECTIVE]\nDo not use or refer to any business details, services, products, pricing, or information from the previous conversation history if they are not explicitly provided in the current system prompt.";
+        }
+
+        // Build prompt with context if conversation is provided
+        if ($conversation) {
+            $systemPrompt = PromptBuilder::addContactContext($baseSystemPrompt, $conversation);
+        } else {
+            $systemPrompt = $baseSystemPrompt;
+        }
+
+        if ($imageUrl) {
+            $systemPrompt .= "\n\n[IMAGE] Customer mengirim gambar. Jangan menyapa pelanggan dengan kalimat tanya umum seperti 'Ada yang bisa saya bantu terkait gambar tersebut?' atau sejenisnya. Anda harus langsung menganalisis gambar, mengekstrak informasi penting di dalamnya (misal: rincian harga paket, produk, struk pembayaran, screenshot percakapan, dll), dan langsung memberikan respons, jawaban, atau penjelasan akhir yang konkrit, proaktif, dan solutif seolah-olah pelanggan menanyakan hal tersebut secara langsung tanpa bertanya kembali.";
+        } elseif ($isVisualPlaceholder) {
+            $systemPrompt .= "\n\n[NOTIF] Customer baru saja mengirim foto/gambar. Ikuti instruksi respons foto/gambar di system prompt di atas. Jangan analisis, deskripsikan, atau ekstrak teks dari gambar.";
+        } elseif ($isDocumentPlaceholder) {
+            if (str_contains($userMessage, '--- Isi Dokumen ---')) {
+                $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Konten teks dari dokumen tersebut telah berhasil diekstrak dan dilampirkan dalam pesan pengguna di bawah di antara penanda --- Isi Dokumen --- dan --- Akhir Isi Dokumen ---. Analisis dan pahami isi dokumen tersebut dengan seksama, lalu berikan jawaban, penjelasan, atau instruksi tindak lanjut yang tepat berdasarkan isi dokumen tersebut tanpa mengatakan bahwa Anda tidak dapat membuka file.";
+            } else {
+                $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Karena Anda tidak dapat membuka file secara langsung, berikan respons yang sangat sopan dan tanyakan apakah dokumen tersebut merupakan surat gadai, rincian barang jaminan, atau dokumen lain yang ingin mereka tanyakan, atau tawarkan bantuan agar tim admin dapat membantunya mengecek dokumen tersebut.";
+            }
+        }
+
+        // Re-enforce language directive
+        if ($aiSetting->language && $aiSetting->language !== 'custom') {
+            $langName = match ($aiSetting->language) {
+                'indonesian' => 'Indonesian',
+                'english' => 'English',
+                'malay' => 'Malay',
+                default => null
+            };
+            if ($langName) {
+                $systemPrompt .= "\n\nBahasa balasan: {$langName} saja.";
+            }
+        }
+
+        // Session state priority directive if conversation is provided
+        if ($conversation && (!empty($conversation->current_city) || !empty($conversation->place_of_pawn))) {
+            $systemPrompt .= "\n\n[CRITICAL STATE DIRECTIVE]";
+            if (!empty($conversation->current_city)) {
+                $systemPrompt .= "\n- Customer's current city is already KNOWN and CONFIRMED as: {$conversation->current_city}. Do NOT ask the customer for their city under any circumstances. Proceed directly to the next steps.";
+            }
+            if (!empty($conversation->place_of_pawn)) {
+                $systemPrompt .= "\n- Customer's pawn location/shop is already KNOWN and CONFIRMED as: {$conversation->place_of_pawn}. Do NOT ask the customer where their gold is pawned. Proceed directly to asking for the gold details or photos.";
+            }
+        }
+
+        // Anti-reasoning directive
+        $systemPrompt .= "\n\n[OUTPUT RULE] Langsung balas pesan pengguna. Jangan tampilkan analisis, penalaran, atau proses berpikir internal. Jangan menulis bullet point tentang konteks, input, atau constraint sistem. Hanya tulis balasan akhir yang akan dibaca pelanggan. PENTING: Balas dengan SINGKAT, NATURAL, dan ON POINT. Maksimal 2-3 kalimat pendek. JANGAN mengirim pesan yang terlalu panjang. JANGAN memborbardir pelanggan dengan banyak pertanyaan sekaligus dalam bentuk list/angka (seperti 1. 2. 3.). Tanyakan informasi SATU PER SATU secara bertahap seperti manusia mengobrol biasa di WhatsApp. Anda BOLEH menggunakan tanda bintang (*) untuk bold penekanan kata penting.";
+
+        // Inject Strict SOP compliance rules
+        $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
+        $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $fallbackMessage, $priorityMode);
+
+        // Validate prompt length
+        if (!PromptBuilder::validatePromptLength($systemPrompt, 50000)) {
+            $systemPrompt = PromptBuilder::truncatePrompt($systemPrompt, 50000);
+        }
+
+        return [
+            'system_prompt' => $systemPrompt,
+            'detected_media' => $detectedMedia,
+        ];
+    }
+
+    /**
      * Test AI response without WhatsApp
      */
     public function testResponse(User $user, string $testMessage): array
@@ -714,7 +750,7 @@ class AIResponseService
 
             $systemPrompt = $aiSetting->system_prompt;
             $systemPrompt = $this->sanitizeSystemPromptAndEnforceLanguage($systemPrompt, $aiSetting->language);
-            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $aiSetting->fallback_message);
+            $systemPrompt = $this->injectStrictSOPDirectives($systemPrompt, $aiSetting->fallback_message, $aiSetting->priority_mode);
 
             if ($connection) {
                 try {
@@ -987,10 +1023,19 @@ class AIResponseService
      * Inject strict compliance framework directives to enforce high instruction following
      * based on customer service SOP requirements.
      */
-    protected function injectStrictSOPDirectives(string $systemPrompt, ?string $fallbackMessage): string
+    protected function injectStrictSOPDirectives(string $systemPrompt, ?string $fallbackMessage, ?string $priorityMode = null): string
     {
         $fallback = $fallbackMessage ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
         
+        $rule3 = "3. JIKA INFORMASI TIDAK RELEVAN / TIDAK DITEMUKAN:\n";
+        if ($priorityMode === 'ai_first') {
+            $rule3 .= "   Jika pengguna menanyakan informasi spesifik tentang bisnis/produk/layanan yang tidak ditemukan di System Prompt atau Knowledge Base, Anda diperbolehkan menggunakan pengetahuan umum Anda untuk memberikan jawaban umum yang relevan dan ramah secara profesional. Jangan mengarang informasi palsu atau berjanji hal-hal tertentu di luar SOP. Jika mereka bersikeras atau Anda benar-benar tidak dapat membantu, arahkan dengan sopan untuk menghubungi admin.";
+        } elseif ($priorityMode === 'balanced') {
+            $rule3 .= "   Jika pengguna menanyakan informasi tentang bisnis/produk/layanan yang tidak ditemukan di System Prompt atau Knowledge Base, utamakan mengarahkan ke admin secara ramah atau gunakan pesan fallback: \"{$fallback}\". Namun, untuk pertanyaan umum, sapaan, atau obrolan ringan biasa, Anda diperbolehkan membalas secara ramah dengan pengetahuan umum Anda.";
+        } else {
+            $rule3 .= "   Jika pengguna menanyakan informasi atau mengajukan pertanyaan tentang bisnis/produk/layanan yang tidak ditemukan di System Prompt atau Knowledge Base, Anda DILARANG keras mengarang jawaban atau berasumsi sendiri. Wajib jawab secara sopan dengan kalimat persis seperti berikut: \"{$fallback}\". Namun, jika pengguna hanya menyapa (seperti Halo, Hai, P, dll) atau melakukan obrolan ringan biasa (casual chat) yang tidak memerlukan informasi spesifik, Anda diperbolehkan membalas secara ramah menggunakan pengetahuan umum model Anda sesuai kepribadianmu.";
+        }
+
         $complianceFramework = "\n\n"
             . "[STRICT SOP COMPLIANCE FRAMEWORK]\n"
             . "Anda adalah Asisten Customer Service profesional yang wajib mematuhi aturan berikut dengan tingkat kepatuhan 100%:\n\n"
@@ -1003,8 +1048,7 @@ class AIResponseService
             . "   3) Data Workspace / Informasi Customer\n"
             . "   4) Riwayat Percakapan (Konteks)\n"
             . "   5) Pengetahuan umum model Anda (Hanya untuk tata bahasa/sapaan ramah)\n\n"
-            . "3. JIKA INFORMASI TIDAK RELEVAN / TIDAK DITEMUKAN:\n"
-            . "   Jika informasi tidak ditemukan di System Prompt atau Knowledge Base, Anda DILARANG keras mengarang jawaban atau berasumsi sendiri. Wajib jawab secara sopan dengan kalimat persis seperti berikut: \"{$fallback}\"\n\n"
+            . $rule3 . "\n\n"
             . "4. CONFIDENCE MODE (YAKIN & TEGAS):\n"
             . "   Jika informasi ada di System Prompt/SOP secara jelas, jawab dengan yakin. DILARANG menggunakan kata ragu-ragu seperti: \"mungkin\", \"sepertinya\", \"kemungkinan\", \"bisa jadi\", \"saya rasa\", \"kurang lebih\".\n\n"
             . "5. RULE MATCHING & ALUR BERPIKIR:\n"

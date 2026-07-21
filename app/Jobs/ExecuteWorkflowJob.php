@@ -56,6 +56,9 @@ class ExecuteWorkflowJob implements ShouldQueue
         try {
             Log::info("Executing workflow: {$this->automation->name} for trigger: {$this->triggerType}");
 
+            // Set progress flag in cache with 60 seconds safety expiration
+            \Illuminate\Support\Facades\Cache::put("workflow_in_progress_{$this->automation->id}_{$contactId}", true, 60);
+
             // Find or create execution track
             if ($this->executionId) {
                 $execution = AutomationExecution::find($this->executionId);
@@ -87,6 +90,7 @@ class ExecuteWorkflowJob implements ShouldQueue
                 ]);
             }
         } finally {
+            \Illuminate\Support\Facades\Cache::forget("workflow_in_progress_{$this->automation->id}_{$contactId}");
             $lock->release();
         }
     }

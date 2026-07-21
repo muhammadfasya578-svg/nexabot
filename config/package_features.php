@@ -75,7 +75,7 @@ return [
         'follow_up_max_cycles'         => 0,
         'follow_up_adaptive_ai'        => false,
         'crm_leads_max'                => 1000,
-        'ai_lead_assistant_enabled'    => false,
+        'ai_lead_assistant_enabled'    => true,
     ],
 
     'business' => [
@@ -109,7 +109,7 @@ return [
         'follow_up_max_cycles'         => 5,
         'follow_up_adaptive_ai'        => false,
         'crm_leads_max'                => 999999,
-        'ai_lead_assistant_enabled'    => false,
+        'ai_lead_assistant_enabled'    => true,
     ],
 
     'enterprise' => [
@@ -143,7 +143,7 @@ return [
         'follow_up_max_cycles'         => 999999,
         'follow_up_adaptive_ai'        => true,
         'crm_leads_max'                => 999999,
-        'ai_lead_assistant_enabled'    => false,
+        'ai_lead_assistant_enabled'    => true,
     ],
 
     'ai-subscription' => [
