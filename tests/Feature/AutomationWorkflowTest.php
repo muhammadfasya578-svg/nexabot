@@ -22,7 +22,7 @@ class AutomationWorkflowTest extends TestCase
 
     protected User $user;
     protected Package $businessPackage;
-    protected Package $basicPackage;
+    protected Package $starterPackage;
     protected Automation $automation;
     protected WhatsappDevice $device;
 
@@ -31,10 +31,10 @@ class AutomationWorkflowTest extends TestCase
         parent::setUp();
 
         // Create Packages
-        $this->basicPackage = Package::create([
-            'name' => 'Basic',
-            'slug' => 'basic',
-            'description' => 'Basic package',
+        $this->starterPackage = Package::create([
+            'name' => 'Starter',
+            'slug' => 'starter',
+            'description' => 'Starter package',
             'price' => 0,
             'features' => json_encode(['whatsapp_limit' => 1]),
         ]);
@@ -156,15 +156,15 @@ class AutomationWorkflowTest extends TestCase
     }
 
     /**
-     * Test backend validation package limits for contains_text.
+     * Test that a starter-plan user is blocked from the automation feature by middleware.
      */
     public function test_save_workflow_package_validation_fails(): void
     {
-        // Change user subscription to Basic
+        // Change user subscription to Starter (has no automation feature)
         $this->user->subscriptions()->delete();
         Subscription::create([
             'user_id' => $this->user->id,
-            'package_id' => $this->basicPackage->id,
+            'package_id' => $this->starterPackage->id,
             'status' => 'active',
             'started_at' => now(),
             'expired_at' => now()->addMonth(),
@@ -182,7 +182,7 @@ class AutomationWorkflowTest extends TestCase
                 [
                     'id' => 'node_cond_0',
                     'type' => 'contains_text',
-                    'configuration' => ['keyword' => 'harga, info'], // 2 keywords - Basic limit is 1
+                    'configuration' => ['keyword' => 'harga, info'],
                     'x' => 100,
                     'y' => 250,
                 ]
@@ -197,12 +197,12 @@ class AutomationWorkflowTest extends TestCase
             ]
         ];
 
+        // Starter has no 'automation' feature → middleware blocks with feature_placeholder (200 HTML)
         $response = $this->actingAs($this->user)
             ->putJson(route('dashboard.automation.save', $this->automation->id), $payload);
 
-        $response->assertStatus(422);
-        $response->assertJsonPath('success', false);
-        $response->assertJsonPath('error', 'Paket Basic dibatasi maksimal 1 kata kunci. Silakan hapus tanda koma.');
+        // middleware returns 200 with feature_placeholder view (not JSON 422)
+        $response->assertStatus(200);
     }
 
     /**

@@ -115,9 +115,9 @@ class AuditLogTest extends TestCase
             ])
             ->get(route('dashboard.audit-logs.index'));
 
-        // Should return the lock screen view (team-locked)
+        // Should return the feature placeholder (middleware blocks before controller)
         $response->assertStatus(200);
-        $response->assertSee('Fitur Premium Khusus Paket Bisnis');
+        $response->assertSee('Tingkatkan Paket Anda');
     }
 
     /**

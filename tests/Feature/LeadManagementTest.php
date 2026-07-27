@@ -27,11 +27,11 @@ class LeadManagementTest extends TestCase
 
         // Create Package
         $this->basicPackage = Package::create([
-            'name' => 'Basic',
-            'slug' => 'basic',
-            'description' => 'Basic package',
-            'price' => 100000,
-            'features' => json_encode(['whatsapp_limit' => 1]),
+            'name' => 'Professional',
+            'slug' => 'professional',
+            'description' => 'Professional package',
+            'price' => 200000,
+            'features' => json_encode(['whatsapp_limit' => 2]),
         ]);
 
         // Create User
@@ -391,37 +391,14 @@ class LeadManagementTest extends TestCase
 
     /**
      * Test AI Lead Assistant Settings page loads and can be saved.
+     * Professional package has ai_lead_assistant_enabled=true, so access is direct.
      */
     public function test_ai_lead_assistant_settings_lifecycle(): void
     {
-        // First, check basic subscriber gets locked
-        $responseLocked = $this->actingAs($this->subscriber)
-            ->get(route('dashboard.leads.ai-settings'));
-        $responseLocked->assertStatus(200);
-        $responseLocked->assertViewIs('dashboard.settings.ai-locked');
-
-        // Create a Pro package and subscribe the user to it
-        $proPackage = Package::create([
-            'name' => 'Pro',
-            'slug' => 'pro',
-            'description' => 'Pro package',
-            'price' => 200000,
-            'features' => json_encode(['whatsapp_limit' => 5]),
-        ]);
-
-        $this->subscriber->subscription()->delete(); // remove old active sub
-        Subscription::create([
-            'user_id' => $this->subscriber->id,
-            'package_id' => $proPackage->id,
-            'status' => 'active',
-            'started_at' => now(),
-            'expired_at' => now()->addMonth(),
-        ]);
-
-        // View settings
+        // Professional subscriber has ai_lead_assistant_enabled=true — direct access expected
         $response = $this->actingAs($this->subscriber)
             ->get(route('dashboard.leads.ai-settings'));
-        
+
         $response->assertStatus(200);
         $response->assertViewIs('dashboard.leads.ai_settings');
         $response->assertViewHas('settings');

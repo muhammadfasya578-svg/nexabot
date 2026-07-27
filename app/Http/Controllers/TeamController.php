@@ -29,8 +29,8 @@ class TeamController extends Controller
         $features = config('package_features.' . $packageSlug, config('package_features.default'));
         $teamMembersMax = $features['team_members_max'] ?? 0;
 
-        // Custom check for legacy basic package which had no team member feature
-        if ($teamMembersMax <= 0 && $packageSlug !== 'business' && $packageSlug !== 'business-ai') {
+        // Use central hasFeature() to block non-paying tiers
+        if (!$owner->hasFeature('team_members')) {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 

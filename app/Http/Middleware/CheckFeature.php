@@ -39,9 +39,14 @@ class CheckFeature
         }
 
         // Check if feature is available in package
-        if (!$this->hasFeature($subscription->package->slug, $feature)) {
+        if (!$user->hasFeature($feature)) {
             // Map feature keys to placeholder view metadata
             $map = [
+                'leads_crm' => [
+                    'title' => 'Leads CRM',
+                    'icon' => 'users-2',
+                    'description' => 'Kelola kontak, status pipeline penjualan, dan tindak lanjut pelanggan Anda dalam satu sistem CRM yang terintegrasi.'
+                ],
                 'broadcast' => [
                     'title' => 'WhatsApp Broadcast Campaign',
                     'icon' => 'send',
@@ -56,6 +61,16 @@ class CheckFeature
                     'title' => 'Knowledge Base',
                     'icon' => 'database',
                     'description' => 'Bangun basis pengetahuan untuk menjawab pertanyaan pelanggan secara otomatis.'
+                ],
+                'analytics' => [
+                    'title' => 'Analytics & Live Monitor',
+                    'icon' => 'bar-chart-2',
+                    'description' => 'Pantau performa pesan, tingkat respons, dan aktivitas chat secara langsung (real-time).'
+                ],
+                'team_members' => [
+                    'title' => 'Manajemen Tim',
+                    'icon' => 'users',
+                    'description' => 'Undang dan kelola anggota tim Anda untuk berkolaborasi dalam mengelola pelanggan.'
                 ],
             ];
 
@@ -75,82 +90,5 @@ class CheckFeature
         }
 
         return $next($request);
-    }
-
-    /**
-     * Check if package has specific feature.
-     */
-    private function hasFeature(string $packageSlug, string $feature): bool
-    {
-        $features = [
-            'starter' => [
-                'broadcast',
-                'automation',
-            ],
-            'professional' => [
-                'broadcast',
-                'automation',
-                'team_members',
-            ],
-            'business' => [
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
-            ],
-            'enterprise' => [
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
-            ],
-            'basic' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_unlimited',
-                'automation',
-                'knowledge_base',
-                'broadcast',
-            ],
-            'pro' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_1000',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-            ],
-            'pro-ai' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_1000',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-            ],
-            'smart-admission' => [
-                'ai_reply',
-                'device_limit_3',
-                'daily_reply_1000',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-            ],
-            'business-ai' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_unlimited',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
-            ],
-        ];
-
-        return isset($features[$packageSlug]) && in_array($feature, $features[$packageSlug]);
     }
 }

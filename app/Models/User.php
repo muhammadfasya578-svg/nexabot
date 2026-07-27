@@ -124,6 +124,52 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Check if the user is an expired paid user.
+     * An expired paid user is someone who has had a paid subscription (non-basic, non-ai-subscription)
+     * but does not currently have any active platform subscription.
+     */
+    public function isExpiredPaidUser(): bool
+    {
+        if ($this->hasActiveSubscription()) {
+            return false;
+        }
+
+        $latestSub = $this->subscription()->latest()->first();
+        if (!$latestSub) {
+            return true;
+        }
+
+        return !in_array($latestSub->package?->slug, ['basic', 'starter']);
+    }
+
+    /**
+     * Provision a default starter subscription for the user.
+     */
+    public function provisionStarterSubscription(): void
+    {
+        // Don't provision if user already has any subscription to prevent overriding
+        if ($this->subscription()->exists()) {
+            return;
+        }
+
+        // Try to get starter package first, fallback to basic package
+        $package = \App\Models\Package::where('slug', 'starter')->first()
+            ?? \App\Models\Package::where('slug', 'basic')->first();
+
+        if ($package) {
+            $plan = \App\Models\SubscriptionPlan::where('slug', $package->slug)->first();
+
+            $this->subscription()->create([
+                'package_id' => $package->id,
+                'plan_id' => $plan ? $plan->id : null,
+                'status' => 'active',
+                'started_at' => now(),
+                'expired_at' => now()->addDays($package->duration_days ?? 30),
+            ]);
+        }
+    }
+
+    /**
      * Check if the user has an active AI subscription.
      */
     public function hasActiveAISubscription(): bool
@@ -158,19 +204,8 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         $packageSlug = $activeSub->package->slug;
-
-        return match ($packageSlug) {
-            'starter' => 1,
-            'professional' => 2,
-            'business' => 5,
-            'enterprise' => 999999, // custom/unlimited
-            // Keep old package slugs for compatibility:
-            'basic' => 1,
-            'pro', 'pro-ai' => 2,
-            'business-ai' => 5,
-            'smart-admission' => 5,
-            default => 1,
-        };
+        $features = config('package_features.' . $packageSlug, config('package_features.default'));
+        return $features['whatsapp_devices_max'] ?? 1;
     }
 
     /**
@@ -186,6 +221,99 @@ class User extends Authenticatable implements MustVerifyEmail
         $packageSlug = $activeSub->package->slug;
         $features = config('package_features.' . $packageSlug, config('package_features.default'));
         return $features['team_members_max'] ?? 0;
+    }
+
+    /**
+     * Check if user's active subscription package has a specific feature.
+     */
+    public function hasFeature(string $feature): bool
+    {
+        $activeSub = $this->activeSubscription();
+        if (!$activeSub) {
+            return false;
+        }
+
+        $packageSlug = $activeSub->package->slug;
+
+        // Features mapping (aligned with CheckFeature middleware)
+        $features = [
+            'starter' => [
+            ],
+            'professional' => [
+                'broadcast',
+                'automation',
+                'team_members',
+                'analytics',
+                'leads_crm',
+            ],
+            'business' => [
+                'broadcast',
+                'automation',
+                'api_access',
+                'analytics',
+                'team_members',
+                'leads_crm',
+            ],
+            'enterprise' => [
+                'broadcast',
+                'automation',
+                'api_access',
+                'analytics',
+                'team_members',
+                'leads_crm',
+            ],
+            'basic' => [
+                'ai_reply',
+                'device_limit_1',
+                'daily_reply_unlimited',
+                'knowledge_base',
+            ],
+            'pro' => [
+                'ai_reply',
+                'device_limit_1',
+                'daily_reply_1000',
+                'knowledge_base',
+                'broadcast',
+                'automation',
+                'analytics',
+                'leads_crm',
+            ],
+            'pro-ai' => [
+                'ai_reply',
+                'device_limit_1',
+                'daily_reply_1000',
+                'knowledge_base',
+                'broadcast',
+                'automation',
+                'analytics',
+                'leads_crm',
+            ],
+            'smart-admission' => [
+                'ai_reply',
+                'device_limit_3',
+                'daily_reply_1000',
+                'knowledge_base',
+                'broadcast',
+                'automation',
+                'analytics',
+                'leads_crm',
+            ],
+            'business-ai' => [
+                'ai_reply',
+                'device_limit_1',
+                'daily_reply_unlimited',
+                'knowledge_base',
+                'broadcast',
+                'automation',
+                'api_access',
+                'analytics',
+                'team_members',
+                'leads_crm',
+            ],
+        ];
+
+        $packageFeatures = $features[$packageSlug] ?? [];
+        return in_array($feature, $packageFeatures);
     }
 
     public function canAccessKnowledgeBase(): bool

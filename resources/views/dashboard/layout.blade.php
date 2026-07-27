@@ -191,14 +191,14 @@
                 @php
                     // Compute package level once for the whole sidebar
                     $sidebarSub = auth()->user()->activeSubscription();
-                    $sidebarAllSub = auth()->user()->subscription()->first(); // latest sub regardless of status
-                    $sidebarExpired = $sidebarAllSub && !$sidebarSub; // has a sub history but none active
+                    $sidebarExpired = auth()->user()->isExpiredPaidUser();
                     $sidebarPkg = $sidebarSub?->package?->slug ?? null;
-                    // Levels: 0 = expired/no plan, basic = 1, pro/smart-admission = 2, business = 3
+                    // Levels: 0 = expired/no plan, starter/basic = 1, pro/professional/smart-admission = 2, business = 3, enterprise = 4
                     $sidebarLevel = match ($sidebarPkg) {
+                        'enterprise' => 4,
                         'business', 'business-ai' => 3,
-                        'pro', 'pro-ai', 'smart-admission' => 2,
-                        'basic' => 1,
+                        'professional', 'pro', 'pro-ai', 'smart-admission' => 2,
+                        'starter', 'basic' => 1,
                         default => 0,
                     };
                     // Feature minimum levels
@@ -264,6 +264,9 @@
                                         <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
                                         <span>Analytics</span>
                                     </div>
+                                    @if(!auth()->user()->hasFeature('analytics'))
+                                        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    @endif
                                 </a>
                             @endif
                         @endif
@@ -283,6 +286,9 @@
                                         <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
                                         <span>Live Monitor</span>
                                     </div>
+                                    @if(!auth()->user()->hasFeature('analytics'))
+                                        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    @endif
                                 </a>
                             @endif
                         @endif
@@ -413,8 +419,7 @@
                                         <i data-lucide="users-2" class="w-4 h-4 shrink-0"></i>
                                         <span>Leads CRM</span>
                                     </div>
-
-                                    @if($sidebarLevel < $lvlCore)
+                                    @if(!auth()->user()->hasFeature('leads_crm'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -437,7 +442,7 @@
                                         <span>AI Lead Assistant</span>
                                     </div>
 
-                                    @if($sidebarLevel < 2)
+                                    @if(!auth()->user()->hasActiveAISubscription())
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -459,7 +464,7 @@
                                         <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
                                         <span>AI Settings</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlCore)
+                                    @if(!auth()->user()->hasActiveAISubscription())
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -481,7 +486,7 @@
                                         <i data-lucide="brain" class="w-4 h-4 shrink-0"></i>
                                         <span>Knowledge Base</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlKB)
+                                    @if(!auth()->user()->hasActiveAISubscription())
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -503,7 +508,7 @@
                                         <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
                                         <span>AI Follow Up</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlCore)
+                                    @if(!auth()->user()->hasActiveAISubscription())
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -525,7 +530,7 @@
                                         <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
                                         <span>Broadcast</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlBroadcast)
+                                    @if(!auth()->user()->hasFeature('broadcast'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -547,7 +552,7 @@
                                         <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
                                         <span>Automation</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlAuto)
+                                    @if(!auth()->user()->hasFeature('automation'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -569,7 +574,7 @@
                                         <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
                                         <span>Data Tersimpan</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlAuto)
+                                    @if(!auth()->user()->hasFeature('automation'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -588,6 +593,20 @@
                                 🛒 Beli Paket Sekarang
                             </a>
                         </div>
+                    @else
+                        {{-- Upgrade CTA Banner for Free/Starter Tier --}}
+                        @if(in_array($sidebarPkg, ['basic', 'starter']))
+                            <div class="mt-4 mx-1 p-3.5 bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100/60 rounded-2xl text-center relative overflow-hidden group">
+                                <div class="absolute -right-6 -top-6 w-12 h-12 rounded-full bg-indigo-500/5 blur-md"></div>
+                                <i data-lucide="sparkles" class="w-5 h-5 text-indigo-650 mx-auto mb-1.5 animate-pulse"></i>
+                                <p class="text-[10px] font-extrabold text-indigo-950 leading-snug mb-1.5">Tingkatkan Performa Bisnis</p>
+                                <p class="text-[9px] text-slate-500 leading-normal mb-3">Buka fitur Auto Reply AI, Kirim Broadcast Massal & Unlimited Devices.</p>
+                                <a href="{{ route('dashboard.subscription') }}"
+                                    class="block w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-extrabold transition shadow-md shadow-indigo-600/10">
+                                    🚀 Upgrade ke Pro / Bisnis
+                                </a>
+                            </div>
+                        @endif
                     @endif
                 </div>
 

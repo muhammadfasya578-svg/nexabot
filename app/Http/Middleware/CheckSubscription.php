@@ -15,7 +15,7 @@ class CheckSubscription
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasActiveSubscription()) {
+        if ($user && $user->isExpiredPaidUser()) {
             return redirect()->route('dashboard.subscription')
                 ->with('error', 'Silakan aktifkan paket langganan untuk melanjutkan.');
         }

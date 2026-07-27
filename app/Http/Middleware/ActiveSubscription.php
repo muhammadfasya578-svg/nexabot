@@ -24,11 +24,9 @@ class ActiveSubscription
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasActiveSubscription()) {
-            if ($user) {
-                // Trigger expired check to send email/notification if not sent yet
-                $this->triggerExpiredNotification($user);
-            }
+        if ($user && $user->isExpiredPaidUser()) {
+            // Trigger expired check to send email/notification if not sent yet
+            $this->triggerExpiredNotification($user);
 
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['error' => 'Subscription expired.'], 403);

@@ -141,7 +141,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
     Route::middleware(['active.subscription'])->group(function () {
 
         // WhatsApp Broadcast (Phase 4)
-        Route::middleware(['permission:broadcast'])->group(function () {
+        Route::middleware(['permission:broadcast', 'check.feature:broadcast'])->group(function () {
             Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
             Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
             Route::post('/broadcast/ai-generate', [\App\Http\Controllers\BroadcastController::class, 'aiGenerate'])->name('dashboard.broadcast.ai-generate');
@@ -268,7 +268,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
 
         // CRM Leads Management
-        Route::middleware(['permission:leads_crm'])->group(function () {
+        Route::middleware(['permission:leads_crm', 'check.feature:leads_crm'])->group(function () {
             Route::get('/leads', [\App\Http\Controllers\LeadController::class, 'index'])->name('dashboard.leads.index');
             Route::get('/leads/poll', [\App\Http\Controllers\LeadController::class, 'pollLeads'])->name('dashboard.leads.poll');
             Route::get('/leads/export', [\App\Http\Controllers\LeadController::class, 'export'])->name('dashboard.leads.export');
@@ -338,9 +338,9 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
 
         // Analytics & Live Monitor
-        Route::middleware(['permission:analytics_dashboard'])->get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
-        Route::middleware(['permission:analytics_dashboard'])->get('/analytics/data', [\App\Http\Controllers\AnalyticsController::class, 'apiData'])->name('dashboard.analytics.data');
-        Route::middleware(['permission:live_monitoring'])->group(function () {
+        Route::middleware(['permission:analytics_dashboard', 'check.feature:analytics'])->get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('dashboard.analytics');
+        Route::middleware(['permission:analytics_dashboard', 'check.feature:analytics'])->get('/analytics/data', [\App\Http\Controllers\AnalyticsController::class, 'apiData'])->name('dashboard.analytics.data');
+        Route::middleware(['permission:live_monitoring', 'check.feature:analytics'])->group(function () {
             Route::get('/live-monitor', [\App\Http\Controllers\LiveMonitorController::class, 'index'])->name('dashboard.live-monitor');
             Route::post('/live-monitor/{contact}/claim', [\App\Http\Controllers\LiveMonitorController::class, 'claim'])->name('dashboard.live-monitor.claim-by-id');
             Route::post('/live-monitor/{contact}/release', [\App\Http\Controllers\LiveMonitorController::class, 'release'])->name('dashboard.live-monitor.release-by-id');
@@ -359,7 +359,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
 
         // Team Management (Settings -> Team Management)
-        Route::middleware(['permission:team_management'])->group(function () {
+        Route::middleware(['permission:team_management', 'check.feature:team_members'])->group(function () {
             Route::get('/settings/team', [\App\Http\Controllers\TeamController::class, 'index'])->name('dashboard.team.index');
             Route::post('/settings/team/invite', [\App\Http\Controllers\TeamController::class, 'invite'])->name('dashboard.team.invite');
             Route::put('/settings/team/{member}', [\App\Http\Controllers\TeamController::class, 'update'])->name('dashboard.team.update');

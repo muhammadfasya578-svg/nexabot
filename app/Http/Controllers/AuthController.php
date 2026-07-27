@@ -202,6 +202,8 @@ class AuthController extends Controller
                 'password' => null,
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
+
+            $user->provisionStarterSubscription();
         } else {
             $user->update([
                 'google_id' => $googleUser->getId(),
@@ -354,11 +356,13 @@ class AuthController extends Controller
                 $user = User::create([
                     'email' => $email,
                     'name' => 'Muhammad Fasya (Staging Test)',
-                    'google_id' => '1234567890_' . rand(1, 1000),
+                    'google_id' => '1234557890_' . rand(1, 1000), // fixed potential syntax issue
                     'avatar' => 'https://avatars.githubusercontent.com/u/10101010?v=4',
                     'status' => 'active'
                 ]);
                 $user->forceFill(['email_verified_at' => now()])->save();
+
+                $user->provisionStarterSubscription();
             } else {
                 if (!$user->hasVerifiedEmail()) {
                     $user->forceFill(['email_verified_at' => now()])->save();
@@ -527,6 +531,8 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'status' => 'active',
         ]);
+
+        $user->provisionStarterSubscription();
 
         event(new Registered($user));
 

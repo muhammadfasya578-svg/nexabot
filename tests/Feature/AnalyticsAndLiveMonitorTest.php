@@ -22,11 +22,11 @@ class AnalyticsAndLiveMonitorTest extends TestCase
 
         // Create Packages
         $this->basicPackage = Package::create([
-            'name' => 'Basic',
-            'slug' => 'basic',
-            'description' => 'Basic package',
-            'price' => 100000,
-            'features' => json_encode(['whatsapp_limit' => 1]),
+            'name' => 'Professional',
+            'slug' => 'professional',
+            'description' => 'Professional package',
+            'price' => 200000,
+            'features' => json_encode(['whatsapp_limit' => 2]),
         ]);
 
         // Create Users
