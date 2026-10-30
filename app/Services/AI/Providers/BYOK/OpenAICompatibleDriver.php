@@ -38,7 +38,31 @@ class OpenAICompatibleDriver implements BYOKDriverInterface
                 'content' => $msg['content']
             ];
         }
-        $messages[] = ['role' => 'user', 'content' => $userMessage];
+        $requestModel = $this->model;
+        if (!empty($imageUrl)) {
+            $formattedImageUrl = $imageUrl;
+            if (str_contains($imageUrl, '/storage/')) {
+                $relativePath = explode('/storage/', $imageUrl)[1] ?? '';
+                $localPath = storage_path('app/public/' . $relativePath);
+                if (file_exists($localPath)) {
+                    $mime = mime_content_type($localPath) ?: 'image/jpeg';
+                    $base64 = base64_encode(file_get_contents($localPath));
+                    $formattedImageUrl = "data:{$mime};base64,{$base64}";
+                }
+            }
+
+            $userContent = [
+                ['type' => 'text', 'text' => $userMessage],
+                ['type' => 'image_url', 'image_url' => ['url' => $formattedImageUrl]]
+            ];
+            $messages[] = ['role' => 'user', 'content' => $userContent];
+
+            if (!str_contains(strtolower($requestModel), 'vision') && !str_contains(strtolower($requestModel), 'gemini') && !str_contains(strtolower($requestModel), 'maverick')) {
+                $requestModel = 'gemini/gemini-3-flash-preview';
+            }
+        } else {
+            $messages[] = ['role' => 'user', 'content' => $userMessage];
+        }
 
         // Merge consecutive roles to prevent API validation errors
         $messages = \App\Services\AI\PromptBuilder::mergeConsecutiveRoles($messages);
@@ -55,13 +79,14 @@ class OpenAICompatibleDriver implements BYOKDriverInterface
                 $headers['Authorization'] = "Bearer {$this->apiKey}";
             }
 
-            $response = Http::withHeaders($headers)
+            $response = Http::retry(3, 2000)->withHeaders($headers)
                 ->timeout(120)
                 ->post($url, [
-                    'model' => $this->model,
+                    'model' => $requestModel,
                     'messages' => $messages,
                     'temperature' => $temperature,
-                    'max_tokens' => $maxTokens
+                    'max_tokens' => $maxTokens,
+                    'stream' => false,
                 ]);
 
             if ($response->status() === 401) {

@@ -28,79 +28,79 @@ class ProcessAIAutoReplyJob implements ShouldQueue
 
     public function handle(): void
     {
+        $conversation = $this->inboundMessage->conversation;
+        if (!$conversation)
+            return;
+
+        // 1. Lock check to process jobs sequentially for a conversation (one by one)
+        $jobLockKey = "ai_reply_job_lock_{$conversation->id}";
+        $jobLock = \Illuminate\Support\Facades\Cache::lock($jobLockKey, 60);
+
         try {
-            $conversation = $this->inboundMessage->conversation;
-            if (!$conversation)
-                return;
+            // Block up to 60 seconds to wait for previous AI generation job to finish
+            $jobLock->block(60);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+            Log::warning("ProcessAIAutoReplyJob: Timeout waiting for AI job lock on conversation {$conversation->id}");
+            return;
+        }
 
-            // Acquire lock for this conversation to prevent concurrent AI replies for the same chat session
-            $lockKey = "ai_reply_lock_{$conversation->id}";
-            $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 15); // lock for max 15 seconds
-
-            if (!$lock->get()) {
-                Log::info("ProcessAIAutoReplyJob: AI Auto Reply is already running for conversation {$conversation->id}, skipping to prevent overlap.");
+        try {
+            if ($conversation->is_ai_paused) {
+                Log::info("AI Auto Reply is paused for conversation {$conversation->id}");
                 return;
             }
 
-            try {
-                if ($conversation->is_ai_paused) {
-                    Log::info("AI Auto Reply is paused for conversation {$conversation->id}");
-                    return;
-                }
+            $user = $conversation->user;
+            if (!$user)
+                return;
 
-                $user = $conversation->user;
-                if (!$user)
-                    return;
+            $aiSetting = $user->aiSetting;
+            if (!$aiSetting || !$aiSetting->is_enabled)
+                return;
 
-                $aiSetting = $user->aiSetting;
-                if (!$aiSetting || !$aiSetting->is_enabled)
-                    return;
+            if ($aiSetting->isDailyLimitReached()) {
+                Log::warning("AI Daily limit reached for user {$user->id}");
+                return;
+            }
 
-                if ($aiSetting->isDailyLimitReached()) {
-                    Log::warning("AI Daily limit reached for user {$user->id}");
-                    return;
-                }
+            $evolutionService = app(EvolutionApiService::class);
+            $recipient = $conversation->contact->whatsappRecipient();
 
-                $evolutionService = app(EvolutionApiService::class);
-                $recipient = $conversation->contact->whatsappRecipient();
-
-                // 1. Send Read Receipt
-                if ($this->inboundMessage->wa_message_id) {
-                    $evolutionService->sendReadReceipt(
-                        $conversation->device->session_name,
-                        $recipient,
-                        $this->inboundMessage->wa_message_id
-                    );
-                }
-
-                // Start Typing Indicator immediately while AI is processing
-                $evolutionService->sendPresenceUpdate(
+            // 1. Send Read Receipt
+            if ($this->inboundMessage->wa_message_id) {
+                $evolutionService->sendReadReceipt(
                     $conversation->device->session_name,
                     $recipient,
-                    'composing'
+                    $this->inboundMessage->wa_message_id
                 );
+            }
 
-                // Set cache key to keep pulse active
-                $pulseKey = "presence_pulse_active_{$conversation->id}";
-                \Illuminate\Support\Facades\Cache::put($pulseKey, true, 120);
+            // Start Typing Indicator immediately while AI is processing
+            $evolutionService->sendPresenceUpdate(
+                $conversation->device->session_name,
+                $recipient,
+                'composing'
+            );
 
-                // Spawn background process to pulse composing status every 5 seconds (expires after 120s)
-                $pulseCmd = "php " . base_path('artisan') . " presence:pulse " .
-                    escapeshellarg($conversation->device->session_name) . " " .
-                    escapeshellarg($recipient) . " " .
-                    intval($conversation->id) . " 120 composing > /dev/null 2>&1 &";
-                exec($pulseCmd);
+            // Set cache key to keep pulse active
+            $pulseKey = "presence_pulse_active_{$conversation->id}";
+            \Illuminate\Support\Facades\Cache::put($pulseKey, true, 120);
 
+            // Spawn background process to pulse composing status every 5 seconds (expires after 120s)
+            $pulseCmd = "php " . base_path('artisan') . " presence:pulse " .
+                escapeshellarg($conversation->device->session_name) . " " .
+                escapeshellarg($recipient) . " " .
+                intval($conversation->id) . " 120 composing > /dev/null 2>&1 &";
+            exec($pulseCmd);
 
-
-                $preprocessor = app(IncomingMessagePreprocessor::class);
-                $messageType = (string) ($this->inboundMessage->message_type ?? $this->inboundMessage->type ?? 'text');
-                $messageText = $preprocessor->preprocess(
-                    trim($this->inboundMessage->message_text ?? ''),
-                    $messageType,
-                    [],
-                    $this->inboundMessage
-                );
+            $preprocessor = app(IncomingMessagePreprocessor::class);
+            $messageType = (string) ($this->inboundMessage->message_type ?? $this->inboundMessage->type ?? 'text');
+            $messageText = $preprocessor->preprocess(
+                trim($this->inboundMessage->message_text ?? ''),
+                $messageType,
+                [],
+                $this->inboundMessage
+            );
 
                 // Handle Document Text Extraction
                 if (str_contains($messageText, IncomingMessagePreprocessor::DOCUMENT_PLACEHOLDER)) {
@@ -207,11 +207,10 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                         'composing'
                     );
 
-                    // human typing delay (min 1s, max 3.5s based on text length) or config delay
+                    // Optional config delay (only if explicitly set > 0)
                     $configDelay = (int) ($aiSetting->auto_reply_delay ?? 0);
-                    $typingDelay = max($configDelay, min(3, max(1, intval(strlen($replyText) * 0.03))));
-                    if ($typingDelay > 0) {
-                        sleep($typingDelay);
+                    if ($configDelay > 0) {
+                        sleep($configDelay);
                     }
 
                     $this->sendReply($conversation, $evolutionService, $replyText, $result['media'] ?? null);
@@ -222,17 +221,17 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                         'paused'
                     );
                 }
+            } catch (\Exception $e) {
+                Log::error('ProcessAIAutoReplyJob Exception: ' . $e->getMessage());
             } finally {
                 if (isset($conversation)) {
                     \Illuminate\Support\Facades\Cache::forget("presence_pulse_active_{$conversation->id}");
                 }
-                $lock->release();
+                if (isset($jobLock)) {
+                    optional($jobLock)->release();
+                }
             }
-
-        } catch (\Exception $e) {
-            Log::error('ProcessAIAutoReplyJob Exception: ' . $e->getMessage());
         }
-    }
 
     protected function sendReply(Conversation $conversation, EvolutionApiService $evolutionService, string $replyText, ?array $media = null): void
     {

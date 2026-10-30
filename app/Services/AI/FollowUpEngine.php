@@ -164,7 +164,7 @@ class FollowUpEngine
             $response = null;
 
             // Local AI server has no cloud rate limits — never apply circuit breaker to it.
-            $isLocalAIEngine = ($aiSetting?->ai_engine ?? 'byok') === 'nexabot_ai_server';
+            $isLocalAIEngine = in_array(($aiSetting?->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
 
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
@@ -384,7 +384,7 @@ class FollowUpEngine
             $response = null;
 
             // Local AI server has no cloud rate limits — never apply circuit breaker to it.
-            $isLocalAIEngine = ($aiSetting?->ai_engine ?? 'byok') === 'nexabot_ai_server';
+            $isLocalAIEngine = in_array(($aiSetting?->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
 
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";

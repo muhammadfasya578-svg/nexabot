@@ -263,14 +263,14 @@ class WorkflowRunner
                     $targetDevice = WhatsappDevice::find($config['device_id']);
                 }
                 
-                // Fallback: If device doesn't exist or is not owned by the user, fall back to the context device
-                if (!$targetDevice || $targetDevice->user_id !== $user->id) {
-                    $targetDevice = $device;
+                // Fallback 1: If device doesn't exist, is owned by another user, or is NOT connected, use context device
+                if (!$targetDevice || $targetDevice->user_id !== $user->id || $targetDevice->status !== 'connected') {
+                    $targetDevice = ($device && $device->status === 'connected') ? $device : null;
                 }
                 
-                // Secondary Fallback: If still null, try finding any connected device of the user, or just any device they own
-                if (!$targetDevice) {
-                    $targetDevice = $user->devices()->where('status', 'connected')->first() ?: $user->devices()->first();
+                // Secondary Fallback: If still null/disconnected, try finding any connected device of the user, or any device they own
+                if (!$targetDevice || $targetDevice->status !== 'connected') {
+                    $targetDevice = $user->devices()->where('status', 'connected')->first() ?: ($device ?: $user->devices()->first());
                 }
                 
                 $body = $this->replaceVariables($templateText, $context, $contact, $targetDevice);
@@ -497,17 +497,22 @@ class WorkflowRunner
                                 throw new \Exception('Conversation could not be initialized.');
                             }
 
-                            $aiService = app(\App\Services\AI\AIResponseService::class);
-                            $result = $aiService->generateResponse(
-                                $user,
-                                $conversation,
-                                $userInput,
-                                null,
-                                'auto_reply',
-                                $context['message_id'] ?? null
-                            );
-                            
-                            $aiReply = $result['response'] ?? '';
+                            try {
+                                $aiService = app(\App\Services\AI\AIResponseService::class);
+                                $result = $aiService->generateResponse(
+                                    $user,
+                                    $conversation,
+                                    $userInput,
+                                    null,
+                                    'auto_reply',
+                                    $context['message_id'] ?? null
+                                );
+                                
+                                $aiReply = $result['response'] ?? '';
+                            } catch (\Exception $e) {
+                                Log::error("WorkflowRunner generate_ai_reply main AI error: " . $e->getMessage());
+                                $aiReply = $aiSetting?->fallback_message ?? 'Halo! Ada yang bisa kami bantu?';
+                            }
                         } else {
                             $systemPrompt = $config['system_prompt'] ?? 'You are a helpful WhatsApp bot assistant.';
                             $temperature = floatval($config['temperature'] ?? 0.7);
@@ -518,7 +523,7 @@ class WorkflowRunner
                             $response = null;
 
                             // Local AI server has no cloud rate limits — never apply circuit breaker to it.
-                            $isLocalAIEngine = ($aiSetting?->ai_engine ?? 'byok') === 'nexabot_ai_server';
+                            $isLocalAIEngine = in_array(($aiSetting?->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
 
                             if ($connection) {
                                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";

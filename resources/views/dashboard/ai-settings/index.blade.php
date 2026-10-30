@@ -38,7 +38,9 @@
 
                     <!-- SECTION 0: AI Engine Selection -->
                     <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
-                        <div class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 rounded-t-2xl"></div>
+                        <div
+                            class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 rounded-t-2xl">
+                        </div>
                         <div class="mb-5">
                             <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
                                 <i data-lucide="cog" class="w-5 h-5 text-indigo-600"></i>
@@ -51,80 +53,116 @@
 
                         <!-- Engine Grid (Radio Cards) -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- Card 1: Cloud AI -->
+                            <!-- Card 1: Cloud AI (BYOK) -->
                             <div @click="selectEngine('byok')"
                                 class="relative border-2 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-md flex flex-col justify-between"
                                 :class="aiEngine === 'byok' ? 'border-indigo-600 bg-indigo-50/20' : 'border-slate-200 hover:border-slate-300 bg-white'">
                                 <div class="flex items-start gap-4">
                                     <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
                                         :class="aiEngine === 'byok' ? 'bg-indigo-100 text-indigo-600' : 'bg-slate-100 text-slate-500'">
-                                        ☁
+                                        ☁️
                                     </div>
                                     <div>
                                         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
                                             Cloud AI (BYOK)
-                                            <span x-show="aiEngine === 'byok'" class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+                                            <span x-show="aiEngine === 'byok'"
+                                                class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
                                         </h3>
                                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                                            Menggunakan API Key Anda sendiri dari provider cloud (Google Gemini, OpenAI, Claude, DeepSeek, dll.). Stabil dan tidak membebani server lokal.
+                                            Menggunakan API Key Anda sendiri dari provider cloud (Google Gemini, OpenAI,
+                                            Claude, DeepSeek, dll.).
                                         </p>
                                     </div>
                                 </div>
                                 <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-100/50 px-2 py-0.5 rounded-full">Cloud</span>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-100/50 px-2 py-0.5 rounded-full">Cloud</span>
                                     <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
                                         :class="aiEngine === 'byok' ? 'border-indigo-600' : 'border-slate-300'">
-                                        <div x-show="aiEngine === 'byok'" class="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>
+                                        <div x-show="aiEngine === 'byok'" class="w-2.5 h-2.5 rounded-full bg-indigo-600">
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Card 2: NexaBot AI Server -->
-                            <div @click="selectEngine('nexabot_ai_server')"
+
+                            <!-- Card 3: AI Server Saya -->
+                            <div @click="selectEngine('ai_server_saya')"
                                 class="relative border-2 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-md flex flex-col justify-between"
-                                :class="!canAccessAIServer ? 'border-slate-200 bg-slate-50/50 opacity-70 cursor-not-allowed' : (aiEngine === 'nexabot_ai_server' ? 'border-emerald-600 bg-emerald-50/20' : 'border-slate-200 hover:border-slate-300 bg-white')">
+                                :class="!canAccessAIServer ? 'border-slate-200 bg-slate-50/50 opacity-70 cursor-not-allowed' : (aiEngine === 'ai_server_saya' ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200 hover:border-slate-300 bg-white')">
                                 <div class="flex items-start gap-4">
                                     <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                                        :class="aiEngine === 'nexabot_ai_server' && canAccessAIServer ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500'">
-                                        🖥
+                                        :class="aiEngine === 'ai_server_saya' && canAccessAIServer ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'">
+                                        🖥️
                                     </div>
                                     <div class="flex-grow">
                                         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                            NexaBot AI Server
-                                            <span x-show="aiEngine === 'nexabot_ai_server' && canAccessAIServer" class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+                                            AI Server Saya
+                                            <span x-show="aiEngine === 'ai_server_saya' && canAccessAIServer"
+                                                class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
                                         </h3>
                                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                                            Menghubungkan ke server AI lokal Anda (Ollama, vLLM, Llama.cpp, dll.). 100% gratis biaya token dan data tetap berada di infrastruktur Anda.
+                                            Menggunakan AI yang berjalan di server pribadi pengguna (Ollama/Open
+                                            WebUI/OpenAI Compatible).
                                         </p>
                                         <template x-if="!canAccessAIServer">
                                             <p class="text-[11px] text-rose-600 font-semibold mt-2 flex items-center gap-1">
                                                 ⚠️ Fitur terkunci. Upgrade ke paket AI untuk mengaktifkan kembali.
                                             </p>
                                         </template>
-                                        <template x-if="canAccessAIServer && isAIServerTrial">
-                                            <p class="text-[11px] text-blue-600 font-semibold mt-2">
-                                                ✨ Anda sedang menggunakan trial 1 bulan untuk NexaBot AI Server.
+                                    </div>
+                                </div>
+                                <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-100/50 px-2 py-0.5 rounded-full">Server
+                                        Pribadi</span>
+                                    <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
+                                        :class="!canAccessAIServer ? 'border-slate-300 bg-slate-100' : (aiEngine === 'ai_server_saya' ? 'border-blue-600' : 'border-slate-300')">
+                                        <div x-show="aiEngine === 'ai_server_saya' && canAccessAIServer"
+                                            class="w-2.5 h-2.5 rounded-full bg-blue-600"></div>
+                                        <div x-show="!canAccessAIServer"
+                                            class="w-2.5 h-2.5 flex items-center justify-center"><span
+                                                class="text-[10px]">🔒</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card 4: AI 9Router -->
+                            <div @click="selectEngine('ai_9router')"
+                                class="relative border-2 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-md flex flex-col justify-between"
+                                :class="!canAccessAIServer ? 'border-slate-200 bg-slate-50/50 opacity-70 cursor-not-allowed' : (aiEngine === 'ai_9router' ? 'border-purple-600 bg-purple-50/20' : 'border-slate-200 hover:border-slate-300 bg-white')">
+                                <div class="flex items-start gap-4">
+                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
+                                        :class="aiEngine === 'ai_9router' && canAccessAIServer ? 'bg-purple-100 text-purple-600' : 'bg-slate-100 text-slate-500'">
+                                        🌐
+                                    </div>
+                                    <div class="flex-grow">
+                                        <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                                            AI 9Router
+                                            <span x-show="aiEngine === 'ai_9router' && canAccessAIServer"
+                                                class="w-2 h-2 rounded-full bg-purple-600 animate-ping"></span>
+                                        </h3>
+                                        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                                            Menggunakan AI Router milik Nexa.
+                                        </p>
+                                        <template x-if="!canAccessAIServer">
+                                            <p class="text-[11px] text-rose-600 font-semibold mt-2 flex items-center gap-1">
+                                                ⚠️ Fitur terkunci. Upgrade ke paket AI untuk mengaktifkan kembali.
                                             </p>
                                         </template>
                                     </div>
                                 </div>
                                 <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100/50 px-2 py-0.5 rounded-full">Local AI</span>
-                                        <template x-if="!canAccessAIServer">
-                                            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-rose-100/50 px-2 py-0.5 rounded-full">Locked</span>
-                                        </template>
-                                        <template x-if="canAccessAIServer && isAIServerTrial">
-                                            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-100/50 px-2 py-0.5 rounded-full" x-text="'Trial: ' + aiServerTrialDaysLeft + ' Hari Lagi'"></span>
-                                        </template>
-                                        <template x-if="canAccessAIServer && !isAIServerTrial">
-                                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600 bg-purple-100/50 px-2 py-0.5 rounded-full">Premium</span>
-                                        </template>
-                                    </div>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-wider text-purple-600 bg-purple-100/50 px-2 py-0.5 rounded-full">Nexa
+                                        Router</span>
                                     <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                                        :class="!canAccessAIServer ? 'border-slate-300 bg-slate-100' : (aiEngine === 'nexabot_ai_server' ? 'border-emerald-600' : 'border-slate-300')">
-                                        <div x-show="aiEngine === 'nexabot_ai_server' && canAccessAIServer" class="w-2.5 h-2.5 rounded-full bg-emerald-600"></div>
-                                        <div x-show="!canAccessAIServer" class="w-2.5 h-2.5 flex items-center justify-center"><span class="text-[10px]">🔒</span></div>
+                                        :class="!canAccessAIServer ? 'border-slate-300 bg-slate-100' : (aiEngine === 'ai_9router' ? 'border-purple-600' : 'border-slate-300')">
+                                        <div x-show="aiEngine === 'ai_9router' && canAccessAIServer"
+                                            class="w-2.5 h-2.5 rounded-full bg-purple-600"></div>
+                                        <div x-show="!canAccessAIServer"
+                                            class="w-2.5 h-2.5 flex items-center justify-center"><span
+                                                class="text-[10px]">🔒</span></div>
                                     </div>
                                 </div>
                             </div>
@@ -132,7 +170,8 @@
                     </div>
 
                     <!-- SECTION 1: AI Provider Selection -->
-                    <div x-show="aiEngine === 'byok'" x-transition class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
+                    <div x-show="aiEngine === 'byok'" x-transition
+                        class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
                         <div
                             class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 rounded-t-2xl">
                         </div>
@@ -248,8 +287,8 @@
                     </div>
 
                     <!-- SECTION 2: API Key Configuration -->
-                    <div x-show="aiEngine === 'byok' && selectedProvider" class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm"
-                        x-transition>
+                    <div x-show="aiEngine === 'byok' && selectedProvider"
+                        class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm" x-transition>
                         <h2 class="text-xl font-bold text-slate-900 mb-5 flex items-center gap-2">
                             <i data-lucide="key-round" class="w-5 h-5 text-emerald-600"></i>
                             2. Configure API Key
@@ -257,11 +296,18 @@
 
                         <div class="space-y-4">
                             <!-- Limit Warning Banner -->
-                            <div x-show="hasReachedLimit()" x-transition class="p-4 bg-amber-50/70 border border-amber-200/80 rounded-xl text-amber-800 text-xs flex items-start gap-2.5 mb-4 shadow-sm">
-                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5 animate-pulse"></i>
+                            <div x-show="hasReachedLimit()" x-transition
+                                class="p-4 bg-amber-50/70 border border-amber-200/80 rounded-xl text-amber-800 text-xs flex items-start gap-2.5 mb-4 shadow-sm">
+                                <i data-lucide="alert-triangle"
+                                    class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5 animate-pulse"></i>
                                 <div>
-                                    <span class="font-bold block text-sm mb-0.5 text-amber-900">Batas Provider Tercapai</span>
-                                    Anda memiliki <span class="font-bold text-slate-900" x-text="Object.keys(connections).length"></span> koneksi aktif dari maksimal <span class="font-bold text-slate-900" x-text="providerLimit"></span> yang diperbolehkan. Silakan hapus koneksi provider lain terlebih dahulu untuk menyimpan koneksi <span class="font-bold text-emerald-700" x-text="getCurrentProviderName()"></span>.
+                                    <span class="font-bold block text-sm mb-0.5 text-amber-900">Batas Provider
+                                        Tercapai</span>
+                                    Anda memiliki <span class="font-bold text-slate-900"
+                                        x-text="Object.keys(connections).length"></span> koneksi aktif dari maksimal <span
+                                        class="font-bold text-slate-900" x-text="providerLimit"></span> yang diperbolehkan.
+                                    Silakan hapus koneksi provider lain terlebih dahulu untuk menyimpan koneksi <span
+                                        class="font-bold text-emerald-700" x-text="getCurrentProviderName()"></span>.
                                 </div>
                             </div>
 
@@ -274,25 +320,24 @@
                                     class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm">
                             </div>
 
-                             <!-- API Key Input -->
-                             <div x-show="selectedProvider !== 'ollama'" x-transition>
-                                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">🔑
-                                     API Key</label>
-                                 <div class="relative">
-                                     <input type="text" x-model="apiKey"
-                                         placeholder="Paste your API key here"
-                                         autocomplete="off"
-                                         :style="showKey ? '' : '-webkit-text-security: disc; text-security: disc;'"
-                                         class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
+                            <!-- API Key Input -->
+                            <div x-show="selectedProvider !== 'ollama'" x-transition>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">🔑
+                                    API Key</label>
+                                <div class="relative">
+                                    <input type="text" x-model="apiKey" placeholder="Paste your API key here"
+                                        autocomplete="off"
+                                        :style="showKey ? '' : '-webkit-text-security: disc; text-security: disc;'"
+                                        class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm font-mono transition shadow-sm">
 
-                                     <button type="button" @click="showKey = !showKey"
-                                         class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
-                                         <i :data-lucide="showKey ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
-                                     </button>
-                                 </div>
-                                 <p class="text-[11px] text-slate-500 mt-1.5">Your API key is encrypted and stored securely
-                                 </p>
-                             </div>
+                                    <button type="button" @click="showKey = !showKey"
+                                        class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 transition">
+                                        <i :data-lucide="showKey ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1.5">Your API key is encrypted and stored securely
+                                </p>
+                            </div>
                         </div>
 
                         <!-- Action Buttons and Status -->
@@ -422,8 +467,8 @@
                                 <button type="button"
                                     class="w-full border rounded-lg p-4 flex items-start justify-between gap-4 transition-all duration-200"
                                     :class="[
-                                                isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'
-                                            ]" @click="selectModel(model.id)">
+                                                    isActiveModel(model.id) ? 'bg-emerald-50/50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'
+                                                ]" @click="selectModel(model.id)">
 
                                     <div class="flex items-start gap-3 flex-1 text-left">
                                         <div class="w-5 h-5 rounded-full flex items-center justify-center border flex-shrink-0 mt-0.5"
@@ -491,29 +536,37 @@
                     </div>
 
                     <!-- SECTION: Local AI Server Settings -->
-                    <div x-show="aiEngine === 'nexabot_ai_server'" x-transition
+                    <div x-show="isLocalEngine()" x-transition
                         class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
-                        <div class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 rounded-t-2xl"></div>
-                        
+                        <div
+                            class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 rounded-t-2xl">
+                        </div>
+
                         <div class="flex justify-between items-center mb-5">
                             <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
                                 <i data-lucide="server" class="w-5 h-5 text-emerald-600"></i>
-                                Local AI Server Configuration
+                                <span
+                                    x-text="aiEngine === 'ai_9router' ? 'Konfigurasi AI 9Router' : 'Konfigurasi AI Server Saya'"></span>
                             </h2>
                             <button type="button" @click="validateLocalServer()" :disabled="localValidating"
                                 class="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
                                 title="Re-check Connection">
-                                <i data-lucide="refresh-cw" class="w-4 h-4" :class="localValidating ? 'animate-spin' : ''"></i>
+                                <i data-lucide="refresh-cw" class="w-4 h-4"
+                                    :class="localValidating ? 'animate-spin' : ''"></i>
                             </button>
                         </div>
 
                         <div class="space-y-4">
-                            <!-- Background Local Server Info -->
-                            <div class="p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs text-slate-600 flex items-start gap-3">
+                            <!-- Helper Info Banner -->
+                            <div
+                                class="p-4 bg-slate-50 border border-slate-100 rounded-xl text-xs text-slate-600 flex items-start gap-3">
                                 <i data-lucide="info" class="w-4.5 h-4.5 text-emerald-600 mt-0.5 flex-shrink-0"></i>
                                 <div>
-                                    <p class="font-semibold text-slate-800 mb-0.5">Automated Local AI Server Connection</p>
-                                    <p>Menghubungkan ke NexaBot AI Server lokal di latar belakang secara otomatis.</p>
+                                    <p class="font-semibold text-slate-800 mb-0.5"
+                                        x-text="aiEngine === 'ai_9router' ? 'AI 9Router Nexa' : (aiEngine === 'ai_server_saya' ? 'AI Server Saya (Ollama)' : 'AI Nexa Server')">
+                                    </p>
+                                    <p x-show="aiEngine === 'ai_9router'">Seluruh request AI dikirim secara aman melalui router terpusat Nexa menggunakan format OpenAI Compatible API.</p>
+                                    <p x-show="aiEngine === 'ai_server_saya'">Terhubung langsung ke server AI pribadi (Ollama) yang berjalan di server Anda.</p>
                                 </div>
                             </div>
 
@@ -523,76 +576,83 @@
                                 <div class="flex items-start gap-3">
                                     <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0"
                                         :class="localStatus === 'connected' ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'">
-                                        <i :data-lucide="localStatus === 'connected' ? 'check-circle' : 'alert-circle'" class="w-4 h-4"></i>
+                                        <i :data-lucide="localStatus === 'connected' ? 'check-circle' : 'alert-circle'"
+                                            class="w-4 h-4"></i>
                                     </div>
                                     <div class="flex-1 min-w-0">
-                                        <p class="font-semibold text-sm text-slate-800" :class="localStatus === 'connected' ? 'text-slate-800' : 'text-red-700'" x-text="localStatusMessage"></p>
-                                        <p x-show="localStatus === 'connected'" class="text-slate-500 text-xs mt-0.5" x-text="'Found ' + localModels.length + ' model(s) installed on the server.'"></p>
+                                        <p class="font-semibold text-sm text-slate-800"
+                                            :class="localStatus === 'connected' ? 'text-slate-800' : 'text-red-700'"
+                                            x-text="localStatusMessage"></p>
+                                        <p x-show="localStatus === 'connected'" class="text-slate-500 text-xs mt-0.5"
+                                            x-text="'Ditemukan ' + localModels.length + ' model terinstall di server.'"></p>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Model Selection Dropdown -->
-                            <template x-if="localStatus === 'connected' && localModels.length > 0">
-                                <div class="mt-4">
-                                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">🎯 Select Local Model</label>
-                                    <div class="relative" x-data="{ isOpen: false }" @click.away="isOpen = false">
-                                        <!-- Custom Dropdown select trigger -->
-                                        <button type="button" @click="isOpen = !isOpen"
-                                            class="w-full px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 text-sm transition shadow-sm font-semibold flex justify-between items-center text-left">
-                                            <span x-text="localServerModel ? localServerModel : '-- Pilih Model --'"></span>
-                                            <svg class="w-4 h-4 text-slate-400 transition-transform duration-200"
-                                                :class="isOpen ? 'transform rotate-180' : ''" fill="none"
-                                                stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M19 9l-7 7-7-7" />
-                                            </svg>
-                                        </button>
-
-                                        <!-- Dropdown options panel -->
-                                        <div x-show="isOpen" x-transition:enter="transition ease-out duration-100"
-                                            x-transition:enter-start="transform opacity-0 scale-95"
-                                            x-transition:enter-end="transform opacity-100 scale-100"
-                                            x-transition:leave="transition ease-in duration-75"
-                                            x-transition:leave-start="transform opacity-100 scale-100"
-                                            x-transition:leave-end="transform opacity-0 scale-95"
-                                            class="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto p-1.5 space-y-0.5"
-                                            style="display: none;">
-
-                                            <button type="button" @click="localServerModel = ''; isOpen = false; saveLocalServer();"
-                                                class="w-full text-left px-3 py-2 rounded-md text-xs hover:bg-slate-50 transition text-slate-500 italic">
-                                                -- Pilih Model --
-                                            </button>
-
-                                            <template x-for="model in localModels" :key="model.id">
-                                                <button type="button" @click="localServerModel = model.id; isOpen = false; saveLocalServer();"
-                                                    class="w-full text-left px-3 py-2 rounded-md text-xs hover:bg-slate-50 transition flex items-center justify-between"
-                                                    :class="model.id === localServerModel ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-700'">
-                                                    <span x-text="model.name + ' (' + model.id + ')'"></span>
-                                                    <svg x-show="model.id === localServerModel"
-                                                        class="w-3.5 h-3.5 text-emerald-500" fill="none"
-                                                        stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2" d="M5 13l4 4L19 7" />
-                                                    </svg>
-                                                </button>
-                                            </template>
+                            <!-- Model Selection Dropdown (Only for AI Server Saya & AI Nexa) -->
+                            <div x-show="aiEngine === 'ai_server_saya' || aiEngine === 'ai_nexa'">
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">🎯 Model AI Terdaftar</label>
+                                <div class="relative" x-data="{ isOpen: false }" @click.away="isOpen = false">
+                                    <button type="button" @click="isOpen = !isOpen"
+                                        class="w-full px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-800 text-sm font-semibold transition flex items-center justify-between shadow-sm">
+                                        <div class="flex items-center gap-2 truncate">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            <span class="truncate font-mono text-slate-900" x-text="localServerModel || '-- Pilih Model AI --'"></span>
                                         </div>
+                                        <div class="flex items-center gap-1.5 text-slate-400">
+                                            <span class="text-xs font-normal" x-text="localModels.length > 0 ? localModels.length + ' model' : 'pilihan model'"></span>
+                                            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200" :class="isOpen ? 'rotate-180' : ''"></i>
+                                        </div>
+                                    </button>
+
+                                    <div x-show="isOpen" x-transition
+                                        class="absolute left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                                        <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 flex justify-between items-center mb-1">
+                                            <span>Model Terdaftar</span>
+                                            <span x-text="getAvailableModels().length + ' Tersedia'"></span>
+                                        </div>
+                                        <template x-for="model in getAvailableModels()" :key="model.id">
+                                            <button type="button"
+                                                @click="localServerModel = model.id; isOpen = false; saveLocalServer(true);"
+                                                class="w-full text-left px-3 py-2.5 rounded-lg text-xs hover:bg-emerald-50 hover:text-emerald-700 transition flex items-center justify-between group"
+                                                :class="model.id === localServerModel ? 'bg-emerald-50/80 text-emerald-800 font-bold' : 'text-slate-700'">
+                                                <div class="flex items-center gap-2 truncate">
+                                                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 flex-shrink-0"></i>
+                                                    <span class="truncate font-mono" x-text="model.name || model.id"></span>
+                                                </div>
+                                                <i data-lucide="check" class="w-4 h-4 text-emerald-600 flex-shrink-0" x-show="model.id === localServerModel"></i>
+                                            </button>
+                                        </template>
                                     </div>
-                                    <p class="text-[11px] text-slate-500 mt-1.5">Model yang dipilih akan digunakan oleh engine NexaBot AI Server.</p>
                                 </div>
-                            </template>
+                                <p class="text-[11px] text-slate-500 mt-1.5">Klik dropdown di atas untuk memilih model Ollama yang terdaftar di server Anda.</p>
+                            </div>
+
+                            <!-- 9Router Info Box (Model Auto Managed) -->
+                            <div x-show="aiEngine === 'ai_9router'" class="p-4 bg-emerald-50/60 border border-emerald-100 rounded-xl text-xs text-emerald-800 flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0 font-bold text-sm">⚡</div>
+                                <div>
+                                    <p class="font-bold text-emerald-900 mb-0.5">Pemilihan Model Diatur Otomatis oleh 9Router</p>
+                                    <p class="text-emerald-700 text-[11px]">Seluruh request AI akan secara otomatis di-routing ke model paling optimal dan responsif oleh AI 9Router Nexa. Anda tidak perlu memilih model secara manual.</p>
+                                </div>
+                            </div>
+
+
                         </div>
 
                         <!-- Action Buttons -->
-                        <div class="pt-4 border-t border-slate-100 mt-5">
-                            <div class="flex justify-end gap-2">
-                                <button type="button" @click="saveLocalServer()" :disabled="localValidating || !localServerModel"
-                                    class="px-5 py-2.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 disabled:cursor-not-allowed transition border border-transparent shadow-sm flex items-center gap-1.5">
-                                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                                    Save Server Settings
-                                </button>
-                            </div>
+                        <div class="pt-4 border-t border-slate-100 mt-5 flex items-center justify-between">
+                            <button type="button" @click="validateLocalServer()" :disabled="localValidating"
+                                class="px-4 py-2.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-50 transition shadow-sm flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"
+                                    :class="localValidating ? 'animate-spin' : ''"></i>
+                                Cek Koneksi & Muat Model
+                            </button>
+                            <button type="button" @click="saveLocalServer()" :disabled="localValidating"
+                                class="px-5 py-2.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 disabled:cursor-not-allowed transition border border-transparent shadow-sm flex items-center gap-1.5">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                Simpan Konfigurasi AI Lokal
+                            </button>
                         </div>
                     </div>
 
@@ -655,8 +715,7 @@
                                             API Key</label>
                                         <div class="relative">
                                             <input type="text" x-model="fallbackApiKey"
-                                                placeholder="Paste fallback API key here"
-                                                autocomplete="off"
+                                                placeholder="Paste fallback API key here" autocomplete="off"
                                                 :style="showKey ? '' : '-webkit-text-security: disc; text-security: disc;'"
                                                 class="w-full pl-4 pr-12 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm font-mono transition shadow-sm">
                                             <button type="button" @click="showKey = !showKey"
@@ -950,22 +1009,29 @@
                                         <span class="text-[10px] text-slate-500 mt-1.5 block">Seconds (0–60)</span>
                                     </div>
                                 </div>
-                                
+
                                 <!-- CS Suggestions Toggle Option -->
                                 <div class="pt-4 border-t border-slate-100">
-                                    <div class="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
+                                    <div
+                                        class="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
                                         <div class="flex items-start gap-3">
-                                            <div class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0 mt-0.5">
+                                            <div
+                                                class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0 mt-0.5">
                                                 <i data-lucide="sparkles" class="w-4 h-4"></i>
                                             </div>
                                             <div>
-                                                <p class="text-sm font-semibold text-slate-800">Saran Balasan AI (Asisten CS)</p>
-                                                <p class="text-xs text-slate-500 mt-0.5 font-medium">Tampilkan rekomendasi draf balasan pesan otomatis dari AI di Inbox untuk membantu Agen CS membalas cepat.</p>
+                                                <p class="text-sm font-semibold text-slate-800">Saran Balasan AI (Asisten
+                                                    CS)</p>
+                                                <p class="text-xs text-slate-500 mt-0.5 font-medium">Tampilkan rekomendasi
+                                                    draf balasan pesan otomatis dari AI di Inbox untuk membantu Agen CS
+                                                    membalas cepat.</p>
                                             </div>
                                         </div>
                                         <label class="relative inline-flex items-center cursor-pointer">
                                             <input type="checkbox" x-model="isSuggestionsEnabled" class="sr-only peer">
-                                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                            <div
+                                                class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600">
+                                            </div>
                                         </label>
                                     </div>
                                 </div>
@@ -1016,8 +1082,8 @@
                                         :key="tpl.id">
                                         <div class="relative border rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-200"
                                             :class="tpl.is_accessible
-                                                                ? (activeTemplateId === tpl.id ? 'border-emerald-400 bg-emerald-50/50 shadow-sm' : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm')
-                                                                : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'">
+                                                                    ? (activeTemplateId === tpl.id ? 'border-emerald-400 bg-emerald-50/50 shadow-sm' : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm')
+                                                                    : 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'">
 
                                             <!-- Active badge -->
                                             <span x-show="activeTemplateId === tpl.id"
@@ -1633,16 +1699,18 @@
                 fallbackModel: @json($aiSetting->fallback_model ?? ''),
                 fallbackApiKey: @json($aiSetting->fallback_api_key ? '••••••••••••••••' : ''),
                 fallbackBaseUrl: @json($aiSetting->fallback_base_url ?? ''),
-                
+
                 // Engine Selection & Local Server configurations
                 aiEngine: @json($aiSetting->ai_engine ?? 'byok'),
-                localServerUrl: 'http://100.100.10.10:11434',
+                localServerUrl: @json($aiSetting->local_server_url ?? 'http://100.100.10.10:11434'),
+                localServerKey: @json($aiSetting->local_server_key ?? ''),
                 localServerModel: @json($aiSetting->local_server_model ?? ''),
                 savedLocalServerModel: @json($aiSetting->local_server_model ?? ''),
                 localValidating: false,
                 localStatus: '',
                 localStatusMessage: '',
                 localModels: [],
+                showAdvancedLocal: false,
                 isSavingFallback: false,
                 fallbackValidationStatus: '',
                 fallbackModelsList: [],
@@ -1783,9 +1851,21 @@
                         this.fallbackModelsList = list;
                     }
 
-                    if (this.aiEngine === 'nexabot_ai_server') {
+                    if (this.isLocalEngine()) {
+                        if (this.aiEngine === 'ai_9router') {
+                            if (!this.localServerUrl) this.localServerUrl = 'http://100.100.10.10:20128/v1';
+                            if (!this.localServerKey) this.localServerKey = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+                        } else if (this.aiEngine === 'ai_server_saya') {
+                            if (!this.localServerUrl) this.localServerUrl = 'http://localhost:11434/v1';
+                        } else {
+                            if (!this.localServerUrl) this.localServerUrl = 'http://100.100.10.10:11434';
+                        }
                         this.validateLocalServer();
                     }
+                },
+
+                isLocalEngine() {
+                    return ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'].includes(this.aiEngine);
                 },
 
                 getCurrentProviderName() {
@@ -1896,8 +1976,11 @@
                 },
 
                 getActiveModelLabel() {
-                    if (this.aiEngine === 'nexabot_ai_server') {
-                        return this.localServerModel ? 'Local: ' + this.localServerModel : 'Local AI (No Model Selected)';
+                    if (this.aiEngine === 'ai_9router') {
+                        return 'AI 9Router (Auto-Routed Model)';
+                    }
+                    if (['nexabot_ai_server', 'ai_nexa', 'ai_server_saya'].includes(this.aiEngine)) {
+                        return this.localServerModel ? 'AI Server: ' + this.localServerModel : 'AI Server Saya (Active)';
                     }
                     if (!this.selectedProvider || !this.connections[this.selectedProvider]) {
                         return 'No provider selected';
@@ -2554,45 +2637,39 @@
                 },
 
                 async selectEngine(engine) {
-                    if (engine === 'nexabot_ai_server' && !this.canAccessAIServer) {
-                        alert('Upgrade paket Anda! Fitur NexaBot AI Server hanya tersedia untuk paket dengan AI, atau masa trial 1 bulan Anda telah berakhir.');
+                    if (engine !== 'byok' && !this.canAccessAIServer) {
+                        alert('Upgrade paket Anda! Fitur AI Lokal hanya tersedia untuk paket dengan AI, atau masa trial 1 bulan Anda telah berakhir.');
                         return;
                     }
                     this.aiEngine = engine;
-                    if (engine === 'nexabot_ai_server' && this.localModels.length === 0) {
+
+                    if (engine === 'ai_9router') {
+                        if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:11434' || this.localServerUrl === 'http://localhost:11434/v1') {
+                            this.localServerUrl = 'http://100.100.10.10:20128/v1';
+                        }
+                        if (!this.localServerKey) {
+                            this.localServerKey = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+                        }
+                    } else if (engine === 'ai_server_saya') {
+                        if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:20128/v1' || this.localServerUrl.includes('localhost')) {
+                            this.localServerUrl = 'http://100.100.10.10:11434';
+                        }
+                    } else if (engine === 'ai_nexa' || engine === 'nexabot_ai_server') {
+                        if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:20128/v1' || this.localServerUrl.includes('localhost')) {
+                            this.localServerUrl = 'http://100.100.10.10:11434';
+                        }
+                    }
+
+                    if (this.isLocalEngine()) {
                         this.validateLocalServer();
                     }
-                    try {
-                        const response = await fetch('{{ route("dashboard.ai-settings.local-server.save") }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                            },
-                            body: JSON.stringify({
-                                ai_engine: this.aiEngine,
-                                local_server_url: this.localServerUrl,
-                                local_server_model: this.localServerModel
-                            })
-                        });
-                        const data = await response.json();
-                        if (data.status === 'success') {
-                            console.log('AI Engine switched to ' + engine);
-                        } else {
-                            alert(data.message || 'Gagal mengubah AI Engine.');
-                            this.aiEngine = 'byok';
-                        }
-                    } catch (e) {
-                        console.error('Error saving engine selection:', e);
-                    }
+                    this.saveLocalServer(true);
                 },
 
                 async validateLocalServer() {
-                    if (!this.localServerUrl) return;
                     this.localValidating = true;
                     this.localStatus = 'validating';
-                    this.localStatusMessage = 'Connecting to Local AI Server...';
+                    this.localStatusMessage = 'Menghubungkan ke Server AI...';
 
                     try {
                         const response = await fetch('{{ route("dashboard.ai-settings.local-server.validate") }}', {
@@ -2603,7 +2680,9 @@
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
                             },
                             body: JSON.stringify({
-                                local_server_url: this.localServerUrl
+                                ai_engine: this.aiEngine,
+                                local_server_url: this.localServerUrl,
+                                local_server_key: this.localServerKey
                             })
                         });
                         const data = await response.json();
@@ -2612,26 +2691,26 @@
                             this.localStatus = 'connected';
                             this.localStatusMessage = data.message;
                             this.localModels = data.models || [];
-                            
+
                             this.$nextTick(() => {
                                 setTimeout(() => {
                                     if (this.savedLocalServerModel && this.localModels.some(m => m.id === this.savedLocalServerModel)) {
                                         this.localServerModel = this.savedLocalServerModel;
                                     } else if (this.localModels.length > 0) {
                                         this.localServerModel = this.localModels[0].id;
-                                        this.saveLocalServer();
+                                        this.saveLocalServer(true);
                                     }
                                 }, 100);
                             });
                         } else {
                             this.localStatus = 'offline';
-                            this.localStatusMessage = data.message || 'Cannot reach local server.';
+                            this.localStatusMessage = data.message || 'Tidak dapat terhubung ke server.';
                             this.localModels = [];
                         }
                     } catch (e) {
                         this.localValidating = false;
                         this.localStatus = 'offline';
-                        this.localStatusMessage = 'Connection failed: ' + e.message;
+                        this.localStatusMessage = 'Koneksi gagal: ' + e.message;
                         this.localModels = [];
                     }
                     this.$nextTick(() => {
@@ -2641,7 +2720,7 @@
                     });
                 },
 
-                async saveLocalServer() {
+                async saveLocalServer(quiet = false) {
                     this.localValidating = true;
                     try {
                         const response = await fetch('{{ route("dashboard.ai-settings.local-server.save") }}', {
@@ -2654,6 +2733,7 @@
                             body: JSON.stringify({
                                 ai_engine: this.aiEngine,
                                 local_server_url: this.localServerUrl,
+                                local_server_key: this.localServerKey,
                                 local_server_model: this.localServerModel
                             })
                         });
@@ -2661,14 +2741,45 @@
                         this.localValidating = false;
                         if (data.status === 'success') {
                             this.savedLocalServerModel = this.localServerModel;
-                            alert('Local AI Server configuration saved successfully!');
+                            if (!quiet) {
+                                alert('✓ Konfigurasi AI Engine berhasil disimpan!');
+                            }
                         } else {
-                            alert(data.message || 'Failed to save configuration.');
+                            if (!quiet) {
+                                alert(data.message || 'Gagal menyimpan konfigurasi.');
+                            }
                         }
                     } catch (e) {
                         this.localValidating = false;
-                        alert('Network error saving configuration.');
+                        if (!quiet) {
+                            alert('Terjadi kesalahan koneksi saat menyimpan konfigurasi.');
+                        }
                     }
+                },
+
+                getAvailableModels() {
+                    const defaults = [
+                        { id: 'gemma4:e2b', name: 'gemma4:e2b (Ollama)' },
+                        { id: 'groq/llama-3.3-70b-versatile', name: 'groq/llama-3.3-70b-versatile (9Router)' },
+                        { id: 'gemini/gemini-3-flash-preview', name: 'gemini/gemini-3-flash-preview (9Router)' },
+                        { id: 'qwen2.5:0.5b-16k', name: 'qwen2.5:0.5b-16k (Ollama)' },
+                        { id: 'qwen2.5:0.5b', name: 'qwen2.5:0.5b (Ollama)' },
+                        { id: 'gemma2:9b', name: 'gemma2:9b' },
+                        { id: 'llama3:8b', name: 'llama3:8b' }
+                    ];
+
+                    let list = [];
+                    if (this.localModels && this.localModels.length > 0) {
+                        list = [...this.localModels];
+                    } else {
+                        list = [...defaults];
+                    }
+
+                    if (this.localServerModel && !list.some(m => m.id === this.localServerModel)) {
+                        list.unshift({ id: this.localServerModel, name: this.localServerModel });
+                    }
+
+                    return list;
                 },
 
                 clearChat() {

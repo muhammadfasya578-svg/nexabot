@@ -88,6 +88,19 @@ class ExecuteWorkflowJob implements ShouldQueue
                     'completed_at' => now(),
                     'execution_time' => now()->diffInMilliseconds($execution->started_at)
                 ]);
+
+                // Safety Net Fallback: If workflow failed and was triggered by a message, dispatch ProcessAIAutoReplyJob as fallback
+                if (!empty($this->context['message_id'])) {
+                    try {
+                        $inboundMsg = \App\Models\Message::find($this->context['message_id']);
+                        if ($inboundMsg && $this->automation->user?->aiSetting?->is_enabled) {
+                            Log::info("ExecuteWorkflowJob: Workflow failed for message {$inboundMsg->id}. Dispatching ProcessAIAutoReplyJob safety net fallback.");
+                            \App\Jobs\ProcessAIAutoReplyJob::dispatch($inboundMsg);
+                        }
+                    } catch (\Exception $fallbackErr) {
+                        Log::error("ExecuteWorkflowJob safety net fallback error: " . $fallbackErr->getMessage());
+                    }
+                }
             }
         } finally {
             \Illuminate\Support\Facades\Cache::forget("workflow_in_progress_{$this->automation->id}_{$contactId}");

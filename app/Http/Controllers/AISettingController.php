@@ -981,33 +981,46 @@ class AISettingController extends Controller
     {
         $this->ensureSchemaMigrated();
         $request->validate([
-            'local_server_url' => 'nullable|url',
+            'local_server_url' => 'nullable|string',
+            'local_server_key' => 'nullable|string',
+            'ai_engine' => 'nullable|string',
         ]);
 
-        $url = $request->input('local_server_url') ?: 'http://100.100.10.10:11434';
+        $aiEngine = $request->input('ai_engine', 'ai_nexa');
+        $url = $request->input('local_server_url');
+        $apiKey = $request->input('local_server_key');
+
+        if ($aiEngine === 'ai_9router') {
+            $url = ($url && !str_contains($url, 'localhost')) ? $url : 'http://100.100.10.10:20128/v1';
+            $apiKey = $apiKey ?: 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+        } else {
+            // For ai_server_saya and ai_nexa, use local Ollama host endpoint
+            $url = ($url && !str_contains($url, 'localhost')) ? $url : 'http://100.100.10.10:11434';
+        }
+
         $serverService = app(\App\Services\AI\AiServerService::class);
 
         try {
-            $isOnline = $serverService->checkStatus($url);
+            $isOnline = $serverService->checkStatus($url, $apiKey);
             if (!$isOnline) {
                 return response()->json([
                     'status' => 'offline',
-                    'message' => 'Cannot reach the Local AI Server. Make sure it is running and CORS is enabled.',
+                    'message' => 'Tidak dapat terhubung ke AI Server. Pastikan server berjalan dan URL/Port sudah benar.',
                     'models' => [],
                 ]);
             }
 
-            $models = $serverService->getInstalledModels($url);
+            $models = $serverService->getInstalledModels($url, $apiKey);
 
             return response()->json([
                 'status' => 'connected',
                 'models' => $models,
-                'message' => 'Connected successfully to Local AI Server.',
+                'message' => 'Terhubung ke AI Server.',
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'offline',
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => 'Koneksi gagal: ' . $e->getMessage(),
                 'models' => [],
             ]);
         }
@@ -1020,27 +1033,43 @@ class AISettingController extends Controller
     {
         $this->ensureSchemaMigrated();
         $request->validate([
-            'ai_engine' => 'required|in:byok,nexabot_ai_server',
-            'local_server_url' => 'nullable|url',
-            'local_server_model' => 'required_if:ai_engine,nexabot_ai_server|nullable|string',
+            'ai_engine' => 'required|in:byok,nexabot_ai_server,ai_nexa,ai_server_saya,ai_9router',
+            'local_server_url' => 'nullable|string',
+            'local_server_key' => 'nullable|string',
+            'local_server_model' => 'nullable|string',
         ]);
 
         try {
             $user = Auth::user();
             
-            if ($request->input('ai_engine') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
+            if ($request->input('ai_engine') !== 'byok' && !$user->canAccessAIServer()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Fitur NexaBot AI Server hanya tersedia untuk pengguna dengan AI Add-on Subscription yang aktif.'
+                    'message' => 'Fitur AI Lokal hanya tersedia untuk pengguna dengan AI Add-on Subscription yang aktif.'
                 ], 403);
             }
 
             $aiSetting = $user->aiSetting ?? $this->createDefaultSettings($user);
 
-            $aiSetting->ai_engine = $request->input('ai_engine');
-            
-            if ($aiSetting->ai_engine === 'nexabot_ai_server') {
+            $engine = $request->input('ai_engine');
+            $aiSetting->ai_engine = $engine;
+
+            if ($engine === 'ai_9router') {
+                $aiSetting->local_server_url = 'http://100.100.10.10:20128/v1';
+                $aiSetting->local_server_key = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+                $modelInput = $request->input('local_server_model');
+                if (!$modelInput || $modelInput === 'auto' || str_contains($modelInput, 'z-ai') || str_contains($modelInput, 'Tg/')) {
+                    $aiSetting->local_server_model = 'groq/llama-3.3-70b-versatile';
+                } else {
+                    $aiSetting->local_server_model = $modelInput;
+                }
+            } elseif ($engine === 'ai_server_saya') {
+                $aiSetting->local_server_url = $request->input('local_server_url');
+                $aiSetting->local_server_key = $request->input('local_server_key');
+                $aiSetting->local_server_model = $request->input('local_server_model');
+            } elseif ($engine === 'ai_nexa' || $engine === 'nexabot_ai_server') {
                 $aiSetting->local_server_url = $request->input('local_server_url') ?: 'http://100.100.10.10:11434';
+                $aiSetting->local_server_key = $request->input('local_server_key');
                 $aiSetting->local_server_model = $request->input('local_server_model');
             }
 
@@ -1049,19 +1078,20 @@ class AISettingController extends Controller
             \App\Services\AuditLogger::log('Mengubah AI Engine', 'ai', [
                 'ai_engine' => $aiSetting->ai_engine,
                 'local_server_url' => $aiSetting->local_server_url,
+                'local_server_key' => $aiSetting->local_server_key,
                 'local_server_model' => $aiSetting->local_server_model,
             ]);
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'AI Engine selection saved successfully.',
+                'message' => 'Pengaturan AI Engine berhasil disimpan.',
                 'data' => $aiSetting,
             ]);
         } catch (\Exception $e) {
             Log::error('Save AI engine config error: ' . $e->getMessage());
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to save configuration: ' . $e->getMessage(),
+                'message' => 'Gagal menyimpan konfigurasi: ' . $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ], 500);
         }
@@ -1098,13 +1128,16 @@ class AISettingController extends Controller
             }
         }
 
-        // Auto-update any existing localhost/null server urls to the new default IP
-        try {
-            \App\Models\AISetting::where('local_server_url', 'http://localhost:11434')
-                ->orWhereNull('local_server_url')
-                ->update(['local_server_url' => 'http://100.100.10.10:11434']);
-        } catch (\Exception $e) {
-            // Ignore if column/table doesn't exist
+        // Auto-migrate column 'local_server_key' if not exists
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'local_server_key')) {
+            try {
+                \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
+                    $table->string('local_server_key')->nullable();
+                });
+                \Illuminate\Support\Facades\Log::info('Migration: Added local_server_key to ai_settings table successfully.');
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Migration failed for local_server_key: ' . $e->getMessage());
+            }
         }
     }
 }

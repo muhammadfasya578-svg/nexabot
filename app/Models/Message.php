@@ -49,6 +49,15 @@ class Message extends Model
         'delivered_at' => 'datetime',
     ];
 
+    protected $appends = [
+        'is_from_me',
+    ];
+
+    public function getIsFromMeAttribute(): bool
+    {
+        return $this->direction === 'outbound';
+    }
+
     /**
      * Get the user that owns the message.
      */

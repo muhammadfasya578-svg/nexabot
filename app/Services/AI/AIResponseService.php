@@ -54,8 +54,8 @@ class AIResponseService
             throw new \Exception('AI is not enabled for this user');
         }
 
-        if (($aiSetting->ai_engine ?? 'byok') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
-            throw new \Exception('Masa trial NexaBot AI Server Anda telah berakhir. Silakan upgrade paket Anda ke paket Pro + AI atau Business + AI.');
+        if (in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true) && !$user->canAccessAIServer()) {
+            throw new \Exception('Masa trial AI Lokal Anda telah berakhir. Silakan upgrade paket Anda ke paket yang mendukung AI.');
         }
 
         $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
@@ -133,7 +133,7 @@ class AIResponseService
 
             // Determine if we are using the local AI server engine.
             // Local AI servers have no cloud rate limits, so the circuit breaker must never block them.
-            $isLocalAIEngine = ($aiSetting->ai_engine ?? 'byok') === 'nexabot_ai_server';
+            $isLocalAIEngine = in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
 
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
@@ -168,6 +168,7 @@ class AIResponseService
 
                         if (self::isValidAIResponse($res)) {
                             $response = $res;
+                            \Illuminate\Support\Facades\Cache::forget("user_ai_rate_limit_cb:{$user->id}:{$connection->provider}");
                         } else {
                             $connectionFailure = true;
                             Log::warning('AIResponseService: active connection response invalid (empty or default fallback).');
@@ -212,22 +213,10 @@ class AIResponseService
                         }
 
                         if ($isCbWorthy) {
-                            $cbDuration = 5;
-                            $isRateLimit = str_starts_with($errorMessage, '[rate_limit]') ||
-                                (str_contains(strtolower($errorMessage), 'rate limit') ||
-                                 str_contains(strtolower($errorMessage), 'ratelimit') ||
-                                 str_contains(strtolower($errorMessage), 'quota') ||
-                                 str_contains(strtolower($errorMessage), '429') ||
-                                 str_contains(strtolower($errorMessage), 'too many requests'));
-                                 
-                            if (!$isRateLimit && str_starts_with($errorMessage, '[infra_error]')) {
-                                $cbDuration = 1;
-                            }
-
                             \Illuminate\Support\Facades\Cache::put(
                                 "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}",
                                 true,
-                                now()->addMinutes($cbDuration)
+                                now()->addSeconds(10)
                             );
                         }
                     }
@@ -735,10 +724,10 @@ class AIResponseService
             ];
         }
 
-        if (($aiSetting->ai_engine ?? 'byok') === 'nexabot_ai_server' && !$user->canAccessAIServer()) {
+        if (in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true) && !$user->canAccessAIServer()) {
             return [
                 'status' => 'error',
-                'message' => 'Masa trial NexaBot AI Server Anda telah berakhir. Silakan upgrade paket Anda ke paket Pro + AI atau Business + AI.',
+                'message' => 'Masa trial AI Lokal Anda telah berakhir. Silakan upgrade paket Anda ke paket yang mendukung AI.',
             ];
         }
 

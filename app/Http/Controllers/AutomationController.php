@@ -570,29 +570,19 @@ class AutomationController extends Controller
             return response()->json(['error' => 'Invalid parameters: missing sessionId'], 400);
         }
 
-        // Strict session-based request isolation: lock per sessionId to prevent collisions on same session
-        $lockKey = "webhook_session_lock_{$sessionId}";
-        $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 15);
+        // Per-contact request isolation: lock per contact & session to prevent concurrent race conditions
+        $lockSender = !empty($senderPhone) ? preg_replace('/\D+/', '', $senderPhone) : 'general';
+        $lockKey = "webhook_contact_lock_{$sessionId}_{$lockSender}";
+        $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 5);
 
         try {
-            // Block up to 5 seconds to acquire lock
+            // Block up to 5 seconds to acquire lock, but NEVER drop incoming messages if lock times out
             $lock->block(5);
         } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
-            Log::warning("Webhook: Timeout waiting for session lock on session {$sessionId}");
-            return response()->json(['error' => 'Conflict / Request already processing'], 409);
+            Log::warning("Webhook: Timeout waiting for contact lock on session {$sessionId} contact {$senderPhone}, proceeding with DB save anyway.");
         }
 
         try {
-            try {
-                if (!\Illuminate\Support\Facades\Cache::has('last_queue_restart_trigger')) {
-                    \Illuminate\Support\Facades\Cache::put('last_queue_restart_trigger', true, 300); // 5 minutes throttle
-                    \Illuminate\Support\Facades\Artisan::call('queue:restart');
-                    Log::info('Queue worker restart signal triggered via handleWebhook.');
-                }
-            } catch (\Exception $e) {
-                Log::error('Failed to trigger queue restart in webhook: ' . $e->getMessage());
-            }
-
             Log::info('WhatsApp Webhook Received:', $request->all());
 
         // Skip status/stories (SW), group, and newsletter messages
@@ -792,11 +782,10 @@ class AutomationController extends Controller
 
 
         // Pengaman tambahan: Jika nomor pengirim adalah nomor bot/perangkat itu sendiri
-        if ($device && !empty($device->phone_number)) {
-            $normalizedSender = preg_replace('/\D+/', '', $senderPhone);
-            $normalizedDevice = preg_replace('/\D+/', '', $device->phone_number);
-            // Bandingkan kecocokan nomor
-            if ($normalizedSender === $normalizedDevice || str_ends_with($normalizedSender, $normalizedDevice) || str_ends_with($normalizedDevice, $normalizedSender)) {
+        if ($device && !empty($device->phone_number) && !empty($senderPhone)) {
+            $normalizedSender = ltrim(preg_replace('/\D+/', '', $senderPhone), '0');
+            $normalizedDevice = ltrim(preg_replace('/\D+/', '', $device->phone_number), '0');
+            if (strlen($normalizedSender) >= 8 && strlen($normalizedDevice) >= 8 && $normalizedSender === $normalizedDevice) {
                 $fromMe = true;
             }
         }
@@ -952,7 +941,11 @@ class AutomationController extends Controller
         $message = null;
         $existing = null;
         if ($messageId) {
-            $existing = Message::where('wa_message_id', $messageId)->first();
+            $expectedDirection = $fromMe ? 'outbound' : 'inbound';
+            $existing = Message::where('wa_message_id', $messageId)
+                ->where('direction', $expectedDirection)
+                ->first();
+
             if ($existing) {
                 $isExistingPlaceholder = empty(trim($existing->message_text)) || 
                     str_contains(strtolower($existing->message_text), 'menunggu pesan ini') || 
@@ -969,8 +962,8 @@ class AutomationController extends Controller
                         'message_type' => $messageType,
                     ]);
                     $message = $existing;
-                } else {
-                    Log::info('Webhook: duplicate messageId skipped', ['messageId' => $messageId]);
+                } elseif (trim($existing->message_text) === trim($text)) {
+                    Log::info('Webhook: duplicate messageId skipped', ['messageId' => $messageId, 'text' => substr($text, 0, 30)]);
                     return response()->json(['success' => true, 'skipped' => 'duplicate']);
                 }
             }
@@ -1086,7 +1079,13 @@ class AutomationController extends Controller
             ]);
         }
 
-        if ($fromMe) {
+        $devicePhoneClean = preg_replace('/\D/', '', $device->phone_number ?? '');
+        $senderPhoneClean = preg_replace('/\D/', '', $senderPhone ?? '');
+        $contactPhoneClean = preg_replace('/\D/', '', $contact->phone_number ?? '');
+
+        $isSelfChat = (!empty($devicePhoneClean) && ($senderPhoneClean === $devicePhoneClean || $contactPhoneClean === $devicePhoneClean));
+
+        if ($fromMe && !$isSelfChat) {
             Log::info('Webhook: outgoing human message saved to inbox', [
                 'message_id' => $message->id,
                 'contact_id' => $contact->id,
@@ -1100,44 +1099,7 @@ class AutomationController extends Controller
             ]);
         }
 
-        // AI Lead Assistant CRM analysis
-        try {
-            $subscription = $user->activeSubscription();
-            $packageSlug = $subscription?->package?->slug ?? 'basic';
-            $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
 
-            if ($enabled) {
-                $leadSetting = $user->getAiLeadAssistantSetting();
-                if ($leadSetting && $leadSetting->enabled) {
-                    // Auto create lead to first pipeline status if contact has no status assigned
-                    if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
-                        $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
-                            ->orderBy('sort_order', 'asc')
-                            ->first();
-
-                        if (!$firstStatus) {
-                            \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
-                            $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
-                                ->orderBy('sort_order', 'asc')
-                                ->first();
-                        }
-
-                        if ($firstStatus) {
-                            $contact->update([
-                                'lead_status_id' => $firstStatus->id,
-                                'lead_status' => $firstStatus->name,
-                            ]);
-                        }
-                    }
-
-                    // Refresh message model to make sure we have the latest message_text and attachments loaded
-                    $message->refresh();
-                    \App\Jobs\AnalyzeLeadMessageJob::dispatch($contact, $message, $leadSetting);
-                }
-            }
-        } catch (\Exception $e) {
-            Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());
-        }
 
         // 4.5 Resume wait_reply
         $waitReplyKey = "automation_wait_reply_{$contact->id}_{$device->id}";
@@ -1281,6 +1243,22 @@ class AutomationController extends Controller
 
         $hasActiveWorkflow = ($matchedMessageTriggers->count() > 0 || $contactTriggers->count() > 0);
 
+        $workflowWillReply = false;
+        if ($hasActiveWorkflow) {
+            foreach ($matchedMessageTriggers as $mTrigger) {
+                $auto = $mTrigger->automation;
+                if ($auto) {
+                    $hasReplyNode = $auto->nodes()
+                        ->whereIn('node_type', ['send_message', 'generate_ai_reply'])
+                        ->exists();
+                    if ($hasReplyNode) {
+                        $workflowWillReply = true;
+                        break;
+                    }
+                }
+            }
+        }
+
         $aiSetting = $user->aiSetting;
 
         $isImageMessage = in_array($messageType, ['image', 'image_message', 'imageMessage', 'photo', 'picture', 'picture_message'])
@@ -1299,14 +1277,13 @@ class AutomationController extends Controller
             'message_type' => $messageType,
             'text' => substr($text, 0, 100),
             'has_active_workflow' => $hasActiveWorkflow,
+            'workflow_will_reply' => $workflowWillReply,
             'matched_triggers' => $matchedMessageTriggers->count(),
             'ai_enabled' => $aiSetting?->is_enabled,
             'ai_setting_exists' => !is_null($aiSetting),
         ]);
 
-        // 6. Dispatch AI reply jika tidak ada workflow yang match
-        // FIX #7: AI jalan untuk semua tipe pesan (gambar, teks, dll) asalkan enabled & tidak ada workflow
-        // Dispatch AI reply regardless of workflow as long as AI is enabled
+        // 6. Dispatch AI reply jika tidak ada workflow yang membalas pesan
         $activeBroadcastExists = false;
         if ($device) {
             $activeBroadcastExists = \App\Models\Broadcast::where('device_id', $device->id)
@@ -1315,7 +1292,7 @@ class AutomationController extends Controller
         }
 
         if ($aiSetting && $aiSetting->is_enabled) {
-            $isLocalAI = ($aiSetting->ai_engine === 'nexabot_ai_server') || 
+            $isLocalAI = in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true) || 
                          ($aiSetting->activeConnection && $aiSetting->activeConnection->provider === 'openai_compatible');
 
             if ($activeBroadcastExists) {
@@ -1323,8 +1300,8 @@ class AutomationController extends Controller
                     'device_id' => $device->id,
                     'message_id' => $message->id,
                 ]);
-            } elseif ($hasActiveWorkflow) {
-                Log::info('Webhook: AI auto reply SKIPPED — matched active workflow is running', [
+            } elseif ($hasActiveWorkflow && $workflowWillReply) {
+                Log::info('Webhook: AI auto reply SKIPPED — matched active workflow will send reply', [
                     'message_id' => $message->id,
                 ]);
             } else {
@@ -1334,6 +1311,38 @@ class AutomationController extends Controller
                     'image_message' => $isImageMessage,
                 ]);
                 \App\Jobs\ProcessAIAutoReplyJob::dispatch($message);
+
+                // Dispatch CRM Analysis AFTER AI Auto Reply to ensure zero delay on WhatsApp replies
+                try {
+                    $packageSlug = $subscription?->package?->slug ?? 'basic';
+                    $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
+                    if ($enabled) {
+                        $leadSetting = $user->getAiLeadAssistantSetting();
+                        if ($leadSetting && $leadSetting->enabled) {
+                            if ($contact->wasRecentlyCreated && !$contact->lead_status_id) {
+                                $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                                    ->orderBy('sort_order', 'asc')
+                                    ->first();
+                                if (!$firstStatus) {
+                                    \App\Models\LeadStatus::initializeDefaultPipeline($user->id);
+                                    $firstStatus = \App\Models\LeadStatus::where('user_id', $user->id)
+                                        ->orderBy('sort_order', 'asc')
+                                        ->first();
+                                }
+                                if ($firstStatus) {
+                                    $contact->update([
+                                        'lead_status_id' => $firstStatus->id,
+                                        'lead_status' => $firstStatus->name,
+                                    ]);
+                                }
+                            }
+                            $message->refresh();
+                            \App\Jobs\AnalyzeLeadMessageJob::dispatch($contact, $message, $leadSetting);
+                        }
+                    }
+                } catch (\Exception $e) {
+                    Log::error('AI Lead Assistant Webhook Integration Error: ' . $e->getMessage());
+                }
             }
         } elseif (!$aiSetting || !$aiSetting->is_enabled) {
             Log::warning('Webhook: AI auto reply SKIPPED — ai_setting not configured or disabled', [
@@ -1462,19 +1471,10 @@ class AutomationController extends Controller
             if ($cleanCandidate === '') {
                 continue;
             }
-
-            if ($devicePhone !== '' && (
-                $cleanCandidate === $devicePhone ||
-                str_ends_with($cleanCandidate, $devicePhone) ||
-                str_ends_with($devicePhone, $cleanCandidate)
-            )) {
-                continue;
-            }
-
             return $candidate;
         }
 
-        return null;
+        return $senderPhone;
     }
 
     private function firstFilledInput(Request $request, array $keys): mixed

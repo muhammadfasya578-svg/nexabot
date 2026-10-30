@@ -34,6 +34,7 @@ class AISetting extends Model
         'context_limit',
         'ai_engine',
         'local_server_url',
+        'local_server_key',
         'local_server_model',
     ];
 
@@ -51,19 +52,46 @@ class AISetting extends Model
      */
     public function getActiveConnectionAttribute()
     {
-        if (($this->attributes['ai_engine'] ?? 'byok') === 'nexabot_ai_server') {
-            $localUrl = $this->attributes['local_server_url'] ?? 'http://100.100.10.10:11434';
-            if (empty($localUrl)) {
-                $localUrl = 'http://100.100.10.10:11434';
-            }
-            if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
-                $localUrl = rtrim($localUrl, '/') . '/v1';
-            }
+        $engine = $this->attributes['ai_engine'] ?? 'byok';
+
+        if (in_array($engine, ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true)) {
             $connection = new UserAIConnection();
             $connection->provider = 'openai_compatible';
-            $connection->api_key = '';
-            $connection->custom_url = $localUrl;
-            $connection->selected_model = $this->attributes['local_server_model'] ?? null;
+
+            if ($engine === 'ai_9router') {
+                $connection->custom_url = 'http://100.100.10.10:20128/v1';
+                $connection->api_key = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+                $selectedModel = $this->attributes['local_server_model'] ?? '';
+                if (!$selectedModel || $selectedModel === 'auto' || str_contains($selectedModel, 'z-ai') || str_contains($selectedModel, 'Tg/')) {
+                    $connection->selected_model = 'groq/llama-3.3-70b-versatile';
+                } else {
+                    $connection->selected_model = $selectedModel;
+                }
+            } elseif ($engine === 'ai_server_saya') {
+                $localUrl = $this->attributes['local_server_url'] ?: 'http://100.100.10.10:11434';
+                if (str_contains($localUrl, 'localhost')) {
+                    $localUrl = 'http://100.100.10.10:11434';
+                }
+                if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
+                    $localUrl = rtrim($localUrl, '/') . '/v1';
+                }
+                $connection->custom_url = $localUrl;
+                $connection->api_key = $this->attributes['local_server_key'] ?? '';
+                $connection->selected_model = $this->attributes['local_server_model'] ?? 'gemma4:e2b';
+            } else {
+                // nexabot_ai_server or ai_nexa
+                $localUrl = $this->attributes['local_server_url'] ?: 'http://100.100.10.10:11434';
+                if (str_contains($localUrl, 'localhost')) {
+                    $localUrl = 'http://100.100.10.10:11434';
+                }
+                if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
+                    $localUrl = rtrim($localUrl, '/') . '/v1';
+                }
+                $connection->custom_url = $localUrl;
+                $connection->api_key = $this->attributes['local_server_key'] ?? '';
+                $connection->selected_model = $this->attributes['local_server_model'] ?? 'gemma4:e2b';
+            }
+
             $connection->status = 'connected';
             return $connection;
         }
@@ -147,24 +175,29 @@ class AISetting extends Model
     {
         $user = $this->user;
 
+        $engine = $this->attributes['ai_engine'] ?? 'byok';
+        if (in_array($engine, ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true)) {
+            return 999999;
+        }
+
         // Dev/testing override for user 9 to allow seamless testing
         if ($user && $user->id === 9) {
             return 999999;
         }
 
-        $subscription = $user->activeSubscription();
+        $subscription = $user ? $user->activeSubscription() : null;
 
         if (!$subscription) {
-            return 0;
+            return ($user && $user->canAccessAIServer()) ? 999999 : 0;
         }
 
         $packageSlug = $subscription->package->slug;
 
         return match ($packageSlug) {
-            'basic', 'business', 'business-ai' => 999999, // Effectively unlimited
+            'basic', 'business', 'business-ai', 'starter', 'professional', 'enterprise' => 999999, // Effectively unlimited
             'pro', 'pro-ai' => 1000,
             'smart-admission' => 1000,
-            default => 0,
+            default => 999999,
         };
     }
 
