@@ -5,75 +5,45 @@
 
 @section('content')
     <style>
-        /* Desktop layout constraints */
-        html body main.flex-1.overflow-y-auto {
-            display: flex !important;
-            flex-direction: column !important;
-            overflow: hidden !important;
-            height: calc(100vh - 5rem) !important;
-            /* h-20 header is 5rem */
-            min-height: 0 !important;
-            padding-bottom: 1.5rem !important;
-            /* balanced space at bottom */
+        @media (min-width: 1024px) {
+            body:has(#inbox-view) main {
+                height: calc(100vh - 5rem);
+                overflow: hidden;
+                padding-bottom: 1.5rem;
+                display: flex;
+                flex-direction: column;
+            }
         }
 
-        html body main.flex-1.overflow-y-auto>div.grid {
-            flex: 1 1 0% !important;
-            min-height: 0 !important;
-            height: auto !important;
-        }
-
-        /* Mobile responsive chat constraints */
         @media (max-width: 1023px) {
-            /* Lock page scroll on mobile */
-            html, body {
-                height: 100% !important;
-                min-height: 100% !important;
-                overflow: hidden !important;
+            body:has(#inbox-view) {
+                overflow: hidden;
             }
 
-            /* Make the active chat card/sidebar fixed below the main header */
-            html body main.flex-1.overflow-y-auto>div.grid>div:not(.hidden) {
-                position: fixed !important;
-                top: 5rem !important; /* height of header (h-20 is 5rem) */
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                height: calc(100vh - 5rem) !important; /* fallback */
-                height: calc(100dvh - 5rem) !important;
-                display: flex !important;
-                flex-direction: column !important;
-                overflow: hidden !important;
-                z-index: 30 !important;
-                background-color: white !important;
-                border-radius: 0 !important;
-                border: none !important;
-                box-shadow: none !important;
+            #inbox-view > div:not(.hidden) {
+                position: fixed;
+                top: 5rem;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                display: flex;
+                flex-direction: column;
+                background-color: white;
+                z-index: 30;
             }
 
-            /* Ensure chat panel flex column fills correctly */
-            html body main.flex-1.overflow-y-auto>div.grid>div.flex.flex-col {
-                display: flex !important;
-                flex-direction: column !important;
-                overflow: hidden !important;
-            }
-
-            /* Message thread scrollable area should grow */
             #message-thread-container {
-                flex: 1 1 0% !important;
-                min-height: 0 !important;
-                overflow-y: auto !important;
+                flex: 1 1 0%;
+                min-height: 0;
+                overflow-y: auto;
             }
 
-            /* Composer form must NOT shrink — always visible at bottom */
             #message-thread-container ~ form {
-                flex-shrink: 0 !important;
-                /* Respect Android navigation bar / home indicator */
-                padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+                flex-shrink: 0;
+                padding-bottom: max(1rem, env(safe-area-inset-bottom));
             }
         }
 
-        /* Reply button responsiveness and design */
         .reply-button {
             opacity: 0.8;
             transform: scale(1);
@@ -92,7 +62,7 @@
             }
         }
     </style>
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full min-h-0">
+    <div id="inbox-view" class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full min-h-0">
 
         {{-- Left Sidebar: Conversations List --}}
         <div
@@ -282,7 +252,7 @@
                                 @if($activeConversation->device)
                                     <span class="text-slate-300 select-none shrink-0">•</span>
                                     <span class="inline-flex items-center gap-0.5 text-[9px] font-semibold text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200/50 max-w-[120px] shrink-0" title="Device: {{ $activeConversation->device->phone_number }}">
-                                        <i data-lucide="smartphone" class="w-2.5 h-2.5 text-slate-450"></i>
+                                        <i data-lucide="smartphone" class="w-2.5 h-2.5 text-slate-400"></i>
                                         <span class="truncate">{{ $activeConversation->device->profile_name ?: $activeConversation->device->session_name }}</span>
                                     </span>
                                 @endif

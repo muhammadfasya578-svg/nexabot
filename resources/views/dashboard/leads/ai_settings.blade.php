@@ -37,7 +37,7 @@
         
         <!-- Main Settings Card -->
         <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-150">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                     <h2 class="text-lg font-extrabold text-slate-800">Status AI Analisis Lead</h2>
                     <p class="text-xs text-slate-400 font-semibold mt-0.5">Aktifkan atau matikan analisis pipeline otomatis untuk CRM Anda.</p>
@@ -85,7 +85,7 @@
                         <input type="checkbox" id="analyze_chat_history" name="analyze_chat_history" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_chat_history ? 'checked' : '' }}>
                         <label for="analyze_chat_history" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Histori Chat</span>
-                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Membaca hingga 10 riwayat pesan sebelumnya untuk memahami konteks percakapan secara menyeluruh.</span>
+                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Membaca hingga 10 riwayat pesan sebelumnya untuk memahami konteks percakapan secara menyeluruh.</span>
                         </label>
                     </div>
 
@@ -94,7 +94,7 @@
                         <input type="checkbox" id="analyze_latest_message" name="analyze_latest_message" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_latest_message ? 'checked' : '' }}>
                         <label for="analyze_latest_message" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Pesan Terbaru</span>
-                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Memfokuskan deteksi pada isi pesan masuk terakhir dari calon pelanggan.</span>
+                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Memfokuskan deteksi pada isi pesan masuk terakhir dari calon pelanggan.</span>
                         </label>
                     </div>
 
@@ -103,7 +103,7 @@
                         <input type="checkbox" id="analyze_customer_intent" name="analyze_customer_intent" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_customer_intent ? 'checked' : '' }}>
                         <label for="analyze_customer_intent" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Intent Customer</span>
-                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Menganalisis niat dan maksud percakapan secara semantik, bukan hanya pencocokan kata mentah.</span>
+                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Menganalisis niat dan maksud percakapan secara semantik, bukan hanya pencocokan kata mentah.</span>
                         </label>
                     </div>
 
@@ -112,7 +112,7 @@
                         <input type="checkbox" id="analyze_pipeline_status" name="analyze_pipeline_status" value="1" class="mt-1 rounded text-emerald-600 focus:ring-emerald-500" {{ $settings->analyze_pipeline_status ? 'checked' : '' }}>
                         <label for="analyze_pipeline_status" class="cursor-pointer">
                             <span class="block text-xs font-bold text-slate-800">Analisis Status Pipeline</span>
-                            <span class="block text-[10px] text-slate-450 font-semibold mt-0.5">Menilai posisi status saat ini untuk memastikan transisi langkah berikutnya berjalan logis.</span>
+                            <span class="block text-[10px] text-slate-400 font-semibold mt-0.5">Menilai posisi status saat ini untuk memastikan transisi langkah berikutnya berjalan logis.</span>
                         </label>
                     </div>
                 </div>
@@ -139,7 +139,7 @@
                         <span class="w-2 h-2 rounded-full bg-pink-500"></span>
                         <span class="text-xs font-extrabold text-slate-800">Contoh PPDB Sekolah</span>
                     </div>
-                    <ul class="text-[10px] text-slate-450 space-y-1 font-semibold list-disc list-inside">
+                    <ul class="text-[10px] text-slate-400 space-y-1 font-semibold list-disc list-inside">
                         <li>Status: <strong>Kirim Berkas</strong></li>
                         <li>Deskripsi: Calon siswa mengirim file kelengkapan</li>
                         <li>Contoh Percakapan: "Saya sudah upload KK", "Berkas akta lahir sudah saya lampirkan"</li>
@@ -151,7 +151,7 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span class="text-xs font-extrabold text-slate-800">Contoh Klinik</span>
                     </div>
-                    <ul class="text-[10px] text-slate-450 space-y-1 font-semibold list-disc list-inside">
+                    <ul class="text-[10px] text-slate-400 space-y-1 font-semibold list-disc list-inside">
                         <li>Status: <strong>Booking Jadwal</strong></li>
                         <li>Deskripsi: Pasien menyetujui waktu konsultasi</li>
                         <li>Contoh Percakapan: "Tolong jadwalkan besok sore", "Saya booking jam 3"</li>

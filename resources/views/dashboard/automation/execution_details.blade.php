@@ -33,7 +33,7 @@
             </p>
         </div>
         <div>
-            <a href="{{ route('dashboard.automation.logs', $automation->id) }}" class="px-4 py-2.5 bg-white border border-slate-150 text-slate-600 hover:bg-slate-50 rounded-2xl font-bold text-xs transition duration-200 shadow-sm">
+            <a href="{{ route('dashboard.automation.logs', $automation->id) }}" class="px-4 py-2.5 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-2xl font-bold text-xs transition duration-200 shadow-sm">
                 Kembali ke Logs
             </a>
         </div>
@@ -86,7 +86,7 @@
                                 {{ $indLabel }} 
                                 <span class="text-[10px] font-mono font-normal text-slate-400 ml-1">({{ $log->node_id }})</span>
                             </h3>
-                            <p class="text-[9px] text-slate-450 text-slate-400 font-mono mt-0.5">{{ $log->created_at->format('Y-m-d H:i:s.u') }}</p>
+                            <p class="text-[9px] text-slate-400 text-slate-400 font-mono mt-0.5">{{ $log->created_at->format('Y-m-d H:i:s.u') }}</p>
                         </div>
                         <span class="px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase tracking-wider
                             @if($log->status === 'completed') bg-emerald-50 text-emerald-700

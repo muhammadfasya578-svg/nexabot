@@ -21,6 +21,6 @@ class InteractiveSemoPreviewSection extends Component
      */
     public function render(): View|Closure|string
     {
-        return view('components.landing_page.interactive-semo-preview-section');
+        return view('components.landing_page.interactive-demo-preview-section');
     }
 }

@@ -220,7 +220,7 @@
                             <span>Tambah Syarat</span>
                         </button>
                         <div x-show="open" @click.away="open = false"
-                            class="absolute right-0 mt-2 bg-white border border-slate-150 rounded-2xl shadow-xl w-60 p-2 z-50 space-y-1"
+                            class="absolute right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl w-60 p-2 z-50 space-y-1"
                             style="display: none;">
                             <button type="button"
                                 @click="addStep('contains_text', 'Pesan Mengandung Kata Tertentu'); open = false"
@@ -257,7 +257,7 @@
 
                     <template x-for="(step, index) in steps" :key="step.id">
                         <template x-if="['contains_text', 'has_tag'].includes(step.type)">
-                            <div class="p-5 bg-slate-50 border border-slate-150 rounded-2xl relative space-y-4">
+                            <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl relative space-y-4">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
                                         <span
@@ -328,7 +328,7 @@
                             <span>Tambah Tindakan</span>
                         </button>
                         <div x-show="open" @click.away="open = false"
-                            class="absolute right-0 mt-2 bg-white border border-slate-150 rounded-2xl shadow-xl w-60 p-2 z-50 space-y-1"
+                            class="absolute right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl w-60 p-2 z-50 space-y-1"
                             style="display: none;">
                             <button type="button" @click="addStep('send_message', 'Kirim Pesan WhatsApp'); open = false"
                                 class="w-full text-left p-2 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 transition flex items-center gap-2">
@@ -430,7 +430,7 @@
 
                     <template x-for="(step, index) in steps" :key="step.id">
                         <template x-if="!['contains_text', 'has_tag'].includes(step.type)">
-                            <div class="p-5 bg-slate-50 border border-slate-150 rounded-2xl relative space-y-4">
+                            <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl relative space-y-4">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
                                         <span
@@ -1075,7 +1075,7 @@
                                                         Kunci</label>
                                                     <input type="text" x-model="step.config.keyword"
                                                         placeholder="Contoh: harga, info, PPDB"
-                                                        class="w-full bg-white border border-slate-150 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500 shadow-sm">
+                                                        class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500 shadow-sm">
 
                                                     <div class="mt-2 text-[10px] font-semibold leading-relaxed">
                                                         <template x-if="packageSlug === 'basic'">
@@ -1110,7 +1110,7 @@
                                                         class="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Nama
                                                         Label</label>
                                                     <select x-model="step.config.tag"
-                                                        class="w-full bg-white border border-slate-150 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                                                        class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-emerald-500">
                                                         <option value="">-- Pilih Label Kontak --</option>
                                                         @foreach($tags as $t)
                                                             <option value="{{ $t->name }}">{{ $t->name }}</option>
@@ -1457,7 +1457,7 @@
 
                                                 <div x-show="!isNewSheet && !step.config.sheet_name"
                                                     class="mt-4 p-5 border border-dashed border-slate-200 rounded-2xl text-center bg-slate-50/50">
-                                                    <span class="text-slate-550 text-xs font-bold block mb-1">💡 Pilih Nama
+                                                    <span class="text-slate-500 text-xs font-bold block mb-1">💡 Pilih Nama
                                                         Data Terlebih Dahulu</span>
                                                 </div>
 

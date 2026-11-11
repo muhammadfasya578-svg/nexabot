@@ -290,7 +290,7 @@
                     <!-- Dynamic fields -->
                     <template x-for="header in editableHeaders" :key="header">
                         <div class="mb-4">
-                            <label class="block text-[10px] font-bold text-slate-450 uppercase mb-1.5 tracking-wider" x-text="header"></label>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 tracking-wider" x-text="header"></label>
                             <input type="text" :name="header" required 
                                    class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-green-500 transition shadow-inner">
                         </div>
@@ -298,7 +298,7 @@
 
                     <!-- Status -->
                     <div class="mb-6">
-                        <label class="block text-[10px] font-bold text-slate-450 uppercase mb-1.5 tracking-wider">Status</label>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 tracking-wider">Status</label>
                         <select name="status" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-green-500 transition">
                             <option value="Baru">Baru</option>
                             <option value="Diproses">Diproses</option>
@@ -334,7 +334,7 @@
                     <!-- Dynamic fields -->
                     <template x-for="header in editableHeaders" :key="header">
                         <div class="mb-4">
-                            <label class="block text-[10px] font-bold text-slate-450 uppercase mb-1.5 tracking-wider" x-text="header"></label>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 tracking-wider" x-text="header"></label>
                             <input type="text" :name="header" x-model="editRowData[header]" required 
                                    class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-green-500 transition shadow-inner">
                         </div>
@@ -342,7 +342,7 @@
 
                     <!-- Status -->
                     <div class="mb-6">
-                        <label class="block text-[10px] font-bold text-slate-450 uppercase mb-1.5 tracking-wider">Status</label>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 tracking-wider">Status</label>
                         <select name="status" x-model="editRowData.status" class="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-green-500 transition">
                             <option value="Baru">Baru</option>
                             <option value="Diproses">Diproses</option>

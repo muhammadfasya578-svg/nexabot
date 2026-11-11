@@ -78,7 +78,7 @@
         <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-4">Fitur & Batas Paket Anda</h4>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-850/30 rounded-xl">
+            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-800/30 rounded-xl">
                 <span class="flex items-center gap-2.5 font-semibold">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
                     <span>Integrasi WhatsApp Chatbot</span>
@@ -86,7 +86,7 @@
                 <span class="font-extrabold text-slate-900 dark:text-white">Ya</span>
             </div>
             
-            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-850/30 rounded-xl">
+            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-800/30 rounded-xl">
                 <span class="flex items-center gap-2.5 font-semibold">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
                     <span>Kemampuan Auto Reply AI</span>
@@ -100,7 +100,7 @@
                 </span>
             </div>
 
-            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-850/30 rounded-xl">
+            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-800/30 rounded-xl">
                 <span class="flex items-center gap-2.5 font-semibold">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
                     <span>Batas WhatsApp Devices</span>
@@ -121,7 +121,7 @@
                 </span>
             </div>
 
-            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-850/30 rounded-xl">
+            <div class="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-800/30 rounded-xl">
                 <span class="flex items-center gap-2.5 font-semibold">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
                     <span>Kecepatan Respon AI</span>

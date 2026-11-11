@@ -17,7 +17,7 @@
                 {{-- Language Selection --}}
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-slate-705 dark:text-slate-300">Bahasa Panel (Language)</label>
-                    <select name="language" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    <select name="language" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
                         <option value="id" {{ old('language', $client->language) === 'id' ? 'selected' : '' }}>Bahasa Indonesia</option>
                         <option value="en" {{ old('language', $client->language) === 'en' ? 'selected' : '' }}>English (US)</option>
                     </select>
@@ -27,7 +27,7 @@
                 {{-- Timezone Selection --}}
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-slate-705 dark:text-slate-300">Zona Waktu Default</label>
-                    <select name="timezone" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    <select name="timezone" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
                         <option value="Asia/Jakarta" {{ old('timezone', $client->timezone) === 'Asia/Jakarta' ? 'selected' : '' }}>Asia/Jakarta (WIB)</option>
                         <option value="Asia/Makassar" {{ old('timezone', $client->timezone) === 'Asia/Makassar' ? 'selected' : '' }}>Asia/Makassar (WITA)</option>
                         <option value="Asia/Jayapura" {{ old('timezone', $client->timezone) === 'Asia/Jayapura' ? 'selected' : '' }}>Asia/Jayapura (WIT)</option>
@@ -39,7 +39,7 @@
                 {{-- Dark Mode Toggle --}}
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-slate-705 dark:text-slate-300">Tema Tampilan Portal</label>
-                    <select name="dark_mode" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    <select name="dark_mode" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
                         <option value="light" {{ session('client_theme') !== 'dark' ? 'selected' : '' }}>Mode Terang (Light Mode)</option>
                         <option value="dark" {{ session('client_theme') === 'dark' ? 'selected' : '' }}>Mode Gelap (Dark Mode)</option>
                     </select>

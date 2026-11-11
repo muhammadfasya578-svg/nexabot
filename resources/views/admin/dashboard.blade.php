@@ -168,25 +168,25 @@
                 </div>
                 
                 <div class="grid grid-cols-2 gap-4">
-                    <div class="p-3.5 bg-slate-50 dark:bg-slate-850 rounded-2xl">
+                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-2xl">
                         <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Rasio Vision</p>
                         <h4 class="text-lg font-black text-slate-800 dark:text-white mt-1">{{ number_format($aiOverview['vision_requests']) }}</h4>
                         <span class="text-[9px] text-slate-400">Analisis Gambar</span>
                     </div>
 
-                    <div class="p-3.5 bg-slate-50 dark:bg-slate-850 rounded-2xl">
+                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-2xl">
                         <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Rasio OCR</p>
                         <h4 class="text-lg font-black text-slate-800 dark:text-white mt-1">{{ number_format($aiOverview['ocr_requests']) }}</h4>
                         <span class="text-[9px] text-slate-400">Ekstraksi Teks</span>
                     </div>
 
-                    <div class="p-3.5 bg-slate-50 dark:bg-slate-850 rounded-2xl">
+                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-2xl">
                         <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Rata-rata Respon</p>
                         <h4 class="text-lg font-black text-slate-800 dark:text-white mt-1">{{ $aiOverview['avg_response_time'] }}s</h4>
                         <span class="text-[9px] text-emerald-500 font-semibold flex items-center"><i data-lucide="trending-down" class="w-2.5 h-2.5 mr-0.5"></i>-12% Fast</span>
                     </div>
 
-                    <div class="p-3.5 bg-slate-50 dark:bg-slate-850 rounded-2xl">
+                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-2xl">
                         <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Antrean Aktif</p>
                         <h4 class="text-lg font-black text-slate-800 dark:text-white mt-1">{{ $aiOverview['queue_count'] }}</h4>
                         <span class="text-[9px] text-slate-400">Messages in Queue</span>
@@ -212,7 +212,7 @@
                     <a href="{{ route('admin.founding-partners.index') }}" class="flex items-center justify-between p-3 border border-slate-100 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-850 transition">
                         <div class="flex items-center gap-2.5">
                             <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-350">Founding Partner Waiting</span>
+                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Founding Partner Waiting</span>
                         </div>
                         <span class="px-2 py-0.5 bg-amber-500/10 text-amber-600 dark:text-amber-450 text-[10px] font-bold rounded-full">{{ $stats['partners_waiting'] }}</span>
                     </a>
@@ -220,7 +220,7 @@
                     <a href="{{ route('admin.support') }}" class="flex items-center justify-between p-3 border border-slate-100 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-850 transition">
                         <div class="flex items-center gap-2.5">
                             <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-350">Support Ticket Terbuka</span>
+                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Support Ticket Terbuka</span>
                         </div>
                         <span class="px-2 py-0.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold rounded-full">{{ $stats['open_tickets'] }}</span>
                     </a>
@@ -228,7 +228,7 @@
                     <a href="#" class="flex items-center justify-between p-3 border border-slate-100 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-850 transition">
                         <div class="flex items-center gap-2.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-350">Knowledge Base Articles</span>
+                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Knowledge Base Articles</span>
                         </div>
                         <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold rounded-full">{{ $stats['kb_articles'] }}</span>
                     </a>
@@ -253,7 +253,7 @@
             </div>
             
             <div class="space-y-3.5">
-                <a href="{{ route('admin.clients') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-850 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
+                <a href="{{ route('admin.clients') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
                     <span class="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
                         <i data-lucide="user-plus" class="w-4.5 h-4.5"></i>
                     </span>
@@ -263,7 +263,7 @@
                     </div>
                 </a>
 
-                <a href="{{ route('admin.billing.index') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-850 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
+                <a href="{{ route('admin.billing.index') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
                     <span class="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 group-hover:scale-105 transition-transform">
                         <i data-lucide="package-plus" class="w-4.5 h-4.5"></i>
                     </span>
@@ -273,7 +273,7 @@
                     </div>
                 </a>
 
-                <a href="{{ route('admin.blog.create') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-850 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
+                <a href="{{ route('admin.blog.create') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
                     <span class="w-9 h-9 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0 group-hover:scale-105 transition-transform">
                         <i data-lucide="file-plus-2" class="w-4.5 h-4.5"></i>
                     </span>
@@ -283,7 +283,7 @@
                     </div>
                 </a>
 
-                <a href="{{ route('admin.ai-infra') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-850 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
+                <a href="{{ route('admin.ai-infra') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
                     <span class="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0 group-hover:scale-105 transition-transform">
                         <i data-lucide="plus-circle" class="w-4.5 h-4.5"></i>
                     </span>
@@ -293,7 +293,7 @@
                     </div>
                 </a>
 
-                <a href="{{ route('admin.announcements') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-850 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
+                <a href="{{ route('admin.announcements') }}" class="flex items-center gap-3 p-3.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 rounded-2xl transition group text-left">
                     <span class="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-450 shrink-0 group-hover:scale-105 transition-transform">
                         <i data-lucide="megaphone" class="w-4.5 h-4.5"></i>
                     </span>
@@ -328,7 +328,7 @@
 
                         {{-- Activity Content --}}
                         <div class="flex-1 min-w-0">
-                            <p class="text-xs text-slate-700 dark:text-slate-350 leading-relaxed font-medium">
+                            <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
                                 {{ $activity['description'] }}
                             </p>
                             <span class="text-[10px] text-slate-400 mt-1 block font-semibold">{{ $activity['time'] }}</span>

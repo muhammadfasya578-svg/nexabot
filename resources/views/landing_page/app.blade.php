@@ -311,7 +311,7 @@
         @include('components.landing_page.trusted-companies-section')
 
         <!-- Trust & Credibility Section -->
-        @include('components.landing_page.trush-section')
+        @include('components.landing_page.trust-credibility-section')
 
         <!-- Problem Section -->
         @include('components.landing_page.problem-section')
@@ -326,22 +326,19 @@
         @include('components.landing_page.workflow-automation-section')
 
         <!-- Interactive Demo Preview Section -->
-        @include('components.landing_page.interactive-semo-preview-section')
+        @include('components.landing_page.interactive-demo-preview-section')
 
         <!-- Solutions Section -->
         @include('components.solutions-section')
 
-        <!-- Workflow Automation Section -->
-        @include('components.landing_page.pricing-section')
-
-        <!-- Interactive Demo Preview Section -->
+        <!-- Why Choose Us Section -->
         @include('components.landing_page.why-choose-us-section')
 
         <!-- Testimonials Section -->
         @include('components.landing_page.testimonials-section')
 
         <!-- Pricing Section -->
-        @include('components.landing_page.faq-section')
+        @include('components.landing_page.pricing-section')
 
         <!-- Founding Partner Portal Section -->
         @include('components.landing_page.founding-partner-portal-section')
@@ -350,7 +347,7 @@
         @include('components.landing_page.cta-section')
 
         <!-- FAQ Section -->
-        @include('components.landing_page.pricing-paket-section')
+        @include('components.landing_page.faq-section')
 
         <!-- Contact Section -->
         @include('components.landing_page.contact-section')

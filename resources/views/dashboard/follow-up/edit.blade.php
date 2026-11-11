@@ -119,7 +119,7 @@
                                 <p class="text-[10px] text-slate-400 leading-relaxed font-medium">AI hanya mengirim 1 kali pengingat ketika pelanggan tidak membalas.</p>
                                 <div class="inline-block mt-2 px-2 py-0.5 bg-slate-100 text-slate-500 text-[8px] font-bold rounded">Cocok untuk: UMKM, Toko Online</div>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-450 leading-relaxed">
+                            <div class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-400 leading-relaxed">
                                 <span class="font-bold text-slate-500">Alur:</span> Diam &rarr; Pengingat &rarr; Selesai.
                             </div>
                         </label>
@@ -147,7 +147,7 @@
                                 <p class="text-[10px] text-slate-400 leading-relaxed font-medium">AI akan terus mengingatkan sesuai jadwal sampai pelanggan membalas atau batas pengingat tercapai.</p>
                                 <div class="inline-block mt-2 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[8px] font-bold rounded">Cocok untuk: Penjualan, PPDB, Konsultasi</div>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-450 leading-relaxed">
+                            <div class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-400 leading-relaxed">
                                 <span class="font-bold text-slate-500">Alur:</span> Diam &rarr; Pengingat 1 &rarr; Pengingat 2 &rarr; Balas &rarr; Selesai.
                             </div>
                         </label>
@@ -168,7 +168,7 @@
                                 <p class="text-[10px] text-slate-400 leading-relaxed font-medium">Setelah pelanggan membalas lalu diam lagi, AI akan kembali mengingatkan.</p>
                                 <div class="inline-block mt-2 px-2 py-0.5 bg-slate-100 text-slate-500 text-[8px] font-bold rounded">Cocok untuk: Sales, Properti, Travel</div>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-450 leading-relaxed">
+                            <div class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-400 leading-relaxed">
                                 <span class="font-bold text-slate-500">Alur:</span> Diam &rarr; Pengingat &rarr; Balas &rarr; Diam Lagi &rarr; Pengingat Lagi.
                             </div>
                         </label>

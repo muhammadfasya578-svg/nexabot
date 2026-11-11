@@ -356,7 +356,7 @@
                 { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-650', desc: 'Grok from xAI with a managed API endpoint.' },
                 { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-650', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
                 { id: 'ollama', name: 'Ollama', logo: 'OL', bg: 'bg-yellow-50 border border-yellow-100 text-yellow-650', desc: 'Local Ollama endpoint; requires Base Endpoint URL.' },
-                { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-150 text-slate-650', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
+                { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-200 text-slate-650', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
             ],
 
             init() {

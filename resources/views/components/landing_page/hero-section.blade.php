@@ -44,7 +44,7 @@
         <div class="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#22c55e]/10 blur-3xl"></div>
         <div class="absolute -left-10 top-24 h-28 w-28 rounded-full bg-[#16a34a]/10 blur-2xl"></div>
         <div class="overflow-visible bg-transparent floating-soft">
-            <img src="{{ asset('landing_page/image/31.png') }}?v={{ time() }}" alt="NexaBot AI landing image"
+            <img src="{{ asset('landing_page/image/31.png') }}" alt="NexaBot AI landing image"
                 class="hero-image" />
         </div>
     </div>

@@ -1,21 +1,13 @@
 <section class="my-24 lg:my-32 relative reveal-on-scroll" id="trust-credibility">
-    <!-- Subtle background glows -->
-    <div class="absolute -left-20 top-1/4 h-80 w-80 rounded-full glow-spot-green pointer-events-none"></div>
-    <div class="absolute -right-20 bottom-1/4 h-96 w-96 rounded-full glow-spot-green pointer-events-none"></div>
-
     <div class="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16">
         <!-- LEFT COLUMN: Content, Stats & Use Cases -->
         <div class="space-y-8 lg:max-w-2xl">
             <!-- Micro copy badge -->
             <div class="flex flex-col gap-3">
                 <div
-                    class="inline-flex items-center self-start gap-2 rounded-full bg-emerald-50 px-5 py-2 text-xs font-semibold tracking-[0.18em] text-emerald-700 ring-1 ring-emerald-500/15 shadow-[0_4px_16px_rgba(16,185,129,0.06)] uppercase transition-all duration-300 hover:bg-emerald-100/50">
-                    <span class="relative flex h-2 w-2">
-                        <span
-                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                    </span>
-                    <span>Built for scalable business automation</span>
+                    class="inline-flex items-center self-start gap-2 rounded-full bg-emerald-50 px-5 py-2 text-xs font-semibold tracking-[0.18em] text-emerald-700 ring-1 ring-emerald-500/15 shadow-sm uppercase transition-all duration-300 hover:bg-emerald-100/50">
+                    <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
+                    <span>Automasi Skala Bisnis</span>
                 </div>
                 <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#0f172a] leading-[1.15]">
                     Dipercaya untuk Mengembangkan <br class="hidden sm:inline" />

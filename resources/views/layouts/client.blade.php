@@ -150,7 +150,7 @@
                     
                     {{-- Dashboard Overview --}}
                     @if(Auth::user()->can('client.dashboard'))
-                        <a href="{{ route('client.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.dashboard') ? 'sidebar-item-active' : '' }}">
+                        <a href="{{ route('client.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.dashboard') ? 'sidebar-item-active' : '' }}">
                             <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                             <span>Dashboard Overview</span>
                         </a>
@@ -158,7 +158,7 @@
 
                     {{-- Subscription Status --}}
                     @if(Auth::user()->can('client.subscription'))
-                        <a href="{{ route('client.subscription') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.subscription') ? 'sidebar-item-active' : '' }}">
+                        <a href="{{ route('client.subscription') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.subscription') ? 'sidebar-item-active' : '' }}">
                             <i data-lucide="shield-check" class="w-4 h-4"></i>
                             <span>Status Langganan</span>
                         </a>
@@ -166,7 +166,7 @@
 
                     {{-- Billing & Invoices --}}
                     @if(Auth::user()->can('client.billing'))
-                        <a href="{{ route('client.billing') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.billing') || Request::routeIs('client.billing.invoice') ? 'sidebar-item-active' : '' }}">
+                        <a href="{{ route('client.billing') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.billing') || Request::routeIs('client.billing.invoice') ? 'sidebar-item-active' : '' }}">
                             <i data-lucide="receipt" class="w-4 h-4"></i>
                             <span>Riwayat Tagihan</span>
                         </a>
@@ -174,28 +174,28 @@
 
                     {{-- Profile Settings --}}
                     @if(Auth::user()->can('client.profile'))
-                        <a href="{{ route('client.profile') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.profile') ? 'sidebar-item-active' : '' }}">
+                        <a href="{{ route('client.profile') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.profile') ? 'sidebar-item-active' : '' }}">
                             <i data-lucide="building-2" class="w-4 h-4"></i>
                             <span>Profil Perusahaan</span>
                         </a>
                     @endif
 
                     {{-- Notifications --}}
-                    <a href="{{ route('client.notifications') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.notifications') ? 'sidebar-item-active' : '' }}">
+                    <a href="{{ route('client.notifications') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.notifications') ? 'sidebar-item-active' : '' }}">
                         <i data-lucide="bell" class="w-4 h-4"></i>
                         <span>Pusat Notifikasi</span>
                     </a>
 
                     {{-- Settings --}}
                     @if(Auth::user()->can('client.settings'))
-                        <a href="{{ route('client.settings') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.settings') ? 'sidebar-item-active' : '' }}">
+                        <a href="{{ route('client.settings') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.settings') ? 'sidebar-item-active' : '' }}">
                             <i data-lucide="sliders" class="w-4 h-4"></i>
                             <span>Pengaturan Portal</span>
                         </a>
                     @endif
 
                     {{-- Support Placeholder --}}
-                    <a href="{{ route('client.support') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.support') ? 'sidebar-item-active' : '' }}">
+                    <a href="{{ route('client.support') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm text-slate-650 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition duration-200 {{ Request::routeIs('client.support') ? 'sidebar-item-active' : '' }}">
                         <i data-lucide="life-buoy" class="w-4 h-4"></i>
                         <span>Pusat Bantuan</span>
                     </a>

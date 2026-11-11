@@ -19,7 +19,7 @@
         
         <div class="flex items-center gap-2">
             @can('client.edit')
-                <a href="{{ route('admin.clients.edit', $client) }}" class="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-350 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
+                <a href="{{ route('admin.clients.edit', $client) }}" class="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
                     <i data-lucide="edit" class="w-3.5 h-3.5"></i>
                     <span>Edit Client</span>
                 </a>
@@ -46,7 +46,7 @@
 
     {{-- Session Alerts --}}
     @if(session('success'))
-        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-750 dark:text-emerald-400 shadow-sm">
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm">
             {{ session('success') }}
         </div>
     @endif
@@ -78,7 +78,7 @@
                         {{ $client->status }}
                     </span>
                 </div>
-                <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-450 font-semibold">
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-semibold">
                     <div class="flex items-center gap-1"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i> {{ $client->email }}</div>
                     <div class="flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> {{ $client->phone }}</div>
                     @if($client->website)
@@ -104,7 +104,7 @@
     <div class="flex border-b border-slate-100 dark:border-slate-800 overflow-x-auto whitespace-nowrap scrollbar-none">
         <template x-for="tab in ['overview', 'subscription', 'billing', 'whatsapp', 'knowledge', 'ai', 'user', 'activity']">
             <button @click="activeTab = tab" 
-                    :class="activeTab === tab ? 'border-emerald-500 text-emerald-600 dark:text-emerald-450 font-extrabold' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-350'" 
+                    :class="activeTab === tab ? 'border-emerald-500 text-emerald-600 dark:text-emerald-450 font-extrabold' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" 
                     class="py-3 px-5 border-b-2 text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                     x-text="tab === 'whatsapp' ? 'WhatsApp Device' : (tab === 'knowledge' ? 'Knowledge Base' : (tab === 'ai' ? 'AI Setting' : tab))">
             </button>
@@ -214,7 +214,7 @@
                         </div>
                     </div>
                 @else
-                    <div class="text-center py-12 text-slate-400 dark:text-slate-550 text-xs font-semibold">Client belum memiliki paket langganan aktif.</div>
+                    <div class="text-center py-12 text-slate-400 dark:text-slate-500 text-xs font-semibold">Client belum memiliki paket langganan aktif.</div>
                 @endif
             </div>
         </div>
@@ -253,7 +253,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-slate-400 dark:text-slate-550 font-semibold">Belum ada transaksi pembayaran.</td>
+                                <td colspan="6" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500 font-semibold">Belum ada transaksi pembayaran.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -282,7 +282,7 @@
                         @forelse($devices as $dev)
                             <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition">
                                 <td class="px-6 py-3.5 font-bold text-slate-800 dark:text-slate-200">{{ $dev->name }}</td>
-                                <td class="px-6 py-3.5 text-slate-650 dark:text-slate-350">{{ $dev->phone_number ?? '-' }}</td>
+                                <td class="px-6 py-3.5 text-slate-650 dark:text-slate-300">{{ $dev->phone_number ?? '-' }}</td>
                                 <td class="px-6 py-3.5">
                                     <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase {{ $dev->status === 'connected' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600' }}">
                                         {{ $dev->status }}
@@ -293,7 +293,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-12 text-center text-slate-400 dark:text-slate-550 font-semibold">Belum ada perangkat WhatsApp terdaftar.</td>
+                                <td colspan="5" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500 font-semibold">Belum ada perangkat WhatsApp terdaftar.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -322,7 +322,7 @@
                         @forelse($knowledgeBases as $kb)
                             <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition">
                                 <td class="px-6 py-3.5 font-bold text-slate-800 dark:text-slate-200">{{ $kb->name }}</td>
-                                <td class="px-6 py-3.5 text-slate-650 dark:text-slate-350 truncate max-w-xs">{{ $kb->description ?? '-' }}</td>
+                                <td class="px-6 py-3.5 text-slate-650 dark:text-slate-300 truncate max-w-xs">{{ $kb->description ?? '-' }}</td>
                                 <td class="px-6 py-3.5 font-extrabold">{{ $kb->total_documents ?? 0 }}</td>
                                 <td class="px-6 py-3.5 text-slate-500">{{ number_format(($kb->storage_usage ?? 0)/1024/1024, 2) }} MB</td>
                                 <td class="px-6 py-3.5">
@@ -382,7 +382,7 @@
                         </div>
                     </div>
                 @else
-                    <div class="text-center py-12 text-slate-400 dark:text-slate-550 text-xs font-semibold">Client belum menginisialisasi parameter engine AI.</div>
+                    <div class="text-center py-12 text-slate-400 dark:text-slate-500 text-xs font-semibold">Client belum menginisialisasi parameter engine AI.</div>
                 @endif
             </div>
         </div>
@@ -407,7 +407,7 @@
                         @forelse($users as $usr)
                             <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition">
                                 <td class="px-6 py-3.5 font-bold text-slate-800 dark:text-slate-200">{{ $usr->name }}</td>
-                                <td class="px-6 py-3.5 text-slate-650 dark:text-slate-350">{{ $usr->email }}</td>
+                                <td class="px-6 py-3.5 text-slate-650 dark:text-slate-300">{{ $usr->email }}</td>
                                 <td class="px-6 py-3.5">
                                     <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase {{ $usr->email_verified_at ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600' }}">
                                         {{ $usr->email_verified_at ? 'Verified' : 'Pending' }}
@@ -417,7 +417,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-12 text-center text-slate-400 dark:text-slate-550 font-semibold">Tidak ada akun terdaftar dengan email client ini.</td>
+                                <td colspan="4" class="px-6 py-12 text-center text-slate-400 dark:text-slate-500 font-semibold">Tidak ada akun terdaftar dengan email client ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -433,7 +433,7 @@
                 <div class="relative pl-6 border-l border-slate-100 dark:border-slate-800/80 space-y-6 text-xs">
                     @forelse($activities as $act)
                         <div class="relative">
-                            <span class="absolute -left-[30px] top-0 w-4 h-4 rounded-full bg-slate-100 dark:bg-slate-850 border-2 border-slate-250 dark:border-slate-800 flex items-center justify-center">
+                            <span class="absolute -left-[30px] top-0 w-4 h-4 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-slate-250 dark:border-slate-800 flex items-center justify-center">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             </span>
                             <div class="font-extrabold text-slate-800 dark:text-slate-250">{{ $act->action }}</div>
@@ -447,7 +447,7 @@
                             @endif
                         </div>
                     @empty
-                        <div class="text-center py-6 text-slate-400 dark:text-slate-550 font-semibold">Belum ada riwayat aktivitas tercatat.</div>
+                        <div class="text-center py-6 text-slate-400 dark:text-slate-500 font-semibold">Belum ada riwayat aktivitas tercatat.</div>
                     @endforelse
                 </div>
             </div>
@@ -483,7 +483,7 @@
                     </div>
 
                     <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                        <button type="button" @click="showSuspendModal = false; $parent.showSuspendModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 transition">Batal</button>
+                        <button type="button" @click="showSuspendModal = false; $parent.showSuspendModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
                         <button type="submit" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition">Tangguhkan Akun</button>
                     </div>
                 </form>

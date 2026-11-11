@@ -519,7 +519,7 @@
                                 class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition duration-200 shadow-sm">
                                 <span
                                     x-text="showAllModels ? 'Show Less' : 'View All Models (' + (filteredModels().length - 5) + ' more)'"></span>
-                                <svg class="w-4 h-4 text-slate-550 text-slate-500 transition-transform duration-200"
+                                <svg class="w-4 h-4 text-slate-500 text-slate-500 transition-transform duration-200"
                                     :class="showAllModels ? 'rotate-180' : ''" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
@@ -1805,7 +1805,7 @@
                     { id: 'groq', name: 'GroqCloud', logo: 'GQ', bg: 'bg-orange-50 border border-orange-100 text-orange-600', desc: 'GroqCloud models using high-performance LPU inference.' },
                     { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-600', desc: 'Grok from xAI with a managed API endpoint.' },
                     { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-600', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
-                    { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-150 text-slate-600', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
+                    { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-200 text-slate-600', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
                 ],
 
 

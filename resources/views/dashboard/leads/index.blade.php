@@ -155,7 +155,7 @@
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
                     </button>
                     <div x-show="open" x-transition
-                        class="absolute right-0 mt-1.5 w-36 bg-white border border-slate-150 rounded-xl shadow-lg z-50 py-1"
+                        class="absolute right-0 mt-1.5 w-36 bg-white border border-slate-200 rounded-xl shadow-lg z-50 py-1"
                         style="display: none;">
                         <a href="{{ route('dashboard.leads.export', array_merge(request()->query(), ['format' => 'csv'])) }}"
                             class="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
@@ -213,7 +213,7 @@
 
                                     <div class="flex items-center justify-between gap-2 mb-3">
                                         <p class="text-[10px] font-medium text-slate-400 flex items-center gap-1 truncate">
-                                            <i data-lucide="phone" class="w-3 h-3 text-slate-350"></i>
+                                            <i data-lucide="phone" class="w-3 h-3 text-slate-300"></i>
                                             {{ $lead->display_phone }}
                                         </p>
                                         @if($lead->lead_value > 0)
@@ -381,7 +381,7 @@
                     <div>
                         <h3 id="drawer-title-name" class="text-sm font-extrabold text-slate-800">Lead Detail</h3>
                         <p id="drawer-title-phone"
-                            class="text-[10px] font-bold text-slate-450 flex items-center gap-1 mt-0.5">
+                            class="text-[10px] font-bold text-slate-400 flex items-center gap-1 mt-0.5">
                             <i data-lucide="phone" class="w-3 h-3"></i> -
                         </p>
                     </div>
@@ -630,7 +630,7 @@
                 <!-- TAB 3: CHAT HISTORY -->
                 <div id="drawer-content-chat" class="p-6 hidden h-full flex flex-col">
                     <div
-                        class="bg-slate-50 border border-slate-150 rounded-2xl p-3 flex-1 flex flex-col h-[500px] relative overflow-hidden">
+                        class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex-1 flex flex-col h-[500px] relative overflow-hidden">
                         <div class="absolute inset-0 opacity-[0.03] pointer-events-none"
                             style="background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat;">
                         </div>

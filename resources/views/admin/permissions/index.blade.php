@@ -19,7 +19,7 @@
 
     {{-- Success/Error Alerts --}}
     @if(session('success'))
-        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-750 dark:text-emerald-400 shadow-sm">
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm">
             {{ session('success') }}
         </div>
     @endif
@@ -43,11 +43,11 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 @forelse ($permissions as $perm)
                     <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition">
-                        <td class="px-6 py-5 font-mono text-xs text-slate-450 dark:text-slate-500">#{{ $perm->id }}</td>
+                        <td class="px-6 py-5 font-mono text-xs text-slate-400 dark:text-slate-500">#{{ $perm->id }}</td>
                         <td class="px-6 py-5">
-                            <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-850 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg font-mono">{{ $perm->name }}</span>
+                            <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg font-mono">{{ $perm->name }}</span>
                         </td>
-                        <td class="px-6 py-5 text-slate-500 dark:text-slate-450 text-xs font-semibold">{{ $perm->guard_name }}</td>
+                        <td class="px-6 py-5 text-slate-500 dark:text-slate-400 text-xs font-semibold">{{ $perm->guard_name }}</td>
                         <td class="px-6 py-5 text-right">
                             <form action="{{ route('admin.permissions.destroy', $perm) }}" method="POST" class="inline-block" onsubmit="return confirm('Yakin ingin menghapus permission ini? Menghapus permission sistem dapat menyebabkan galat pada hak akses rute.');">
                                 @csrf
@@ -95,7 +95,7 @@
                 </div>
 
                 <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                    <button type="button" @click="showCreateModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 transition">Batal</button>
+                    <button type="button" @click="showCreateModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
                     <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">Simpan</button>
                 </div>
             </form>

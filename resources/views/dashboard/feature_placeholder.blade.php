@@ -31,7 +31,7 @@
                 <p class="text-xs text-indigo-600 font-bold mb-4 bg-indigo-50 inline-block px-4 py-1.5 rounded-full">💡 Modul Broadcast tersedia di paket <strong>Professional</strong> & <strong>Business</strong>.</p>
             @endif
 
-            <div class="bg-gradient-to-br from-slate-50 to-slate-100/55 border border-slate-150 rounded-2xl p-6 text-left mb-8 shadow-sm">
+            <div class="bg-gradient-to-br from-slate-50 to-slate-100/55 border border-slate-200 rounded-2xl p-6 text-left mb-8 shadow-sm">
                 <div class="relative">
                     <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200/60">
                         <div>

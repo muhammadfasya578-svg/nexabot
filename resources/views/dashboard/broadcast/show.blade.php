@@ -269,7 +269,7 @@ if (!function_exists('parseWhatsappMarkdown')) {
                                 $isImg = in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
                             @endphp
                             @if($isImg)
-                                <div class="relative inline-block border border-slate-150 rounded-xl overflow-hidden bg-slate-50 p-1.5 max-w-full">
+                                <div class="relative inline-block border border-slate-200 rounded-xl overflow-hidden bg-slate-50 p-1.5 max-w-full">
                                     <img src="{{ $broadcast->media_url }}" class="max-h-48 rounded-lg object-contain">
                                 </div>
                             @else
@@ -282,7 +282,7 @@ if (!function_exists('parseWhatsappMarkdown')) {
                     @endif
 
                     @if(!empty($broadcast->message_content))
-                        <div class="bg-slate-50 border border-slate-150 p-4 rounded-xl text-slate-700 text-sm break-words leading-relaxed">
+                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-700 text-sm break-words leading-relaxed">
                             {!! parseWhatsappMarkdown($broadcast->message_content) !!}
                         </div>
                     @endif

@@ -21,6 +21,6 @@ class PricingPaketSection extends Component
      */
     public function render(): View|Closure|string
     {
-        return view('components.landing_page.pricing-paket-section');
+        return view('components.landing_page.faq-section');
     }
 }

@@ -302,7 +302,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-extrabold text-slate-850">Chat Masuk</h4>
-                            <p class="text-[9px] text-slate-450 font-medium">Percakapan masuk</p>
+                            <p class="text-[9px] text-slate-400 font-medium">Percakapan masuk</p>
                         </div>
                     </div>
                     <span id="summary-chats-today" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['chats_today']) }}</span>
@@ -316,7 +316,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-extrabold text-slate-850">Leads Baru</h4>
-                            <p class="text-[9px] text-slate-450 font-medium">Kontak didaftarkan</p>
+                            <p class="text-[9px] text-slate-400 font-medium">Kontak didaftarkan</p>
                         </div>
                     </div>
                     <span id="summary-leads-new" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['leads_new']) }}</span>
@@ -330,7 +330,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-extrabold text-slate-850">Follow Up</h4>
-                            <p class="text-[9px] text-slate-450 font-medium">Pesan terpicu</p>
+                            <p class="text-[9px] text-slate-400 font-medium">Pesan terpicu</p>
                         </div>
                     </div>
                     <span id="summary-follow-ups" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['follow_ups']) }}</span>
@@ -344,7 +344,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-extrabold text-slate-850">Broadcast</h4>
-                            <p class="text-[9px] text-slate-450 font-medium">Pesan dikirim</p>
+                            <p class="text-[9px] text-slate-400 font-medium">Pesan dikirim</p>
                         </div>
                     </div>
                     <span id="summary-broadcasts" class="text-xs font-black text-slate-800">+{{ number_format($quickSummary['broadcasts']) }}</span>

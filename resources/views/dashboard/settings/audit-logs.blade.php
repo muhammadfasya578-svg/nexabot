@@ -257,7 +257,7 @@
                                                 Detail Data
                                             </button>
                                         @else
-                                            <span class="text-[10px] text-slate-350 font-bold italic">-</span>
+                                            <span class="text-[10px] text-slate-300 font-bold italic">-</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -499,7 +499,7 @@
                         </div>
                     @empty
                         <div class="py-12 text-center text-slate-400">
-                            <i data-lucide="frown" class="w-8 h-8 mx-auto mb-2 text-slate-350"></i>
+                            <i data-lucide="frown" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
                             <p class="text-xs font-bold">Belum ada anggota tim terdaftar</p>
                         </div>
                     @endforelse
@@ -571,7 +571,7 @@
                         <i data-lucide="eye" class="w-5 h-5 text-emerald-500"></i>
                         Detail Riwayat Aktivitas Anggota Tertentu
                     </h3>
-                    <p class="text-[10px] text-slate-450 font-semibold mt-0.5">Filter log untuk memantau detail historis per staf secara spesifik.</p>
+                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Filter log untuk memantau detail historis per staf secara spesifik.</p>
                 </div>
                 <div class="w-full sm:w-64 shrink-0">
                     <select x-model="selectedMemberForLogs" class="w-full text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 rounded-xl py-2.5 px-3 transition duration-200">
@@ -620,7 +620,7 @@
                             <div x-data="{ logsMap: @js($userLogsMap) }">
                                 <template x-if="!logsMap[selectedMemberForLogs] || logsMap[selectedMemberForLogs].length === 0">
                                     <div class="py-12 text-center text-slate-400">
-                                        <i data-lucide="file-x" class="w-8 h-8 mx-auto mb-2 text-slate-350"></i>
+                                        <i data-lucide="file-x" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
                                         <p class="text-xs font-bold">Anggota tim belum memiliki aktivitas yang tercatat</p>
                                     </div>
                                 </template>

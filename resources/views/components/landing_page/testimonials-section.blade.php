@@ -33,7 +33,7 @@
                     </div>
                     
                     <div class="bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/50 dark:border-slate-800/50 rounded-2xl p-4 flex items-center gap-3 shadow-sm hover:shadow transition duration-300">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-550 shrink-0">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0">
                             <i data-lucide="message-square" class="w-5 h-5"></i>
                         </div>
                         <div>
@@ -53,7 +53,7 @@
                     <div id="form-container" class="max-h-0 overflow-hidden transition-all duration-500 ease-in-out">
                         <div class="pt-6 space-y-4">
                             @if(session('testimonial_success'))
-                                <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-750 dark:text-emerald-400 shadow-sm flex items-start gap-2.5">
+                                <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm flex items-start gap-2.5">
                                     <i data-lucide="check-circle" class="w-4.5 h-4.5 text-emerald-500 shrink-0 mt-0.5"></i>
                                     <span>Terima kasih! Review Anda berhasil dikirim dan akan segera tampil setelah diverifikasi.</span>
                                 </div>
@@ -95,11 +95,11 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/30 dark:bg-slate-950/10 hover:border-emerald-500/40 dark:hover:border-emerald-500/20 transition">
                                         <label class="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 text-center">Foto Profil</label>
-                                        <input type="file" name="photo" class="w-full text-[10px] text-slate-450 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-350 cursor-pointer">
+                                        <input type="file" name="photo" class="w-full text-[10px] text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-300 cursor-pointer">
                                     </div>
                                     <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/30 dark:bg-slate-950/10 hover:border-emerald-500/40 dark:hover:border-emerald-500/20 transition">
                                         <label class="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 text-center">Logo Perusahaan</label>
-                                        <input type="file" name="company_logo" class="w-full text-[10px] text-slate-450 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-350 cursor-pointer">
+                                        <input type="file" name="company_logo" class="w-full text-[10px] text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-300 cursor-pointer">
                                     </div>
                                 </div>
 
@@ -122,18 +122,18 @@
                                     <textarea name="testimonial" id="testimonial-textarea" required maxlength="300" placeholder="Tulis review jujur Anda..." rows="4" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 px-4 py-2.5 text-xs font-semibold outline-none focus:border-emerald-500 text-slate-800 dark:text-slate-100 transition resize-none">{{ old('testimonial') }}</textarea>
                                     <div class="flex justify-between items-center mt-1.5 px-1">
                                         <span class="text-[10px] text-slate-400 dark:text-slate-555 font-semibold select-none">Minimal 30 karakter</span>
-                                        <span id="char-counter" class="text-[10px] text-slate-450 dark:text-slate-500 font-bold">0 / 300</span>
+                                        <span id="char-counter" class="text-[10px] text-slate-400 dark:text-slate-500 font-bold">0 / 300</span>
                                     </div>
                                 </div>
 
                                 {{-- Checkboxes / Permissions --}}
                                 <div class="space-y-2.5 pt-2">
                                     <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="permission_show_photo" value="1" {{ old('permission_show_photo', 1) ? 'checked' : '' }} class="mt-0.5 rounded border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 text-emerald-550 focus:ring-emerald-500">
+                                        <input type="checkbox" name="permission_show_photo" value="1" {{ old('permission_show_photo', 1) ? 'checked' : '' }} class="mt-0.5 rounded border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 text-emerald-500 focus:ring-emerald-500">
                                         <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold select-none">Tampilkan foto profil saya di public</span>
                                     </label>
                                     <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="permission_show_logo" value="1" {{ old('permission_show_logo', 1) ? 'checked' : '' }} class="mt-0.5 rounded border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 text-emerald-550 focus:ring-emerald-500">
+                                        <input type="checkbox" name="permission_show_logo" value="1" {{ old('permission_show_logo', 1) ? 'checked' : '' }} class="mt-0.5 rounded border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 text-emerald-500 focus:ring-emerald-500">
                                         <span class="text-xs text-slate-500 dark:text-slate-400 font-semibold select-none">Tampilkan logo perusahaan saya di public</span>
                                     </label>
                                 </div>
@@ -188,7 +188,7 @@
 
                                     {{-- Testimonial Quote --}}
                                     <div class="py-2 flex-grow flex items-center">
-                                        <p class="text-sm md:text-base text-slate-650 dark:text-slate-350 leading-relaxed font-semibold italic">
+                                        <p class="text-sm md:text-base text-slate-650 dark:text-slate-300 leading-relaxed font-semibold italic">
                                             "{{ $t->testimonial }}"
                                         </p>
                                     </div>
@@ -247,10 +247,10 @@
                 @else
                     {{-- Empty State --}}
                     <div class="text-center py-16 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/20">
-                        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-850 flex items-center justify-center text-slate-400 mx-auto mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mx-auto mb-3">
                             <i data-lucide="message-square" class="w-6 h-6"></i>
                         </div>
-                        <p class="text-xs text-slate-450 dark:text-slate-550 font-bold uppercase tracking-wider">Belum ada testimoni terverifikasi.</p>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Belum ada testimoni terverifikasi.</p>
                         <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 font-semibold">Jadilah yang pertama untuk berbagi pengalaman Anda!</p>
                     </div>
                 @endif
@@ -349,9 +349,9 @@ document.addEventListener("DOMContentLoaded", function () {
             
             if (currentLen < 30) {
                 charCounter.classList.remove('text-emerald-500');
-                charCounter.classList.add('text-slate-450', 'dark:text-slate-500');
+                charCounter.classList.add('text-slate-400', 'dark:text-slate-500');
             } else {
-                charCounter.classList.remove('text-slate-450', 'dark:text-slate-500');
+                charCounter.classList.remove('text-slate-400', 'dark:text-slate-500');
                 charCounter.classList.add('text-emerald-500');
             }
         };

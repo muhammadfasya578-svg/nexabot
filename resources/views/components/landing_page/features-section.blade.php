@@ -22,7 +22,7 @@
                 [
                     'icon' => 'workflow',
                     'title' => 'Smart Automation',
-                    'description' => 'Buat alur otomatis langsung dari dashboard NexaBot: trigger otomatis, follow up otomatis, workflow otomatis, CRM automation, dan broadcast automation. Tanpa coding. Tanpa tool tambahan.'
+                    'description' => 'Bangun alur respon bersyarat, follow up berkala, pembaruan status prospek, hingga broadcast massal langsung dari alur visual tanpa coding.'
                 ],
                 [
                     'icon' => 'megaphone',

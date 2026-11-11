@@ -21,6 +21,6 @@ class TrushSection extends Component
      */
     public function render(): View|Closure|string
     {
-        return view('components.landing_page.trush-section');
+        return view('components.landing_page.trust-credibility-section');
     }
 }

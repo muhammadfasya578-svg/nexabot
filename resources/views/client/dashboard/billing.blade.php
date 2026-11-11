@@ -46,7 +46,7 @@
                     @forelse($invoices as $inv)
                         <tr class="border-b border-slate-50 dark:border-slate-850 hover:bg-slate-50/50 dark:hover:bg-slate-850/30 transition">
                             <td class="py-3.5 font-extrabold text-slate-950 dark:text-white">#{{ $inv->invoice_number }}</td>
-                            <td class="py-3.5 text-slate-650 dark:text-slate-350">
+                            <td class="py-3.5 text-slate-650 dark:text-slate-300">
                                 {{ $inv->subscription && $inv->subscription->package ? 'Langganan Paket ' . $inv->subscription->package->name : 'Tagihan Layanan NexaBot' }}
                             </td>
                             <td class="py-3.5 text-slate-500">{{ $inv->created_at->format('d M Y') }}</td>

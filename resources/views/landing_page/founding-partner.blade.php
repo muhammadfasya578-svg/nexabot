@@ -1815,7 +1815,7 @@
                     <li><a href="mailto:nexabot.click@gmail.com"><i data-lucide="mail" style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:8px; color:var(--emerald-500);"></i> nexabot.click@gmail.com</a></li>
                     <li><a href="https://wa.me/628132024295"><i data-lucide="message-square" style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:8px; color:var(--emerald-500);"></i> 08132024295</a></li>
                     <li><a href="https://nexabot.click"><i data-lucide="globe" style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:8px; color:var(--emerald-500);"></i> https://nexabot.click</a></li>
-                    <li style="margin-top: 15px;"><a href="{{ asset('landing_page/dukumen_founding_partner/NexaBot - AI Founding Partner Deck.pdf') }}" class="btn btn-secondary" style="padding: 8px 16px; font-size: 10px; width: 100%; text-align: center;" download><i data-lucide="download" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:6px;"></i> Download Partner Deck (PDF)</a></li>
+                    <li style="margin-top: 15px;"><a href="{{ asset('landing_page/dokumen_founding_partner/NexaBot - AI Founding Partner Deck.pdf') }}" class="btn btn-secondary" style="padding: 8px 16px; font-size: 10px; width: 100%; text-align: center;" download><i data-lucide="download" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right:6px;"></i> Download Partner Deck (PDF)</a></li>
                 </ul>
             </div>
         </div>

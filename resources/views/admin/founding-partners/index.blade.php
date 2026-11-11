@@ -332,7 +332,7 @@
                                         <a href="#" id="modal-email-link" class="text-xs font-bold text-slate-800 hover:text-emerald-600">Loading...</a>
                                     </div>
                                 </div>
-                                <div class="d-flex align-items-center gap-3 border-top border-slate-150 pt-2.5">
+                                <div class="d-flex align-items-center gap-3 border-top border-slate-200 pt-2.5">
                                     <i data-lucide="message-square" class="w-4 h-4 text-slate-400 shrink-0"></i>
                                     <div>
                                         <p class="text-[9px] text-muted uppercase font-bold mb-0.5">WhatsApp / Phone</p>
@@ -342,7 +342,7 @@
                                         </a>
                                     </div>
                                 </div>
-                                <div class="d-flex align-items-center gap-3 border-top border-slate-150 pt-2.5">
+                                <div class="d-flex align-items-center gap-3 border-top border-slate-200 pt-2.5">
                                     <i data-lucide="globe" class="w-4 h-4 text-slate-400 shrink-0"></i>
                                     <div>
                                         <p class="text-[9px] text-muted uppercase font-bold mb-0.5">Website Resmi</p>

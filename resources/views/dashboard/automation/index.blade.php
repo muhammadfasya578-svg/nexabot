@@ -216,7 +216,7 @@
                         <div>
                             <h4 class="text-xs font-bold text-slate-700 group-hover:text-emerald-600 transition">Lihat Semua
                             </h4>
-                            <p class="text-[9px] text-slate-450 mt-0.5 leading-relaxed font-medium">Lihat
+                            <p class="text-[9px] text-slate-400 mt-0.5 leading-relaxed font-medium">Lihat
                                 {{ count($templates ?? []) - 5 }} template lainnya</p>
                         </div>
                     </div>
@@ -535,7 +535,7 @@
 
                     <div class="flex items-center gap-3">
                         <button type="button" @click="selectedTemplate = null"
-                            class="flex-1 py-2.5 border border-slate-150 hover:bg-slate-50 text-slate-500 rounded-2xl text-xs font-bold transition">
+                            class="flex-1 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-500 rounded-2xl text-xs font-bold transition">
                             Batal
                         </button>
                         <a :href="'{{ route('dashboard.automation.create') }}?template=' + (selectedTemplate ? selectedTemplate.id : '')"

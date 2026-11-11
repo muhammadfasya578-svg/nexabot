@@ -150,7 +150,7 @@
                     <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i>
                     Template Industri
                 </h2>
-                <p class="text-[10px] text-slate-450 font-bold mb-4">Pilih dan terapkan pipeline template yang paling sesuai dengan model bisnis Anda.</p>
+                <p class="text-[10px] text-slate-400 font-bold mb-4">Pilih dan terapkan pipeline template yang paling sesuai dengan model bisnis Anda.</p>
 
                 <form action="{{ route('dashboard.leads.pipeline.template') }}" method="POST" class="space-y-3">
                     @csrf

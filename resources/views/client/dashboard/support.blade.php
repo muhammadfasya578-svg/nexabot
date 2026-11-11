@@ -31,12 +31,12 @@
             <form onsubmit="event.preventDefault(); alert('Ini adalah halaman demo support ticket. Tiket Anda disimulasikan berhasil dibuat!');" class="space-y-4 text-xs">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="space-y-1.5">
-                        <label class="block font-bold text-slate-700 dark:text-slate-350">Subjek Masalah</label>
-                        <input type="text" placeholder="Contoh: QR Code WhatsApp tidak muncul" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300">Subjek Masalah</label>
+                        <input type="text" placeholder="Contoh: QR Code WhatsApp tidak muncul" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
                     </div>
                     <div class="space-y-1.5">
-                        <label class="block font-bold text-slate-700 dark:text-slate-350">Kategori Kendala</label>
-                        <select class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300">Kategori Kendala</label>
+                        <select class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
                             <option>Masalah Teknis Chatbot</option>
                             <option>Masalah Pembayaran / Billing</option>
                             <option>Pertanyaan Akun / Upgrade Paket</option>
@@ -46,8 +46,8 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="block font-bold text-slate-700 dark:text-slate-350">Detail Masalah (Deskripsi)</label>
-                    <textarea rows="4" placeholder="Jelaskan secara rinci kendala yang Anda alami..." required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"></textarea>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300">Detail Masalah (Deskripsi)</label>
+                    <textarea rows="4" placeholder="Jelaskan secara rinci kendala yang Anda alami..." required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"></textarea>
                 </div>
 
                 <div class="flex justify-end pt-2">
@@ -78,7 +78,7 @@
             
             <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
                 <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-2.5">Jam Operasional Support</h4>
-                <p class="text-[11px] text-slate-550 dark:text-slate-400 leading-relaxed">Senin - Jumat: 09:00 - 18:00 WIB<br>Sabtu: 09:00 - 14:00 WIB<br>Minggu & Hari Libur: Slow Response</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Senin - Jumat: 09:00 - 18:00 WIB<br>Sabtu: 09:00 - 14:00 WIB<br>Minggu & Hari Libur: Slow Response</p>
             </div>
         </div>
 

@@ -79,7 +79,7 @@
 
                 <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-50">
                     <a href="{{ route('dashboard.automation.index') }}" 
-                       class="px-5 py-2.5 border border-slate-150 hover:bg-slate-50 text-slate-500 rounded-2xl font-bold text-xs transition duration-200">
+                       class="px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-500 rounded-2xl font-bold text-xs transition duration-200">
                         Batal
                     </a>
                     <button type="submit" 

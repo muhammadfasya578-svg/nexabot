@@ -62,14 +62,14 @@
                                 <i data-lucide="star" class="w-5 h-5 text-slate-300 dark:text-slate-700"></i>
                             @endif
                         @endfor
-                        <span class="ml-2 text-slate-700 dark:text-slate-350 text-sm">({{ $testimonial->rating }}/5)</span>
+                        <span class="ml-2 text-slate-700 dark:text-slate-300 text-sm">({{ $testimonial->rating }}/5)</span>
                     </div>
                 </div>
 
                 {{-- Testimonial Content --}}
                 <div class="space-y-2">
                     <h4 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Isi Testimoni</h4>
-                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-350 leading-relaxed font-semibold italic">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-semibold italic">
                         "{{ $testimonial->testimonial }}"
                     </div>
                 </div>
@@ -85,7 +85,7 @@
                                     <span>Mengizinkan Menampilkan Foto</span>
                                 @else
                                     <i data-lucide="x-circle" class="w-4 h-4 text-rose-500 shrink-0"></i>
-                                    <span class="text-slate-450 dark:text-slate-500">Tidak Mengizinkan Menampilkan Foto</span>
+                                    <span class="text-slate-400 dark:text-slate-500">Tidak Mengizinkan Menampilkan Foto</span>
                                 @endif
                             </div>
                             <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -94,7 +94,7 @@
                                     <span>Mengizinkan Menampilkan Logo Perusahaan</span>
                                 @else
                                     <i data-lucide="x-circle" class="w-4 h-4 text-rose-500 shrink-0"></i>
-                                    <span class="text-slate-450 dark:text-slate-500">Tidak Mengizinkan Menampilkan Logo Perusahaan</span>
+                                    <span class="text-slate-400 dark:text-slate-500">Tidak Mengizinkan Menampilkan Logo Perusahaan</span>
                                 @endif
                             </div>
                         </div>

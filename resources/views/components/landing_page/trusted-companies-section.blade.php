@@ -23,13 +23,13 @@
         <div class="flex flex-wrap items-center justify-center gap-6 mb-16 px-4">
             <div
                 class="group relative flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 rounded-2xl p-5 w-[320px] h-[110px] shadow-[0_4px_16px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.06)] hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-300 hover:-translate-y-1">
-                <img src="{{ asset('landing_page/trestud/Screenshot_transparent.png') }}"
+                <img src="{{ asset('landing_page/trusted/Screenshot_transparent.png') }}"
                     class="max-h-[60px] max-w-full object-contain brightness-0 dark:invert opacity-80 dark:opacity-60 transition-all duration-300 group-hover:scale-105"
                     alt="PT Pusat Tebus Emas">
             </div>
             <div
                 class="group relative flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 rounded-2xl p-4 w-[110px] h-[110px] shadow-[0_4px_16px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.06)] hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-300 hover:-translate-y-1">
-                <img src="{{ asset('landing_page/trestud/379c5f21f76e03b767fadafa9d540b3d.jpeg') }}"
+                <img src="{{ asset('landing_page/trusted/379c5f21f76e03b767fadafa9d540b3d.jpeg') }}"
                     class="max-h-[75px] max-w-full object-contain grayscale contrast-200 dark:invert opacity-80 dark:opacity-60 rounded-xl transition-all duration-300 group-hover:scale-105"
                     alt="Mitra NexaBot">
             </div>

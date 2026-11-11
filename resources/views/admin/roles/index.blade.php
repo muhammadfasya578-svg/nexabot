@@ -31,7 +31,7 @@
 
     {{-- Success/Error Alerts --}}
     @if(session('success'))
-        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-750 dark:text-emerald-400 shadow-sm">
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm">
             {{ session('success') }}
         </div>
     @endif
@@ -64,7 +64,7 @@
                                     <span class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-450 text-[10px] font-extrabold rounded-full tracking-wide">SEMUA HAK AKSES (*)</span>
                                 @else
                                     @forelse($role->permissions as $perm)
-                                        <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 text-[10px] font-bold rounded-lg">{{ $perm->name }}</span>
+                                        <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-300 text-[10px] font-bold rounded-lg">{{ $perm->name }}</span>
                                     @empty
                                         <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">Tidak ada hak akses spesifik</span>
                                     @endforelse
@@ -140,7 +140,7 @@
                 </div>
 
                 <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                    <button type="button" @click="showCreateModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 transition">Batal</button>
+                    <button type="button" @click="showCreateModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
                     <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">Simpan</button>
                 </div>
             </form>
@@ -186,7 +186,7 @@
                 </div>
 
                 <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                    <button type="button" @click="showEditModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 transition">Batal</button>
+                    <button type="button" @click="showEditModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
                     <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">Simpan Perubahan</button>
                 </div>
             </form>

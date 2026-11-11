@@ -11,7 +11,7 @@
         <span class="text-slate-300">/</span>
         <span class="text-slate-800">{{ $automation->name }}</span>
         <span class="text-slate-300">/</span>
-        <span class="text-slate-450 text-slate-400">Riwayat Eksekusi</span>
+        <span class="text-slate-400 text-slate-400">Riwayat Eksekusi</span>
     </nav>
 
     <!-- Header -->
@@ -21,11 +21,11 @@
             <p class="text-slate-400 text-xs mt-1 font-medium">Pantau jalannya eksekusi, lacak performa modul, periksa payload JSON data, dan cari penyebab error.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('dashboard.automation.builder', $automation->id) }}" class="inline-flex items-center px-4 py-2.5 bg-white border border-slate-150 text-slate-600 rounded-2xl hover:bg-slate-50 transition font-bold text-xs shadow-sm gap-2">
+            <a href="{{ route('dashboard.automation.builder', $automation->id) }}" class="inline-flex items-center px-4 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-2xl hover:bg-slate-50 transition font-bold text-xs shadow-sm gap-2">
                 <i data-lucide="edit-2" class="w-4 h-4 text-emerald-500"></i>
                 Buka Canvas
             </a>
-            <a href="{{ route('dashboard.automation.index') }}" class="inline-flex items-center px-4 py-2.5 border border-slate-150 text-slate-500 hover:bg-slate-50 rounded-2xl font-bold text-xs transition">
+            <a href="{{ route('dashboard.automation.index') }}" class="inline-flex items-center px-4 py-2.5 border border-slate-200 text-slate-500 hover:bg-slate-50 rounded-2xl font-bold text-xs transition">
                 Kembali
             </a>
         </div>
@@ -100,7 +100,7 @@
             @endif
         @else
             <div class="px-6 py-16 text-center text-slate-500 bg-white border border-slate-100 rounded-2xl">
-                <i data-lucide="database-backup" class="w-10 h-10 mx-auto mb-4 text-slate-350 text-slate-300"></i>
+                <i data-lucide="database-backup" class="w-10 h-10 mx-auto mb-4 text-slate-300 text-slate-300"></i>
                 <p class="text-xs font-bold text-slate-600">Belum ada riwayat log eksekusi untuk alur kerja ini.</p>
             </div>
         @endif

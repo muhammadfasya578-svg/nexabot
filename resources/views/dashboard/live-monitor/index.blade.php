@@ -20,7 +20,7 @@
                     <span>Live Conversation Monitor</span>
                     <span id="header-total-badge" class="px-2 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">0</span>
                 </h1>
-                <p class="text-xs text-slate-550 font-medium mt-1 flex items-center gap-2">
+                <p class="text-xs text-slate-500 font-medium mt-1 flex items-center gap-2">
                     <span class="flex items-center gap-1">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="font-bold text-emerald-600" id="live-indicator-text">Live: Auto-refreshing in 5s</span>
@@ -90,7 +90,7 @@
     <div class="p-5 bg-white border border-slate-100 rounded-3xl shadow-sm">
         <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-8 gap-4">
             <div class="space-y-1.5">
-                <label for="search" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Cari Customer</label>
+                <label for="search" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Cari Customer</label>
                 <div class="relative">
                     <input type="text" id="search" name="search" placeholder="Nama, nomor, agent..." 
                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
@@ -101,7 +101,7 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="device_id" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">WhatsApp Device</label>
+                <label for="device_id" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">WhatsApp Device</label>
                 <select id="device_id" name="device_id" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua Device</option>
                     @foreach($devices as $dev)
@@ -111,7 +111,7 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="status" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Status Percakapan</label>
+                <label for="status" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status Percakapan</label>
                 <select id="status" name="status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua Status</option>
                     <option value="Sedang Chat">Sedang Chat</option>
@@ -124,7 +124,7 @@
 
             <input type="hidden" id="lead_status_id" name="lead_status_id" value="">
             <div class="space-y-1.5">
-                <label for="lead_status" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Status Lead</label>
+                <label for="lead_status" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status Lead</label>
                 <select id="lead_status" name="lead_status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua Status Lead</option>
                     <option value="Belum Ditangani">Belum Ditangani</option>
@@ -138,7 +138,7 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="label" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Label</label>
+                <label for="label" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Label</label>
                 <select id="label" name="label" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua Label</option>
                     <option value="Hot Lead">Hot Lead</option>
@@ -151,12 +151,12 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="agent" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Agent</label>
+                <label for="agent" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Agent</label>
                 <input type="text" id="agent" name="agent" placeholder="Nama agent..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
             </div>
 
             <div class="space-y-1.5">
-                <label for="handled" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Status Penanganan</label>
+                <label for="handled" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status Penanganan</label>
                 <select id="handled" name="handled" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                     <option value="">Semua</option>
                     <option value="unhandled">Belum Ditangani</option>
@@ -165,7 +165,7 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="date" class="text-[10px] font-extrabold text-slate-450 uppercase tracking-wider">Tanggal Aktivitas</label>
+                <label for="date" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Tanggal Aktivitas</label>
                 <input type="date" id="date" name="date" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
             </div>
         </form>
@@ -198,15 +198,15 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50/50 border-b border-slate-100">
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Customer</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Nomor WhatsApp</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Lead Status</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Label</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Terakhir Aktif</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">Agent</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider">WhatsApp Device</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-450 uppercase tracking-wider text-right">Aksi</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Customer</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Nomor WhatsApp</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Lead Status</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Label</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Terakhir Aktif</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Agent</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">WhatsApp Device</th>
+                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="conversations-table-body" class="divide-y divide-slate-50 font-medium text-xs text-slate-700">

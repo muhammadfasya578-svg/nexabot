@@ -40,7 +40,7 @@
                     class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-2.5 text-xs font-semibold outline-none focus:border-emerald-500 dark:focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 dark:focus:ring-emerald-500 text-slate-800 dark:text-slate-100 placeholder-slate-400" />
             </div>
             <div>
-                <select name="status" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-2.5 text-xs font-bold outline-none focus:border-emerald-500 text-slate-700 dark:text-slate-350">
+                <select name="status" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-2.5 text-xs font-bold outline-none focus:border-emerald-500 text-slate-700 dark:text-slate-300">
                     <option value="">Semua Status</option>
                     <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid</option>

@@ -412,7 +412,7 @@
                                 client</p>
                         </div>
                         <i data-lucide="chevron-right"
-                            class="w-3.5 h-3.5 text-slate-350 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                            class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
                     </a>
 
                     <a href="{{ route('admin.blog.index') }}"
@@ -427,7 +427,7 @@
                             <p class="text-[10px] text-slate-400 dark:text-slate-500">Kelola CMS landing page</p>
                         </div>
                         <i data-lucide="chevron-right"
-                            class="w-3.5 h-3.5 text-slate-350 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                            class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
                     </a>
 
                     <a href="{{ route('admin.clients') }}"
@@ -442,7 +442,7 @@
                             </p>
                         </div>
                         <i data-lucide="chevron-right"
-                            class="w-3.5 h-3.5 text-slate-350 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                            class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
                     </a>
                 </div>
             </div>
@@ -736,7 +736,7 @@
                         <span>NexaBot</span>
                         <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                         <span
-                            class="text-slate-800 dark:text-slate-350 font-bold">@yield('title', 'Admin Dashboard')</span>
+                            class="text-slate-800 dark:text-slate-300 font-bold">@yield('title', 'Admin Dashboard')</span>
                     </div>
                     <div class="sm:hidden font-extrabold text-sm text-slate-800 dark:text-slate-200">
                         @yield('title', 'Admin Dashboard')
@@ -748,11 +748,11 @@
 
                     {{-- Global Spotlight Search Button --}}
                     <button @click="searchOpen = true"
-                        class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-150 dark:border-slate-700/60 rounded-xl text-xs text-slate-450 dark:text-slate-400 cursor-pointer transition">
+                        class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 rounded-xl text-xs text-slate-400 dark:text-slate-400 cursor-pointer transition">
                         <i data-lucide="search" class="w-3.5 h-3.5"></i>
                         <span class="hidden md:inline">Spotlight...</span>
                         <kbd
-                            class="hidden md:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-[9px] text-slate-400 border border-slate-150 dark:border-slate-700/80 font-mono">⌘K</kbd>
+                            class="hidden md:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-[9px] text-slate-400 border border-slate-200 dark:border-slate-700/80 font-mono">⌘K</kbd>
                     </button>
 
                     {{-- Quick Action Dropdown --}}
@@ -794,7 +794,7 @@
                     {{-- Notifications --}}
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                         <button @click="open = !open"
-                            class="relative h-9 w-9 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-650 dark:text-slate-350 rounded-xl flex items-center justify-center transition cursor-pointer">
+                            class="relative h-9 w-9 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-650 dark:text-slate-300 rounded-xl flex items-center justify-center transition cursor-pointer">
                             <i data-lucide="bell" class="w-4 h-4"></i>
                             <span
                                 class="absolute top-2 right-2 w-2 h-2 bg-emerald-500 rounded-full border border-white dark:border-slate-800"></span>
@@ -815,19 +815,19 @@
                             </div>
                             <div class="divide-y divide-slate-50 dark:divide-slate-800 max-h-72 overflow-y-auto">
                                 <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-850 transition">
-                                    <p class="text-xs text-slate-650 dark:text-slate-350 leading-normal"><span
+                                    <p class="text-xs text-slate-650 dark:text-slate-300 leading-normal"><span
                                             class="font-bold text-slate-950 dark:text-white">PT Tekno Digital</span>
                                         mengajukan program Founding Partner.</p>
                                     <span class="text-[9px] text-slate-400 mt-1 block">5 menit yang lalu</span>
                                 </div>
                                 <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-850 transition">
-                                    <p class="text-xs text-slate-650 dark:text-slate-350 leading-normal"><span
+                                    <p class="text-xs text-slate-650 dark:text-slate-300 leading-normal"><span
                                             class="font-bold text-slate-950 dark:text-white">Fajar Nugraha</span>
                                         mengonfirmasi pembayaran manual (NX-824).</p>
                                     <span class="text-[9px] text-slate-400 mt-1 block">30 menit yang lalu</span>
                                 </div>
                                 <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-850 transition">
-                                    <p class="text-xs text-slate-650 dark:text-slate-350 leading-normal">Peringatan:
+                                    <p class="text-xs text-slate-650 dark:text-slate-300 leading-normal">Peringatan:
                                         Utilitas GPU cluster-2 menyentuh angka 94%.</p>
                                     <span class="text-[9px] text-slate-400 mt-1 block">1 jam yang lalu</span>
                                 </div>
@@ -838,7 +838,7 @@
                     {{-- Dark Mode Toggle (Hidden for white and green theme consistency) --}}
                     {{--
                     <button @click="toggleTheme()"
-                        class="h-9 w-9 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-650 dark:text-slate-350 rounded-xl flex items-center justify-center transition cursor-pointer">
+                        class="h-9 w-9 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-650 dark:text-slate-300 rounded-xl flex items-center justify-center transition cursor-pointer">
                         <i :data-lucide="theme === 'dark' ? 'sun' : 'moon'" class="w-4 h-4"></i>
                     </button>
                     --}}
@@ -904,7 +904,7 @@
             <footer
                 class="h-14 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-850 px-6 flex items-center justify-between shrink-0 text-xs text-slate-400 dark:text-slate-500">
                 <div class="flex items-center gap-2">
-                    <span class="font-extrabold text-slate-800 dark:text-slate-350">NexaBot</span>
+                    <span class="font-extrabold text-slate-800 dark:text-slate-300">NexaBot</span>
                     <span>v2.0.0</span>
                     <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                     <span class="font-mono">Build 2026.07.04</span>

@@ -60,7 +60,7 @@
                         <img :src="logoPreview" class="w-full h-full object-contain p-2">
                     </template>
                     <template x-if="!logoPreview">
-                        <div class="text-slate-450 dark:text-slate-500 flex flex-col items-center gap-1.5">
+                        <div class="text-slate-400 dark:text-slate-500 flex flex-col items-center gap-1.5">
                             <i data-lucide="image" class="w-8 h-8"></i>
                             <span class="text-[10px] font-bold">Upload Logo</span>
                         </div>

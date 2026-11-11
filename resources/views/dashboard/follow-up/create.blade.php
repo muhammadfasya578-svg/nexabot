@@ -147,7 +147,7 @@
                                         Cocok untuk: UMKM, Toko Online</div>
                                 </div>
                                 <div
-                                    class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-450 leading-relaxed">
+                                    class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-400 leading-relaxed">
                                     <span class="font-bold text-slate-500">Alur:</span> Diam &rarr; Pengingat &rarr;
                                     Selesai.
                                 </div>
@@ -185,7 +185,7 @@
                                         Cocok untuk: Penjualan, PPDB, Konsultasi</div>
                                 </div>
                                 <div
-                                    class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-450 leading-relaxed">
+                                    class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-400 leading-relaxed">
                                     <span class="font-bold text-slate-500">Alur:</span> Diam &rarr; Pengingat 1 &rarr;
                                     Pengingat 2 &rarr; Balas &rarr; Selesai.
                                 </div>
@@ -214,7 +214,7 @@
                                         Cocok untuk: Sales, Properti, Travel</div>
                                 </div>
                                 <div
-                                    class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-450 leading-relaxed">
+                                    class="mt-4 pt-3 border-t border-slate-50 text-[9px] font-semibold text-slate-400 leading-relaxed">
                                     <span class="font-bold text-slate-500">Alur:</span> Diam &rarr; Pengingat &rarr; Balas
                                     &rarr; Diam Lagi &rarr; Pengingat Lagi.
                                 </div>

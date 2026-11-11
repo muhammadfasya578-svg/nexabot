@@ -47,7 +47,7 @@
                             </h5>
                             <span class="text-[10px] text-slate-400">{{ $notif->created_at->diffForHumans() }}</span>
                         </div>
-                        <p class="text-[11px] text-slate-650 dark:text-slate-350 mt-1.5 leading-relaxed">{{ $notif->message }}</p>
+                        <p class="text-[11px] text-slate-650 dark:text-slate-300 mt-1.5 leading-relaxed">{{ $notif->message }}</p>
                     </div>
                 </div>
             @empty

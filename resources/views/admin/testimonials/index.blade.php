@@ -37,7 +37,7 @@
     {{-- Stats Cards --}}
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-650 dark:text-slate-350 shrink-0">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-650 dark:text-slate-300 shrink-0">
                 <i data-lucide="message-square" class="w-5 h-5"></i>
             </div>
             <div>
@@ -76,7 +76,7 @@
 
     {{-- Session Alerts --}}
     @if(session('success'))
-        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-750 dark:text-emerald-400 shadow-sm">
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900/50 p-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm">
             {{ session('success') }}
         </div>
     @endif
@@ -214,7 +214,7 @@
                         </td>
 
                         {{-- Date --}}
-                        <td class="px-6 py-4 text-slate-500 dark:text-slate-450 text-xs font-semibold">
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400 text-xs font-semibold">
                             {{ $t->created_at->format('Y-m-d') }}
                         </td>
 
@@ -288,7 +288,7 @@
                 </div>
 
                 <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                    <button type="button" @click="showRejectModal = false" class="btn px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-350 transition">Batal</button>
+                    <button type="button" @click="showRejectModal = false" class="btn px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
                     <button type="submit" class="btn px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition">Reject Testimoni</button>
                 </div>
             </form>
