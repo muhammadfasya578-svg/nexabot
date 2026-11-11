@@ -1,2 +1,0 @@
-.LP
-Hello World
