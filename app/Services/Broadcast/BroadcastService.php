@@ -166,20 +166,25 @@ class BroadcastService
         try {
             $broadcast->update(['status' => 'queued']);
 
-            // Get all pending recipients
-            $recipients = $broadcast->recipients()
+            $globalIndex = 0;
+            $messageDelay = (int) ($broadcast->message_delay ?? 3);
+
+            // Stream recipients in memory-safe chunks of 250
+            $broadcast->recipients()
                 ->where('status', 'pending')
-                ->get();
+                ->chunkById(250, function ($recipients) use ($broadcast, &$globalIndex, $messageDelay) {
+                    $recipientIds = $recipients->pluck('id')->all();
 
-            // Queue jobs for each recipient with delay
-            foreach ($recipients as $index => $recipient) {
-                // Update recipient status to queued BEFORE dispatching the job
-                $recipient->update(['status' => 'queued']);
+                    // Bulk update status to queued in 1 query per chunk
+                    BroadcastRecipient::whereIn('id', $recipientIds)->update(['status' => 'queued']);
 
-                $delay = $index * ($broadcast->message_delay ?? 3);
-                SendBroadcastJob::dispatch($broadcast, $recipient)
-                    ->delay(now()->addSeconds($delay));
-            }
+                    foreach ($recipients as $recipient) {
+                        $delay = $globalIndex * $messageDelay;
+                        SendBroadcastJob::dispatch($broadcast, $recipient)
+                            ->delay(now()->addSeconds($delay));
+                        $globalIndex++;
+                    }
+                });
 
             return true;
         } catch (Exception $e) {

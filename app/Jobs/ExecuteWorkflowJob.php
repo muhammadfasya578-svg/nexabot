@@ -16,6 +16,8 @@ class ExecuteWorkflowJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public string $queue = 'default';
+
     protected Automation $automation;
     protected string $triggerType;
     protected array $context;

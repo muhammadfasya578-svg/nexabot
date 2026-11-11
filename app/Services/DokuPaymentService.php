@@ -18,9 +18,9 @@ class DokuPaymentService implements PaymentServiceInterface
 
     public function __construct()
     {
-        $this->clientId  = trim(config('services.doku.client_id', ''));
-        $this->secretKey = trim(config('services.doku.secret_key', ''));
-        $this->returnUrl = config('services.doku.return_url', url('/payment/success'));
+        $this->clientId  = trim((string) (config('services.doku.client_id') ?? ''));
+        $this->secretKey = trim((string) (config('services.doku.secret_key') ?? ''));
+        $this->returnUrl = (string) (config('services.doku.return_url') ?: url('/payment/success'));
     }
 
     public function getPaymentChannels(): array

@@ -20,6 +20,11 @@ class SendBroadcastJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Dedicated broadcast queue to prevent blast traffic from starving critical chat replies.
+     */
+    public string $queue = 'broadcast';
+
     protected Broadcast $broadcast;
     protected BroadcastRecipient $recipient;
 
@@ -28,7 +33,7 @@ class SendBroadcastJob implements ShouldQueue
      *
      * @var int
      */
-    public $timeout = 300;
+    public $timeout = 60;
 
     /**
      * The number of times the job may be attempted.

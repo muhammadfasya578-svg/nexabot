@@ -19,6 +19,21 @@ class ProcessAIAutoReplyJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Dedicated high-priority queue so incoming customer chats are never blocked behind bulk broadcasts.
+     */
+    public string $queue = 'high';
+
+    /**
+     * Job timeout in seconds.
+     */
+    public int $timeout = 120;
+
+    /**
+     * Maximum retry attempts.
+     */
+    public int $tries = 3;
+
     protected Message $inboundMessage;
 
     public function __construct(Message $inboundMessage)
@@ -32,15 +47,13 @@ class ProcessAIAutoReplyJob implements ShouldQueue
         if (!$conversation)
             return;
 
-        // 1. Lock check to process jobs sequentially for a conversation (one by one)
+        // 1. Non-blocking lock check per conversation: process jobs sequentially without holding workers hostage
         $jobLockKey = "ai_reply_job_lock_{$conversation->id}";
         $jobLock = \Illuminate\Support\Facades\Cache::lock($jobLockKey, 60);
 
-        try {
-            // Block up to 60 seconds to wait for previous AI generation job to finish
-            $jobLock->block(60);
-        } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
-            Log::warning("ProcessAIAutoReplyJob: Timeout waiting for AI job lock on conversation {$conversation->id}");
+        if (!$jobLock->get()) {
+            Log::info("ProcessAIAutoReplyJob: Conversation {$conversation->id} is actively locked by another job. Releasing back to queue with 3s delay.");
+            $this->release(3);
             return;
         }
 
@@ -332,5 +345,9 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             $conversation->contact->whatsappRecipient(),
             'paused'
         );
+        } finally {
+            \Illuminate\Support\Facades\Cache::forget("presence_pulse_active_{$conversation->id}");
+            optional($jobLock)->release();
+        }
     }
 }
