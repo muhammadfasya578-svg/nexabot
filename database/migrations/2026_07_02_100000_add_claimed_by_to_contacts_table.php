@@ -14,18 +14,24 @@ return new class extends Migration
             }
         });
 
-        Schema::table('contacts', function (Blueprint $table) {
-            if (Schema::hasColumn('contacts', 'claimed_by')) {
-                $table->foreign('claimed_by')->references('id')->on('users')->nullOnDelete();
-            }
-        });
+        try {
+            Schema::table('contacts', function (Blueprint $table) {
+                if (Schema::hasColumn('contacts', 'claimed_by')) {
+                    $table->foreign('claimed_by')->references('id')->on('users')->nullOnDelete();
+                }
+            });
+        } catch (\Throwable $e) {
+            // Constraint may already exist
+        }
     }
 
     public function down(): void
     {
         Schema::table('contacts', function (Blueprint $table) {
             if (Schema::hasColumn('contacts', 'claimed_by')) {
-                $table->dropForeign(['claimed_by']);
+                try {
+                    $table->dropForeign(['claimed_by']);
+                } catch (\Throwable $e) {}
             }
         });
 

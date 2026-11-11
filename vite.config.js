@@ -19,10 +19,12 @@ export default defineConfig({
     server: {
         host: '0.0.0.0',
         port: 5173,
+        strictPort: true,
+        cors: true,
         hmr: {
-            host: '100.100.10.10',
+            host: process.env.VITE_HMR_HOST || '100.100.10.15', // Sesuai IP yang dibuka di browser
             port: 5173,
-            protocol: 'http',
+            protocol: 'ws',
         },
         watch: {
             ignored: ['**/storage/framework/views/**'],

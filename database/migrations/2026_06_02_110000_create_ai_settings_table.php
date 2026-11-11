@@ -16,10 +16,10 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('bot_name')->default('NexaBot Assistant');
             $table->enum('language', ['indonesian', 'english', 'malay', 'custom'])->default('indonesian');
-            $table->longText('system_prompt')->default('You are a professional customer service assistant. Always answer politely and keep responses concise.');
+            $table->longText('system_prompt')->nullable();
             $table->decimal('temperature', 3, 2)->default(0.7); // 0.0 to 1.0
             $table->enum('response_length', ['short', 'medium', 'long'])->default('medium');
-            $table->longText('fallback_message')->default('Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.');
+            $table->longText('fallback_message')->nullable();
             $table->boolean('is_enabled')->default(false);
             $table->timestamps();
 
