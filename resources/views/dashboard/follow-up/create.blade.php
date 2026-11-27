@@ -155,7 +155,11 @@
 
                             <!-- Option 2: Sampai Dibalas -->
                             @php
-                                $modesAllowed = config("package_features.{$packageSlug}.follow_up_modes", ['once']);
+                                $viewEntitlements = app(\App\Services\EntitlementService::class);
+                                $viewUser = auth()->user();
+                                $isProOrHigher = $viewEntitlements->can($viewUser, 'broadcast_enabled');
+                                $adaptiveAllowed = $viewEntitlements->can($viewUser, 'followup_adaptive_ai');
+                                $modesAllowed = $adaptiveAllowed ? ['once', 'periodic', 'continuous'] : ($isProOrHigher ? ['once', 'periodic'] : ['once']);
                                 $isPeriodicAllowed = in_array('periodic', $modesAllowed);
                             @endphp
                             <label
@@ -344,7 +348,7 @@
 
                             {{-- Maximum Cycle --}}
                             @php
-                                $maxCyclesAllowed = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
+                                $maxCyclesAllowed = $adaptiveAllowed ? 999999 : ($isProOrHigher ? 3 : 1);
                             @endphp
                             <div class="space-y-2">
                                 <label for="max_cycles"
@@ -366,9 +370,6 @@
                     </div>
 
                     {{-- Smart Follow Up (AI Follow Up Adaptif) --}}
-                    @php
-                        $adaptiveAllowed = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
-                    @endphp
                     <div
                         class="bg-slate-50/50 border border-slate-100 rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                         <div class="space-y-1 max-w-[80%]">
