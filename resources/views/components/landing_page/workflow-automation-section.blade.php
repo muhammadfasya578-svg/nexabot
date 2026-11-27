@@ -8,9 +8,8 @@
                 Workflow</span>
             <h2 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Smart Automation langsung dari
                 dashboard NexaBot</h2>
-            <p class="max-w-xl text-sm leading-7 text-slate-300">Buat trigger otomatis, follow up otomatis, workflow
-                otomatis, CRM automation, dan broadcast automation dalam satu platform. Tanpa coding. Tanpa tool
-                tambahan.</p>
+            <p class="max-w-xl text-sm leading-7 text-slate-300">Atur pesan pembuka, tindak lanjut prospek, hingga
+                pengiriman pesan siaran massal langsung dari satu alur terpadu tanpa perlu aplikasi tambahan.</p>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="rounded-3xl bg-[#12222b]/90 p-5">
                     <p class="text-xs uppercase tracking-[0.18em] text-[#8ee4b2]">Trigger</p>

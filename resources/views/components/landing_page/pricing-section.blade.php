@@ -22,7 +22,7 @@
 
     {{-- ─────────────────────────── PLATFORM PLANS ─────────────────────────── --}}
     <div class="space-y-4">
-        <p class="text-xs font-bold uppercase tracking-[0.18em] text-slate-400 flex items-center gap-2">
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
             </svg>
@@ -53,10 +53,10 @@
                         </div>
                         <div class="mt-3 flex flex-col">
                             @if(!empty($plan['original']))
-                                <span class="text-xs line-through text-slate-400">{{ $plan['original'] }}</span>
+                                <span class="text-xs line-through text-slate-500">{{ $plan['original'] }}</span>
                             @endif
                             <p class="text-2xl font-bold tracking-tight text-[#0f172a]">
-                                {{ $plan['price'] }}<span class="text-sm font-medium text-slate-400">{{ $plan['period'] }}</span>
+                                {{ $plan['price'] }}<span class="text-sm font-medium text-slate-500">{{ $plan['period'] }}</span>
                             </p>
                         </div>
                         <ul class="mt-5 space-y-2.5 text-xs text-slate-600">
@@ -131,7 +131,7 @@
                     'enterprise'  => false,
                     'url'         => 'ai-subscription',
                     'badge'       => null,
-                    'features'    => ['AI Auto Reply (Tanpa Batas)', 'AI Reply Suggestions di Inbox', 'Knowledge Base (Text & URL)', 'Basic AI Persona'],
+                    'features'    => ['AI Auto Reply (sesuai kuota paket)', 'AI Reply Suggestions di Inbox', 'Knowledge Base (Text & URL)', 'Basic AI Persona'],
                 ],
                 [
                     'name'        => 'AI Standard',
@@ -226,17 +226,17 @@
                             @endif
                         </div>
 
-                        <p class="mt-1 text-[11px] {{ $isDark ? 'text-slate-400' : 'text-slate-400' }}">{{ $ai['tagline'] }}</p>
+                        <p class="mt-1 text-[11px] {{ $isDark ? 'text-slate-400' : 'text-slate-500' }}">{{ $ai['tagline'] }}</p>
 
                         <div class="mt-3 flex flex-col">
                             @if(!empty($ai['original']))
-                                <span class="text-[11px] line-through {{ $isDark ? 'text-slate-500' : 'text-slate-400' }}">{{ $ai['original'] }}</span>
+                                <span class="text-[11px] line-through {{ $isDark ? 'text-slate-400' : 'text-slate-500' }}">{{ $ai['original'] }}</span>
                             @endif
                             @if($ai['coming_soon'])
                                 <p class="text-xl font-bold tracking-tight text-amber-600">Segera Hadir</p>
                             @elseif($ai['price'])
                                 <p class="text-2xl font-bold tracking-tight {{ $isDark ? 'text-white' : 'text-[#0f172a]' }}">
-                                    {{ $ai['price'] }}<span class="text-sm font-medium {{ $isDark ? 'text-slate-400' : 'text-slate-400' }}">{{ $ai['period'] }}</span>
+                                    {{ $ai['price'] }}<span class="text-sm font-medium {{ $isDark ? 'text-slate-400' : 'text-slate-500' }}">{{ $ai['period'] }}</span>
                                 </p>
                             @endif
                         </div>
@@ -253,8 +253,9 @@
 
                     <div class="mt-6">
                         @if($ai['coming_soon'])
-                            <button disabled class="inline-flex w-full items-center justify-center rounded-full bg-amber-100 border border-amber-200 px-5 py-3 text-xs font-bold uppercase tracking-wider text-amber-600 cursor-not-allowed select-none">
-                                🚀 Coming Soon
+                            <button disabled class="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-amber-100 border border-amber-200 px-5 py-3 text-xs font-bold uppercase tracking-wider text-amber-700 cursor-not-allowed select-none">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                <span>Segera Hadir</span>
                             </button>
                         @elseif($ai['enterprise'])
                             <a href="https://wa.me/628123456789?text=Halo%20NexaBot%20saya%20tertarik%20AI%20Enterprise" target="_blank"

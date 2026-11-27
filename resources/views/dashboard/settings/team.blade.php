@@ -102,7 +102,7 @@
                     @csrf
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Nama Lengkap</label>
-                        <input type="text" name="name" required placeholder="Contoh: CS John Doe"
+                        <input type="text" name="name" required placeholder="Contoh: CS Sarah"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-green-500 focus:bg-white rounded-2xl text-sm font-medium transition duration-200 outline-none" />
                     </div>
 
@@ -111,7 +111,7 @@
                             Alamat Email
                             <span class="text-[10px] text-slate-400 font-normal lowercase block">Wajib menggunakan akun Google / Gmail</span>
                         </label>
-                        <input type="email" name="email" required placeholder="john.cs@gmail.com"
+                        <input type="email" name="email" required placeholder="sarah.cs@gmail.com"
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-green-500 focus:bg-white rounded-2xl text-sm font-medium transition duration-200 outline-none" />
                     </div>
 

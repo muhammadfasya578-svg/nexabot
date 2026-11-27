@@ -47,15 +47,15 @@
                                     <div class="w-7 h-7 rounded-lg {{ $task['completed'] ? 'bg-green-100 text-green-650' : 'bg-slate-50 text-slate-400' }} flex items-center justify-center shrink-0">
                                         <i data-lucide="{{ $task['completed'] ? 'check' : $task['icon'] }}" class="w-4 h-4"></i>
                                     </div>
-                                    <span class="text-[9px] font-extrabold uppercase tracking-wider {{ $task['completed'] ? 'text-green-600' : 'text-slate-400' }}">
+                                    <span class="text-[9px] font-extrabold uppercase tracking-wider {{ $task['completed'] ? 'text-emerald-700' : 'text-slate-500' }}">
                                         {{ $task['completed'] ? 'Selesai' : 'Pending' }}
                                     </span>
                                 </div>
                                 <h3 class="text-xs font-extrabold text-slate-800 leading-snug">{{ $task['title'] }}</h3>
-                                <p class="text-[10px] text-slate-400 leading-relaxed font-semibold">{{ $task['desc'] }}</p>
+                                <p class="text-[10px] text-slate-500 leading-relaxed font-semibold">{{ $task['desc'] }}</p>
                             </div>
                             @if(!$task['completed'])
-                                <a href="{{ $task['link'] }}" class="text-[10px] font-bold text-green-600 hover:text-green-700 flex items-center gap-1 mt-3 transition group">
+                                <a href="{{ $task['link'] }}" class="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 mt-3 transition group">
                                     <span>Siapkan Sekarang</span>
                                     <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition group-hover:translate-x-0.5"></i>
                                 </a>
@@ -133,8 +133,9 @@
                         </p>
                     </div>
                     <a href="{{ route('checkout', ['package' => $activeSubscription->package->slug]) }}" 
-                       class="px-6 py-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-rose-600/10 hover:-translate-y-0.5 transform z-10">
-                        💳 Perpanjang Sekarang
+                       class="inline-flex items-center gap-1.5 px-6 py-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-rose-600/10 hover:-translate-y-0.5 transform z-10">
+                        <i data-lucide="credit-card" class="w-4 h-4"></i>
+                        <span>Perpanjang Sekarang</span>
                     </a>
                 </div>
             @else

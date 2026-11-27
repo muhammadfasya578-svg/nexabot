@@ -72,7 +72,7 @@
                                         AI
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 font-light mt-0.5 leading-relaxed">
+                                <p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                                     Balas percakapan pelanggan otomatis 24/7 secara natural dengan AI.
                                 </p>
                             </div>
@@ -94,7 +94,7 @@
                                     class="text-sm font-semibold text-slate-800 group-hover/item:text-green-700 transition-colors duration-200">
                                     WhatsApp Automation
                                 </span>
-                                <p class="text-[11px] text-slate-400 font-light mt-0.5 leading-relaxed">
+                                <p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                                     Broadcast pesan massal, jadwalkan chat, & buat alur kerja otomatis.
                                 </p>
                             </div>
@@ -116,7 +116,7 @@
                                     class="text-sm font-semibold text-slate-800 group-hover/item:text-green-700 transition-colors duration-200">
                                     Auto Reply WhatsApp
                                 </span>
-                                <p class="text-[11px] text-slate-400 font-light mt-0.5 leading-relaxed">
+                                <p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                                     Kata kunci statis dengan template balasan instan yang super cepat.
                                 </p>
                             </div>
@@ -144,7 +144,7 @@
                                         Populer
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 font-light mt-0.5 leading-relaxed">
+                                <p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                                     Otomatisasi pendaftaran sekolah, verifikasi data, & notifikasi calon siswa.
                                 </p>
                             </div>
@@ -172,7 +172,7 @@
                                         Baru
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 font-light mt-0.5 leading-relaxed">
+                                <p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
                                     Undang CS, admin, & manajer dengan kontrol hak akses granular.
                                 </p>
                             </div>
@@ -181,13 +181,13 @@
 
                     <!-- Footer inside dropdown -->
                     <div
-                        class="mt-2 pt-3 px-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                        class="mt-2 pt-3 px-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
                         <span class="flex items-center gap-1.5">
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                             Simulasi Interaktif Aktif
                         </span>
                         <a href="{{ url('/demo') }}"
-                            class="font-bold text-green-600 hover:text-green-700 flex items-center gap-0.5 transition duration-200">
+                            class="font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-0.5 transition duration-200">
                             Coba Demo Gratis
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2"
                                 viewBox="0 0 24 24">

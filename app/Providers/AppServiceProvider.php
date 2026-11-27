@@ -57,9 +57,24 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('Super Admin') ? true : null;
         });
 
-        // Force HTTPS in production
-        if (str_starts_with(config('app.url'), 'https://') && !app()->isLocal()) {
+        // Force HTTPS in production or behind SSL proxy
+        if (str_starts_with(config('app.url'), 'https://') || (request()->header('x-forwarded-proto') === 'https')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
+        // Prevent broken styles when Vite dev server hot file is present but unreachable/incompatible
+        if (!app()->runningInConsole() && file_exists(public_path('hot'))) {
+            $hotUrl = trim((string) @file_get_contents(public_path('hot')));
+            $hotHost = parse_url($hotUrl, PHP_URL_HOST);
+            $reqHost = request()->getHost();
+
+            $isMixedContent = (request()->isSecure() || request()->header('x-forwarded-proto') === 'https') && str_starts_with($hotUrl, 'http://');
+            $isPublicDomain = in_array($reqHost, ['nexabot.click', 'www.nexabot.click'], true);
+            $isHostMismatch = $hotHost && $hotHost !== $reqHost;
+
+            if ($isPublicDomain || $isMixedContent || $isHostMismatch) {
+                \Illuminate\Support\Facades\Vite::useHotFile(storage_path('framework/cache/vite.hot'));
+            }
         }
 
         // Auto-patch storage link if missing or broken
