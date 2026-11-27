@@ -111,69 +111,22 @@
                     <p class="text-xs text-slate-400 mt-1 font-medium">Pilih paket platform yang sesuai dengan skala bisnis Anda.</p>
                 </div>
 
+                @php
+                    $entitlementService = app(\App\Services\EntitlementService::class);
+                @endphp
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    @foreach($packages->filter(fn($p) => in_array($p->slug, ['starter', 'professional', 'business', 'enterprise'])) as $pkg)
+                    @foreach($packages as $pkg)
                         @php
-                            $features = [];
-                            $notIncluded = [];
-
-                            if ($pkg->slug === 'starter') {
-                                $features = [
-                                    '1 WhatsApp Device',
-                                    '1 Team Member',
-                                    'Inbox & Live Chat',
-                                    'Broadcast & Automasi',
-                                    'Tanpa Akses AI Chatbot'
-                                ];
-                                $notIncluded = [
-                                    'CRM Leads',
-                                    'Custom Permissions',
-                                    'Audit Logs'
-                                ];
-                            } elseif ($pkg->slug === 'professional') {
-                                $features = [
-                                    '2 WhatsApp Device',
-                                    '3 Team Member',
-                                    'Inbox & Live Chat',
-                                    'Broadcast & Automasi',
-                                    'Tanpa Akses AI Chatbot'
-                                ];
-                                $notIncluded = [
-                                    'CRM Leads',
-                                    'Custom Permissions',
-                                    'Audit Logs'
-                                ];
-                            } elseif ($pkg->slug === 'business') {
-                                $features = [
-                                    '5 WhatsApp Device',
-                                    '10 Team Member',
-                                    'Inbox & Live Chat',
-                                    'Broadcast & Automasi',
-                                    'CRM Leads',
-                                    'Custom Permissions',
-                                    'Audit Logs'
-                                ];
-                                $notIncluded = [
-                                    'Dedicated Support'
-                                ];
-                            } elseif ($pkg->slug === 'enterprise') {
-                                $features = [
-                                    'Custom WhatsApp Device',
-                                    'Custom Team Member',
-                                    'Inbox & Live Chat',
-                                    'Broadcast & Automasi',
-                                    'CRM Leads',
-                                    'Custom Permissions',
-                                    'Audit Logs',
-                                    'Dedicated Support'
-                                ];
-                                $notIncluded = [];
-                            }
+                            $formatted = $entitlementService->formatUiFeatures($pkg);
+                            $features = $formatted['included'];
+                            $notIncluded = $formatted['excluded'];
 
                             $isCurrentPkg = $subscription && $subscription->package_id === $pkg->id;
                             $cardStyle = 'border-slate-100 hover:border-slate-200';
                             if ($isCurrentPkg && $isSubscriptionActive) {
                                 $cardStyle = 'border-emerald-500 ring-4 ring-emerald-500/10';
+                            } elseif ($pkg->is_popular) {
+                                $cardStyle = 'border-emerald-200 ring-2 ring-emerald-500/10';
                             }
                         @endphp
 
@@ -183,14 +136,23 @@
                                     @if($isCurrentPkg && $isSubscriptionActive)
                                         <span class="bg-emerald-500 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Aktif</span>
                                     @endif
+                                    @if($pkg->is_popular)
+                                        <span class="bg-indigo-600 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Popular</span>
+                                    @endif
                                 </div>
 
                                 <h4 class="text-base font-extrabold text-slate-900">{{ $pkg->name }}</h4>
                                 <p class="text-xs text-slate-400 font-medium mt-1 leading-relaxed">{{ $pkg->description }}</p>
 
                                 <div class="mt-4 mb-4">
-                                    @if($pkg->slug === 'enterprise')
+                                    @if(!empty($pkg->original_price) && $pkg->original_price > $pkg->price)
+                                        <div class="text-xs line-through text-slate-400 font-medium">Rp {{ number_format($pkg->original_price, 0, ',', '.') }}/bulan</div>
+                                    @endif
+                                    @if($pkg->is_enterprise)
                                         <span class="text-2xl font-extrabold text-slate-900">Custom</span>
+                                    @elseif((int) $pkg->price === 0)
+                                        <span class="text-2xl font-extrabold text-slate-900">Gratis</span>
+                                        <span class="text-xs text-slate-400 font-medium">/ bulan</span>
                                     @else
                                         <span class="text-2xl font-extrabold text-slate-900">Rp {{ number_format($pkg->price, 0, ',', '.') }}</span>
                                         <span class="text-xs text-slate-400 font-medium">/ bulan</span>
@@ -215,10 +177,17 @@
                                     @endforeach
                                 </ul>
 
-                                @if($pkg->slug === 'enterprise')
-                                    <a href="https://wa.me/628123456789?text=Halo%20NexaBot%20saya%20tertarik%20paket%20Enterprise" target="_blank" class="w-full block py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200">
-                                        Hubungi Sales
-                                    </a>
+                                @if($pkg->is_enterprise || ((int) $pkg->price === 0 && $pkg->slug !== 'basic'))
+                                    @php $salesUrl = $entitlementService->salesWaUrl('Halo NexaBot saya tertarik paket ' . $pkg->name); @endphp
+                                    @if($salesUrl)
+                                        <a href="{{ $salesUrl }}" target="_blank" rel="noopener noreferrer" class="w-full block py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200">
+                                            Hubungi Sales
+                                        </a>
+                                    @else
+                                        <button type="button" disabled class="w-full py-3 px-4 bg-slate-200 text-slate-500 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
+                                            Hubungi kami
+                                        </button>
+                                    @endif
                                 @elseif($isCurrentPkg && $isSubscriptionActive)
                                     <button type="button" disabled class="w-full py-3 px-4 bg-slate-100 text-slate-400 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
                                         Paket Aktif Anda

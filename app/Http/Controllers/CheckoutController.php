@@ -27,13 +27,19 @@ class CheckoutController extends Controller
         $user = Auth::user();
         
         // Block checkout if package is inactive
-        if ($package->status !== 'active') {
+        if ($package->status !== 'active' || !$package->is_active) {
             return redirect()->route('home')->with('error', 'Paket tidak tersedia.');
         }
 
-        $channels = $this->paymentService->getPaymentChannels();
+        // Enterprise or non-basic zero-price packages must go through WhatsApp CTA
+        if ($package->is_enterprise || ((int) $package->price === 0 && $package->slug !== 'basic')) {
+            return redirect()->away('https://wa.me/628132024295?text=' . urlencode("Halo NexaBot AI, saya tertarik dengan paket {$package->name}"));
+        }
 
-        return view('checkout.index', compact('package', 'user', 'channels'));
+        $channels = $this->paymentService->getPaymentChannels();
+        $formattedFeatures = app(\App\Services\EntitlementService::class)->formatUiFeatures($package);
+
+        return view('checkout.index', compact('package', 'user', 'channels', 'formattedFeatures'));
     }
 
     /**
@@ -44,8 +50,13 @@ class CheckoutController extends Controller
         $user = Auth::user();
 
         // Block checkout if package is inactive
-        if ($package->status !== 'active') {
+        if ($package->status !== 'active' || !$package->is_active) {
             return redirect()->route('home')->with('error', 'Paket tidak tersedia.');
+        }
+
+        // Enterprise or non-basic zero-price packages must NOT auto-activate
+        if ($package->is_enterprise || ((int) $package->price === 0 && $package->slug !== 'basic')) {
+            return redirect()->away('https://wa.me/628132024295?text=' . urlencode("Halo NexaBot AI, saya tertarik dengan paket {$package->name}"));
         }
 
         // If package is free (price == 0), bypass payment flow and activate subscription directly

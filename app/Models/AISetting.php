@@ -48,41 +48,60 @@ class AISetting extends Model
     ];
 
     /**
+     * Whether this row still stores the deprecated ai_server_saya engine in DB.
+     */
+    public function isDeprecatedAiServerSaya(): bool
+    {
+        return ($this->attributes['ai_engine'] ?? 'byok') === 'ai_server_saya';
+    }
+
+    /**
+     * Effective engine at runtime (maps deprecated ai_server_saya to byok without mutating DB).
+     */
+    public function getEffectiveAiEngine(): string
+    {
+        $engine = $this->attributes['ai_engine'] ?? 'byok';
+        return $engine === 'ai_server_saya' ? 'byok' : $engine;
+    }
+
+    /**
+     * Whether 9Router env configuration is present.
+     */
+    public static function isNineRouterConfigured(): bool
+    {
+        return trim((string) config('ai.ninerouter.base_url', '')) !== ''
+            && trim((string) config('ai.ninerouter.api_key', '')) !== '';
+    }
+
+    /**
      * Get the active connection accessor to seamlessly support local server engine.
      */
     public function getActiveConnectionAttribute()
     {
-        $engine = $this->attributes['ai_engine'] ?? 'byok';
+        $engine = $this->getEffectiveAiEngine();
 
-        if (in_array($engine, ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true)) {
+        if (in_array($engine, ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true)) {
+            if ($engine === 'ai_9router' && !self::isNineRouterConfigured()) {
+                return null;
+            }
+
             $connection = new UserAIConnection();
             $connection->provider = 'openai_compatible';
 
             if ($engine === 'ai_9router') {
-                $connection->custom_url = 'http://100.100.10.10:20128/v1';
-                $connection->api_key = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+                $connection->custom_url = rtrim((string) config('ai.ninerouter.base_url'), '/');
+                $connection->api_key = (string) config('ai.ninerouter.api_key');
                 $selectedModel = $this->attributes['local_server_model'] ?? '';
                 if (!$selectedModel || $selectedModel === 'auto' || str_contains($selectedModel, 'z-ai') || str_contains($selectedModel, 'Tg/')) {
                     $connection->selected_model = 'groq/llama-3.3-70b-versatile';
                 } else {
                     $connection->selected_model = $selectedModel;
                 }
-            } elseif ($engine === 'ai_server_saya') {
-                $localUrl = $this->attributes['local_server_url'] ?: 'http://100.100.10.10:11434';
-                if (str_contains($localUrl, 'localhost')) {
-                    $localUrl = 'http://100.100.10.10:11434';
-                }
-                if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
-                    $localUrl = rtrim($localUrl, '/') . '/v1';
-                }
-                $connection->custom_url = $localUrl;
-                $connection->api_key = $this->attributes['local_server_key'] ?? '';
-                $connection->selected_model = $this->attributes['local_server_model'] ?? 'gemma4:e2b';
             } else {
                 // nexabot_ai_server or ai_nexa
-                $localUrl = $this->attributes['local_server_url'] ?: 'http://100.100.10.10:11434';
+                $localUrl = $this->attributes['local_server_url'] ?: 'https://100.100.10.15:11434';
                 if (str_contains($localUrl, 'localhost')) {
-                    $localUrl = 'http://100.100.10.10:11434';
+                    $localUrl = 'https://100.100.10.15:11434';
                 }
                 if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
                     $localUrl = rtrim($localUrl, '/') . '/v1';
@@ -169,36 +188,23 @@ class AISetting extends Model
     }
 
     /**
-     * Get daily limit based on package
+     * Get daily limit based on package via EntitlementService
      */
     public function getDailyLimit(): int
     {
         $user = $this->user;
 
-        $engine = $this->attributes['ai_engine'] ?? 'byok';
-        if (in_array($engine, ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true)) {
+        $engine = $this->getEffectiveAiEngine();
+        if (in_array($engine, ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true)) {
             return 999999;
         }
 
-        // Dev/testing override for user 9 to allow seamless testing
-        if ($user && $user->id === 9) {
-            return 999999;
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if (!$entitlements->plan($user)) {
+            return ($user && $entitlements->hasActiveAi($user)) ? 999999 : 0;
         }
 
-        $subscription = $user ? $user->activeSubscription() : null;
-
-        if (!$subscription) {
-            return ($user && $user->canAccessAIServer()) ? 999999 : 0;
-        }
-
-        $packageSlug = $subscription->package->slug;
-
-        return match ($packageSlug) {
-            'basic', 'business', 'business-ai', 'starter', 'professional', 'enterprise' => 999999, // Effectively unlimited
-            'pro', 'pro-ai' => 1000,
-            'smart-admission' => 1000,
-            default => 999999,
-        };
+        return $entitlements->limit($user, 'ai_daily_requests_max', 0);
     }
 
     /**

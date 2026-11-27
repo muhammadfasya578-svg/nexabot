@@ -20,8 +20,7 @@ class AutomationPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasActiveSubscription() && 
-               in_array($user->activeSubscription()->package->slug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
+        return app(\App\Services\EntitlementService::class)->can($user, 'workflow_enabled');
     }
 
     /**

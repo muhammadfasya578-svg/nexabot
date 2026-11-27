@@ -103,12 +103,15 @@ class BroadcastController extends Controller
 
         $contacts = Contact::where('user_id', $user->id)->get();
         $tags = ContactTag::where('user_id', $user->id)->get();
+        $owner = method_exists($user, 'getWorkspaceOwner') ? ($user->getWorkspaceOwner() ?? $user) : $user;
+        $broadcastSetting = \App\Models\BroadcastSetting::forOwner($owner);
 
         return view('dashboard.broadcast.create', compact(
             'user',
             'devices',
             'contacts',
-            'tags'
+            'tags',
+            'broadcastSetting'
         ));
     }
 
@@ -147,7 +150,16 @@ class BroadcastController extends Controller
             'media_url' => 'nullable|string|max:2048',
             'recipient_selection_type' => 'required|in:individual,tags,all,filtered,imported',
             'contact_filter' => 'nullable|json',
-            'message_delay' => 'nullable|integer|min:1|max:60',
+            'message_delay' => 'nullable|integer|min:5|max:300',
+            'send_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'jitter_enabled' => 'nullable|boolean',
+            'daily_limit_per_device' => 'nullable|integer|min:1|max:1000',
+            'messages_per_recipient' => 'nullable|integer|min:1|max:3',
+            'intra_message_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'message_content_2' => 'nullable|string',
+            'message_content_3' => 'nullable|string',
+            'media_url_2' => 'nullable|string|max:2048',
+            'media_url_3' => 'nullable|string|max:2048',
             'send_now' => 'nullable|boolean',
             'scheduled_at' => 'nullable|date|after:now',
             'timezone' => 'nullable|string',
@@ -155,12 +167,103 @@ class BroadcastController extends Controller
 
         $validated['message_type'] = $messageType;
 
-        // Check package limits
+        // Verify device belongs to workspace owner and is connected
+        $owner = method_exists($user, 'getWorkspaceOwner') ? ($user->getWorkspaceOwner() ?? $user) : $user;
+        $device = WhatsappDevice::where('id', $validated['device_id'])
+            ->where('user_id', $owner->id)
+            ->where('status', 'connected')
+            ->first();
+
+        if (!$device) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'device_id' => 'Perangkat WhatsApp tidak ditemukan untuk workspace ini atau belum terhubung (connected).',
+            ]);
+        }
+
+        // Persist delivery settings for workspace owner if submitted in create form
+        $broadcastSetting = \App\Models\BroadcastSetting::forOwner($owner);
+        if ($request->hasAny(['send_delay_seconds', 'daily_limit_per_device', 'jitter_enabled', 'messages_per_recipient', 'intra_message_delay_seconds'])) {
+            $broadcastSetting = \App\Models\BroadcastSetting::updateOrCreate(
+                ['user_id' => $owner->id],
+                [
+                    'send_delay_seconds' => max(5, (int) ($validated['send_delay_seconds'] ?? $validated['message_delay'] ?? $broadcastSetting->send_delay_seconds)),
+                    'jitter_enabled' => $request->boolean('jitter_enabled'),
+                    'daily_limit_per_device' => (int) ($validated['daily_limit_per_device'] ?? $broadcastSetting->daily_limit_per_device),
+                    'messages_per_recipient' => max(1, min(3, (int) ($validated['messages_per_recipient'] ?? $broadcastSetting->messages_per_recipient ?? 1))),
+                    'intra_message_delay_seconds' => max(5, (int) ($validated['intra_message_delay_seconds'] ?? $broadcastSetting->intra_message_delay_seconds ?? 8)),
+                ]
+            );
+        }
+
+        // Sequential messages (2 and 3 are optional; empty falls back to message 1)
+        $msgCount = max(1, min(3, (int) ($validated['messages_per_recipient'] ?? $broadcastSetting->messages_per_recipient ?? 1)));
+        $m1 = trim((string) ($validated['message_content'] ?? ''));
+        $m2 = trim((string) ($validated['message_content_2'] ?? ''));
+        $m3 = trim((string) ($validated['message_content_3'] ?? ''));
+        $extraMessages = [];
+
+        if ($msgCount >= 2) {
+            $extraMessages[] = $m2 !== '' ? $m2 : $m1;
+        }
+
+        if ($msgCount >= 3) {
+            $extraMessages[] = $m3 !== '' ? $m3 : $m1;
+        }
+
+        if (!empty($extraMessages)) {
+            $validated['variables'] = array_merge($validated['variables'] ?? [], [
+                'extra_messages' => $extraMessages,
+                'extra_media_urls' => [
+                    $validated['media_url_2'] ?? null,
+                    $validated['media_url_3'] ?? null,
+                ],
+            ]);
+        }
+
+        $validated['message_delay'] = max(
+            \App\Models\BroadcastSetting::MIN_SEND_DELAY,
+            (int) ($validated['message_delay'] ?? $validated['send_delay_seconds'] ?? $broadcastSetting->effectiveDelaySeconds())
+        );
+
+        // Check package limits (monthly package limit is per recipient)
         $totalRecipients = $this->getTotalRecipientsFromRequest($request, $user);
 
+        // Check daily per-device limit (counted per message, i.e. recipients * messages_per_recipient)
+        $totalMessagesRequested = $totalRecipients * $msgCount;
+        $dailyLimit = max(1, (int) $broadcastSetting->daily_limit_per_device);
+        $usedToday = $this->broadcastService->getDeviceDailyUsage($device->id);
+        if (($usedToday + $totalMessagesRequested) > $dailyLimit) {
+            $remaining = max(0, $dailyLimit - $usedToday);
+            Log::warning('Broadcast rejected: daily device limit exceeded', [
+                'user_id' => $user->id,
+                'device_id' => $device->id,
+                'used_today' => $usedToday,
+                'daily_limit' => $dailyLimit,
+                'remaining' => $remaining,
+                'requested_messages' => $totalMessagesRequested,
+            ]);
+
+            return redirect()->back()->with(
+                'error',
+                "Kuota harian device tercapai (terpakai {$usedToday} dari {$dailyLimit}, sisa {$remaining}). Kurangi penerima atau lanjutkan besok."
+            );
+        }
+
         if (!$this->broadcastService->canSendBroadcast($user->id, $totalRecipients)) {
-            return redirect()->back()
-                ->with('error', 'You have exceeded your monthly broadcast limit');
+            $monthlyUsage = $this->broadcastService->getMonthlyUsage($user->id);
+            $monthlyLimit = $this->getMonthlyLimit($user);
+            Log::warning('Broadcast rejected: package or monthly limit exceeded', [
+                'user_id' => $user->id,
+                'monthly_usage' => $monthlyUsage,
+                'monthly_limit' => $monthlyLimit,
+                'requested_recipients' => $totalRecipients,
+            ]);
+
+            $limitMessage = ($monthlyLimit === null || $monthlyLimit <= 0)
+                ? 'Paket Anda saat ini tidak mendukung fitur WhatsApp Broadcast.'
+                : "Kuota broadcast bulanan tercapai (terpakai {$monthlyUsage} dari {$monthlyLimit}, butuh {$totalRecipients}).";
+
+            return redirect()->back()->with('error', $limitMessage);
         }
 
         try {
@@ -185,7 +288,16 @@ class BroadcastController extends Controller
 
             $sendNow = empty($validated['scheduled_at']);
             if ($sendNow) {
-                $this->broadcastService->queueBroadcast($broadcast, true);
+                $queued = $this->broadcastService->queueBroadcast($broadcast, true);
+                if (!$queued) {
+                    $broadcast->update(['status' => 'failed']);
+                    Log::error('Broadcast queueBroadcast(sendNow) returned false', [
+                        'broadcast_id' => $broadcast->id,
+                        'user_id' => $user->id,
+                    ]);
+                    return redirect()->back()
+                        ->with('error', 'Gagal memproses antrean broadcast. Silakan coba lagi.');
+                }
                 \App\Services\AuditLogger::log('Menjalankan broadcast: ' . $broadcast->campaign_name, 'broadcast', [
                     'campaign' => $broadcast->campaign_name,
                     'recipients' => $totalRecipients,
@@ -193,7 +305,16 @@ class BroadcastController extends Controller
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                     ->with('success', 'Broadcast queued successfully');
             } else {
-                $this->broadcastService->queueBroadcast($broadcast, false);
+                $scheduled = $this->broadcastService->queueBroadcast($broadcast, false);
+                if (!$scheduled) {
+                    $broadcast->update(['status' => 'failed']);
+                    Log::error('Broadcast queueBroadcast(schedule) returned false', [
+                        'broadcast_id' => $broadcast->id,
+                        'user_id' => $user->id,
+                    ]);
+                    return redirect()->back()
+                        ->with('error', 'Gagal menjadwalkan broadcast. Silakan coba lagi.');
+                }
                 \App\Services\AuditLogger::log('Menjadwalkan broadcast: ' . $broadcast->campaign_name, 'broadcast', [
                     'campaign' => $broadcast->campaign_name,
                     'recipients' => $totalRecipients,
@@ -222,11 +343,26 @@ class BroadcastController extends Controller
             ->with('contact')
             ->paginate(20);
 
+        $contactIds = $recipients->getCollection()
+            ->pluck('contact_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $logsByContact = $contactIds->isNotEmpty()
+            ? $broadcast->logs()
+                ->whereIn('contact_id', $contactIds)
+                ->orderBy('id')
+                ->get()
+                ->groupBy('contact_id')
+            : collect();
+
         return view('dashboard.broadcast.show', compact(
             'user',
             'broadcast',
             'stats',
-            'recipients'
+            'recipients',
+            'logsByContact'
         ));
     }
 
@@ -239,18 +375,29 @@ class BroadcastController extends Controller
         $this->authorize('update', $broadcast);
 
         $user = $request->user();
-        $devices = WhatsappDevice::where('user_id', $user->id)
+        $owner = method_exists($user, 'getWorkspaceOwner') ? ($user->getWorkspaceOwner() ?? $user) : $user;
+        $devices = WhatsappDevice::where('user_id', $owner->id)
             ->where('status', 'connected')
             ->get();
-        $contacts = Contact::where('user_id', $user->id)->get();
-        $tags = ContactTag::where('user_id', $user->id)->get();
+        $contacts = Contact::where('user_id', $owner->id)->get();
+        $tags = ContactTag::where('user_id', $owner->id)->get();
+        $broadcastSetting = \App\Models\BroadcastSetting::forOwner($owner);
+
+        $vars = is_array($broadcast->variables) ? $broadcast->variables : [];
+        $extraMessages = is_array($vars['extra_messages'] ?? null) ? $vars['extra_messages'] : [];
+        $extraMediaUrls = is_array($vars['extra_media_urls'] ?? null) ? $vars['extra_media_urls'] : [];
+        $initialMessagesPerRecipient = min(3, max(1, count($extraMessages) + 1));
 
         return view('dashboard.broadcast.edit', compact(
             'user',
             'broadcast',
             'devices',
             'contacts',
-            'tags'
+            'tags',
+            'broadcastSetting',
+            'extraMessages',
+            'extraMediaUrls',
+            'initialMessagesPerRecipient'
         ));
     }
 
@@ -292,13 +439,85 @@ class BroadcastController extends Controller
             'device_id' => 'required|exists:whatsapp_devices,id',
             'message_content' => 'nullable|string',
             'media_url' => 'nullable|string|max:2048',
-            'message_delay' => 'nullable|integer|min:1|max:60',
+            'message_delay' => 'nullable|integer|min:5|max:300',
+            'send_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'jitter_enabled' => 'nullable|boolean',
+            'daily_limit_per_device' => 'nullable|integer|min:1|max:1000',
+            'messages_per_recipient' => 'nullable|integer|min:1|max:3',
+            'intra_message_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'message_content_2' => 'nullable|string',
+            'message_content_3' => 'nullable|string',
+            'media_url_2' => 'nullable|string|max:2048',
+            'media_url_3' => 'nullable|string|max:2048',
+            'send_now' => 'nullable|boolean',
         ]);
 
+        $user = $request->user();
+        $owner = method_exists($user, 'getWorkspaceOwner') ? ($user->getWorkspaceOwner() ?? $user) : $user;
+        $broadcastSetting = \App\Models\BroadcastSetting::forOwner($owner);
+
+        if ($request->hasAny(['send_delay_seconds', 'daily_limit_per_device', 'jitter_enabled', 'messages_per_recipient', 'intra_message_delay_seconds'])) {
+            $broadcastSetting = \App\Models\BroadcastSetting::updateOrCreate(
+                ['user_id' => $owner->id],
+                [
+                    'send_delay_seconds' => max(5, (int) ($validated['send_delay_seconds'] ?? $validated['message_delay'] ?? $broadcastSetting->send_delay_seconds)),
+                    'jitter_enabled' => $request->boolean('jitter_enabled'),
+                    'daily_limit_per_device' => max(1, (int) ($validated['daily_limit_per_device'] ?? $broadcastSetting->daily_limit_per_device)),
+                    'messages_per_recipient' => max(1, min(3, (int) ($validated['messages_per_recipient'] ?? $broadcastSetting->messages_per_recipient))),
+                    'intra_message_delay_seconds' => max(5, (int) ($validated['intra_message_delay_seconds'] ?? $broadcastSetting->intra_message_delay_seconds)),
+                ]
+            );
+        }
+
+        $messagesPerRecipient = (int) ($validated['messages_per_recipient'] ?? $broadcastSetting->messages_per_recipient ?? 1);
+        $baseMessage = (string) ($validated['message_content'] ?? '');
+        $extraMessages = [];
+        if ($messagesPerRecipient >= 2) {
+            $msg2 = trim((string) ($validated['message_content_2'] ?? ''));
+            $extraMessages[] = $msg2 !== '' ? $msg2 : $baseMessage;
+        }
+        if ($messagesPerRecipient >= 3) {
+            $msg3 = trim((string) ($validated['message_content_3'] ?? ''));
+            $extraMessages[] = $msg3 !== '' ? $msg3 : $baseMessage;
+        }
+
+        $variables = is_array($broadcast->variables) ? $broadcast->variables : [];
+        if (!empty($extraMessages)) {
+            $variables['extra_messages'] = $extraMessages;
+            $variables['extra_media_urls'] = [
+                !empty($validated['media_url_2']) ? $validated['media_url_2'] : null,
+                !empty($validated['media_url_3']) ? $validated['media_url_3'] : null,
+            ];
+        } else {
+            unset($variables['extra_messages'], $variables['extra_media_urls']);
+        }
+
         $validated['message_type'] = $messageType;
+        $validated['message_delay'] = max(
+            \App\Models\BroadcastSetting::MIN_SEND_DELAY,
+            (int) ($validated['send_delay_seconds'] ?? $validated['message_delay'] ?? $broadcastSetting->effectiveDelaySeconds())
+        );
+        $validated['variables'] = !empty($variables) ? $variables : null;
+
+        if ($request->boolean('send_now')) {
+            $recipientCount = $broadcast->recipients()->count();
+            if ($recipientCount > 0) {
+                $check = $this->broadcastService->canSendBroadcast($owner, $recipientCount, (int) $validated['device_id'], $messagesPerRecipient);
+                if (!$check['allowed']) {
+                    return redirect()->back()->withInput()->with('error', $check['reason']);
+                }
+            }
+        }
 
         try {
             $broadcast->update($validated);
+
+            if ($request->boolean('send_now') && $broadcast->recipients()->count() > 0) {
+                $this->broadcastService->queueForSending($broadcast);
+                return redirect()->route('dashboard.broadcast.show', $broadcast->id)
+                    ->with('success', 'Broadcast berhasil diperbarui dan sedang dikirim');
+            }
+
             return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                 ->with('success', 'Broadcast updated successfully');
         } catch (\Exception $e) {
@@ -433,19 +652,57 @@ class BroadcastController extends Controller
     }
 
     /**
+     * Get broadcast delivery settings for the current workspace owner.
+     */
+    public function settings(Request $request)
+    {
+        $user = $request->user();
+        if (!$this->canAccessBroadcasts($user)) {
+            return response()->json(['status' => 'error', 'message' => 'Fitur Broadcast tidak tersedia pada paket Anda.'], 403);
+        }
+
+        $owner = method_exists($user, 'getWorkspaceOwner') ? ($user->getWorkspaceOwner() ?? $user) : $user;
+        $setting = \App\Models\BroadcastSetting::forOwner($owner);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $setting,
+        ]);
+    }
+
+    /**
+     * Update broadcast delivery settings for the current workspace owner.
+     */
+    public function updateSettings(\App\Http\Requests\BroadcastSettingRequest $request)
+    {
+        $user = $request->user();
+        $owner = method_exists($user, 'getWorkspaceOwner') ? ($user->getWorkspaceOwner() ?? $user) : $user;
+        $validated = $request->validated();
+
+        $setting = \App\Models\BroadcastSetting::updateOrCreate(
+            ['user_id' => $owner->id],
+            [
+                'send_delay_seconds' => max(\App\Models\BroadcastSetting::MIN_SEND_DELAY, (int) $validated['send_delay_seconds']),
+                'jitter_enabled' => $request->boolean('jitter_enabled'),
+                'daily_limit_per_device' => (int) $validated['daily_limit_per_device'],
+                'messages_per_recipient' => max(1, min(3, (int) ($validated['messages_per_recipient'] ?? 1))),
+                'intra_message_delay_seconds' => max(5, (int) ($validated['intra_message_delay_seconds'] ?? 8)),
+            ]
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pengaturan pengiriman broadcast berhasil disimpan.',
+            'data' => $setting,
+        ]);
+    }
+
+    /**
      * Check if user can access broadcasts.
      */
     protected function canAccessBroadcasts($user): bool
     {
-        $subscription = $user->activeSubscription();
-
-        if (!$subscription) {
-            return false;
-        }
-
-        $package = $subscription->package;
-
-        return $package && in_array($package->slug, ['basic', 'pro', 'pro-ai', 'smart-admission', 'business', 'business-ai']);
+        return app(\App\Services\EntitlementService::class)->can($user, 'broadcast_enabled');
     }
 
     /**
@@ -453,20 +710,14 @@ class BroadcastController extends Controller
      */
     protected function getMonthlyLimit($user): ?int
     {
-        $subscription = $user->activeSubscription();
-
-        if (!$subscription) {
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if (!$entitlements->plan($user)) {
             return null;
         }
 
-        $package = $subscription->package;
+        $max = $entitlements->limit($user, 'broadcast_recipients_max', 0);
 
-        return match ($package->slug) {
-            'basic' => 10,
-            'pro', 'pro-ai', 'smart-admission' => 1000,
-            'business', 'business-ai' => null, // Unlimited
-            default => 0,
-        };
+        return $max >= 999999 ? null : $max;
     }
 
     /**
@@ -585,6 +836,14 @@ class BroadcastController extends Controller
         ]);
 
         $user = $request->user();
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if (!$entitlements->hasActiveAi($user)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Fitur AI Generate memerlukan Add-on AI aktif (atau paket Enterprise).',
+            ], 403);
+        }
+
         $aiSetting = $user->aiSetting;
 
         if (!$aiSetting || !$aiSetting->is_enabled) {
@@ -594,7 +853,29 @@ class BroadcastController extends Controller
             ], 422);
         }
 
+        if ($aiSetting->isDeprecatedAiServerSaya()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Engine AI Server Saya sudah tidak tersedia, silakan pilih Cloud AI atau 9Router.',
+            ], 422);
+        }
+
+        $effectiveEngine = $aiSetting->getEffectiveAiEngine();
+        if (in_array($effectiveEngine, ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true) && !$user->canAccessAIServer()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Fitur AI Lokal/9Router hanya tersedia untuk pengguna dengan AI Add-on aktif.',
+            ], 403);
+        }
+
         $connection = $aiSetting->activeConnection;
+        $allowedByokProviders = array_keys(config('ai.byok_providers', ['google' => [], 'openrouter' => []]));
+        if ($effectiveEngine === 'byok' && $connection && !in_array($connection->provider, $allowedByokProviders, true)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Provider {$connection->provider} sudah tidak tersedia, pilih Gemini atau OpenRouter.",
+            ], 422);
+        }
 
         $userMessage = $request->input('message_content') ?: '';
         $customPrompt = $request->input('prompt') ?: '';
@@ -664,7 +945,7 @@ class BroadcastController extends Controller
 
             // 2. Custom Premium AI Fallback (anti-down)
             if (!$response || $connectionFailure) {
-                if ($aiSetting->fallback_provider) {
+                if ($aiSetting->fallback_provider && in_array($aiSetting->fallback_provider, $allowedByokProviders, true) && $entitlements->can($user, 'custom_fallback_ai')) {
                     try {
                         Log::info('Broadcast AI Generate: Using custom AI Fallback (anti-down)', [
                             'user_id' => $user->id,

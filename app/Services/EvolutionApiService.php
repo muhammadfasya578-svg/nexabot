@@ -15,7 +15,14 @@ class EvolutionApiService
 
     public function __construct()
     {
-        $this->baseUrl = rtrim(config('services.evolution.url', ''), '/');
+        $baseUrl = rtrim(config('services.evolution.url', ''), '/');
+
+        // Automatically resolve docker service hostname if running inside a container and URL points to localhost/127.0.0.1
+        if ((str_contains($baseUrl, '127.0.0.1') || str_contains($baseUrl, 'localhost')) && gethostbyname('wa-engine') !== 'wa-engine') {
+            $baseUrl = preg_replace('/127\.0\.0\.1|localhost/', 'wa-engine', $baseUrl);
+        }
+
+        $this->baseUrl = $baseUrl;
         $this->apiKey = config('services.evolution.key', '');
 
         // Use mock only when explicitly enabled.

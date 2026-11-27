@@ -20,11 +20,6 @@ class ProcessAIAutoReplyJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
-     * Dedicated high-priority queue so incoming customer chats are never blocked behind bulk broadcasts.
-     */
-    public string $queue = 'high';
-
-    /**
      * Job timeout in seconds.
      */
     public int $timeout = 120;
@@ -39,13 +34,18 @@ class ProcessAIAutoReplyJob implements ShouldQueue
     public function __construct(Message $inboundMessage)
     {
         $this->inboundMessage = $inboundMessage;
+        $this->onQueue('high');
     }
 
     public function handle(): void
     {
         $conversation = $this->inboundMessage->conversation;
-        if (!$conversation)
+        if (!$conversation) {
+            Log::warning('ProcessAIAutoReplyJob: skipped — conversation not found', [
+                'message_id' => $this->inboundMessage->id,
+            ]);
             return;
+        }
 
         // 1. Non-blocking lock check per conversation: process jobs sequentially without holding workers hostage
         $jobLockKey = "ai_reply_job_lock_{$conversation->id}";
@@ -64,12 +64,24 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             }
 
             $user = $conversation->user;
-            if (!$user)
+            if (!$user) {
+                Log::warning('ProcessAIAutoReplyJob: skipped — conversation owner user not found', [
+                    'conversation_id' => $conversation->id,
+                    'message_id' => $this->inboundMessage->id,
+                ]);
                 return;
+            }
 
             $aiSetting = $user->aiSetting;
-            if (!$aiSetting || !$aiSetting->is_enabled)
+            if (!$aiSetting || !$aiSetting->is_enabled) {
+                Log::info('ProcessAIAutoReplyJob: skipped — AI auto reply disabled or aiSetting missing', [
+                    'user_id' => $user->id,
+                    'conversation_id' => $conversation->id,
+                    'ai_setting_exists' => !is_null($aiSetting),
+                    'is_enabled' => $aiSetting?->is_enabled ?? false,
+                ]);
                 return;
+            }
 
             if ($aiSetting->isDailyLimitReached()) {
                 Log::warning("AI Daily limit reached for user {$user->id}");
@@ -196,6 +208,11 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                     $replyText = $result['response'];
 
                     if (empty($replyText)) {
+                        Log::warning('ProcessAIAutoReplyJob: skipped — AI returned empty replyText', [
+                            'user_id' => $user->id,
+                            'conversation_id' => $conversation->id,
+                            'status' => $result['status'] ?? null,
+                        ]);
                         $evolutionService->sendPresenceUpdate(
                             $conversation->device->session_name,
                             $recipient,
@@ -228,6 +245,12 @@ class ProcessAIAutoReplyJob implements ShouldQueue
 
                     $this->sendReply($conversation, $evolutionService, $replyText, $result['media'] ?? null);
                 } else {
+                    Log::warning('ProcessAIAutoReplyJob: skipped — AIResponseService returned non-reply status', [
+                        'user_id' => $user->id,
+                        'conversation_id' => $conversation->id,
+                        'status' => $result['status'] ?? null,
+                        'message' => $result['message'] ?? null,
+                    ]);
                     $evolutionService->sendPresenceUpdate(
                         $conversation->device->session_name,
                         $recipient,
@@ -235,7 +258,12 @@ class ProcessAIAutoReplyJob implements ShouldQueue
                     );
                 }
             } catch (\Exception $e) {
-                Log::error('ProcessAIAutoReplyJob Exception: ' . $e->getMessage());
+                Log::error('ProcessAIAutoReplyJob Exception: ' . $e->getMessage(), [
+                    'user_id' => $user->id ?? $conversation->user_id ?? null,
+                    'conversation_id' => $conversation->id ?? null,
+                    'message_id' => $this->inboundMessage->id ?? null,
+                    'ai_engine' => $aiSetting->ai_engine ?? null,
+                ]);
             } finally {
                 if (isset($conversation)) {
                     \Illuminate\Support\Facades\Cache::forget("presence_pulse_active_{$conversation->id}");
@@ -345,9 +373,5 @@ class ProcessAIAutoReplyJob implements ShouldQueue
             $conversation->contact->whatsappRecipient(),
             'paused'
         );
-        } finally {
-            \Illuminate\Support\Facades\Cache::forget("presence_pulse_active_{$conversation->id}");
-            optional($jobLock)->release();
-        }
     }
 }

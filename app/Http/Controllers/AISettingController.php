@@ -31,10 +31,10 @@ class AISettingController extends Controller
 
         $this->ensureSchemaMigrated();
 
-        // Check AI subscription
-        if (!$user->hasActiveAISubscription()) {
+        // Check platform subscription (BYOK available on active platform plans)
+        if (!$user->hasActiveSubscription()) {
             return redirect()->route('dashboard.subscription')
-                ->with('warning', 'Silakan aktifkan Paket AI Subscription untuk menggunakan fitur AI Settings.');
+                ->with('warning', 'Silakan aktifkan Paket Subscription untuk menggunakan fitur AI Settings.');
         }
 
         // Get or create AI settings
@@ -87,13 +87,27 @@ class AISettingController extends Controller
         });
 
         $canAccessAIServer = $user->canAccessAIServer();
-        $isAIServerTrial = !in_array($packageSlug, ['pro-ai', 'business-ai', 'professional', 'business', 'enterprise']);
+        $isAIServerTrial = !app(\App\Services\EntitlementService::class)->hasActiveAi($user);
         $aiServerTrialDaysLeft = 0;
         if ($isAIServerTrial && $subscription) {
             $startedAt = $subscription->started_at ?? $subscription->created_at;
             if ($startedAt) {
                 $aiServerTrialDaysLeft = (int) max(0, 30 - $startedAt->diffInDays(now()));
             }
+        }
+
+        $byokProviders = array_values(config('ai.byok_providers', []));
+        $allowedProviders = array_keys(config('ai.byok_providers', []));
+        $deprecatedProviderNotices = [];
+
+        if ($aiSetting->getEffectiveAiEngine() === 'byok' && $aiSetting->active_connection_id) {
+            $activeConn = $user->aiConnections()->find($aiSetting->active_connection_id);
+            if ($activeConn && !in_array($activeConn->provider, $allowedProviders, true)) {
+                $deprecatedProviderNotices[] = "Provider {$activeConn->provider} sudah tidak tersedia, pilih Gemini atau OpenRouter.";
+            }
+        }
+        if ($aiSetting->fallback_provider && !in_array($aiSetting->fallback_provider, $allowedProviders, true)) {
+            $deprecatedProviderNotices[] = "Provider {$aiSetting->fallback_provider} sudah tidak tersedia, pilih Gemini atau OpenRouter.";
         }
 
         return view('dashboard.ai-settings.index', compact(
@@ -110,8 +124,11 @@ class AISettingController extends Controller
             'allTemplates',
             'canAccessAIServer',
             'isAIServerTrial',
-            'aiServerTrialDaysLeft'
+            'aiServerTrialDaysLeft',
+            'byokProviders',
+            'deprecatedProviderNotices'
         ) + [
+            'nineRouterConfigured' => AISetting::isNineRouterConfigured(),
             'platformFallbackLabel' => AIResponseService::platformFallbackLabel(),
             'platformFallbackModel' => config('ai.fallback.model', config('services.gemini.model', 'gemini-2.0-flash')),
         ]);
@@ -132,10 +149,11 @@ class AISettingController extends Controller
      */
     public function validateKey(Request $request)
     {
+        $allowedProviders = array_keys(config('ai.byok_providers', []));
         $request->validate([
-            'provider' => 'required|string',
-            'api_key' => 'nullable|string|required_if:provider,google,openrouter,openai,anthropic,groq,grok,deepseek',
-            'custom_url' => 'nullable|string|required_if:provider,ollama,openai_compatible',
+            'provider' => ['required', 'string', \Illuminate\Validation\Rule::in($allowedProviders)],
+            'api_key' => 'nullable|string|required_if:provider,' . implode(',', $allowedProviders),
+            'custom_url' => 'nullable|string',
             'is_fallback' => 'nullable|boolean',
         ]);
 
@@ -198,22 +216,17 @@ class AISettingController extends Controller
         $subscription = $user->activeSubscription();
         $packageSlug = $subscription ? $subscription->package->slug : 'basic';
 
+        $allowedProviders = array_keys(config('ai.byok_providers', []));
+
         $request->validate([
-            'provider' => 'required|string|in:openrouter,google,openai,anthropic,deepseek,groq,grok,ollama,openai_compatible',
+            'provider' => ['required', 'string', \Illuminate\Validation\Rule::in($allowedProviders)],
             'api_key' => 'nullable|string',
             'custom_url' => 'nullable|string',
         ]);
 
         $connection = $user->aiConnections()->firstOrNew(['provider' => $request->provider]);
 
-        if (in_array($request->provider, ['ollama', 'openai_compatible'], true) && empty($request->custom_url)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Base endpoint URL is required for custom and local providers.'
-            ], 422);
-        }
-
-        $isCloud = in_array($request->provider, ['google', 'openrouter', 'openai', 'anthropic', 'groq', 'grok', 'deepseek'], true);
+        $isCloud = in_array($request->provider, $allowedProviders, true);
         if ($isCloud && !$connection->exists && empty($request->api_key)) {
             if ($request->provider !== 'google') {
                 return response()->json([
@@ -410,12 +423,12 @@ class AISettingController extends Controller
     public function updateConfig(Request $request)
     {
         $user = Auth::user();
-        if (!$user->hasActiveAISubscription()) {
-            return response()->json(['status' => 'error', 'message' => 'Fitur ini memerlukan AI Add-on Subscription yang aktif.'], 403);
+        if (!$user->hasActiveSubscription()) {
+            return response()->json(['status' => 'error', 'message' => 'Fitur ini memerlukan Paket Subscription yang aktif.'], 403);
         }
-        $packageSlug = 'ai-subscription';
-        $features = config('package_features.' . $packageSlug, config('package_features.default'));
-        $promptMax = $features['prompt_max_length'];
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'basic';
+        $promptMax = $entitlements->limit($user, 'prompt_max_length', 1000);
 
         $validated = $request->validate([
             'bot_name' => 'required|string|max:255',
@@ -502,10 +515,10 @@ class AISettingController extends Controller
             ->firstOrFail();
 
         // Check package access
-        if (!$user->hasActiveAISubscription()) {
-            return response()->json(['status' => 'error', 'message' => 'Fitur ini memerlukan AI Add-on Subscription yang aktif.'], 403);
+        if (!$user->hasActiveSubscription()) {
+            return response()->json(['status' => 'error', 'message' => 'Fitur ini memerlukan Paket Subscription yang aktif.'], 403);
         }
-        $packageSlug = 'ai-subscription';
+        $packageSlug = app(\App\Services\EntitlementService::class)->plan($user)?->slug ?? 'basic';
         $features = config('package_features.' . $packageSlug, config('package_features.default'));
         $templateAccess = $features['template_access'];
 
@@ -887,17 +900,18 @@ class AISettingController extends Controller
     {
         $user = Auth::user();
 
-        // Check if user has AI subscription
-        if (!$user->hasActiveAISubscription()) {
+        // Check if user has active platform subscription
+        if (!$user->hasActiveSubscription()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Fitur AI Fallback hanya tersedia untuk pengguna dengan AI Add-on Subscription yang aktif.'
+                'message' => 'Fitur AI Fallback hanya tersedia untuk pengguna dengan Paket Subscription yang aktif.'
             ], 403);
         }
         $packageSlug = 'ai-subscription';
 
+        $allowedProviders = array_keys(config('ai.byok_providers', []));
         $validated = $request->validate([
-            'fallback_provider' => 'nullable|string|in:google,openrouter,openai,anthropic,groq,grok,deepseek,ollama,openai_compatible',
+            'fallback_provider' => ['nullable', 'string', \Illuminate\Validation\Rule::in($allowedProviders)],
             'fallback_model' => 'nullable|string|max:255',
             'fallback_api_key' => 'nullable|string|max:1000',
             'fallback_base_url' => 'nullable|string|max:255',
@@ -941,9 +955,10 @@ class AISettingController extends Controller
      */
     protected function createDefaultSettings(object $user): AISetting
     {
-        return AISetting::create([
-            'user_id' => $user->id,
-            'bot_name' => 'NexaBot Assistant',
+        return AISetting::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'bot_name' => 'NexaBot Assistant',
             'language' => 'indonesian',
             'system_prompt' => 'You are a professional customer service assistant. Always answer politely and keep responses concise.',
             'temperature' => 0.7,
@@ -956,7 +971,8 @@ class AISettingController extends Controller
             'knowledge_source' => 'use_knowledge',
             'priority_mode' => 'balanced',
             'context_limit' => 50,
-        ]);
+            ]
+        );
     }
 
     private function resolveProviderBaseUrl(string $provider, ?string $customUrl = null): ?string
@@ -983,7 +999,7 @@ class AISettingController extends Controller
         $request->validate([
             'local_server_url' => 'nullable|string',
             'local_server_key' => 'nullable|string',
-            'ai_engine' => 'nullable|string',
+            'ai_engine' => 'nullable|in:byok,nexabot_ai_server,ai_nexa,ai_9router',
         ]);
 
         $aiEngine = $request->input('ai_engine', 'ai_nexa');
@@ -991,10 +1007,17 @@ class AISettingController extends Controller
         $apiKey = $request->input('local_server_key');
 
         if ($aiEngine === 'ai_9router') {
-            $url = ($url && !str_contains($url, 'localhost')) ? $url : 'http://100.100.10.10:20128/v1';
-            $apiKey = $apiKey ?: 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+            if (!AISetting::isNineRouterConfigured()) {
+                return response()->json([
+                    'status' => 'offline',
+                    'message' => '9Router belum dikonfigurasi',
+                    'models' => [],
+                ]);
+            }
+            $url = rtrim((string) config('ai.ninerouter.base_url'), '/');
+            $apiKey = (string) config('ai.ninerouter.api_key');
         } else {
-            // For ai_server_saya and ai_nexa, use local Ollama host endpoint
+            // For ai_nexa, use local Ollama host endpoint
             $url = ($url && !str_contains($url, 'localhost')) ? $url : 'http://100.100.10.10:11434';
         }
 
@@ -1033,7 +1056,7 @@ class AISettingController extends Controller
     {
         $this->ensureSchemaMigrated();
         $request->validate([
-            'ai_engine' => 'required|in:byok,nexabot_ai_server,ai_nexa,ai_server_saya,ai_9router',
+            'ai_engine' => 'required|in:byok,nexabot_ai_server,ai_nexa,ai_9router',
             'local_server_url' => 'nullable|string',
             'local_server_key' => 'nullable|string',
             'local_server_model' => 'nullable|string',
@@ -1055,18 +1078,20 @@ class AISettingController extends Controller
             $aiSetting->ai_engine = $engine;
 
             if ($engine === 'ai_9router') {
-                $aiSetting->local_server_url = 'http://100.100.10.10:20128/v1';
-                $aiSetting->local_server_key = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
+                if (!AISetting::isNineRouterConfigured()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => '9Router belum dikonfigurasi',
+                    ], 422);
+                }
+                $aiSetting->local_server_url = rtrim((string) config('ai.ninerouter.base_url'), '/');
+                $aiSetting->local_server_key = '';
                 $modelInput = $request->input('local_server_model');
                 if (!$modelInput || $modelInput === 'auto' || str_contains($modelInput, 'z-ai') || str_contains($modelInput, 'Tg/')) {
                     $aiSetting->local_server_model = 'groq/llama-3.3-70b-versatile';
                 } else {
                     $aiSetting->local_server_model = $modelInput;
                 }
-            } elseif ($engine === 'ai_server_saya') {
-                $aiSetting->local_server_url = $request->input('local_server_url');
-                $aiSetting->local_server_key = $request->input('local_server_key');
-                $aiSetting->local_server_model = $request->input('local_server_model');
             } elseif ($engine === 'ai_nexa' || $engine === 'nexabot_ai_server') {
                 $aiSetting->local_server_url = $request->input('local_server_url') ?: 'http://100.100.10.10:11434';
                 $aiSetting->local_server_key = $request->input('local_server_key');

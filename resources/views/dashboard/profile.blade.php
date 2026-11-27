@@ -35,7 +35,7 @@
     <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl">
         <div class="p-6 md:p-8 border-b border-slate-50">
             <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Detail Profil Akun</h3>
-            <p class="text-xs text-slate-400 mt-1 font-medium">Perbarui informasi profil Anda atau kelola kontak terdaftar.</p>
+            <p class="text-xs text-slate-500 mt-1 font-medium">Perbarui informasi profil Anda atau kelola kontak terdaftar.</p>
         </div>
 
         <form action="{{ route('dashboard.profile.update') }}" method="POST" enctype="multipart/form-data">

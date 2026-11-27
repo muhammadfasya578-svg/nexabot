@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @deprecated Replaced by App\Models\Package + App\Models\PackageEntitlement.
+ *             Retained only for legacy foreign key compatibility on subscriptions.plan_id.
+ */
 class SubscriptionPlan extends Model
 {
     const STATUS_ACTIVE = 'active';

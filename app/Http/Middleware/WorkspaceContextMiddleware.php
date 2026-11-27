@@ -137,17 +137,14 @@ class WorkspaceContextMiddleware
                 return redirect()->route('login')->with('error', 'Akses Anda ke workspace tim telah dicabut.');
             }
 
-            // Check subscription of owner
+            // Check subscription of owner via EntitlementService
             $owner = User::find($ownerId);
-            $activeSub = $owner ? $owner->activeSubscription() : null;
-            $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
-
-            if (!in_array($packageSlug, ['business', 'business-ai'])) {
+            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect()->route('login')->with('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket Business aktif.');
+                return redirect()->route('login')->with('error', 'Akses ke workspace tim ditolak karena pemilik workspace tidak memiliki paket yang mendukung fitur tim.');
             }
         }
 

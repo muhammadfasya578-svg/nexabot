@@ -87,7 +87,7 @@
                 <div class="flex flex-col justify-between p-8">
                     <div>
                         <div class="flex items-center gap-2 mb-4">
-                            <span class="inline-flex items-center gap-1 text-xs text-green-600">
+                            <span class="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -178,7 +178,7 @@
                                         NexaBot Blog
                                     </span>
                                     <a href="{{ route('blog.show', $post) }}"
-                                        class="text-sm font-semibold text-green-600 hover:text-green-700 transition inline-flex items-center gap-1 group">
+                                        class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 transition inline-flex items-center gap-1 group">
                                         Baca
                                         <svg class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" fill="none"
                                             viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">

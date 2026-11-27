@@ -29,6 +29,11 @@ class AiCheckoutController extends Controller
     {
         $user = Auth::user();
 
+        if ($aiPlan->is_enterprise && app(\App\Services\EntitlementService::class)->plan($user)?->is_enterprise) {
+            return redirect()->route('dashboard.ai-subscription.index')
+                ->with('info', 'Paket Enterprise Anda sudah mencakup semua fitur AI tanpa perlu add-on terpisah.');
+        }
+
         // Block checkout for coming soon or inactive plans
         if (!$aiPlan->isPurchasable()) {
             return redirect()->route('dashboard.ai-subscription.index')

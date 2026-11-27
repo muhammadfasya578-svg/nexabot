@@ -45,7 +45,7 @@
                                 <span class="text-slate-500">Masa Berlaku</span>
                                 <span id="days-left-label">
                                     @if($daysLeft > 3)
-                                        <span class="text-green-600">{{ $daysLeft }} Hari Tersisa</span>
+                                        <span class="text-emerald-700 font-bold">{{ $daysLeft }} Hari Tersisa</span>
                                     @elseif($daysLeft > 0)
                                         <span class="text-red-500 animate-pulse font-extrabold">{{ $daysLeft }} Hari Tersisa (Hampir Habis!)</span>
                                     @else

@@ -25,6 +25,7 @@ services:
             DB_DATABASE: ${DB_DATABASE:-nexabot}
             DB_USERNAME: ${DB_USERNAME:-root}
             DB_PASSWORD: ${DB_PASSWORD:-Blehkenzz123.}
+            EVOLUTION_API_URL: http://wa-engine:3000
         deploy:
             resources:
                 limits:
@@ -96,6 +97,7 @@ services:
             DB_DATABASE: ${DB_DATABASE:-nexabot}
             DB_USERNAME: ${DB_USERNAME:-root}
             DB_PASSWORD: ${DB_PASSWORD:-Blehkenzz123.}
+            EVOLUTION_API_URL: http://wa-engine:3000
         hostname: nexabot-scheduler
         image: nexabot-base:latest
         restart: unless-stopped
@@ -124,6 +126,7 @@ services:
             DB_DATABASE: ${DB_DATABASE:-nexabot}
             DB_USERNAME: ${DB_USERNAME:-root}
             DB_PASSWORD: ${DB_PASSWORD:-Blehkenzz123.}
+            EVOLUTION_API_URL: http://wa-engine:3000
         hostname: nexabot-queue-worker
         image: nexabot-base:latest
         restart: unless-stopped
@@ -155,6 +158,7 @@ services:
             DB_DATABASE: ${DB_DATABASE:-nexabot}
             DB_USERNAME: ${DB_USERNAME:-root}
             DB_PASSWORD: ${DB_PASSWORD:-Blehkenzz123.}
+            EVOLUTION_API_URL: http://wa-engine:3000
         hostname: nexabot-reverb
         image: nexabot-base:latest
         ports:
@@ -179,6 +183,10 @@ services:
             - 8.8.8.8
             - 1.1.1.1
         hostname: nexabot-wa-engine
+        environment:
+            PORT: 3000
+            API_KEY: ${EVOLUTION_API_KEY:-nexabot-wa-secret}
+            WEBHOOK_URL: http://app:8000/api/whatsapp/webhook
         ports:
             - mode: ingress
               target: 3000

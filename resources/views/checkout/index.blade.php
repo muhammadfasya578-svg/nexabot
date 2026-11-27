@@ -86,24 +86,14 @@
                     {{-- Features included --}}
                     <div class="mt-6 space-y-3.5">
                         <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Fitur Termasuk:</h3>
-                        <div class="flex items-start gap-3 text-slate-500 text-xs">
-                            <div class="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        @foreach(($formattedFeatures['included'] ?? app(\App\Services\EntitlementService::class)->formatUiFeatures($package)['included']) as $feat)
+                            <div class="flex items-start gap-3 text-slate-500 text-xs">
+                                <div class="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <span class="font-medium">{{ $feat }}</span>
                             </div>
-                            <span class="font-medium">Koneksi WhatsApp API Cepat</span>
-                        </div>
-                        <div class="flex items-start gap-3 text-slate-500 text-xs">
-                            <div class="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                            </div>
-                            <span class="font-medium">Sistem Penjawab AI Cerdas</span>
-                        </div>
-                        <div class="flex items-start gap-3 text-slate-500 text-xs">
-                            <div class="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                            </div>
-                            <span class="font-medium">Integrasi N8N & Otomasi</span>
-                        </div>
+                        @endforeach
                     </div>
                 </div>
 

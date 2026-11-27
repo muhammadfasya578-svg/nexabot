@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WhatsApp Automation - Otomasi Workflow Bisnis | NexaBot</title>
-    <meta name="description" content="WhatsApp Automation NexaBot - Otomatisasi workflow bisnis, trigger marketing campaigns, dan kelola customer lifecycle secara otomatis.">
+    <meta name="description" content="WhatsApp Automation NexaBot - Kelola alur kerja bisnis, picu kampanye pemasaran, dan pandu siklus hidup pelanggan langsung via WhatsApp.">
     <meta name="keywords" content="whatsapp automation, workflow automation, marketing automation, business automation">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="{{ url()->current() }}" />
     <meta property="og:title" content="WhatsApp Automation - Otomasi Workflow Bisnis | NexaBot" />
-    <meta property="og:description" content="WhatsApp Automation NexaBot - Otomatisasi workflow bisnis, trigger marketing campaigns, dan kelola customer lifecycle secara otomatis." />
+    <meta property="og:description" content="WhatsApp Automation NexaBot - Kelola alur kerja bisnis, picu kampanye pemasaran, dan pandu siklus hidup pelanggan langsung via WhatsApp." />
     <meta property="og:image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
     <meta property="og:image:width" content="512" />
     <meta property="og:image:height" content="512" />
@@ -20,7 +20,7 @@
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content="{{ url()->current() }}" />
     <meta property="twitter:title" content="WhatsApp Automation - Otomasi Workflow Bisnis | NexaBot" />
-    <meta property="twitter:description" content="WhatsApp Automation NexaBot - Otomatisasi workflow bisnis, trigger marketing campaigns, dan kelola customer lifecycle secara otomatis." />
+    <meta property="twitter:description" content="WhatsApp Automation NexaBot - Kelola alur kerja bisnis, picu kampanye pemasaran, dan pandu siklus hidup pelanggan langsung via WhatsApp." />
     <meta property="twitter:image" content="{{ asset('landing_page/image/logo/logo.png') }}" />
 
     <!-- Search Engine Schema -->

@@ -26,20 +26,23 @@ class FollowUpController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
 
-        // Retrieve package capabilities
+        $isProOrHigher = $entitlements->can($user, 'broadcast_enabled');
+        $isBusinessOrHigher = $entitlements->can($user, 'followup_adaptive_ai');
+
+        // Retrieve package capabilities via EntitlementService
         $capabilities = [
-            'follow_up_enabled' => config("package_features.{$packageSlug}.follow_up_enabled", false),
-            'campaigns_max' => config("package_features.{$packageSlug}.follow_up_campaigns_max", 0),
-            'steps_max' => config("package_features.{$packageSlug}.follow_up_steps_max", 0),
-            'delay_fixed' => config("package_features.{$packageSlug}.follow_up_delay_fixed", true),
-            'prompt_max' => config("package_features.{$packageSlug}.follow_up_prompt_max_length", 0),
-            'analytics_enabled' => config("package_features.{$packageSlug}.follow_up_analytics", false),
-            'advanced_analytics' => config("package_features.{$packageSlug}.follow_up_advanced_analytics", false),
-            'segmentation_enabled' => config("package_features.{$packageSlug}.follow_up_segmentation", false),
-            'tag_based' => config("package_features.{$packageSlug}.follow_up_tag_based", false),
+            'follow_up_enabled' => $entitlements->can($user, 'followup_enabled'),
+            'campaigns_max' => $entitlements->limit($user, 'followup_campaigns_max', 0),
+            'steps_max' => $entitlements->limit($user, 'followup_steps_max', 0),
+            'delay_fixed' => !$isProOrHigher,
+            'prompt_max' => $entitlements->limit($user, 'prompt_max_length', 0),
+            'analytics_enabled' => $isProOrHigher,
+            'advanced_analytics' => $isBusinessOrHigher,
+            'segmentation_enabled' => $isBusinessOrHigher,
+            'tag_based' => $isProOrHigher,
         ];
 
         // Stats calculation
@@ -80,28 +83,29 @@ class FollowUpController extends Controller
     public function create()
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
 
         // Limit check
         $campaignsCount = FollowUpCampaign::where('user_id', $user->id)->count();
-        $maxCampaigns = config("package_features.{$packageSlug}.follow_up_campaigns_max", 0);
+        $maxCampaigns = $entitlements->limit($user, 'followup_campaigns_max', 0);
 
         if ($campaignsCount >= $maxCampaigns) {
             return redirect()->route('dashboard.follow-up.index')
                 ->with('error', "Batas pembuatan campaign untuk paket Anda ({$maxCampaigns}) telah tercapai. Silakan upgrade paket Anda.");
         }
 
+        $isProOrHigher = $entitlements->can($user, 'broadcast_enabled');
         $limits = [
-            'steps_max' => config("package_features.{$packageSlug}.follow_up_steps_max", 1),
-            'delay_fixed' => config("package_features.{$packageSlug}.follow_up_delay_fixed", true),
-            'prompt_max' => config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300),
-            'tag_based' => config("package_features.{$packageSlug}.follow_up_tag_based", false),
+            'steps_max' => $entitlements->limit($user, 'followup_steps_max', 1),
+            'delay_fixed' => !$isProOrHigher,
+            'prompt_max' => $entitlements->limit($user, 'prompt_max_length', 300),
+            'tag_based' => $isProOrHigher,
         ];
 
         $templates = [];
         if (\Illuminate\Support\Facades\Schema::hasTable('follow_up_templates')) {
-            $templates = \App\Models\FollowUpTemplate::all()->map(function($t) use ($limits) {
+            $templates = \App\Models\FollowUpTemplate::all()->map(function($t) use ($limits, $packageSlug) {
                 $t->prompt_length = strlen($t->prompt);
                 
                 $badgeLower = strtolower($t->badge);
@@ -112,19 +116,10 @@ class FollowUpController extends Controller
                     $tplType = 'business';
                 }
                 
-                $levels = [
-                    'basic' => 1,
-                    'pro' => 2,
-                    'pro-ai' => 2,
-                    'business' => 3,
-                    'business-ai' => 3,
-                    'smart-admission' => 4,
-                ];
-                $userPackage = Auth::user()->activeSubscription()?->package?->slug ?? 'basic';
-                $userLevel = $levels[$userPackage] ?? 1;
-                $tplLevel = $levels[$tplType] ?? 1;
+                $userLevel = \App\Models\AITemplate::resolveTierLevel($packageSlug);
+                $tplLevel = \App\Models\AITemplate::resolveTierLevel($tplType);
                 
-                $t->is_accessible = ($userLevel >= $tplLevel) && ($limits['prompt_max'] === 999999 || $t->prompt_length <= $limits['prompt_max']);
+                $t->is_accessible = ($userLevel >= $tplLevel) && ($limits['prompt_max'] >= 200000 || $t->prompt_length <= $limits['prompt_max']);
                 $t->package_type = $tplType;
                 return $t;
             });
@@ -139,12 +134,11 @@ class FollowUpController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $entitlements = app(\App\Services\EntitlementService::class);
 
         // Limit Check
         $campaignsCount = FollowUpCampaign::where('user_id', $user->id)->count();
-        $maxCampaigns = config("package_features.{$packageSlug}.follow_up_campaigns_max", 0);
+        $maxCampaigns = $entitlements->limit($user, 'followup_campaigns_max', 0);
 
         if ($campaignsCount >= $maxCampaigns) {
             return redirect()->route('dashboard.follow-up.index')
@@ -152,13 +146,14 @@ class FollowUpController extends Controller
         }
 
         // Capabilities limits
-        $stepsMax = config("package_features.{$packageSlug}.follow_up_steps_max", 1);
-        $promptMax = config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300);
-        $delayFixed = config("package_features.{$packageSlug}.follow_up_delay_fixed", true);
+        $isProOrHigher = $entitlements->can($user, 'broadcast_enabled');
+        $adaptiveAllowed = $entitlements->can($user, 'followup_adaptive_ai');
+        $stepsMax = $entitlements->limit($user, 'followup_steps_max', 1);
+        $promptMax = $entitlements->limit($user, 'prompt_max_length', 300);
+        $delayFixed = !$isProOrHigher;
 
-        $modesAllowed = config("package_features.{$packageSlug}.follow_up_modes", ['once']);
-        $maxCyclesAllowed = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
-        $adaptiveAllowed = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
+        $modesAllowed = $adaptiveAllowed ? ['once', 'periodic', 'continuous'] : ($isProOrHigher ? ['once', 'periodic'] : ['once']);
+        $maxCyclesAllowed = $adaptiveAllowed ? 999999 : ($isProOrHigher ? 3 : 1);
 
         // Validation rules
         $rules = [
@@ -222,19 +217,20 @@ class FollowUpController extends Controller
         $this->authorizeCampaign($campaign);
 
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+        $isProOrHigher = $entitlements->can($user, 'broadcast_enabled');
 
         $limits = [
-            'steps_max' => config("package_features.{$packageSlug}.follow_up_steps_max", 1),
-            'delay_fixed' => config("package_features.{$packageSlug}.follow_up_delay_fixed", true),
-            'prompt_max' => config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300),
-            'tag_based' => config("package_features.{$packageSlug}.follow_up_tag_based", false),
+            'steps_max' => $entitlements->limit($user, 'followup_steps_max', 1),
+            'delay_fixed' => !$isProOrHigher,
+            'prompt_max' => $entitlements->limit($user, 'prompt_max_length', 300),
+            'tag_based' => $isProOrHigher,
         ];
 
         $templates = [];
         if (\Illuminate\Support\Facades\Schema::hasTable('follow_up_templates')) {
-            $templates = \App\Models\FollowUpTemplate::all()->map(function($t) use ($limits) {
+            $templates = \App\Models\FollowUpTemplate::all()->map(function($t) use ($limits, $packageSlug) {
                 $t->prompt_length = strlen($t->prompt);
                 
                 $badgeLower = strtolower($t->badge);
@@ -245,19 +241,10 @@ class FollowUpController extends Controller
                     $tplType = 'business';
                 }
                 
-                $levels = [
-                    'basic' => 1,
-                    'pro' => 2,
-                    'pro-ai' => 2,
-                    'business' => 3,
-                    'business-ai' => 3,
-                    'smart-admission' => 4,
-                ];
-                $userPackage = Auth::user()->activeSubscription()?->package?->slug ?? 'basic';
-                $userLevel = $levels[$userPackage] ?? 1;
-                $tplLevel = $levels[$tplType] ?? 1;
+                $userLevel = \App\Models\AITemplate::resolveTierLevel($packageSlug);
+                $tplLevel = \App\Models\AITemplate::resolveTierLevel($tplType);
                 
-                $t->is_accessible = ($userLevel >= $tplLevel) && ($limits['prompt_max'] === 999999 || $t->prompt_length <= $limits['prompt_max']);
+                $t->is_accessible = ($userLevel >= $tplLevel) && ($limits['prompt_max'] >= 200000 || $t->prompt_length <= $limits['prompt_max']);
                 $t->package_type = $tplType;
                 return $t;
             });
@@ -274,17 +261,17 @@ class FollowUpController extends Controller
         $this->authorizeCampaign($campaign);
 
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $isProOrHigher = $entitlements->can($user, 'broadcast_enabled');
+        $adaptiveAllowed = $entitlements->can($user, 'followup_adaptive_ai');
 
         // Capabilities limits
-        $stepsMax = config("package_features.{$packageSlug}.follow_up_steps_max", 1);
-        $promptMax = config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300);
-        $delayFixed = config("package_features.{$packageSlug}.follow_up_delay_fixed", true);
+        $stepsMax = $entitlements->limit($user, 'followup_steps_max', 1);
+        $promptMax = $entitlements->limit($user, 'prompt_max_length', 300);
+        $delayFixed = !$isProOrHigher;
 
-        $modesAllowed = config("package_features.{$packageSlug}.follow_up_modes", ['once']);
-        $maxCyclesAllowed = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
-        $adaptiveAllowed = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
+        $modesAllowed = $adaptiveAllowed ? ['once', 'periodic', 'continuous'] : ($isProOrHigher ? ['once', 'periodic'] : ['once']);
+        $maxCyclesAllowed = $adaptiveAllowed ? 999999 : ($isProOrHigher ? 3 : 1);
 
         $rules = [
             'name' => 'required|string|max:255',
@@ -404,9 +391,7 @@ class FollowUpController extends Controller
     public function preview(Request $request)
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'default';
-        $promptMax = config("package_features.{$packageSlug}.follow_up_prompt_max_length", 300);
+        $promptMax = app(\App\Services\EntitlementService::class)->limit($user, 'prompt_max_length', 300);
 
         $validated = $request->validate([
             'ai_instruction' => 'required|string|max:' . $promptMax,

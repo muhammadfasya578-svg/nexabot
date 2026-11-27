@@ -109,12 +109,10 @@
                     @if($subscription && $subscription->plan)
                         {{ $subscription->plan->max_whatsapp_device }} {{ $subscription->plan->max_whatsapp_device > 1 ? 'Devices' : 'Device' }}
                     @elseif($subscription && $subscription->package)
-                        {{ match ($subscription->package->slug) {
-                            'basic' => '1 Device',
-                            'pro', 'pro-ai' => '2 Devices',
-                            'business', 'business-ai' => '5 Devices',
-                            default => '1 Device',
-                        } }}
+                        @php
+                            $waLimit = app(\App\Services\EntitlementService::class)->limit($subscription->user, 'whatsapp_devices_max', 1);
+                        @endphp
+                        {{ $waLimit >= 999999 ? 'Unlimited Devices' : $waLimit . ' ' . ($waLimit > 1 ? 'Devices' : 'Device') }}
                     @else
                         1 Device
                     @endif

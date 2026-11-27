@@ -24,4 +24,38 @@ return [
         'max_retries'         => (int) env('AI_FALLBACK_MAX_RETRIES', 1),
         'circuit_breaker_ttl' => (int) env('AI_FALLBACK_CB_TTL', 3600),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Optional comma-separated Gemini fallback models (empty = fetch from API)
+    |--------------------------------------------------------------------------
+    */
+    'gemini_models' => array_values(array_filter(array_map('trim', explode(',', (string) env('GEMINI_FALLBACK_MODELS', ''))))),
+
+    'ninerouter' => [
+        'base_url' => env('NINEROUTER_BASE_URL', ''),
+        'api_key'  => env('NINEROUTER_API_KEY', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Supported Cloud AI (BYOK) Providers (Single Source of Truth)
+    |--------------------------------------------------------------------------
+    */
+    'byok_providers' => [
+        'google' => [
+            'id' => 'google',
+            'name' => 'Google AI Studio (Gemini)',
+            'logo' => 'G',
+            'bg' => 'bg-blue-50 border border-blue-100 text-blue-600',
+            'desc' => 'Google Gemini via a managed cloud endpoint; no URL needed.',
+        ],
+        'openrouter' => [
+            'id' => 'openrouter',
+            'name' => 'OpenRouter',
+            'logo' => 'OR',
+            'bg' => 'bg-indigo-50 border border-indigo-100 text-indigo-600',
+            'desc' => 'Connect with OpenRouter using only your API key.',
+        ],
+    ],
 ];
