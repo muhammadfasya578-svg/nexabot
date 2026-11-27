@@ -75,11 +75,8 @@ class AuthController extends Controller
 
         // Check package constraints of workspace owner
         $owner = $workspace->owner;
-        $activeSub = $owner ? $owner->activeSubscription() : null;
-        $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
-
-        if (!in_array($packageSlug, ['business', 'business-ai'])) {
-            return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+        if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+            return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
         }
 
         // Store details in session for callback validation
@@ -140,13 +137,10 @@ class AuthController extends Controller
                 $member->update(['status' => 'active', 'joined_at' => now()]);
             }
 
-            // Verify owner has Business subscription
+            // Verify owner has team_feature entitlement
             $owner = $workspace->owner;
-            $activeSub = $owner ? $owner->activeSubscription() : null;
-            $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
-
-            if (!in_array($packageSlug, ['business', 'business-ai'])) {
-                return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+                return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
             }
 
             // Find or create local user
@@ -321,14 +315,11 @@ class AuthController extends Controller
             abort(403, 'Akses ke workspace ini ditolak.');
         }
 
-        // Enforce active Business subscription for team workspace
+        // Enforce team_feature entitlement for team workspace
         if (!$isOwner) {
             $owner = $workspace->owner;
-            $activeSub = $owner ? $owner->activeSubscription() : null;
-            $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
-
-            if (!in_array($packageSlug, ['business', 'business-ai'])) {
-                return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+                return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
             }
         }
 
@@ -419,14 +410,11 @@ class AuthController extends Controller
             abort(403, 'Akses ke workspace ini ditolak.');
         }
 
-        // Enforce Business subscription for team workspace
+        // Enforce team_feature entitlement for team workspace
         if (!$isOwner) {
-            $owner     = $workspace->owner;
-            $activeSub = $owner ? $owner->activeSubscription() : null;
-            $pkgSlug   = $activeSub ? $activeSub->package->slug : 'basic';
-
-            if (!in_array($pkgSlug, ['business', 'business-ai'])) {
-                return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket Business aktif.');
+            $owner = $workspace->owner;
+            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+                return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
             }
         }
 

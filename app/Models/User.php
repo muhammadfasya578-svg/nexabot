@@ -152,8 +152,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return;
         }
 
-        // Try to get starter package first, fallback to basic package
-        $package = \App\Models\Package::where('slug', 'starter')->first()
+        $package = app(\App\Services\EntitlementService::class)->resolvePackageBySlug('starter')
             ?? \App\Models\Package::where('slug', 'basic')->first();
 
         if ($package) {
@@ -170,11 +169,11 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Check if the user has an active AI subscription.
+     * Check if the user has an active AI subscription (unified via EntitlementService).
      */
     public function hasActiveAISubscription(): bool
     {
-        return (bool) ($this->ai_expired_at && $this->ai_expired_at->isFuture());
+        return app(\App\Services\EntitlementService::class)->hasActiveAi($this);
     }
 
     /**
@@ -198,14 +197,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function whatsappDeviceLimit(): int
     {
-        $activeSub = $this->activeSubscription();
-        if (!$activeSub) {
-            return 0;
-        }
-
-        $packageSlug = $activeSub->package->slug;
-        $features = config('package_features.' . $packageSlug, config('package_features.default'));
-        return $features['whatsapp_devices_max'] ?? 1;
+        return app(\App\Services\EntitlementService::class)->limit($this, 'whatsapp_devices_max', 0);
     }
 
     /**
@@ -213,14 +205,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function teamMemberLimit(): int
     {
-        $activeSub = $this->activeSubscription();
-        if (!$activeSub) {
-            return 0;
-        }
-
-        $packageSlug = $activeSub->package->slug;
-        $features = config('package_features.' . $packageSlug, config('package_features.default'));
-        return $features['team_members_max'] ?? 0;
+        return app(\App\Services\EntitlementService::class)->limit($this, 'team_members_max', 0);
     }
 
     /**
@@ -228,97 +213,12 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function hasFeature(string $feature): bool
     {
-        $activeSub = $this->activeSubscription();
-        if (!$activeSub) {
-            return false;
-        }
-
-        $packageSlug = $activeSub->package->slug;
-
-        // Features mapping (aligned with CheckFeature middleware)
-        $features = [
-            'starter' => [
-            ],
-            'professional' => [
-                'broadcast',
-                'automation',
-                'team_members',
-                'analytics',
-                'leads_crm',
-            ],
-            'business' => [
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
-                'leads_crm',
-            ],
-            'enterprise' => [
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
-                'leads_crm',
-            ],
-            'basic' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_unlimited',
-                'knowledge_base',
-            ],
-            'pro' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_1000',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-                'analytics',
-                'leads_crm',
-            ],
-            'pro-ai' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_1000',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-                'analytics',
-                'leads_crm',
-            ],
-            'smart-admission' => [
-                'ai_reply',
-                'device_limit_3',
-                'daily_reply_1000',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-                'analytics',
-                'leads_crm',
-            ],
-            'business-ai' => [
-                'ai_reply',
-                'device_limit_1',
-                'daily_reply_unlimited',
-                'knowledge_base',
-                'broadcast',
-                'automation',
-                'api_access',
-                'analytics',
-                'team_members',
-                'leads_crm',
-            ],
-        ];
-
-        $packageFeatures = $features[$packageSlug] ?? [];
-        return in_array($feature, $packageFeatures);
+        return app(\App\Services\EntitlementService::class)->can($this, $feature);
     }
 
     public function canAccessKnowledgeBase(): bool
     {
-        return $this->hasActiveAISubscription();
+        return app(\App\Services\EntitlementService::class)->canAccessMenu($this, 'knowledge_base');
     }
 
     /**
@@ -425,6 +325,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function aiSetting()
     {
         return $this->hasOne(AISetting::class);
+    }
+
+    public function broadcastSetting()
+    {
+        return $this->hasOne(BroadcastSetting::class);
     }
 
     /**
@@ -544,26 +449,11 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Check if user has an active AI subscription (new system).
-     * Falls back to legacy ai_expired_at for backward compatibility.
+     * Check if user has an active AI subscription (unified via EntitlementService).
      */
     public function hasActiveAiPlan(): bool
     {
-        // Check new AI subscription system first
-        $hasNewAiSub = $this->aiSubscriptions()
-            ->where('status', 'active')
-            ->where(function ($query) {
-                $query->whereNull('expired_at')
-                    ->orWhere('expired_at', '>', now());
-            })
-            ->exists();
-
-        if ($hasNewAiSub) {
-            return true;
-        }
-
-        // Fallback to legacy ai_expired_at field for backward compatibility
-        return $this->hasActiveAISubscription();
+        return app(\App\Services\EntitlementService::class)->hasActiveAi($this);
     }
 
     /**
@@ -608,18 +498,11 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Check if user can use a specific AI feature based on their AI plan.
+     * Check if user can use a specific AI feature based on their AI plan or Enterprise.
      */
     public function canUseAiFeature(string $feature): bool
     {
-        $plan = $this->getActiveAiPlan();
-        if (!$plan) {
-            // Legacy fallback: if user has ai_expired_at, grant basic AI
-            return $this->hasActiveAISubscription();
-        }
-
-        $column = 'has_' . $feature;
-        return isset($plan->$column) && (bool) $plan->$column;
+        return app(\App\Services\EntitlementService::class)->can($this, $feature);
     }
 
     /**
@@ -627,6 +510,11 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function isAiVisionLimitReached(): bool
     {
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if ($entitlements->plan($this)?->is_enterprise) {
+            return false;
+        }
+
         $activeSub = $this->activeAiSubscription();
         if (!$activeSub) {
             return true;

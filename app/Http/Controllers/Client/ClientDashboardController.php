@@ -91,37 +91,14 @@ class ClientDashboardController extends Controller
             $maxAi = $subscription->plan->max_ai_request ?? 100;
             $maxStorage = $subscription->plan->max_storage ?? 50;
         } elseif ($subscription && $subscription->package) {
-            $slug = $subscription->package->slug;
-            $maxDevices = match ($slug) {
-                'basic' => 1,
-                'pro', 'pro-ai' => 2,
-                'business', 'business-ai' => 5,
-                default => 1,
-            };
-            $maxUsers = match ($slug) {
-                'basic' => 1,
-                'pro', 'pro-ai' => 3,
-                'business', 'business-ai' => 10,
-                default => 1,
-            };
-            $maxKb = match ($slug) {
-                'basic' => 1,
-                'pro', 'pro-ai' => 5,
-                'business', 'business-ai' => 20,
-                default => 1,
-            };
-            $maxAi = match ($slug) {
-                'basic' => 100,
-                'pro', 'pro-ai' => 1000,
-                'business', 'business-ai' => 5000,
-                default => 100,
-            };
-            $maxStorage = match ($slug) {
-                'basic' => 10,
-                'pro', 'pro-ai' => 50,
-                'business', 'business-ai' => 200,
-                default => 50,
-            };
+            $entitlements = app(\App\Services\EntitlementService::class);
+            $subUser = $subscription->user ?? $user;
+            $maxDevices = $entitlements->limit($subUser, 'whatsapp_devices_max', 1);
+            $maxUsers = $entitlements->limit($subUser, 'team_members_max', 1);
+            $maxKb = $entitlements->limit($subUser, 'kb_documents_max', 1);
+            $maxAi = $entitlements->limit($subUser, 'ai_daily_requests_max', 50);
+            $storageBytes = $entitlements->limit($subUser, 'data_ai_storage_bytes', 512000);
+            $maxStorage = $storageBytes < 0 ? 999999 : (int) max(1, round($storageBytes / (1024 * 1024)));
         }
 
         return view('client.dashboard.index', compact(

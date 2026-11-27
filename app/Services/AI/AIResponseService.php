@@ -54,7 +54,7 @@ class AIResponseService
             throw new \Exception('AI is not enabled for this user');
         }
 
-        if (in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true) && !$user->canAccessAIServer()) {
+        if (in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true) && !$user->canAccessAIServer()) {
             throw new \Exception('Masa trial AI Lokal Anda telah berakhir. Silakan upgrade paket Anda ke paket yang mendukung AI.');
         }
 
@@ -67,20 +67,18 @@ class AIResponseService
             throw new \Exception('Daily AI limit reached. Limit: ' . $aiSetting->getDailyLimit());
         }
 
-        // Check monthly token quota limit for AI Included packages
+        // Check monthly token quota limit for legacy grandfathered packages (pro-ai, business-ai)
+        $entitlementService = app(\App\Services\EntitlementService::class);
         $subscription = $user->activeSubscription();
-        if ($subscription) {
-            $slug = $subscription->package->slug;
-            if (in_array($slug, ['pro-ai', 'business-ai'])) {
-                $limit = ($slug === 'pro-ai') ? 10000000 : 33300000;
-                $startDate = $subscription->started_at ?? now()->startOfMonth();
-                $tokensUsed = \App\Models\AIUsageLog::where('user_id', $user->id)
-                    ->where('created_at', '>=', $startDate)
-                    ->sum('total_tokens');
+        $legacyTokenLimit = $entitlementService->limit($user, 'legacy_token_quota_monthly', 0);
+        if ($subscription && $legacyTokenLimit > 0) {
+            $startDate = $subscription->started_at ?? now()->startOfMonth();
+            $tokensUsed = \App\Models\AIUsageLog::where('user_id', $user->id)
+                ->where('created_at', '>=', $startDate)
+                ->sum('total_tokens');
 
-                if ($tokensUsed >= $limit) {
-                    throw new \Exception('Monthly AI token quota limit reached. Quota: ' . number_format($limit, 0, ',', '.') . ' tokens');
-                }
+            if ($tokensUsed >= $legacyTokenLimit) {
+                throw new \Exception('Monthly AI token quota limit reached. Quota: ' . number_format($legacyTokenLimit, 0, ',', '.') . ' tokens');
             }
         }
 
@@ -133,7 +131,18 @@ class AIResponseService
 
             // Determine if we are using the local AI server engine.
             // Local AI servers have no cloud rate limits, so the circuit breaker must never block them.
-            $isLocalAIEngine = in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
+            $isLocalAIEngine = in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true);
+
+            // Treat deprecated/unsupported BYOK providers as unconfigured so auto-reply falls back cleanly
+            $allowedByokProviders = array_keys(config('ai.byok_providers', ['google' => [], 'openrouter' => []]));
+            if (!$isLocalAIEngine && $connection && !in_array($connection->provider, $allowedByokProviders, true)) {
+                Log::warning('AIResponseService: Deprecated BYOK provider treated as unconfigured; falling back.', [
+                    'user_id' => $user->id,
+                    'provider' => $connection->provider,
+                ]);
+                $connection = null;
+                $connectionFailure = true;
+            }
 
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
@@ -225,9 +234,13 @@ class AIResponseService
 
             // Custom Premium AI Fallback
             if (!$response || $connectionFailure) {
-                $sub = $user->activeSubscription();
-                $pkg = $sub?->package?->slug ?? 'basic';
-                if ($aiSetting->fallback_provider && in_array($pkg, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
+                $allowedByokProviders = array_keys(config('ai.byok_providers', ['google' => [], 'openrouter' => []]));
+                if ($aiSetting->fallback_provider && !in_array($aiSetting->fallback_provider, $allowedByokProviders, true)) {
+                    Log::warning('AIResponseService: Deprecated custom fallback provider skipped; falling back to platform.', [
+                        'user_id' => $user->id,
+                        'fallback_provider' => $aiSetting->fallback_provider,
+                    ]);
+                } elseif ($aiSetting->fallback_provider && $entitlementService->can($user, 'custom_fallback_ai')) {
                     $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";
                     if (\Illuminate\Support\Facades\Cache::has($fallbackCbKey)) {
                         Log::warning("AIResponseService: Skipping custom fallback provider {$aiSetting->fallback_provider} due to active 5-minute circuit breaker.", [
@@ -724,7 +737,7 @@ class AIResponseService
             ];
         }
 
-        if (in_array(($aiSetting->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true) && !$user->canAccessAIServer()) {
+        if (in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true) && !$user->canAccessAIServer()) {
             return [
                 'status' => 'error',
                 'message' => 'Masa trial AI Lokal Anda telah berakhir. Silakan upgrade paket Anda ke paket yang mendukung AI.',
@@ -733,6 +746,17 @@ class AIResponseService
 
         $connection = $aiSetting->activeConnection;
         $connectionFailure = null;
+        $isLocalTestEngine = in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true);
+        $allowedByokProviders = array_keys(config('ai.byok_providers', ['google' => [], 'openrouter' => []]));
+
+        if (!$isLocalTestEngine && $connection && !in_array($connection->provider, $allowedByokProviders, true)) {
+            Log::warning('AIResponseService: Deprecated BYOK provider in testChat treated as unconfigured; falling back.', [
+                'user_id' => $user->id,
+                'provider' => $connection->provider,
+            ]);
+            $connection = null;
+            $connectionFailure = new \Exception('Deprecated provider');
+        }
 
         try {
             $startTime = microtime(true);
@@ -783,9 +807,12 @@ class AIResponseService
 
             // Custom Premium AI Fallback
             if (!isset($response) || $connectionFailure) {
-                $sub = $user->activeSubscription();
-                $pkg = $sub?->package?->slug ?? 'basic';
-                if ($aiSetting->fallback_provider && in_array($pkg, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
+                if ($aiSetting->fallback_provider && !in_array($aiSetting->fallback_provider, $allowedByokProviders, true)) {
+                    Log::warning('AIResponseService: Deprecated custom fallback provider in testChat skipped.', [
+                        'user_id' => $user->id,
+                        'fallback_provider' => $aiSetting->fallback_provider,
+                    ]);
+                } elseif ($aiSetting->fallback_provider && app(\App\Services\EntitlementService::class)->can($user, 'custom_fallback_ai')) {
                     try {
                         Log::info('AIResponseService: Test using custom AI Fallback', [
                             'user_id' => $user->id,

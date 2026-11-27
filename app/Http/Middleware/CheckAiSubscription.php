@@ -33,8 +33,10 @@ class CheckAiSubscription
             return redirect()->route('login');
         }
 
-        // Check if user has any active AI subscription (new system or legacy)
-        if (!$user->hasActiveAiPlan()) {
+        $entitlements = app(\App\Services\EntitlementService::class);
+
+        // Check if user has any active AI subscription (new system, legacy ai_expired_at, or grandfathered pro-ai/business-ai)
+        if (!$entitlements->hasActiveAi($user)) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'error' => 'Anda memerlukan AI Subscription aktif untuk menggunakan fitur ini.',
@@ -49,9 +51,17 @@ class CheckAiSubscription
             ]);
         }
 
-        // If a specific feature is requested, check if the plan supports it
+        // If a specific feature is requested, check package entitlement AND AI plan capability
         if ($feature) {
-            if (!$user->canUseAiFeature($feature)) {
+            $hasPlatformAccess = match ($feature) {
+                'ai_follow_up' => $entitlements->can($user, 'followup_enabled'),
+                'knowledge_base' => $entitlements->limit($user, 'data_ai_entries_max', 0) > 0 || $entitlements->limit($user, 'kb_documents_max', 0) > 0,
+                default => true,
+            };
+
+            $aiCheckKey = $feature === 'ai_follow_up' ? 'ai_auto_reply' : $feature;
+
+            if (!$hasPlatformAccess || !$entitlements->can($user, $aiCheckKey)) {
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json([
                         'error' => 'Fitur ini tidak tersedia di paket AI Anda saat ini. Silakan upgrade.',

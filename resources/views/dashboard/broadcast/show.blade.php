@@ -111,21 +111,21 @@ if (!function_exists('parseWhatsappMarkdown')) {
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
         <div class="mb-8">
-            <a href="{{ route('dashboard.broadcast.index') }}" class="text-slate-500 hover:text-slate-800 text-xs font-bold mb-4 inline-flex items-center gap-1.5 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <a href="{{ route('dashboard.broadcast.index') }}" class="text-slate-600 hover:text-slate-900 text-xs font-bold mb-4 inline-flex items-center gap-1.5 min-h-[44px] transition focus-visible:outline-2 focus-visible:outline-emerald-700 rounded">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                 </svg>
                 Kembali ke Campaign
             </a>
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-2">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-1">
                 <div>
-                    <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight mb-2">{{ $broadcast->campaign_name }}</h1>
-                    <p class="text-slate-500 text-sm">Dibuat pada {{ $broadcast->created_at->format('d M Y H:i') }}</p>
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">{{ $broadcast->campaign_name }}</h1>
+                    <p class="text-slate-600 text-sm">Dibuat pada {{ $broadcast->created_at->format('d M Y H:i') }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2.5">
                     @if($broadcast->status === 'draft')
-                        <a href="{{ route('dashboard.broadcast.edit', $broadcast->id) }}" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs transition duration-200 inline-flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <a href="{{ route('dashboard.broadcast.edit', $broadcast->id) }}" class="min-h-[44px] px-4 py-2.5 bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold text-xs transition duration-200 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-emerald-700">
+                            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
                             Ubah Kampanye
@@ -134,16 +134,16 @@ if (!function_exists('parseWhatsappMarkdown')) {
                     @if($broadcast->status === 'scheduled' || $broadcast->status === 'queued')
                         <form action="{{ route('dashboard.broadcast.cancel', $broadcast->id) }}" method="POST" class="inline" onsubmit="return confirm('Batalkan broadcast?')">
                             @csrf
-                            <button type="submit" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs transition duration-200 inline-flex items-center gap-2">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button type="submit" class="min-h-[44px] px-4 py-2.5 bg-rose-700 hover:bg-rose-800 text-white rounded-xl font-bold text-xs transition duration-200 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-emerald-700">
+                                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                                 Batalkan
                             </button>
                         </form>
                     @endif
-                    <a href="{{ route('dashboard.broadcast.export', $broadcast->id) }}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 inline-flex items-center gap-2 shadow-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a href="{{ route('dashboard.broadcast.export', $broadcast->id) }}" class="min-h-[44px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs transition duration-200 inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-emerald-700">
+                        <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
                         Ekspor CSV
@@ -171,27 +171,27 @@ if (!function_exists('parseWhatsappMarkdown')) {
         </div>
 
         <!-- Analytics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Total Penerima</p>
-                <p class="text-3xl font-extrabold text-slate-900">{{ $stats['total'] }}</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mb-6 md:mb-8">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-600 mb-1.5">Total Penerima</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-slate-900">{{ $stats['total'] }}</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Terkirim</p>
-                <p class="text-3xl font-extrabold text-emerald-600">{{ $stats['delivered'] }}</p>
-                <p class="text-xs text-slate-400 mt-1.5 font-medium">Rasio pengiriman {{ $stats['delivery_rate'] }}%</p>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-600 mb-1.5">Terkirim</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-emerald-700">{{ $stats['delivered'] }}</p>
+                <p class="text-xs text-slate-600 mt-1 font-medium">Rasio pengiriman {{ $stats['delivery_rate'] }}%</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Gagal</p>
-                <p class="text-3xl font-extrabold text-rose-600">{{ $stats['failed'] }}</p>
-                <p class="text-xs text-slate-400 mt-1.5 font-medium">Rasio kegagalan {{ $stats['failure_rate'] }}%</p>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-600 mb-1.5">Gagal</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-rose-700">{{ $stats['failed'] }}</p>
+                <p class="text-xs text-slate-600 mt-1 font-medium">Rasio kegagalan {{ $stats['failure_rate'] }}%</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Rasio Sukses</p>
-                <p class="text-3xl font-extrabold text-blue-600">{{ $stats['success_rate'] }}%</p>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-600 mb-1.5">Rasio Sukses</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-slate-900">{{ $stats['success_rate'] }}%</p>
             </div>
         </div>
 
@@ -258,34 +258,62 @@ if (!function_exists('parseWhatsappMarkdown')) {
                 </div>
 
                 <!-- Message Content -->
+                @php
+                    $sequentialMessages = $broadcast->getSequentialMessages();
+                    $sequentialMediaUrls = $broadcast->getSequentialMediaUrls();
+                    $hasMultipleSequences = count($sequentialMessages) > 1;
+                @endphp
                 <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
-                    <h2 class="text-lg font-bold text-slate-800 mb-4">Isi Pesan</h2>
-                    @if(!empty($broadcast->media_url))
-                        <div class="mb-4">
-                            <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Lampiran Media</span>
-                            @php
-                                $path = parse_url($broadcast->media_url, PHP_URL_PATH) ?: '';
-                                $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-                                $isImg = in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
-                            @endphp
-                            @if($isImg)
-                                <div class="relative inline-block border border-slate-200 rounded-xl overflow-hidden bg-slate-50 p-1.5 max-w-full">
-                                    <img src="{{ $broadcast->media_url }}" class="max-h-48 rounded-lg object-contain">
-                                </div>
-                            @else
-                                <a href="{{ $broadcast->media_url }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs transition">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                    Unduh Lampiran
-                                </a>
-                            @endif
-                        </div>
-                    @endif
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-bold text-slate-800">Isi Pesan</h2>
+                        @if($hasMultipleSequences)
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                {{ count($sequentialMessages) }} Pesan per Penerima
+                            </span>
+                        @endif
+                    </div>
 
-                    @if(!empty($broadcast->message_content))
-                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-700 text-sm break-words leading-relaxed">
-                            {!! parseWhatsappMarkdown($broadcast->message_content) !!}
-                        </div>
-                    @endif
+                    <div class="space-y-4">
+                        @foreach($sequentialMessages as $seqIdx => $seqMessage)
+                            @php
+                                $seqMedia = $sequentialMediaUrls[$seqIdx] ?? null;
+                            @endphp
+                            <div class="@if($hasMultipleSequences) border border-slate-200 rounded-xl p-4 bg-slate-50/40 @endif">
+                                @if($hasMultipleSequences)
+                                    <div class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2.5">
+                                        Pesan ke-{{ $seqIdx + 1 }}
+                                    </div>
+                                @endif
+
+                                @if(!empty($seqMedia))
+                                    <div class="mb-3">
+                                        <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Lampiran Media</span>
+                                        @php
+                                            $path = parse_url($seqMedia, PHP_URL_PATH) ?: '';
+                                            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                                            $isImg = in_array($extension, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
+                                        @endphp
+                                        @if($isImg)
+                                            <div class="relative inline-block border border-slate-200 rounded-xl overflow-hidden bg-slate-50 p-1.5 max-w-full">
+                                                <img src="{{ $seqMedia }}" alt="Lampiran media pesan ke-{{ $seqIdx + 1 }}" width="192" height="192" class="max-h-48 w-auto rounded-lg object-contain">
+                                            </div>
+                                        @else
+                                            <a href="{{ $seqMedia }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs transition">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                                Unduh Lampiran
+                                            </a>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                @if(!empty($seqMessage))
+                                    <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-700 text-sm break-words leading-relaxed">
+                                        {!! parseWhatsappMarkdown($seqMessage) !!}
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             </div>
 
@@ -372,24 +400,74 @@ if (!function_exists('parseWhatsappMarkdown')) {
         </div>
 
         <!-- Recipients Table -->
-        <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/50">
-                <h2 class="text-lg font-bold text-slate-800">Daftar Penerima</h2>
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+                <h2 class="text-base font-bold text-slate-900">Daftar Penerima</h2>
             </div>
 
-            <div class="overflow-x-auto">
+            <!-- Mobile Reflow Cards -->
+            <div class="md:hidden divide-y divide-slate-200">
+                @forelse($recipients as $recipient)
+                    @php
+                        $recipientLogs = $recipient->contact_id ? ($logsByContact[$recipient->contact_id] ?? collect()) : collect();
+                    @endphp
+                    <div class="p-4 space-y-2.5">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="font-bold text-slate-900">{{ explode('@', $recipient->phone_number)[0] }}</p>
+                                <p class="text-xs text-slate-600">{{ $recipient->contact?->name ?? 'N/A' }}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-md text-xs font-bold border
+                                @if($recipient->status === 'delivered') bg-emerald-50 text-emerald-800 border-emerald-200
+                                @elseif($recipient->status === 'sending') bg-blue-50 text-blue-800 border-blue-200
+                                @elseif($recipient->status === 'pending' || $recipient->status === 'queued') bg-amber-50 text-amber-800 border-amber-200
+                                @else bg-rose-50 text-rose-800 border-rose-200
+                                @endif">
+                                @if($recipient->status === 'delivered') Terkirim
+                                @elseif($recipient->status === 'sending') Mengirim
+                                @elseif($recipient->status === 'pending') Tertunda
+                                @elseif($recipient->status === 'queued') Mengantri
+                                @else Gagal
+                                @endif
+                            </span>
+                        </div>
+                        @if($recipientLogs->isNotEmpty())
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($recipientLogs as $logIdx => $log)
+                                    <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-semibold {{ $log->status === 'delivered' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200' }}">
+                                        Pesan {{ $logIdx + 1 }}: {{ $log->status === 'delivered' ? 'Terkirim' : 'Gagal' }}
+                                        <span class="font-mono text-[11px] text-slate-600">{{ ($log->delivered_at ?? $log->sent_at ?? $log->created_at)?->format('H:i:s') }}</span>
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
+                        <div class="flex justify-between text-xs text-slate-600 pt-1">
+                            <span>Dikirim: {{ $recipient->sent_at?->format('d M H:i:s') ?? '-' }}</span>
+                            <span>Terkirim: {{ $recipient->delivered_at?->format('d M H:i:s') ?? '-' }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 text-center text-sm text-slate-600">Tidak ada penerima dalam broadcast ini.</div>
+                @endforelse
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+                    <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
                         <tr>
-                            <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Nomor Telepon</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Nama Kontak</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Status</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Waktu Dikirim</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider">Waktu Terkirim</th>
+                            <th class="px-5 py-3.5 text-left text-xs font-bold">Nomor Telepon</th>
+                            <th class="px-5 py-3.5 text-left text-xs font-bold">Nama Kontak</th>
+                            <th class="px-5 py-3.5 text-left text-xs font-bold">Status</th>
+                            <th class="px-5 py-3.5 text-left text-xs font-bold">Detail Pengiriman Pesan</th>
+                            <th class="px-5 py-3.5 text-left text-xs font-bold">Waktu Dikirim</th>
+                            <th class="px-5 py-3.5 text-left text-xs font-bold">Waktu Terkirim</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($recipients as $recipient)
+                            @php
+                                $recipientLogs = $recipient->contact_id ? ($logsByContact[$recipient->contact_id] ?? collect()) : collect();
+                            @endphp
                             <tr class="hover:bg-slate-50/30 transition-colors">
                                 <td class="px-6 py-4 font-bold text-slate-800">{{ explode('@', $recipient->phone_number)[0] }}</td>
                                 <td class="px-6 py-4 text-slate-600 font-medium">{{ $recipient->contact?->name ?? 'N/A' }}</td>
@@ -408,12 +486,30 @@ if (!function_exists('parseWhatsappMarkdown')) {
                                         @endif
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-slate-500 text-xs">{{ $recipient->sent_at?->format('d M H:i') ?? '-' }}</td>
-                                <td class="px-6 py-4 text-slate-500 text-xs">{{ $recipient->delivered_at?->format('d M H:i') ?? '-' }}</td>
+                                <td class="px-6 py-4">
+                                    @if($recipientLogs->isNotEmpty())
+                                        <div class="flex flex-col gap-1.5">
+                                            @foreach($recipientLogs as $logIdx => $log)
+                                                <div class="flex items-center gap-2 text-xs">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md font-bold {{ $log->status === 'delivered' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                                        Pesan {{ $logIdx + 1 }}: {{ $log->status === 'delivered' ? 'Terkirim' : 'Gagal' }}
+                                                    </span>
+                                                    <span class="text-slate-400 font-mono text-[11px]">
+                                                        {{ ($log->delivered_at ?? $log->sent_at ?? $log->created_at)?->format('H:i:s') }}
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-slate-500 text-xs">{{ $recipient->sent_at?->format('d M H:i:s') ?? '-' }}</td>
+                                <td class="px-6 py-4 text-slate-500 text-xs">{{ $recipient->delivered_at?->format('d M H:i:s') ?? '-' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-12 text-center text-slate-500">
+                                <td colspan="6" class="px-6 py-12 text-center text-slate-500">
                                     Tidak ada penerima dalam broadcast ini
                                 </td>
                             </tr>

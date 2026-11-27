@@ -170,14 +170,10 @@ class WorkflowRunner
                     // Split keywords by comma and trim whitespace
                     $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
                     
-                    // Retrieve package slug for limits enforcement
-                    $subscription = $user?->activeSubscription();
-                    $packageSlug = $subscription?->package?->slug ?? 'basic';
-                    
-                    if ($packageSlug === 'basic') {
-                        $keywords = array_slice($keywords, 0, 1);
-                    } elseif (in_array($packageSlug, ['pro', 'pro-ai'])) {
-                        $keywords = array_slice($keywords, 0, 5);
+                    // Retrieve keyword limit via EntitlementService
+                    $maxActions = app(\App\Services\EntitlementService::class)->limit($user, 'workflow_action_nodes_max', 0);
+                    if ($maxActions > 0 && $maxActions < 999999) {
+                        $keywords = array_slice($keywords, 0, $maxActions);
                     }
 
                     // Check if any keyword matches
@@ -582,9 +578,7 @@ class WorkflowRunner
 
                             // Custom Premium AI Fallback
                             if ((!$response || $connectionFailure) && $aiSetting) {
-                                $subscription = $user->activeSubscription();
-                                $packageSlug = $subscription ? $subscription->package->slug : 'basic';
-                                $isPremium = in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
+                                $isPremium = app(\App\Services\EntitlementService::class)->can($user, 'custom_fallback_ai');
 
                                 if ($isPremium && $aiSetting->fallback_provider) {
                                     $fallbackCbKey = "user_ai_rate_limit_cb:{$user->id}:{$aiSetting->fallback_provider}";

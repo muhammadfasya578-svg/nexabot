@@ -67,16 +67,7 @@ class KnowledgeBase extends Model
     {
         $subscription = $this->user->activeSubscription();
 
-        if (!$subscription) {
-            return 0;
-        }
-
-        return match ($subscription->package->slug) {
-            'basic' => 20,
-            'pro', 'pro-ai' => 200,
-            'business', 'business-ai' => 999999, // Effectively unlimited
-            default => 20,
-        };
+        return app(\App\Services\EntitlementService::class)->limit($this->user, 'kb_documents_max', 0);
     }
 
     /**
@@ -84,18 +75,13 @@ class KnowledgeBase extends Model
      */
     public function getMaxStorage(): int
     {
-        $subscription = $this->user->activeSubscription();
+        $bytes = app(\App\Services\EntitlementService::class)->limit($this->user, 'kb_storage_bytes', 0);
 
-        if (!$subscription) {
-            return 0;
+        if ($bytes < 0) {
+            return 999999 * 1024 * 1024 * 1024;
         }
 
-        return match ($subscription->package->slug) {
-            'basic' => 100 * 1024 * 1024, // 100 MB
-            'pro', 'pro-ai' => 2 * 1024 * 1024 * 1024, // 2 GB
-            'business', 'business-ai' => 999999 * 1024 * 1024 * 1024, // Effectively unlimited
-            default => 100 * 1024 * 1024,
-        };
+        return $bytes;
     }
 
     /**
@@ -103,18 +89,12 @@ class KnowledgeBase extends Model
      */
     public function getMaxChunks(): int
     {
-        $subscription = $this->user->activeSubscription();
-
-        if (!$subscription) {
+        $maxDocs = $this->getMaxDocuments();
+        if ($maxDocs <= 0) {
             return 0;
         }
 
-        return match ($subscription->package->slug) {
-            'basic' => 2000,
-            'pro', 'pro-ai' => 20000,
-            'business', 'business-ai' => 999999, // Effectively unlimited
-            default => 2000,
-        };
+        return $maxDocs >= 999999 ? 999999 : $maxDocs * 100;
     }
 
     /**

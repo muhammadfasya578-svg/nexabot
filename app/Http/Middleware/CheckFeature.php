@@ -19,17 +19,19 @@ class CheckFeature
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
+        $entitlements = app(\App\Services\EntitlementService::class);
         $subscription = $user->activeSubscription();
-        
-        // Decoupled AI feature check
-        if (in_array($feature, ['knowledge_base', 'ai_reply', 'ai_follow_up', 'ai_lead_assistant'])) {
-            if (!$user->hasActiveAISubscription()) {
+
+        // Decoupled AI feature check (requires active AI add-on)
+        if ($feature === 'ai_reply') {
+            if (!$entitlements->hasActiveAi($user)) {
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json(['error' => 'Fitur ini memerlukan AI Add-on Subscription yang aktif.'], 403);
                 }
                 return redirect()->route('dashboard.subscription')
                     ->with('error', 'Fitur ini memerlukan AI Add-on Subscription yang aktif.');
             }
+
             return $next($request);
         }
 
@@ -38,8 +40,19 @@ class CheckFeature
                 ->with('error', 'Anda memerlukan paket aktif untuk mengakses fitur ini.');
         }
 
-        // Check if feature is available in package
-        if (!$user->hasFeature($feature)) {
+        // Check if feature is available in package via EntitlementService
+        $hasAccess = in_array($feature, ['knowledge_base', 'ai_settings'], true)
+            ? $entitlements->canAccessMenu($user, $feature)
+            : $entitlements->can($user, $feature);
+
+        if (!$hasAccess) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Fitur ini tidak tersedia pada paket Anda.',
+                ], 403);
+            }
+
             // Map feature keys to placeholder view metadata
             $map = [
                 'leads_crm' => [
@@ -71,6 +84,21 @@ class CheckFeature
                     'title' => 'Manajemen Tim',
                     'icon' => 'users',
                     'description' => 'Undang dan kelola anggota tim Anda untuk berkolaborasi dalam mengelola pelanggan.'
+                ],
+                'ai_lead_assistant' => [
+                    'title' => 'AI Lead Assistant',
+                    'icon' => 'sparkles',
+                    'description' => 'Asisten AI untuk analisis intent dan kualifikasi prospek otomatis.'
+                ],
+                'ai_follow_up' => [
+                    'title' => 'AI Follow Up',
+                    'icon' => 'refresh-cw',
+                    'description' => 'Otomatisasi follow-up pelanggan secara terjadwal.'
+                ],
+                'ai_settings' => [
+                    'title' => 'AI Settings',
+                    'icon' => 'cpu',
+                    'description' => 'Konfigurasi AI provider (BYOK) dan pengaturan respons otomatis.'
                 ],
             ];
 

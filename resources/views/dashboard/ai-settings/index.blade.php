@@ -52,15 +52,21 @@
                         </div>
 
                         <!-- Engine Grid (Radio Cards) -->
+                        @if($aiSetting->isDeprecatedAiServerSaya())
+                            <div class="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 flex-shrink-0"></i>
+                                <span>Engine AI Server Saya sudah tidak tersedia, silakan pilih Cloud AI atau 9Router.</span>
+                            </div>
+                        @endif
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <!-- Card 1: Cloud AI (BYOK) -->
                             <div @click="selectEngine('byok')"
                                 class="relative border-2 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-md flex flex-col justify-between"
                                 :class="aiEngine === 'byok' ? 'border-indigo-600 bg-indigo-50/20' : 'border-slate-200 hover:border-slate-300 bg-white'">
                                 <div class="flex items-start gap-4">
-                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
+                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
                                         :class="aiEngine === 'byok' ? 'bg-indigo-100 text-indigo-600' : 'bg-slate-100 text-slate-500'">
-                                        ☁️
+                                        <i data-lucide="cloud" class="w-6 h-6"></i>
                                     </div>
                                     <div>
                                         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -86,68 +92,34 @@
                             </div>
 
 
-                            <!-- Card 3: AI Server Saya -->
-                            <div @click="selectEngine('ai_server_saya')"
-                                class="relative border-2 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-md flex flex-col justify-between"
-                                :class="!canAccessAIServer ? 'border-slate-200 bg-slate-50/50 opacity-70 cursor-not-allowed' : (aiEngine === 'ai_server_saya' ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200 hover:border-slate-300 bg-white')">
-                                <div class="flex items-start gap-4">
-                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                                        :class="aiEngine === 'ai_server_saya' && canAccessAIServer ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'">
-                                        🖥️
-                                    </div>
-                                    <div class="flex-grow">
-                                        <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                            AI Server Saya
-                                            <span x-show="aiEngine === 'ai_server_saya' && canAccessAIServer"
-                                                class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
-                                        </h3>
-                                        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                                            Menggunakan AI yang berjalan di server pribadi pengguna (Ollama/Open
-                                            WebUI/OpenAI Compatible).
-                                        </p>
-                                        <template x-if="!canAccessAIServer">
-                                            <p class="text-[11px] text-rose-600 font-semibold mt-2 flex items-center gap-1">
-                                                ⚠️ Fitur terkunci. Upgrade ke paket AI untuk mengaktifkan kembali.
-                                            </p>
-                                        </template>
-                                    </div>
-                                </div>
-                                <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
-                                    <span
-                                        class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-100/50 px-2 py-0.5 rounded-full">Server
-                                        Pribadi</span>
-                                    <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                                        :class="!canAccessAIServer ? 'border-slate-300 bg-slate-100' : (aiEngine === 'ai_server_saya' ? 'border-blue-600' : 'border-slate-300')">
-                                        <div x-show="aiEngine === 'ai_server_saya' && canAccessAIServer"
-                                            class="w-2.5 h-2.5 rounded-full bg-blue-600"></div>
-                                        <div x-show="!canAccessAIServer"
-                                            class="w-2.5 h-2.5 flex items-center justify-center"><span
-                                                class="text-[10px]">🔒</span></div>
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- Card 4: AI 9Router -->
                             <div @click="selectEngine('ai_9router')"
                                 class="relative border-2 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:shadow-md flex flex-col justify-between"
-                                :class="!canAccessAIServer ? 'border-slate-200 bg-slate-50/50 opacity-70 cursor-not-allowed' : (aiEngine === 'ai_9router' ? 'border-purple-600 bg-purple-50/20' : 'border-slate-200 hover:border-slate-300 bg-white')">
+                                :class="(!canAccessAIServer || !nineRouterConfigured) ? 'border-slate-200 bg-slate-50/50 opacity-70 cursor-not-allowed' : (aiEngine === 'ai_9router' ? 'border-purple-600 bg-purple-50/20' : 'border-slate-200 hover:border-slate-300 bg-white')">
                                 <div class="flex items-start gap-4">
-                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                                        :class="aiEngine === 'ai_9router' && canAccessAIServer ? 'bg-purple-100 text-purple-600' : 'bg-slate-100 text-slate-500'">
-                                        🌐
+                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+                                        :class="aiEngine === 'ai_9router' && canAccessAIServer && nineRouterConfigured ? 'bg-purple-100 text-purple-600' : 'bg-slate-100 text-slate-500'">
+                                        <i data-lucide="globe" class="w-6 h-6"></i>
                                     </div>
                                     <div class="flex-grow">
                                         <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                            AI 9Router
-                                            <span x-show="aiEngine === 'ai_9router' && canAccessAIServer"
+                                            Nexa AI
+                                            <span x-show="aiEngine === 'ai_9router' && canAccessAIServer && nineRouterConfigured"
                                                 class="w-2 h-2 rounded-full bg-purple-600 animate-ping"></span>
                                         </h3>
                                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
                                             Menggunakan AI Router milik Nexa.
                                         </p>
-                                        <template x-if="!canAccessAIServer">
+                                        <template x-if="!nineRouterConfigured">
+                                            <p class="text-[11px] text-amber-600 font-semibold mt-2 flex items-center gap-1">
+                                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                                <span>9Router belum dikonfigurasi</span>
+                                            </p>
+                                        </template>
+                                        <template x-if="nineRouterConfigured && !canAccessAIServer">
                                             <p class="text-[11px] text-rose-600 font-semibold mt-2 flex items-center gap-1">
-                                                ⚠️ Fitur terkunci. Upgrade ke paket AI untuk mengaktifkan kembali.
+                                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                                <span>Fitur terkunci. Upgrade ke paket AI untuk mengaktifkan kembali.</span>
                                             </p>
                                         </template>
                                     </div>
@@ -155,14 +127,14 @@
                                 <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
                                     <span
                                         class="text-[10px] font-bold uppercase tracking-wider text-purple-600 bg-purple-100/50 px-2 py-0.5 rounded-full">Nexa
-                                        Router</span>
+                                        AI</span>
                                     <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                                        :class="!canAccessAIServer ? 'border-slate-300 bg-slate-100' : (aiEngine === 'ai_9router' ? 'border-purple-600' : 'border-slate-300')">
-                                        <div x-show="aiEngine === 'ai_9router' && canAccessAIServer"
+                                        :class="(!canAccessAIServer || !nineRouterConfigured) ? 'border-slate-300 bg-slate-100' : (aiEngine === 'ai_9router' ? 'border-purple-600' : 'border-slate-300')">
+                                        <div x-show="aiEngine === 'ai_9router' && canAccessAIServer && nineRouterConfigured"
                                             class="w-2.5 h-2.5 rounded-full bg-purple-600"></div>
-                                        <div x-show="!canAccessAIServer"
-                                            class="w-2.5 h-2.5 flex items-center justify-center"><span
-                                                class="text-[10px]">🔒</span></div>
+                                        <div x-show="!canAccessAIServer || !nineRouterConfigured"
+                                            class="w-2.5 h-2.5 flex items-center justify-center"><i data-lucide="lock"
+                                                class="w-2.5 h-2.5 text-slate-400"></i></div>
                                     </div>
                                 </div>
                             </div>
@@ -175,6 +147,14 @@
                         <div
                             class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-green-500 rounded-t-2xl">
                         </div>
+                        @if(!empty($deprecatedProviderNotices))
+                            @foreach($deprecatedProviderNotices as $notice)
+                                <div class="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2.5">
+                                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 flex-shrink-0"></i>
+                                    <span>{{ $notice }}</span>
+                                </div>
+                            @endforeach
+                        @endif
                         <div class="flex items-center justify-between mb-6">
                             <div>
                                 <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -546,7 +526,7 @@
                             <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
                                 <i data-lucide="server" class="w-5 h-5 text-emerald-600"></i>
                                 <span
-                                    x-text="aiEngine === 'ai_9router' ? 'Konfigurasi AI 9Router' : 'Konfigurasi AI Server Saya'"></span>
+                                    x-text="aiEngine === 'ai_9router' ? 'Konfigurasi AI 9Router' : 'Konfigurasi AI Nexa'"></span>
                             </h2>
                             <button type="button" @click="validateLocalServer()" :disabled="localValidating"
                                 class="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
@@ -563,10 +543,9 @@
                                 <i data-lucide="info" class="w-4.5 h-4.5 text-emerald-600 mt-0.5 flex-shrink-0"></i>
                                 <div>
                                     <p class="font-semibold text-slate-800 mb-0.5"
-                                        x-text="aiEngine === 'ai_9router' ? 'AI 9Router Nexa' : (aiEngine === 'ai_server_saya' ? 'AI Server Saya (Ollama)' : 'AI Nexa Server')">
+                                        x-text="aiEngine === 'ai_9router' ? 'AI 9Router Nexa' : 'AI Nexa Server'">
                                     </p>
                                     <p x-show="aiEngine === 'ai_9router'">Seluruh request AI dikirim secara aman melalui router terpusat Nexa menggunakan format OpenAI Compatible API.</p>
-                                    <p x-show="aiEngine === 'ai_server_saya'">Terhubung langsung ke server AI pribadi (Ollama) yang berjalan di server Anda.</p>
                                 </div>
                             </div>
 
@@ -589,8 +568,8 @@
                                 </div>
                             </div>
 
-                            <!-- Model Selection Dropdown (Only for AI Server Saya & AI Nexa) -->
-                            <div x-show="aiEngine === 'ai_server_saya' || aiEngine === 'ai_nexa'">
+                            <!-- Model Selection Dropdown (Only for AI Nexa) -->
+                            <div x-show="aiEngine === 'ai_nexa'">
                                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">🎯 Model AI Terdaftar</label>
                                 <div class="relative" x-data="{ isOpen: false }" @click.away="isOpen = false">
                                     <button type="button" @click="isOpen = !isOpen"
@@ -672,7 +651,7 @@
                                     Cadangan AI jika API utama mengalami limit, kuota habis, atau error.
                                 </p>
                             </div>
-                            @if(in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission', 'professional', 'enterprise']))
+                            @if(app(\App\Services\EntitlementService::class)->can(auth()->user(), 'custom_fallback_ai'))
                                 <span
                                     class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
                                     Active Plan
@@ -686,7 +665,7 @@
                         </div>
 
                         <!-- Active Fallback Form -->
-                        @if(in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission', 'professional', 'enterprise']))
+                        @if(app(\App\Services\EntitlementService::class)->can(auth()->user(), 'custom_fallback_ai'))
                             <form @submit.prevent="saveFallback()" class="space-y-4">
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
@@ -696,14 +675,9 @@
                                         <select x-model="fallbackProvider" @change="onFallbackProviderChange()"
                                             class="w-full px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 text-sm transition shadow-sm">
                                             <option value="">-- Nonaktifkan Fallback --</option>
-                                            <option value="google">Google AI Studio (Gemini)</option>
-                                            <option value="openrouter">OpenRouter</option>
-                                            <option value="openai">OpenAI</option>
-                                            <option value="anthropic">Anthropic Claude</option>
-                                            <option value="groq">GroqCloud</option>
-                                            <option value="grok">Grok (xAI)</option>
-                                            <option value="deepseek">DeepSeek</option>
-                                            <option value="openai_compatible">Custom OpenAI Compatible</option>
+                                            @foreach($byokProviders as $prov)
+                                                <option value="{{ $prov['id'] }}">{{ $prov['name'] }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -1475,7 +1449,7 @@
                         <div class="space-y-3">
                             <!-- Active Model Status -->
                             <div class="bg-emerald-50 border border-emerald-100 rounded-lg p-3.5">
-                                <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider">🤖 Active
+                                <span class="text-[10px] text-slate-500 uppercase font-semibold tracking-wider"> Active
                                     Model</span>
                                 <div class="text-sm font-bold text-emerald-700 mt-2 flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1484,7 +1458,7 @@
                             </div>
 
                             <!-- Custom Fallback (User) -->
-                            @if(in_array($packageSlug, ['pro', 'pro-ai', 'business', 'business-ai', 'smart-admission', 'professional', 'enterprise']))
+                            @if(app(\App\Services\EntitlementService::class)->can(auth()->user(), 'custom_fallback_ai'))
                                 <div class="bg-amber-50 border border-amber-100 rounded-lg p-3.5" x-show="fallbackProvider"
                                     x-transition>
                                     <span class="text-[10px] text-amber-800 uppercase font-semibold tracking-wider block">🛡️
@@ -1701,7 +1675,7 @@
                 fallbackBaseUrl: @json($aiSetting->fallback_base_url ?? ''),
 
                 // Engine Selection & Local Server configurations
-                aiEngine: @json($aiSetting->ai_engine ?? 'byok'),
+                aiEngine: @json($aiSetting->getEffectiveAiEngine()),
                 localServerUrl: @json($aiSetting->local_server_url ?? 'http://100.100.10.10:11434'),
                 localServerKey: @json($aiSetting->local_server_key ?? ''),
                 localServerModel: @json($aiSetting->local_server_model ?? ''),
@@ -1718,6 +1692,7 @@
                 // Package & Template State
                 packageSlug: @json($packageSlug),
                 canAccessAIServer: @json($canAccessAIServer),
+                nineRouterConfigured: @json($nineRouterConfigured),
                 isAIServerTrial: @json($isAIServerTrial),
                 aiServerTrialDaysLeft: @json($aiServerTrialDaysLeft),
                 promptMaxLength: @json($promptMaxLength),
@@ -1796,17 +1771,8 @@
                     return !isAlreadyConnected && activeCount >= this.providerLimit;
                 },
 
-                // Supported Provider metadata
-                providers: [
-                    { id: 'google', name: 'Google AI Studio (Gemini)', logo: 'G', bg: 'bg-blue-50 border border-blue-100 text-blue-600', desc: 'Google Gemini via a managed cloud endpoint; no URL needed.' },
-                    { id: 'openrouter', name: 'OpenRouter', logo: 'OR', bg: 'bg-indigo-50 border border-indigo-100 text-indigo-600', desc: 'Connect with OpenRouter using only your API key.' },
-                    { id: 'openai', name: 'OpenAI', logo: 'AI', bg: 'bg-emerald-50 border border-emerald-100 text-emerald-600', desc: 'Official OpenAI models with a preconfigured endpoint.' },
-                    { id: 'anthropic', name: 'Anthropic Claude', logo: 'A', bg: 'bg-amber-50 border border-amber-100 text-amber-600', desc: 'Claude access with automatic cloud endpoint assignment.' },
-                    { id: 'groq', name: 'GroqCloud', logo: 'GQ', bg: 'bg-orange-50 border border-orange-100 text-orange-600', desc: 'GroqCloud models using high-performance LPU inference.' },
-                    { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-600', desc: 'Grok from xAI with a managed API endpoint.' },
-                    { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-600', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
-                    { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-200 text-slate-600', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
-                ],
+                // Supported Provider metadata (from config/ai.php)
+                providers: @json($byokProviders),
 
 
                 init() {
@@ -1852,20 +1818,15 @@
                     }
 
                     if (this.isLocalEngine()) {
-                        if (this.aiEngine === 'ai_9router') {
-                            if (!this.localServerUrl) this.localServerUrl = 'http://100.100.10.10:20128/v1';
-                            if (!this.localServerKey) this.localServerKey = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
-                        } else if (this.aiEngine === 'ai_server_saya') {
-                            if (!this.localServerUrl) this.localServerUrl = 'http://localhost:11434/v1';
-                        } else {
-                            if (!this.localServerUrl) this.localServerUrl = 'http://100.100.10.10:11434';
+                        if (this.aiEngine !== 'ai_9router' && !this.localServerUrl) {
+                            this.localServerUrl = 'http://100.100.10.10:11434';
                         }
                         this.validateLocalServer();
                     }
                 },
 
                 isLocalEngine() {
-                    return ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'].includes(this.aiEngine);
+                    return ['nexabot_ai_server', 'ai_nexa', 'ai_9router'].includes(this.aiEngine);
                 },
 
                 getCurrentProviderName() {
@@ -1979,8 +1940,8 @@
                     if (this.aiEngine === 'ai_9router') {
                         return 'AI 9Router (Auto-Routed Model)';
                     }
-                    if (['nexabot_ai_server', 'ai_nexa', 'ai_server_saya'].includes(this.aiEngine)) {
-                        return this.localServerModel ? 'AI Server: ' + this.localServerModel : 'AI Server Saya (Active)';
+                    if (['nexabot_ai_server', 'ai_nexa'].includes(this.aiEngine)) {
+                        return this.localServerModel ? 'AI Server: ' + this.localServerModel : 'AI Nexa (Active)';
                     }
                     if (!this.selectedProvider || !this.connections[this.selectedProvider]) {
                         return 'No provider selected';
@@ -2637,24 +2598,17 @@
                 },
 
                 async selectEngine(engine) {
+                    if (engine === 'ai_9router' && !this.nineRouterConfigured) {
+                        alert('9Router belum dikonfigurasi');
+                        return;
+                    }
                     if (engine !== 'byok' && !this.canAccessAIServer) {
                         alert('Upgrade paket Anda! Fitur AI Lokal hanya tersedia untuk paket dengan AI, atau masa trial 1 bulan Anda telah berakhir.');
                         return;
                     }
                     this.aiEngine = engine;
 
-                    if (engine === 'ai_9router') {
-                        if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:11434' || this.localServerUrl === 'http://localhost:11434/v1') {
-                            this.localServerUrl = 'http://100.100.10.10:20128/v1';
-                        }
-                        if (!this.localServerKey) {
-                            this.localServerKey = 'sk-c95db3bb0486aed9-ttay66-b75b7223';
-                        }
-                    } else if (engine === 'ai_server_saya') {
-                        if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:20128/v1' || this.localServerUrl.includes('localhost')) {
-                            this.localServerUrl = 'http://100.100.10.10:11434';
-                        }
-                    } else if (engine === 'ai_nexa' || engine === 'nexabot_ai_server') {
+                    if (engine === 'ai_nexa' || engine === 'nexabot_ai_server') {
                         if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:20128/v1' || this.localServerUrl.includes('localhost')) {
                             this.localServerUrl = 'http://100.100.10.10:11434';
                         }

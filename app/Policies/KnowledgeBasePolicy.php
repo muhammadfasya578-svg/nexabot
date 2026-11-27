@@ -20,12 +20,9 @@ class KnowledgeBasePolicy
      */
     public function create(User $user): bool
     {
-        $subscription = $user->activeSubscription();
-        if (!$subscription) {
-            return false;
-        }
-
-        return in_array(strtolower($subscription->package->slug), ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smartadmission', 'smart-admission']);
+        $entitlements = app(\App\Services\EntitlementService::class);
+        return $entitlements->limit($user, 'kb_documents_max', 0) > 0
+            || $entitlements->limit($user, 'data_ai_entries_max', 0) > 0;
     }
 
     /**

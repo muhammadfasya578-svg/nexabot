@@ -189,23 +189,12 @@
             {{-- Nav Links --}}
             <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-7">
                 @php
-                    // Compute package level once for the whole sidebar
-                    $sidebarSub = auth()->user()->activeSubscription();
-                    $sidebarExpired = auth()->user()->isExpiredPaidUser();
-                    $sidebarPkg = $sidebarSub?->package?->slug ?? null;
-                    // Levels: 0 = expired/no plan, starter/basic = 1, pro/professional/smart-admission = 2, business = 3, enterprise = 4
-                    $sidebarLevel = match ($sidebarPkg) {
-                        'enterprise' => 4,
-                        'business', 'business-ai' => 3,
-                        'professional', 'pro', 'pro-ai', 'smart-admission' => 2,
-                        'starter', 'basic' => 1,
-                        default => 0,
-                    };
-                    // Feature minimum levels
-                    $lvlCore = 1; // basic+
-                    $lvlKB = 1; // basic+
-                    $lvlBroadcast = 1; // basic+
-                    $lvlAuto = 1; // basic+
+                    $sidebarUser = auth()->user();
+                    $entitlements = app(\App\Services\EntitlementService::class);
+                    $sidebarSub = $sidebarUser->activeSubscription();
+                    $sidebarExpired = $sidebarUser->isExpiredPaidUser();
+                    $sidebarPkg = $entitlements->plan($sidebarUser)?->slug ?? null;
+                    $hasSidebarPlan = (bool) $sidebarPkg;
 
                     // Helper: when expired all SaaS links are non-clickable
                     $saasCls = $sidebarExpired
@@ -264,7 +253,7 @@
                                         <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
                                         <span>Analytics</span>
                                     </div>
-                                    @if(!auth()->user()->hasFeature('analytics'))
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'analytics'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -286,7 +275,7 @@
                                         <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
                                         <span>Live Monitor</span>
                                     </div>
-                                    @if(!auth()->user()->hasFeature('analytics'))
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'analytics'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -353,7 +342,7 @@
                                         <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
                                         <span>WhatsApp Devices</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlCore)
+                                    @if(!$hasSidebarPlan)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -375,7 +364,7 @@
                                         <i data-lucide="inbox" class="w-4 h-4 shrink-0"></i>
                                         <span>Inbox</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlCore)
+                                    @if(!$hasSidebarPlan)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -397,7 +386,7 @@
                                         <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
                                         <span>Contacts</span>
                                     </div>
-                                    @if($sidebarLevel < $lvlCore)
+                                    @if(!$hasSidebarPlan)
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -419,7 +408,7 @@
                                         <i data-lucide="users-2" class="w-4 h-4 shrink-0"></i>
                                         <span>Leads CRM</span>
                                     </div>
-                                    @if(!auth()->user()->hasFeature('leads_crm'))
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'leads_crm'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -442,7 +431,7 @@
                                         <span>AI Lead Assistant</span>
                                     </div>
 
-                                    @if(!auth()->user()->hasActiveAISubscription())
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'ai_lead_assistant'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -464,7 +453,7 @@
                                         <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
                                         <span>AI Settings</span>
                                     </div>
-                                    @if(!auth()->user()->hasActiveAISubscription())
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'ai_settings'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -486,7 +475,7 @@
                                         <i data-lucide="brain" class="w-4 h-4 shrink-0"></i>
                                         <span>Knowledge Base</span>
                                     </div>
-                                    @if(!auth()->user()->hasActiveAISubscription())
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'knowledge_base'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -508,7 +497,7 @@
                                         <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
                                         <span>AI Follow Up</span>
                                     </div>
-                                    @if(!auth()->user()->hasActiveAISubscription())
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'ai_follow_up'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -530,7 +519,7 @@
                                         <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
                                         <span>Broadcast</span>
                                     </div>
-                                    @if(!auth()->user()->hasFeature('broadcast'))
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'broadcast'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -552,7 +541,7 @@
                                         <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
                                         <span>Automation</span>
                                     </div>
-                                    @if(!auth()->user()->hasFeature('automation'))
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'automation'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -574,7 +563,7 @@
                                         <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
                                         <span>Data Tersimpan</span>
                                     </div>
-                                    @if(!auth()->user()->hasFeature('automation'))
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'automation'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </a>
@@ -613,7 +602,7 @@
                 </div>
 
                 {{-- Team Settings --}}
-                @if($hasLayoutPerm('team_management') && $sidebarLevel >= 1)
+                @if($hasLayoutPerm('team_management') && $hasSidebarPlan)
                     <div>
                         <span class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-3">Manajemen
                             Tim</span>
@@ -628,7 +617,7 @@
                                 <div class="flex items-center gap-2">
                                     <span
                                         class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
-                                    @if($sidebarLevel < 3)
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'team_management'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </div>
@@ -644,7 +633,7 @@
                                 <div class="flex items-center gap-2">
                                     <span
                                         class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
-                                    @if($sidebarLevel < 3)
+                                    @if(!$entitlements->canAccessMenu($sidebarUser, 'audit_logs'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
                                 </div>

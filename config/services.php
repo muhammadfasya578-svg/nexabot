@@ -67,4 +67,6 @@ return [
         'return_url'   => env('DOKU_RETURN_URL'),
     ],
 
+    'sales_wa' => env('SALES_WA_NUMBER', ''),
+
 ];

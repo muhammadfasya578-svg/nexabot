@@ -24,9 +24,9 @@ class DocumentController extends Controller
             ]);
         }
 
-        $activeSub = $user->activeSubscription();
-        $packageSlug = $activeSub?->package?->slug ?? 'default';
-        if ($packageSlug === 'basic') {
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+        if (in_array($packageSlug, ['basic', 'starter'], true) || $entitlements->limit($user, 'data_ai_entries_max', 0) <= 5) {
             return redirect()->route('dashboard.knowledge-base')
                 ->with('error', 'Batas maksimal Paket Basic hanya mendukung Tambah Informasi Manual. Silakan upgrade ke Paket Pro untuk mengunggah dokumen.');
         }
@@ -53,9 +53,9 @@ class DocumentController extends Controller
             return response()->json(['error' => 'Fitur Data AI tidak tersedia untuk paket Anda.'], 403);
         }
 
-        $activeSub = $user->activeSubscription();
-        $packageSlug = $activeSub?->package?->slug ?? 'default';
-        if ($packageSlug === 'basic') {
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+        if (in_array($packageSlug, ['basic', 'starter'], true) || $entitlements->limit($user, 'data_ai_entries_max', 0) <= 5) {
             return response()->json(['error' => 'Fitur Upload Dokumen tidak tersedia untuk paket Basic. Silakan upgrade ke Paket Pro.'], 403);
         }
 

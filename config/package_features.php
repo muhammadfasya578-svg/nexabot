@@ -1,6 +1,9 @@
 <?php
 
 /**
+ * @deprecated Replaced by `packages` + `package_entitlements` via App\Services\EntitlementService.
+ *             Retained temporarily as a pre-migration fallback; do not add new flags here.
+ *
  * NexaBot Package Feature Flags
  *
  * This file defines feature limits & capabilities per subscription package.
@@ -80,8 +83,8 @@ return [
 
     'business' => [
         'prompt_max_length'     => 200000,
-        'kb_documents_max'      => 0,
-        'data_ai_entries_max'   => 0,
+        'kb_documents_max'      => 999999,
+        'data_ai_entries_max'   => 999999,
         'whatsapp_devices_max'  => 5,
         'team_members_max'      => 10,
         'template_access'       => 'business',
@@ -114,8 +117,8 @@ return [
 
     'enterprise' => [
         'prompt_max_length'     => 200000,
-        'kb_documents_max'      => 0,
-        'data_ai_entries_max'   => 0,
+        'kb_documents_max'      => 999999,
+        'data_ai_entries_max'   => 999999,
         'whatsapp_devices_max'  => 999999,
         'team_members_max'      => 999999,
         'template_access'       => 'business',

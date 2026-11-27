@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Broadcast;
 use App\Models\BroadcastRecipient;
 use App\Models\BroadcastLog;
+use App\Models\BroadcastSetting;
 use App\Services\Broadcast\BroadcastService;
 use App\Services\EvolutionApiService;
 use App\Services\MessageService;
@@ -13,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Exception;
 
@@ -20,20 +22,19 @@ class SendBroadcastJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /**
-     * Dedicated broadcast queue to prevent blast traffic from starving critical chat replies.
-     */
-    public string $queue = 'broadcast';
-
     protected Broadcast $broadcast;
     protected BroadcastRecipient $recipient;
+    protected ?string $overrideMessageContent;
+    protected int $messageSequence;
+    protected int $totalSequences;
+    protected ?string $overrideMediaUrl;
 
     /**
      * The number of seconds the job can run before timing out.
      *
      * @var int
      */
-    public $timeout = 60;
+    public $timeout = 120;
 
     /**
      * The number of times the job may be attempted.
@@ -45,10 +46,21 @@ class SendBroadcastJob implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(Broadcast $broadcast, BroadcastRecipient $recipient)
-    {
+    public function __construct(
+        Broadcast $broadcast,
+        BroadcastRecipient $recipient,
+        ?string $overrideMessageContent = null,
+        int $messageSequence = 1,
+        int $totalSequences = 1,
+        ?string $overrideMediaUrl = null
+    ) {
         $this->broadcast = $broadcast;
         $this->recipient = $recipient;
+        $this->overrideMessageContent = $overrideMessageContent;
+        $this->messageSequence = $messageSequence;
+        $this->totalSequences = $totalSequences;
+        $this->overrideMediaUrl = $overrideMediaUrl;
+        $this->onQueue('broadcast');
     }
 
     /**
@@ -58,6 +70,19 @@ class SendBroadcastJob implements ShouldQueue
     {
         try {
             $broadcastService = new BroadcastService();
+            $owner = $this->broadcast->user;
+
+            if ($this->broadcast->device_id && $broadcastService->isDeviceDailyLimitReached((int) $this->broadcast->device_id, $owner)) {
+                $secondsUntilTomorrow = max(60, (int) now()->diffInSeconds(now()->addDay()->startOfDay()) + 60);
+                Log::warning('SendBroadcastJob: daily device limit reached, releasing to tomorrow', [
+                    'broadcast_id' => $this->broadcast->id,
+                    'recipient_id' => $this->recipient->id,
+                    'device_id' => $this->broadcast->device_id,
+                    'release_seconds' => $secondsUntilTomorrow,
+                ]);
+                $this->release($secondsUntilTomorrow);
+                return;
+            }
 
             // Personalize message content
             $contact = $this->recipient->contact;
@@ -71,26 +96,63 @@ class SendBroadcastJob implements ShouldQueue
                 ];
             }
 
-            $personalizedContent = $broadcastService->personalizeContent($this->broadcast, $contactData);
-
-            // Update recipient status to sending
-            $broadcastService->updateRecipientStatus(
+            $personalizedContent = $broadcastService->personalizeContent(
                 $this->broadcast,
-                $this->recipient,
-                'sending'
+                $contactData,
+                $this->overrideMessageContent
             );
 
-            // Send via WhatsApp API
-            $result = $this->sendViaWhatsApp($personalizedContent);
-
-            if ($result['success']) {
-                // Update recipient as sent
+            // Update recipient status to sending on first message in sequence
+            if ($this->messageSequence === 1) {
                 $broadcastService->updateRecipientStatus(
                     $this->broadcast,
                     $this->recipient,
-                    'delivered',
-                    $result['message_id'] ?? null
+                    'sending'
                 );
+            }
+
+            // Send via WhatsApp API with per-device lock & actual post-send spacing
+            // so parallel queue workers never send back-to-back without full delay.
+            $deviceId = (int) ($this->recipient->whatsapp_device_id ?? $this->broadcast->device_id ?? 0);
+            $setting = BroadcastSetting::forOwner($owner);
+            $interDelay = max(BroadcastSetting::MIN_SEND_DELAY, $setting->effectiveDelaySeconds(), (int) ($this->broadcast->message_delay ?? 0));
+            $intraDelay = $setting->effectiveIntraMessageDelaySeconds();
+            $requiredDelay = $this->messageSequence > 1 ? $intraDelay : $interDelay;
+
+            $result = null;
+            if ($deviceId > 0) {
+                Cache::lock("broadcast_device_send_{$deviceId}", 90)->block(60, function () use (
+                    $deviceId,
+                    $requiredDelay,
+                    $personalizedContent,
+                    &$result
+                ) {
+                    $lastSentAt = Cache::get("broadcast_device_last_sent_{$deviceId}");
+                    if ($lastSentAt !== null) {
+                        $elapsed = microtime(true) - (float) $lastSentAt;
+                        $waitSeconds = (int) ceil($requiredDelay - $elapsed);
+                        if ($waitSeconds > 0) {
+                            sleep(min($waitSeconds, 45));
+                        }
+                    }
+
+                    $result = $this->sendViaWhatsApp($personalizedContent);
+                    Cache::put("broadcast_device_last_sent_{$deviceId}", microtime(true), now()->addMinutes(10));
+                });
+            } else {
+                $result = $this->sendViaWhatsApp($personalizedContent);
+            }
+
+            if ($result['success']) {
+                // Mark recipient as delivered only when the final sequential message succeeds
+                if ($this->messageSequence >= $this->totalSequences) {
+                    $broadcastService->updateRecipientStatus(
+                        $this->broadcast,
+                        $this->recipient,
+                        'delivered',
+                        $result['message_id'] ?? null
+                    );
+                }
 
                 // Log success
                 BroadcastLog::create([
@@ -159,7 +221,9 @@ class SendBroadcastJob implements ShouldQueue
 
             // Real integration with Evolution API
             $evolutionService = app(EvolutionApiService::class);
-            $mediaUrl = $this->broadcast->media_url;
+            $mediaUrl = $this->messageSequence === 1
+                ? $this->broadcast->media_url
+                : $this->overrideMediaUrl;
             $recipient = $this->recipient->contact?->whatsappRecipient() ?: $this->recipient->phone_number;
 
             if (!empty($mediaUrl)) {

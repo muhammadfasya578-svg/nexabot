@@ -167,14 +167,7 @@ class GoogleDriver implements BYOKDriverInterface
                 ];
             }
 
-            $modelsToTry = array_unique([
-                $this->model,
-                'gemini-2.5-flash',
-                'gemini-2.0-flash',
-                'gemini-1.5-flash',
-                'gemini-2.5-pro',
-                'gemini-2.0-flash-lite'
-            ]);
+            $modelsToTry = $this->resolveModelsToTry();
 
             $response = null;
             $success = false;
@@ -269,44 +262,22 @@ class GoogleDriver implements BYOKDriverInterface
 
     public function listModels(): array
     {
-        // 1. Siapkan daftar model default/wajib yang pasti stabil dan terjangkau
-        $defaultModels = [
-            [
-                'id' => 'gemini-2.5-flash',
-                'name' => 'Gemini 2.5 Flash (Recommended)',
-                'context' => '1M tokens',
-                'pricing' => 'Murah & Cepat',
-                'speed' => 5,
-                'recommended' => true,
-                'filters' => ['all']
-            ],
-            [
-                'id' => 'gemini-2.0-flash',
-                'name' => 'Gemini 2.0 Flash',
-                'context' => '1M tokens',
-                'pricing' => 'Murah & Cepat',
-                'speed' => 5,
-                'recommended' => false,
-                'filters' => ['all']
-            ],
-            [
-                'id' => 'gemini-2.5-pro',
-                'name' => 'Gemini 2.5 Pro',
-                'context' => '2M tokens',
-                'pricing' => 'Standar',
-                'speed' => 4,
-                'recommended' => false,
-                'filters' => ['all']
-            ]
-        ];
+        $configuredFallback = array_map(fn (string $m) => [
+            'id' => $m,
+            'name' => $m,
+            'context' => '1M tokens',
+            'pricing' => 'Configured',
+            'speed' => 5,
+            'recommended' => false,
+            'filters' => ['all'],
+        ], config('ai.gemini_models', []));
 
         try {
             $response = Http::timeout(10)
                 ->get("{$this->baseUrl}?key={$this->apiKey}");
 
             if (!$response->successful()) {
-                // Jika API bermasalah/denied, tetap kembalikan model default agar user bisa pilih
-                return $defaultModels;
+                return $configuredFallback;
             }
 
             $models = $response->json()['models'] ?? [];
@@ -333,12 +304,51 @@ class GoogleDriver implements BYOKDriverInterface
                 ];
             }, $filtered);
 
-            // 2. Gabungkan model manual dengan model hasil fetch dari Google
-            return array_merge($defaultModels, $fetchedModels);
+            // 2. Gabungkan model dari config (.env) dengan model hasil fetch dari Google
+            return array_values(array_merge($configuredFallback, $fetchedModels));
 
         } catch (\Exception $e) {
             Log::error('Google list models failed: ' . $e->getMessage());
-            return $defaultModels; // Tetap amankan tampilan dashboard dengan model default jika crash
+            return $configuredFallback;
         }
+    }
+
+    /**
+     * Build ordered list of Gemini models from selected/configured model, .env list, and live API.
+     */
+    protected function resolveModelsToTry(): array
+    {
+        $configured = config('ai.gemini_models', []);
+        $cacheKey = 'gemini_available_models:' . substr(hash('sha256', (string) $this->apiKey), 0, 12);
+
+        $liveModels = \Illuminate\Support\Facades\Cache::remember($cacheKey, 600, function () {
+            try {
+                $resp = Http::timeout(8)->get("{$this->baseUrl}?key={$this->apiKey}");
+                if (!$resp->successful()) {
+                    return [];
+                }
+                $items = $resp->json()['models'] ?? [];
+                $ids = [];
+                foreach ($items as $item) {
+                    $methods = $item['supportedGenerationMethods'] ?? [];
+                    if (!in_array('generateContent', $methods, true)) {
+                        continue;
+                    }
+                    $id = str_replace('models/', '', (string) ($item['name'] ?? ''));
+                    if ($id !== '' && str_starts_with(strtolower($id), 'gemini')) {
+                        $ids[] = $id;
+                    }
+                }
+                return $ids;
+            } catch (\Throwable $e) {
+                return [];
+            }
+        });
+
+        return array_values(array_unique(array_filter(array_merge(
+            [$this->model],
+            is_array($configured) ? $configured : [],
+            is_array($liveModels) ? $liveModels : []
+        ))));
     }
 }

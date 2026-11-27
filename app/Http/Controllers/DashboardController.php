@@ -22,15 +22,14 @@ class DashboardController extends Controller
         // Data AI / Knowledge Base stats
         $knowledgeBase = $user->knowledgeBases()->first();
         
-        $packageSlug = $activeSubscription?->package?->slug ?? 'default';
-        $limitData = config("package_features.{$packageSlug}.data_ai_entries_max", 0);
-        
-        $limitStorageBytes = match ($packageSlug) {
-            'basic' => 500 * 1024,
-            'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
-            'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
-            default => 0,
-        };
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+        $limitData = $entitlements->limit($user, 'data_ai_entries_max', 0);
+
+        $rawStorageBytes = $entitlements->limit($user, 'data_ai_storage_bytes', 0);
+        $limitStorageBytes = $rawStorageBytes < 0
+            ? 999999 * 1024 * 1024 * 1024
+            : $rawStorageBytes;
         
         $totalData = 0;
         $storageUsedBytes = 0;
@@ -192,7 +191,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $subscription = $user->activeSubscription();
-        $packages = Package::whereIn('status', ['active', 'coming_soon'])->orderBy('price', 'asc')->get();
+        $packages = Package::active()->with('entitlements')->get();
 
         $aiIncluded = $user->hasActiveAISubscription();
         $aiQuota = $aiIncluded ? 'Unlimited' : 'N/A';

@@ -32,6 +32,7 @@ class ProcessBroadcastScheduleJob implements ShouldQueue
     public function __construct(Broadcast $broadcast)
     {
         $this->broadcast = $broadcast;
+        $this->onQueue('broadcast');
     }
 
     /**

@@ -1164,9 +1164,9 @@ class LeadController extends Controller
     public function aiLeadSettings(Request $request)
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'basic';
-        $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'basic';
+        $enabled = $entitlements->can($user, 'ai_lead_assistant');
 
         if (!$enabled) {
             $workspaceId = session('active_workspace_id');
@@ -1182,9 +1182,9 @@ class LeadController extends Controller
     public function updateAiLeadSettings(Request $request)
     {
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $packageSlug = $subscription?->package?->slug ?? 'basic';
-        $enabled = config("package_features.{$packageSlug}.ai_lead_assistant_enabled", false);
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'basic';
+        $enabled = $entitlements->can($user, 'ai_lead_assistant');
 
         if (!$enabled) {
             return redirect()->route('dashboard.subscription')

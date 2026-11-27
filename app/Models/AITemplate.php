@@ -31,8 +31,8 @@ class AITemplate extends Model
     ];
 
     /**
-     * Package hierarchy for access control.
-     * A higher tier can access all lower-tier templates.
+     * @deprecated Use EntitlementService / resolveTierLevel() instead.
+     *             Retained for backward compatibility.
      */
     public const PACKAGE_LEVELS = [
         'all'      => 0,
@@ -45,13 +45,34 @@ class AITemplate extends Model
     ];
 
     /**
+     * Resolve template tier level for a package slug using PackageSlugAlias + entitlements.
+     */
+    public static function resolveTierLevel(string $packageSlug): int
+    {
+        if ($packageSlug === 'smart-admission') {
+            return 4;
+        }
+
+        $package = app(\App\Services\EntitlementService::class)->resolvePackageBySlug($packageSlug);
+        if (!$package) {
+            return self::PACKAGE_LEVELS[$packageSlug] ?? 1;
+        }
+
+        return match ($package->slug) {
+            'enterprise', 'business', 'business-ai' => 3,
+            'pro', 'pro-ai' => 2,
+            default => 1,
+        };
+    }
+
+    /**
      * Get templates available for a given package slug.
      * A user on 'pro' sees basic + pro templates.
      * A user on 'business' sees all templates.
      */
     public function scopeForPackage(Builder $query, string $packageSlug): Builder
     {
-        $level = self::PACKAGE_LEVELS[$packageSlug] ?? 1;
+        $level = self::resolveTierLevel($packageSlug);
 
         // Get package types accessible at or below the user's level
         $accessible = collect(self::PACKAGE_LEVELS)

@@ -22,12 +22,11 @@ class TeamController extends Controller
         $workspaceId = session('active_workspace_id');
         $workspace = Workspace::findOrFail($workspaceId);
 
-        // Package limits check
+        // Package limits check via EntitlementService
         $owner = $workspace->owner;
-        $activeSub = $owner->activeSubscription();
-        $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
-        $features = config('package_features.' . $packageSlug, config('package_features.default'));
-        $teamMembersMax = $features['team_members_max'] ?? 0;
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($owner)?->slug ?? 'basic';
+        $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
 
         // Use central hasFeature() to block non-paying tiers
         if (!$owner->hasFeature('team_members')) {
@@ -70,14 +69,12 @@ class TeamController extends Controller
         $workspaceId = session('active_workspace_id');
         $workspace = Workspace::findOrFail($workspaceId);
 
-        // Package limit check
+        // Package limit check via EntitlementService
         $owner = $workspace->owner;
-        $activeSub = $owner->activeSubscription();
-        $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
-        $features = config('package_features.' . $packageSlug, config('package_features.default'));
-        $teamMembersMax = $features['team_members_max'] ?? 0;
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
 
-        if ($teamMembersMax <= 0 && $packageSlug !== 'business' && $packageSlug !== 'business-ai') {
+        if (!$entitlements->can($owner, 'team_feature') || $teamMembersMax <= 0) {
             return redirect()->route('dashboard.subscription')->with('error', 'Fitur ini tidak tersedia untuk paket Anda.');
         }
 
@@ -103,8 +100,8 @@ class TeamController extends Controller
             return redirect()->back()->with('error', "Batas maksimal anggota tim untuk paket Anda ({$teamMembersMax}) telah tercapai.");
         }
 
-        // Only allow customizing permissions on Business/Enterprise package
-        $hasCustomPermissions = in_array($packageSlug, ['business', 'enterprise', 'business-ai']);
+        // Only allow customizing permissions on Business/Enterprise tier (team_members_max >= 10)
+        $hasCustomPermissions = $teamMembersMax >= 10;
         $permissions = $validated['permissions'] ?? [];
         if (!$hasCustomPermissions) {
             $permissions = [
@@ -157,8 +154,8 @@ class TeamController extends Controller
 
         $workspace = Workspace::findOrFail($workspaceId);
         $owner = $workspace->owner;
-        $activeSub = $owner->activeSubscription();
-        $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
 
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -170,8 +167,8 @@ class TeamController extends Controller
         $member->name = $validated['name'];
         $member->role = $validated['role'] ?? ($member->role ?? 'Tim');
 
-        // Only allow customizing permissions on Business/Enterprise package
-        if (in_array($packageSlug, ['business', 'enterprise', 'business-ai'])) {
+        // Only allow customizing permissions on Business/Enterprise tier (team_members_max >= 10)
+        if ($teamMembersMax >= 10) {
             $member->permissions = $validated['permissions'] ?? [];
         }
 
@@ -293,10 +290,11 @@ class TeamController extends Controller
         $workspace = Workspace::findOrFail($workspaceId);
 
         $owner = $workspace->owner;
-        $activeSub = $owner->activeSubscription();
-        $packageSlug = $activeSub ? $activeSub->package->slug : 'basic';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $packageSlug = $entitlements->plan($owner)?->slug ?? 'basic';
+        $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
 
-        if (!in_array($packageSlug, ['business', 'enterprise', 'business-ai'])) {
+        if ($teamMembersMax < 10) {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 

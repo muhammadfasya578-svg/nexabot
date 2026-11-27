@@ -100,17 +100,16 @@ class DataAIController extends Controller
 
         $totalEntries = $knowledgeBase->sources()->whereIn('type', self::DATA_AI_TYPES)->count();
 
-        // Calculate limits and storage
+        // Calculate limits and storage via EntitlementService
+        $entitlements = app(\App\Services\EntitlementService::class);
         $activeSubscription = $user->activeSubscription();
-        $packageSlug = $activeSubscription?->package?->slug ?? 'default';
-        $limitData = config("package_features.{$packageSlug}.data_ai_entries_max", 0);
-        
-        $limitStorageBytes = match ($packageSlug) {
-            'basic' => 500 * 1024,
-            'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
-            'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
-            default => 0,
-        };
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+        $limitData = $entitlements->limit($user, 'data_ai_entries_max', 0);
+
+        $rawStorageBytes = $entitlements->limit($user, 'data_ai_storage_bytes', 0);
+        $limitStorageBytes = $rawStorageBytes < 0
+            ? 999999 * 1024 * 1024 * 1024
+            : $rawStorageBytes;
 
         $sourcesContentLength = $knowledgeBase->sources()
             ->whereIn('type', self::DATA_AI_TYPES)
@@ -225,14 +224,14 @@ class DataAIController extends Controller
  
          $knowledgeBase = $this->getOrCreateKnowledgeBase($user);
  
-         // Enforce package-specific entry limits
-         $subscription = $user->activeSubscription();
-         $packageSlug = $subscription?->package?->slug ?? 'default';
-         $maxEntries = config("package_features.{$packageSlug}.data_ai_entries_max", 0);
+         // Enforce package-specific entry limits via EntitlementService
+         $entitlements = app(\App\Services\EntitlementService::class);
+         $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+         $maxEntries = $entitlements->limit($user, 'data_ai_entries_max', 0);
          $currentCount = $knowledgeBase->sources()->whereIn('type', self::DATA_AI_TYPES)->count();
  
          if ($currentCount >= $maxEntries) {
-             if ($packageSlug === 'basic') {
+             if (in_array($packageSlug, ['basic', 'starter'], true)) {
                  return response()->json([
                      'error' => 'Anda telah mencapai batas maksimal 20 Data AI. Upgrade ke Paket Pro untuk menambahkan lebih banyak informasi dan upload dokumen.'
                  ], 403);
@@ -243,12 +242,10 @@ class DataAIController extends Controller
          }
 
          // Calculate storage limits and usage
-         $limitStorageBytes = match ($packageSlug) {
-             'basic' => 500 * 1024,
-             'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
-             'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
-             default => 0,
-         };
+         $rawStorageBytes = $entitlements->limit($user, 'data_ai_storage_bytes', 0);
+         $limitStorageBytes = $rawStorageBytes < 0
+             ? 999999 * 1024 * 1024 * 1024
+             : $rawStorageBytes;
 
          $uploadSize = 0;
          if ($request->hasFile('media_file')) {
@@ -362,14 +359,12 @@ class DataAIController extends Controller
         $diff = $newSize - $oldSize;
 
         if ($diff > 0) {
-            $subscription = $user->activeSubscription();
-            $packageSlug = $subscription?->package?->slug ?? 'default';
-            $limitStorageBytes = match ($packageSlug) {
-                'basic' => 500 * 1024,
-                'pro', 'pro-ai', 'smart-admission' => 200 * 1024 * 1024,
-                'business', 'business-ai' => 999999 * 1024 * 1024 * 1024,
-                default => 0,
-            };
+            $entitlements = app(\App\Services\EntitlementService::class);
+            $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+            $rawStorageBytes = $entitlements->limit($user, 'data_ai_storage_bytes', 0);
+            $limitStorageBytes = $rawStorageBytes < 0
+                ? 999999 * 1024 * 1024 * 1024
+                : $rawStorageBytes;
 
             $sourcesSize = $knowledgeBase->sources()
                 ->whereIn('type', self::DATA_AI_TYPES)

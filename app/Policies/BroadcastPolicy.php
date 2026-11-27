@@ -20,13 +20,7 @@ class BroadcastPolicy
      */
     public function create(User $user): bool
     {
-        $subscription = $user->activeSubscription();
-        
-        if (!$subscription) {
-            return false;
-        }
-
-        return in_array($subscription->package->slug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission']);
+        return app(\App\Services\EntitlementService::class)->can($user, 'broadcast_enabled');
     }
 
     /**

@@ -131,32 +131,70 @@ class Broadcast extends Model
      */
     public function isLockedByPackage(): bool
     {
-        if (!$this->subscription) {
+        $user = $this->user;
+        if (!$user) {
             return true;
         }
 
-        $package = $this->subscription->package;
-        if (!$package) {
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if (!$entitlements->can($user, 'broadcast_enabled')) {
             return true;
         }
 
-        // Basic package doesn't have broadcast
-        if ($package->slug === 'basic') {
+        $maxRecipients = $entitlements->limit($user, 'broadcast_recipients_max', 0);
+        if ($maxRecipients <= 0) {
             return true;
         }
 
-        // Pro package has 1000 recipients per month limit
-        if ($package->slug === 'pro' || $package->slug === 'pro-ai') {
-            $monthStart = now()->startOfMonth();
-            $monthEnd = now()->endOfMonth();
-            
-            $monthlyCount = self::where('user_id', $this->user_id)
-                ->whereBetween('created_at', [$monthStart, $monthEnd])
-                ->sum('total_recipients');
-
-            return ($monthlyCount + $this->total_recipients) > 1000;
+        if ($maxRecipients >= 999999) {
+            return false;
         }
 
-        return false;
+        $monthStart = now()->startOfMonth();
+        $monthEnd = now()->endOfMonth();
+
+        $monthlyCount = self::where('user_id', $this->user_id)
+            ->whereIn('status', ['queued', 'sending', 'sent'])
+            ->when($this->exists, fn ($q) => $q->where('id', '!=', $this->id))
+            ->whereBetween('created_at', [$monthStart, $monthEnd])
+            ->sum('total_recipients');
+
+        return ($monthlyCount + $this->total_recipients) > $maxRecipients;
+    }
+
+    /**
+     * Return 1..3 ordered message bodies for sequential sending per recipient.
+     *
+     * @return array<int, string>
+     */
+    public function getSequentialMessages(): array
+    {
+        $messages = [(string) ($this->message_content ?? '')];
+        $extra = $this->variables['extra_messages'] ?? [];
+        if (is_array($extra)) {
+            foreach ($extra as $item) {
+                $trimmed = trim((string) $item);
+                if ($trimmed !== '') {
+                    $messages[] = $trimmed;
+                }
+            }
+        }
+
+        return array_slice($messages, 0, 3);
+    }
+
+    /**
+     * Return 1..3 ordered media URLs aligned with getSequentialMessages().
+     *
+     * @return array<int, ?string>
+     */
+    public function getSequentialMediaUrls(): array
+    {
+        $extra = $this->variables['extra_media_urls'] ?? [];
+        return [
+            0 => $this->media_url ?: null,
+            1 => !empty($extra[0]) ? (string) $extra[0] : null,
+            2 => !empty($extra[1]) ? (string) $extra[1] : null,
+        ];
     }
 }

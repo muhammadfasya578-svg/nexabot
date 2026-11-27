@@ -1000,7 +1000,7 @@
                         </div>
                         <span
                             class="text-[9px] font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full uppercase tracking-wider"
-                            x-text="'Jumlah Aksi: ' + steps.filter(s => ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'].includes(s.type)).length + (['business', 'business-ai'].includes(packageSlug) ? ' / Tanpa Batas' : (packageSlug === 'basic' ? ' / 3' : ' / 5'))"></span>
+                            x-text="'Jumlah Aksi: ' + steps.filter(s => ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'].includes(s.type)).length + (maxActionsLimit >= 999999 ? ' / Tanpa Batas' : ' / ' + maxActionsLimit)"></span>
                     </div>
 
                     <!-- Empty State -->
@@ -1078,17 +1078,11 @@
                                                         class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500 shadow-sm">
 
                                                     <div class="mt-2 text-[10px] font-semibold leading-relaxed">
-                                                        <template x-if="packageSlug === 'basic'">
-                                                            <p class="text-amber-600">⚠️ Paket Basic: Maksimal 1 kata kunci.
-                                                                Koma tidak didukung.</p>
+                                                        <template x-if="maxActionsLimit > 0 && maxActionsLimit < 999999">
+                                                            <p class="text-slate-405" x-text="'ℹ️ Maksimal ' + maxActionsLimit + ' kata kunci (pisahkan dengan koma).'"></p>
                                                         </template>
-                                                        <template x-if="['pro', 'pro-ai'].includes(packageSlug)">
-                                                            <p class="text-slate-405">ℹ️ Paket Pro: Maksimal 5 kata kunci
-                                                                (pisahkan dengan koma).</p>
-                                                        </template>
-                                                        <template x-if="['business', 'business-ai'].includes(packageSlug) || !packageSlug">
-                                                            <p class="text-slate-405">✨ Paket Business: Kata kunci tak
-                                                                terbatas (pisahkan dengan koma).</p>
+                                                        <template x-if="maxActionsLimit >= 999999">
+                                                            <p class="text-slate-405">✨ Kata kunci tak terbatas (pisahkan dengan koma).</p>
                                                         </template>
                                                     </div>
                                                 </div>
@@ -1733,6 +1727,7 @@
             function workflowBuilder() {
                 return {
                     packageSlug: '{{ auth()->user()->activeSubscription()?->package?->slug }}',
+                    maxActionsLimit: {{ app(\App\Services\EntitlementService::class)->limit(auth()->user(), 'workflow_action_nodes_max', 0) }},
                     saving: false,
                     message: { text: '', type: 'success' },
                     existingSheets: @json($mockSheets->pluck('name')->toArray()),
@@ -2047,10 +2042,9 @@
                         if (!isCondition) {
                             const actionTypes = ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'];
                             const actionNodesCount = this.steps.filter(s => actionTypes.includes(s.type)).length;
-                            const maxActions = this.packageSlug === 'basic' ? 3 : 5;
-                            if (!['business', 'business-ai'].includes(this.packageSlug) && actionNodesCount >= maxActions) {
+                            if (this.maxActionsLimit < 999999 && actionNodesCount >= this.maxActionsLimit) {
                                 this.message = {
-                                    text: `Batas paket Anda tercapai! Paket ${this.packageSlug.toUpperCase()} hanya dapat memuat maksimal ${maxActions} tindakan dalam satu aturan.`,
+                                    text: `Batas paket Anda tercapai! Paket Anda hanya dapat memuat maksimal ${this.maxActionsLimit} tindakan dalam satu aturan.`,
                                     type: 'error'
                                 };
                                 return;
@@ -2112,16 +2106,9 @@
                             if (step.type === 'contains_text') {
                                 const kw = step.config.keyword || '';
                                 const parts = kw.split(',').map(p => p.trim()).filter(p => p.length > 0);
-                                if (this.packageSlug === 'basic' && parts.length > 1) {
+                                if (this.maxActionsLimit < 999999 && parts.length > this.maxActionsLimit) {
                                     this.message = {
-                                        text: 'Paket Basic dibatasi maksimal 1 kata kunci. Silakan hapus tanda koma.',
-                                        type: 'error'
-                                    };
-                                    return;
-                                }
-                                if (['pro', 'pro-ai'].includes(this.packageSlug) && parts.length > 5) {
-                                    this.message = {
-                                        text: 'Paket Pro dibatasi maksimal 5 kata kunci (pisahkan dengan koma).',
+                                        text: `Paket Anda dibatasi maksimal ${this.maxActionsLimit} kata kunci (pisahkan dengan koma).`,
                                         type: 'error'
                                     };
                                     return;
@@ -2132,16 +2119,9 @@
                         // Validate action limits
                         const actionTypes = ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'];
                         const actionNodesCount = this.steps.filter(s => actionTypes.includes(s.type)).length;
-                        if (this.packageSlug === 'basic' && actionNodesCount > 3) {
+                        if (this.maxActionsLimit < 999999 && actionNodesCount > this.maxActionsLimit) {
                             this.message = {
-                                text: 'Paket Basic dibatasi maksimal 3 Tindakan (MAKA LAKUKAN) per Aturan. Silakan upgrade paket Anda.',
-                                type: 'error'
-                            };
-                            return;
-                        }
-                        if (['pro', 'pro-ai'].includes(this.packageSlug) && actionNodesCount > 5) {
-                            this.message = {
-                                text: 'Paket Pro dibatasi maksimal 5 Tindakan (MAKA LAKUKAN) per Aturan. Silakan upgrade ke paket Business.',
+                                text: `Paket Anda dibatasi maksimal ${this.maxActionsLimit} Tindakan (MAKA LAKUKAN) per Aturan. Silakan upgrade ke paket Business.`,
                                 type: 'error'
                             };
                             return;

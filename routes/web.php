@@ -144,6 +144,8 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         Route::middleware(['permission:broadcast', 'check.feature:broadcast'])->group(function () {
             Route::get('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'index'])->name('dashboard.broadcast.index');
             Route::get('/broadcast/create', [\App\Http\Controllers\BroadcastController::class, 'create'])->name('dashboard.broadcast.create');
+            Route::get('/broadcast/settings', [\App\Http\Controllers\BroadcastController::class, 'settings'])->name('dashboard.broadcast.settings');
+            Route::put('/broadcast/settings', [\App\Http\Controllers\BroadcastController::class, 'updateSettings'])->name('dashboard.broadcast.settings.update');
             Route::post('/broadcast/ai-generate', [\App\Http\Controllers\BroadcastController::class, 'aiGenerate'])->name('dashboard.broadcast.ai-generate');
             Route::post('/broadcast/upload-media', [\App\Http\Controllers\BroadcastController::class, 'uploadMedia'])->name('dashboard.broadcast.upload-media');
             Route::post('/broadcast', [\App\Http\Controllers\BroadcastController::class, 'store'])->name('dashboard.broadcast.store');
@@ -158,7 +160,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
 
         // ─── Data AI (Sistem Catatan Informasi Bisnis) ─────────────────────────────
-        Route::middleware(['permission:knowledge_base', 'check.ai.subscription:knowledge_base'])->group(function () {
+        Route::middleware(['permission:knowledge_base', 'check.feature:knowledge_base'])->group(function () {
             Route::get('/knowledge-base', [\App\Http\Controllers\DataAIController::class, 'index'])->name('dashboard.knowledge-base');
             Route::post('/knowledge-base/data-ai', [\App\Http\Controllers\DataAIController::class, 'store'])->name('dashboard.data-ai.store');
             Route::get('/knowledge-base/data-ai/{entry}', [\App\Http\Controllers\DataAIController::class, 'show'])->name('dashboard.data-ai.show');
@@ -188,7 +190,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
  
         // AI Settings & Auto Reply (Phase 6)
-        Route::middleware(['permission:ai_settings', 'check.ai.subscription:ai_auto_reply'])->group(function () {
+        Route::middleware(['permission:ai_settings', 'check.feature:ai_settings'])->group(function () {
             Route::get('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'index'])->name('dashboard.ai-settings');
             Route::post('/ai-settings', [\App\Http\Controllers\AISettingController::class, 'update'])->name('dashboard.ai-settings.update');
             Route::post('/ai-settings/toggle', [\App\Http\Controllers\AISettingController::class, 'toggle'])->name('dashboard.ai-settings.toggle');
@@ -208,7 +210,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
  
         // AI Follow Up
-        Route::middleware(['permission:ai_follow_up', 'check.ai.subscription:ai_auto_reply'])->group(function () {
+        Route::middleware(['permission:ai_follow_up', 'check.feature:ai_follow_up'])->group(function () {
             Route::get('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'index'])->name('dashboard.follow-up.index');
             Route::get('/follow-up/create', [\App\Http\Controllers\FollowUpController::class, 'create'])->name('dashboard.follow-up.create');
             Route::post('/follow-up', [\App\Http\Controllers\FollowUpController::class, 'store'])->name('dashboard.follow-up.store');
@@ -262,7 +264,7 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
         });
 
         // AI Lead Assistant
-        Route::middleware(['permission:ai_lead_assistant'])->group(function () {
+        Route::middleware(['permission:ai_lead_assistant', 'check.feature:ai_lead_assistant'])->group(function () {
             Route::get('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'aiLeadSettings'])->name('dashboard.leads.ai-settings');
             Route::post('/leads/ai-settings', [\App\Http\Controllers\LeadController::class, 'updateAiLeadSettings'])->name('dashboard.leads.ai-settings.update');
         });

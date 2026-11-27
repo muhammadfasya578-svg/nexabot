@@ -75,11 +75,7 @@ class AutomationController extends Controller
 
     protected function canAccessAutomation($user): bool
     {
-        $subscription = $user->activeSubscription();
-        if (!$subscription)
-            return false;
-        $package = $subscription->package;
-        return $package && in_array($package->slug, ['basic', 'pro', 'pro-ai', 'smart-admission', 'business', 'business-ai']);
+        return app(\App\Services\EntitlementService::class)->can($user, 'workflow_enabled');
     }
 
     public function create()
@@ -104,14 +100,11 @@ class AutomationController extends Controller
             return redirect()->route('dashboard.automation.index')->with('error', 'Anda memerlukan paket aktif untuk menggunakan fitur ini.');
         }
 
-        $subscription = $user->activeSubscription();
-        $package = $subscription?->package;
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $maxActions = $entitlements->limit($user, 'workflow_action_nodes_max', 0);
 
-        if ($package && !in_array($package->slug, ['business', 'business-ai'])) {
+        if ($maxActions < 999999) {
             $existingCount = $user->automations()->count();
-            if ($package->slug === 'basic' && $existingCount >= 1) {
-                return redirect()->back()->with('error', 'Paket Basic dibatasi maksimal 1 Automation. Silakan upgrade ke paket Pro atau Business untuk membuat lebih banyak.');
-            }
             if ($existingCount >= 10) {
                 return redirect()->back()->with('error', 'Paket Pro dibatasi maksimal 10 Automation. Silakan upgrade ke paket Business untuk jumlah tak terbatas.');
             }
@@ -171,9 +164,8 @@ class AutomationController extends Controller
         ]);
 
         $user = Auth::user();
-        $subscription = $user->activeSubscription();
-        $package = $subscription?->package;
-        $slug = $package?->slug ?? 'basic';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $maxActions = $entitlements->limit($user, 'workflow_action_nodes_max', 0);
 
         $actionTypes = ['send_message', 'generate_ai_reply', 'delay', 'add_tag', 'sheets_write', 'webhook'];
         $actionNodesCount = 0;
@@ -183,22 +175,16 @@ class AutomationController extends Controller
             }
         }
 
-        if ($slug === 'basic' && $actionNodesCount > 3) {
-            return response()->json(['success' => false, 'error' => 'Paket Basic dibatasi maksimal 3 Aksi (THEN) per Automation. Silakan upgrade ke paket Pro atau Business.'], 422);
-        }
-        if (in_array($slug, ['pro', 'pro-ai']) && $actionNodesCount > 5) {
-            return response()->json(['success' => false, 'error' => 'Paket Pro dibatasi maksimal 5 Aksi (THEN) per Automation. Silakan upgrade ke paket Business.'], 422);
+        if ($maxActions < 999999 && $actionNodesCount > $maxActions) {
+            return response()->json(['success' => false, 'error' => "Paket Anda dibatasi maksimal {$maxActions} Aksi (THEN) per Automation. Silakan upgrade ke paket Business."], 422);
         }
 
         foreach ($validated['nodes'] as $n) {
             if (isset($n['type']) && $n['type'] === 'contains_text') {
                 $keywordInput = $n['configuration']['keyword'] ?? '';
                 $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
-                if ($slug === 'basic' && count($keywords) > 1) {
-                    return response()->json(['success' => false, 'error' => 'Paket Basic dibatasi maksimal 1 kata kunci. Silakan hapus tanda koma.'], 422);
-                }
-                if (in_array($slug, ['pro', 'pro-ai']) && count($keywords) > 5) {
-                    return response()->json(['success' => false, 'error' => 'Paket Pro dibatasi maksimal 5 kata kunci (pisahkan dengan koma).'], 422);
+                if ($maxActions < 999999 && count($keywords) > $maxActions) {
+                    return response()->json(['success' => false, 'error' => "Paket Anda dibatasi maksimal {$maxActions} kata kunci (pisahkan dengan koma)."], 422);
                 }
             }
         }
@@ -269,15 +255,11 @@ class AutomationController extends Controller
             return redirect()->back()->with('error', 'Anda memerlukan paket aktif untuk menduplikasi alur kerja.');
         }
 
-        $subscription = $user->activeSubscription();
-        $package = $subscription?->package;
-        $slug = $package?->slug ?? 'basic';
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $maxActions = $entitlements->limit($user, 'workflow_action_nodes_max', 0);
 
-        if (!in_array($slug, ['business', 'business-ai'])) {
+        if ($maxActions < 999999) {
             $existingCount = $user->automations()->count();
-            if ($slug === 'basic' && $existingCount >= 1) {
-                return redirect()->back()->with('error', 'Paket Basic dibatasi maksimal 1 Automation.');
-            }
             if ($existingCount >= 10) {
                 return redirect()->back()->with('error', 'Paket Pro dibatasi maksimal 10 Automation.');
             }
@@ -1127,11 +1109,12 @@ class AutomationController extends Controller
 
         // 5. Cek matching triggers
         $triggeredWorkflows = 0;
-        $packageSlug = $subscription->package->slug;
+        $entitlements = app(\App\Services\EntitlementService::class);
+        $maxWorkflowActions = $entitlements->limit($user, 'workflow_action_nodes_max', 0);
         $matchedMessageTriggers = collect();
         $contactTriggers = collect();
 
-        if (in_array($packageSlug, ['basic', 'pro', 'pro-ai', 'business', 'business-ai', 'smart-admission'])) {
+        if ($entitlements->can($user, 'workflow_enabled')) {
             $messageTriggers = AutomationTrigger::where('trigger_type', 'message_received')
                 ->whereHas('automation', fn($q) => $q->where('user_id', $user->id)->where('status', 'active'))
                 ->with('automation')
@@ -1190,10 +1173,8 @@ class AutomationController extends Controller
                         $keywordInput = $targetNode->configuration['keyword'] ?? '';
                         if (!empty($keywordInput)) {
                             $keywords = array_filter(array_map('trim', explode(',', $keywordInput)));
-                            if ($packageSlug === 'basic')
-                                $keywords = array_slice($keywords, 0, 1);
-                            elseif (in_array($packageSlug, ['pro', 'pro-ai']))
-                                $keywords = array_slice($keywords, 0, 5);
+                            if ($maxWorkflowActions > 0 && $maxWorkflowActions < 999999)
+                                $keywords = array_slice($keywords, 0, $maxWorkflowActions);
 
                             foreach ($keywords as $kw) {
                                 if (!empty($kw) && str_contains(strtolower($text), strtolower($kw))) {

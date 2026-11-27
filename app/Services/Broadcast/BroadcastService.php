@@ -36,7 +36,10 @@ class BroadcastService
             'scheduled_at' => $data['scheduled_at'] ?? null,
             'recipient_selection_type' => $data['recipient_selection_type'] ?? 'individual',
             'contact_filter' => $data['contact_filter'] ?? null,
-            'message_delay' => $data['message_delay'] ?? 3,
+            'message_delay' => max(
+                \App\Models\BroadcastSetting::MIN_SEND_DELAY,
+                (int) ($data['message_delay'] ?? $data['send_delay_seconds'] ?? \App\Models\BroadcastSetting::DEFAULT_SEND_DELAY)
+            ),
             'variables' => $data['variables'] ?? null,
             'media_url' => $data['media_url'] ?? null,
         ]);
@@ -166,25 +169,88 @@ class BroadcastService
         try {
             $broadcast->update(['status' => 'queued']);
 
-            $globalIndex = 0;
-            $messageDelay = (int) ($broadcast->message_delay ?? 3);
+            $owner = $broadcast->user;
+            $setting = \App\Models\BroadcastSetting::forOwner($owner);
+            $interDelay = max(\App\Models\BroadcastSetting::MIN_SEND_DELAY, $setting->effectiveDelaySeconds(), (int) ($broadcast->message_delay ?? 0));
+            $intraDelay = $setting->effectiveIntraMessageDelaySeconds();
+            $jitterEnabled = (bool) $setting->jitter_enabled;
+            $sequentialMessages = $broadcast->getSequentialMessages();
+            $sequentialMediaUrls = $broadcast->getSequentialMediaUrls();
+            $totalSequences = count($sequentialMessages);
+
+            $totalRecipients = 0;
+            $totalMessagesDispatched = 0;
+            $deviceCounts = [];
+            $cumulativeDelayByDevice = [];
 
             // Stream recipients in memory-safe chunks of 250
             $broadcast->recipients()
                 ->where('status', 'pending')
-                ->chunkById(250, function ($recipients) use ($broadcast, &$globalIndex, $messageDelay) {
+                ->chunkById(250, function ($recipients) use (
+                    $broadcast,
+                    $interDelay,
+                    $intraDelay,
+                    $jitterEnabled,
+                    $sequentialMessages,
+                    $sequentialMediaUrls,
+                    $totalSequences,
+                    &$totalRecipients,
+                    &$totalMessagesDispatched,
+                    &$deviceCounts,
+                    &$cumulativeDelayByDevice
+                ) {
                     $recipientIds = $recipients->pluck('id')->all();
 
                     // Bulk update status to queued in 1 query per chunk
                     BroadcastRecipient::whereIn('id', $recipientIds)->update(['status' => 'queued']);
 
                     foreach ($recipients as $recipient) {
-                        $delay = $globalIndex * $messageDelay;
-                        SendBroadcastJob::dispatch($broadcast, $recipient)
-                            ->delay(now()->addSeconds($delay));
-                        $globalIndex++;
+                        $deviceId = (int) ($recipient->whatsapp_device_id ?? $broadcast->device_id ?? 0);
+
+                        foreach ($sequentialMessages as $seqIdx => $msgBody) {
+                            $msgIdx = $deviceCounts[$deviceId] ?? 0;
+
+                            if ($msgIdx === 0) {
+                                $delay = 0;
+                                $cumulativeDelayByDevice[$deviceId] = 0;
+                            } else {
+                                $stepDelay = ($seqIdx > 0) ? $intraDelay : $interDelay;
+                                $jitter = $jitterEnabled ? random_int(0, (int) ceil($stepDelay * 0.30)) : 0;
+                                $cumulativeDelayByDevice[$deviceId] += $stepDelay + $jitter;
+                                $delay = $cumulativeDelayByDevice[$deviceId];
+                            }
+
+                            SendBroadcastJob::dispatch(
+                                $broadcast,
+                                $recipient,
+                                $msgBody,
+                                $seqIdx + 1,
+                                $totalSequences,
+                                $sequentialMediaUrls[$seqIdx] ?? null
+                            )->delay(now()->addSeconds($delay));
+
+                            $deviceCounts[$deviceId] = $msgIdx + 1;
+                            $totalMessagesDispatched++;
+                        }
+
+                        $totalRecipients++;
                     }
                 });
+
+            $maxDelaySeconds = !empty($cumulativeDelayByDevice) ? max($cumulativeDelayByDevice) : 0;
+
+            Log::info('Broadcast queued for sending', [
+                'broadcast_id' => $broadcast->id,
+                'user_id' => $broadcast->user_id,
+                'recipients_count' => $totalRecipients,
+                'messages_per_recipient' => $totalSequences,
+                'total_messages' => $totalMessagesDispatched,
+                'delay_seconds' => $interDelay,
+                'intra_message_delay_seconds' => $intraDelay,
+                'jitter_enabled' => $jitterEnabled,
+                'device_count' => count($deviceCounts),
+                'estimated_finish_at' => now()->addSeconds($maxDelaySeconds)->toIso8601String(),
+            ]);
 
             return true;
         } catch (Exception $e) {
@@ -216,6 +282,13 @@ class BroadcastService
             ProcessBroadcastScheduleJob::dispatch($broadcast)
                 ->delay($broadcast->scheduled_at);
 
+            Log::info('Broadcast scheduled', [
+                'broadcast_id' => $broadcast->id,
+                'user_id' => $broadcast->user_id,
+                'recipients_count' => $broadcast->total_recipients,
+                'scheduled_at' => $broadcast->scheduled_at,
+            ]);
+
             return true;
         } catch (Exception $e) {
             Log::error('Schedule For Later Error: ' . $e->getMessage());
@@ -226,9 +299,9 @@ class BroadcastService
     /**
      * Personalize message content with variables.
      */
-    public function personalizeContent(Broadcast $broadcast, array $contactData): string
+    public function personalizeContent(Broadcast $broadcast, array $contactData, ?string $overrideContent = null): string
     {
-        $content = $broadcast->message_content;
+        $content = $overrideContent ?? (string) $broadcast->message_content;
         $myPhone = $broadcast->device?->phone_number ?? '';
 
         // Replace default placeholder styles: @name, @phone, @tag, @my-phone
@@ -250,10 +323,13 @@ class BroadcastService
         }
 
         // Also support custom variables format if configured
-        if ($broadcast->variables) {
+        if (is_array($broadcast->variables)) {
             foreach ($broadcast->variables as $variable) {
-                $content = str_replace('{{' . $variable . '}}', $contactData[$variable] ?? '', $content);
-                $content = str_replace('@' . $variable, $contactData[$variable] ?? '', $content);
+                if (!is_string($variable) || $variable === '') {
+                    continue;
+                }
+                $content = str_replace('{{' . $variable . '}}', (string) ($contactData[$variable] ?? ''), $content);
+                $content = str_replace('@' . $variable, (string) ($contactData[$variable] ?? ''), $content);
             }
         }
 
@@ -326,6 +402,13 @@ class BroadcastService
                 'status' => 'sent',
                 'sent_at' => now(),
             ]);
+
+            Log::info('Broadcast completed (sent)', [
+                'broadcast_id' => $broadcast->id,
+                'user_id' => $broadcast->user_id,
+                'delivered_count' => $deliveredCount,
+                'failed_count' => $failedCount,
+            ]);
         }
     }
 
@@ -341,8 +424,56 @@ class BroadcastService
         $end = $start->copy()->endOfMonth();
 
         return Broadcast::where('user_id', $userId)
+            ->whereIn('status', ['queued', 'sending', 'sent'])
             ->whereBetween('created_at', [$start, $end])
             ->sum('total_recipients');
+    }
+
+    /**
+     * Count broadcast messages sent or queued today for a specific WhatsApp device (app timezone).
+     */
+    public function getDeviceDailyUsage(int $deviceId): int
+    {
+        $start = now()->startOfDay();
+        $end = now()->endOfDay();
+
+        $deliveredLogs = \App\Models\BroadcastLog::where('device_id', $deviceId)
+            ->where('status', 'delivered')
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        $deliveredRecipients = BroadcastRecipient::join('broadcasts', 'broadcast_recipients.broadcast_id', '=', 'broadcasts.id')
+            ->where('broadcasts.device_id', $deviceId)
+            ->whereIn('broadcast_recipients.status', ['sent', 'delivered'])
+            ->whereBetween('broadcast_recipients.updated_at', [$start, $end])
+            ->count();
+
+        $queuedRows = BroadcastRecipient::join('broadcasts', 'broadcast_recipients.broadcast_id', '=', 'broadcasts.id')
+            ->where('broadcasts.device_id', $deviceId)
+            ->whereIn('broadcast_recipients.status', ['queued', 'sending'])
+            ->whereBetween('broadcast_recipients.updated_at', [$start, $end])
+            ->select('broadcasts.variables')
+            ->get();
+
+        $queuedMessages = 0;
+        foreach ($queuedRows as $row) {
+            $vars = is_array($row->variables) ? $row->variables : (json_decode((string) $row->variables, true) ?: []);
+            $extraCount = is_array($vars['extra_messages'] ?? null) ? count($vars['extra_messages']) : 0;
+            $queuedMessages += 1 + $extraCount;
+        }
+
+        return max($deliveredLogs, $deliveredRecipients) + $queuedMessages;
+    }
+
+    /**
+     * Check whether a device has reached its configured daily broadcast limit.
+     */
+    public function isDeviceDailyLimitReached(int $deviceId, ?\App\Models\User $owner = null): bool
+    {
+        $setting = \App\Models\BroadcastSetting::forOwner($owner);
+        $limit = max(1, (int) $setting->daily_limit_per_device);
+
+        return $this->getDeviceDailyUsage($deviceId) >= $limit;
     }
 
     /**
@@ -351,28 +482,25 @@ class BroadcastService
     public function canSendBroadcast(int $userId, int $totalRecipients): bool
     {
         $user = \App\Models\User::find($userId);
-        $subscription = $user->activeSubscription();
-
-        if (!$subscription) {
+        if (!$user) {
             return false;
         }
 
-        $package = $subscription->package;
-
-        // Basic package has 10 recipients per month limit
-        if ($package->slug === 'basic') {
-            $monthlyUsage = $this->getMonthlyUsage($userId);
-            return ($monthlyUsage + $totalRecipients) <= 10;
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if (!$entitlements->can($user, 'broadcast_enabled')) {
+            return false;
         }
 
-        // Pro package has 1000 recipients per month limit
-        if ($package->slug === 'pro' || $package->slug === 'pro-ai' || $package->slug === 'smart-admission') {
-            $monthlyUsage = $this->getMonthlyUsage($userId);
-            return ($monthlyUsage + $totalRecipients) <= 1000;
+        $maxRecipients = $entitlements->limit($user, 'broadcast_recipients_max', 0);
+        if ($maxRecipients >= 999999) {
+            return true;
+        }
+        if ($maxRecipients <= 0) {
+            return false;
         }
 
-        // Business package has unlimited broadcasts
-        return true;
+        $monthlyUsage = $this->getMonthlyUsage($userId);
+        return ($monthlyUsage + $totalRecipients) <= $maxRecipients;
     }
 
     /**
@@ -413,6 +541,19 @@ class BroadcastService
         $newBroadcast->created_at = now();
         $newBroadcast->updated_at = now();
         $newBroadcast->save();
+
+        $recipients = $broadcast->recipients()->get();
+        foreach ($recipients as $recipient) {
+            BroadcastRecipient::create([
+                'broadcast_id' => $newBroadcast->id,
+                'contact_id' => $recipient->contact_id,
+                'phone_number' => $recipient->phone_number,
+                'whatsapp_device_id' => $recipient->whatsapp_device_id,
+                'status' => 'pending',
+            ]);
+        }
+
+        $newBroadcast->update(['total_recipients' => $recipients->count()]);
 
         return $newBroadcast;
     }
