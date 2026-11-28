@@ -128,10 +128,9 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
-            @php $isEnterpriseViewer = auth()->check() && $entitlementService->plan(auth()->user())?->is_enterprise; @endphp
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             @foreach($aiPlansDb as $ai)
-                @continue($ai->is_enterprise && $isEnterpriseViewer)
+                @continue($ai->slug === 'ai-enterprise' || $ai->is_enterprise)
                 @php
                     $isComingSoon = $ai->status === 'coming_soon';
                     $isEnterpriseAi = (bool) $ai->is_enterprise;

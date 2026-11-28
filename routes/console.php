@@ -10,4 +10,5 @@ Artisan::command('inspire', function () {
 use Illuminate\Support\Facades\Schedule;
 Schedule::command('nexabot:process-follow-ups')->everyMinute()->withoutOverlapping(5);
 Schedule::command('nexabot:process-lead-reminders')->everyMinute();
+Schedule::command('nexabot:expire-subscriptions')->hourly();
 

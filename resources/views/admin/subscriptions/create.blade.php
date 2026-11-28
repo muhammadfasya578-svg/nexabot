@@ -53,6 +53,27 @@
                         </select>
                     </div>
 
+                    {{-- Optional Target User & Package (overrides) --}}
+                    <div class="col-md-6">
+                        <label for="user_id" class="form-label font-bold text-slate-700 dark:text-slate-300">Target User (Opsional)</label>
+                        <select class="form-select dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2.5" id="user_id" name="user_id">
+                            <option value="">Otomatis cocokkan dari email client</option>
+                            @foreach($users as $user)
+                                <option value="{{ $user->id }}" {{ old('user_id') == $user->id ? 'selected' : '' }}>{{ $user->name }} ({{ $user->email }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="package_id" class="form-label font-bold text-slate-700 dark:text-slate-300">Package Platform (Opsional)</label>
+                        <select class="form-select dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2.5" id="package_id" name="package_id">
+                            <option value="">Otomatis petakan dari slug plan</option>
+                            @foreach($packages as $pkg)
+                                <option value="{{ $pkg->id }}" {{ old('package_id') == $pkg->id ? 'selected' : '' }}>{{ $pkg->name }} ({{ $pkg->slug }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                     {{-- Start Date --}}
                     <div class="col-md-6">
                         <label for="start_date" class="form-label font-bold text-slate-700 dark:text-slate-300">Tanggal Mulai <span class="text-rose-500">*</span></label>
@@ -70,11 +91,11 @@
                     <div class="col-md-6">
                         <label for="status" class="form-label font-bold text-slate-700 dark:text-slate-300">Status Langganan <span class="text-rose-500">*</span></label>
                         <select class="form-select dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2.5" id="status" name="status" required>
-                            <option value="Active" {{ old('status') === 'Active' ? 'selected' : '' }}>Active</option>
-                            <option value="Trial" {{ old('status') === 'Trial' ? 'selected' : '' }}>Trial</option>
-                            <option value="Expired" {{ old('status') === 'Expired' ? 'selected' : '' }}>Expired</option>
-                            <option value="Cancelled" {{ old('status') === 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
-                            <option value="Suspended" {{ old('status') === 'Suspended' ? 'selected' : '' }}>Suspended</option>
+                            <option value="active" {{ old('status') === 'active' ? 'selected' : '' }}>Active</option>
+                            <option value="trial" {{ old('status') === 'trial' ? 'selected' : '' }}>Trial</option>
+                            <option value="expired" {{ old('status') === 'expired' ? 'selected' : '' }}>Expired</option>
+                            <option value="cancelled" {{ old('status') === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            <option value="suspended" {{ old('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
                         </select>
                     </div>
 

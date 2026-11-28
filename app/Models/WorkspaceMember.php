@@ -15,6 +15,10 @@ class WorkspaceMember extends Model
         'name',
         'role',    // Sub-peran: Admin CS, Sales, Manager, dll.
         'status', // pending, active
+        'invite_token',
+        'invite_expires_at',
+        'invite_sent_at',
+        'invite_delivery_status',
         'permissions',
         'joined_at',
         'last_login_at',
@@ -22,6 +26,8 @@ class WorkspaceMember extends Model
 
     protected $casts = [
         'permissions' => 'array',
+        'invite_expires_at' => 'datetime',
+        'invite_sent_at' => 'datetime',
         'joined_at' => 'datetime',
         'last_login_at' => 'datetime',
     ];
@@ -32,6 +38,16 @@ class WorkspaceMember extends Model
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class, 'workspace_id');
+    }
+
+    /**
+     * Check if a pending invite has expired.
+     */
+    public function isInviteExpired(): bool
+    {
+        return $this->status === 'pending'
+            && $this->invite_expires_at !== null
+            && $this->invite_expires_at->isPast();
     }
 
     /**

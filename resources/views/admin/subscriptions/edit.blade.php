@@ -63,11 +63,11 @@
                     <div class="col-md-6">
                         <label for="status" class="form-label font-bold text-slate-700 dark:text-slate-300">Status Langganan <span class="text-rose-500">*</span></label>
                         <select class="form-select dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2.5" id="status" name="status" required>
-                            <option value="Active" {{ old('status', $subscription->status) === 'Active' ? 'selected' : '' }}>Active</option>
-                            <option value="Trial" {{ old('status', $subscription->status) === 'Trial' ? 'selected' : '' }}>Trial</option>
-                            <option value="Expired" {{ old('status', $subscription->status) === 'Expired' ? 'selected' : '' }}>Expired</option>
-                            <option value="Cancelled" {{ old('status', $subscription->status) === 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
-                            <option value="Suspended" {{ old('status', $subscription->status) === 'Suspended' ? 'selected' : '' }}>Suspended</option>
+                            <option value="active" {{ old('status', $subscription->status) === 'active' ? 'selected' : '' }}>Active</option>
+                            <option value="trial" {{ old('status', $subscription->status) === 'trial' ? 'selected' : '' }}>Trial</option>
+                            <option value="expired" {{ old('status', $subscription->status) === 'expired' ? 'selected' : '' }}>Expired</option>
+                            <option value="cancelled" {{ old('status', $subscription->status) === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            <option value="suspended" {{ old('status', $subscription->status) === 'suspended' ? 'selected' : '' }}>Suspended</option>
                         </select>
                     </div>
 

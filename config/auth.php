@@ -42,7 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
+
+    'admin_session_cookie' => env('ADMIN_SESSION_COOKIE', 'nexabot-admin-session'),
 
     /*
     |--------------------------------------------------------------------------

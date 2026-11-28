@@ -224,11 +224,17 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         // 4. Create default Super Admin user
+        $adminPassword = env('ADMIN_SEED_PASSWORD');
+        if (app()->environment('production') && empty($adminPassword)) {
+            throw new \RuntimeException('ADMIN_SEED_PASSWORD wajib diisi di environment production.');
+        }
+        $adminPassword = $adminPassword ?: \Illuminate\Support\Str::random(24);
+
         $superAdminUser = User::updateOrCreate(
             ['email' => 'admin@nexabot.click'],
             [
                 'name' => 'Super Administrator',
-                'password' => Hash::make('Blehkenzz123.'),
+                'password' => Hash::make($adminPassword),
                 'email_verified_at' => now(),
                 'onboarding_completed' => true,
                 'onboarding_completed_at' => now(),

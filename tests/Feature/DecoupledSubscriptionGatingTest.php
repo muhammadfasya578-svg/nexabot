@@ -198,29 +198,32 @@ class DecoupledSubscriptionGatingTest extends TestCase
     }
 
     /**
-     * Test webhook callback activation for AI Addon.
+     * Test manual admin billing activation for AI Addon.
      */
-    public function test_webhook_activation_for_ai_add_on(): void
+    public function test_manual_admin_activation_for_ai_add_on(): void
     {
         $this->user->ai_expired_at = null;
         $this->user->save();
 
-        // Create transaction with manual payment method
         $transaction = \App\Models\Transaction::create([
             'user_id' => $this->user->id,
             'package_id' => $this->aiPkg->id,
             'invoice_number' => 'INV-TEST-AI-123',
             'amount' => 199000,
-            'payment_method' => 'manual_bca',
-            'status' => 'pending',
+            'payment_method' => 'manual_dana',
+            'status' => 'waiting_verification',
         ]);
 
-        // Simulating manual payment confirmation
-        $response = $this->actingAs($this->user)
-            ->post(route('payment.simulate-confirm', ['invoice' => $transaction->invoice_number]));
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'billing.edit', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->givePermissionTo('billing.edit');
+
+        $response = $this->actingAs($admin)
+            ->post(route('admin.billing.confirm', ['transaction' => $transaction->id]));
 
         $response->assertRedirect();
-        
+
         $this->user->refresh();
         $this->assertNotNull($this->user->ai_expired_at);
         $this->assertTrue($this->user->ai_expired_at->isFuture());

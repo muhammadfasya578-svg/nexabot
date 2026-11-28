@@ -42,23 +42,24 @@ class Phase4PricingUiTest extends TestCase
         // DB prices present
         $this->assertStringContainsString('Rp149.000', $html);
         $this->assertStringContainsString('Rp349.000', $html);
-        $this->assertStringContainsString('Custom', $html);
+        $this->assertStringContainsString('Rp569.000', $html);
         $this->assertStringContainsString('Popular', $html);
 
-        // AI plans from DB
+        // AI plans from DB (ai-enterprise hidden)
         $this->assertStringContainsString('AI Core', $html);
         $this->assertStringContainsString('Rp49.000', $html);
         $this->assertStringContainsString('AI Intelligence', $html);
         $this->assertStringContainsString('Coming Soon', $html);
+        $this->assertStringNotContainsString('AI Enterprise', $html);
 
         // Inactive grandfathered packages NOT rendered
         $this->assertStringNotContainsString('Pro + AI (Legacy)', $html);
         $this->assertStringNotContainsString('Business + AI (Legacy)', $html);
         $this->assertStringNotContainsString('Smart Admission (Legacy)', $html);
 
-        // Enterprise uses WhatsApp CTA from config('services.sales_wa') and NOT checkout
-        $this->assertStringContainsString('https://wa.me/628111222333', $html);
-        $this->assertStringNotContainsString('/checkout/enterprise', $html);
+        // Enterprise uses normal checkout, not Custom / Hubungi Sales
+        $this->assertStringContainsString('/checkout/enterprise', $html);
+        $this->assertStringNotContainsString('Hubungi Sales', $html);
 
         // Unsupported feature claims removed
         $this->assertStringNotContainsString('Zapier', $html);
@@ -86,8 +87,9 @@ class Phase4PricingUiTest extends TestCase
 
         $entView = $controller->index('enterprise');
         $entHtml = $entView->render();
-        $this->assertStringContainsString('https://wa.me/628111222333', $entHtml);
-        $this->assertStringNotContainsString('/checkout/enterprise', $entHtml);
+        $this->assertStringContainsString('Rp569.000', $entHtml);
+        $this->assertStringContainsString('/checkout/enterprise', $entHtml);
+        $this->assertStringNotContainsString('Hubungi Sales', $entHtml);
 
         $this->expectException(HttpException::class);
         $controller->index('pro-ai');
@@ -116,9 +118,9 @@ class Phase4PricingUiTest extends TestCase
 
         $this->assertStringContainsString('Rp 149.000', $html);
         $this->assertStringContainsString('Rp 349.000', $html);
-        $this->assertStringContainsString('https://wa.me/628111222333', $html);
+        $this->assertStringContainsString('Rp 569.000', $html);
         $this->assertStringNotContainsString('Pro + AI (Legacy)', $html);
-        $this->assertStringNotContainsString('/checkout/enterprise', $html);
+        $this->assertStringContainsString('/checkout/enterprise', $html);
     }
 
     public function test_checkout_view_renders_entitlement_features_without_n8n_claim(): void
@@ -154,6 +156,16 @@ class Phase4PricingUiTest extends TestCase
 
     public function test_empty_sales_wa_number_renders_disabled_button_and_logs_warning(): void
     {
+        Package::create([
+            'name' => 'Custom Corp',
+            'slug' => 'custom-corp',
+            'price' => 0,
+            'status' => 'active',
+            'is_active' => true,
+            'duration_days' => 30,
+            'sort_order' => 5,
+        ]);
+
         config(['services.sales_wa' => '']);
         Log::spy();
 

@@ -11,12 +11,6 @@
             <p class="text-muted dark:text-slate-400 mb-0">Kelola status aktif, jatuh tempo, dan perpanjangan langganan client.</p>
         </div>
         <div class="d-flex gap-2 w-100 w-sm-auto">
-            @can('subscription.create')
-            <a href="{{ route('admin.subscriptions.create') }}" class="btn btn-emerald d-flex align-items-center gap-2 font-bold px-3 py-2 rounded-xl">
-                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Langganan
-            </a>
-            @endcan
-
             <div class="dropdown">
                 <button class="btn btn-outline-slate dark:btn-outline-slate-700 dropdown-toggle font-bold d-flex align-items-center gap-1.5 rounded-xl py-2" type="button" data-bs-toggle="dropdown">
                     <i data-lucide="download" class="w-4 h-4"></i> Export
@@ -51,11 +45,11 @@
                 <div class="col-md-2">
                     <select class="form-select dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2" name="status">
                         <option value="">Semua Status</option>
-                        <option value="Trial" {{ request('status') === 'Trial' ? 'selected' : '' }}>Trial</option>
-                        <option value="Active" {{ request('status') === 'Active' ? 'selected' : '' }}>Active</option>
-                        <option value="Expired" {{ request('status') === 'Expired' ? 'selected' : '' }}>Expired</option>
-                        <option value="Cancelled" {{ request('status') === 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
-                        <option value="Suspended" {{ request('status') === 'Suspended' ? 'selected' : '' }}>Suspended</option>
+                        <option value="trial" {{ request('status') === 'trial' ? 'selected' : '' }}>Trial</option>
+                        <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>Expired</option>
+                        <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                        <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
                     </select>
                 </div>
 
@@ -133,9 +127,9 @@
                         </td>
                         <td class="py-3">
                             <span class="badge rounded-pill px-3 py-1.5 font-bold text-xs uppercase
-                                @if($sub->status === 'Active') bg-emerald-500/10 text-emerald-500
-                                @elseif($sub->status === 'Trial') bg-blue-500/10 text-blue-500
-                                @elseif($sub->status === 'Suspended') bg-amber-500/10 text-amber-500
+                                @if($sub->status === 'active') bg-emerald-500/10 text-emerald-500
+                                @elseif($sub->status === 'trial') bg-blue-500/10 text-blue-500
+                                @elseif($sub->status === 'suspended') bg-amber-500/10 text-amber-500
                                 @else bg-rose-500/10 text-rose-500
                                 @endif">
                                 {{ $sub->status }}
@@ -150,68 +144,12 @@
                         </td>
                         <td class="py-3 text-end pe-4">
                             <div class="d-flex justify-content-end gap-1.5">
-                                @can('subscription.view')
+                                @if(auth('admin')->user()?->can('subscription.view'))
                                 <a href="{{ route('admin.subscriptions.show', $sub) }}" class="btn btn-outline-slate dark:btn-outline-slate-700 btn-sm rounded-lg p-1.5" title="Lihat Detail">
                                     <i data-lucide="eye" class="w-4 h-4"></i>
                                 </a>
-                                @endcan
-
-                                @can('subscription.edit')
-                                <a href="{{ route('admin.subscriptions.edit', $sub) }}" class="btn btn-outline-slate dark:btn-outline-slate-700 btn-sm rounded-lg p-1.5" title="Edit">
-                                    <i data-lucide="edit-2" class="w-4 h-4"></i>
-                                </a>
-
-                                @if($sub->status !== 'Suspended')
-                                <button type="button" class="btn btn-outline-warning btn-sm rounded-lg p-1.5" data-bs-toggle="modal" data-bs-target="#suspendModal{{ $sub->id }}" title="Tangguhkan (Suspend)">
-                                    <i data-lucide="pause-circle" class="w-4 h-4"></i>
-                                </button>
-                                @else
-                                <form action="{{ route('admin.subscriptions.activate', $sub) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-outline-success btn-sm rounded-lg p-1.5" title="Aktifkan Kembali">
-                                        <i data-lucide="play-circle" class="w-4 h-4"></i>
-                                    </button>
-                                </form>
                                 @endif
-                                @endcan
-
-                                @can('subscription.delete')
-                                <form action="{{ route('admin.subscriptions.destroy', $sub) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus subscription ini?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-lg p-1.5" title="Hapus">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </form>
-                                @endcan
                             </div>
-
-                            {{-- Suspend Modal --}}
-                            @can('subscription.edit')
-                            <div class="modal fade" id="suspendModal{{ $sub->id }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content border-0 shadow dark:bg-slate-800 rounded-xl text-start">
-                                        <div class="modal-header border-bottom dark:border-slate-700">
-                                            <h5 class="modal-title font-extrabold text-slate-800 dark:text-slate-100">Tangguhkan Langganan Client</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <form action="{{ route('admin.subscriptions.suspend', $sub) }}" method="POST">
-                                            @csrf
-                                            <div class="modal-body p-4">
-                                                <div class="mb-3">
-                                                    <label for="reason" class="form-label font-bold text-slate-700 dark:text-slate-300">Alasan Penangguhan <span class="text-rose-500">*</span></label>
-                                                    <textarea class="form-control dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl" name="reason" rows="3" placeholder="Masukkan alasan seperti: Pembayaran overdue, Pelanggaran TOS, dll..." required></textarea>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer border-top dark:border-slate-700">
-                                                <button type="button" class="btn btn-outline-slate dark:btn-outline-slate-700 font-bold rounded-xl" data-bs-dismiss="modal">Batal</button>
-                                                <button type="submit" class="btn btn-warning text-white font-bold rounded-xl px-4">Tangguhkan</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                            @endcan
                         </td>
                     </tr>
                     @empty

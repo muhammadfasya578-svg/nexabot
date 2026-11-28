@@ -14,6 +14,47 @@ use Illuminate\Support\Str;
 
 class TeamController extends Controller
 {
+    private const OWNER_ONLY_PERMISSIONS = ['team_management', 'billing', 'subscription'];
+
+    /**
+     * Resolve whether the real authenticated actor is the workspace owner or a member.
+     */
+    protected function resolveActorContext(Workspace $workspace): array
+    {
+        $originalUserId = (int) (session('original_user_id') ?? Auth::id());
+        $isOwner = ($originalUserId === (int) $workspace->owner_id);
+        $actorUser = User::find($originalUserId) ?? Auth::user();
+        $actorMember = null;
+
+        if (!$isOwner && $actorUser) {
+            $actorMember = WorkspaceMember::where('workspace_id', $workspace->id)
+                ->where('email', $actorUser->email)
+                ->where('status', 'active')
+                ->first();
+        }
+
+        return [$isOwner, $actorUser, $actorMember];
+    }
+
+    /**
+     * Count active members plus non-expired pending invitations.
+     */
+    protected function countBillableMembers(int $workspaceId): int
+    {
+        return WorkspaceMember::where('workspace_id', $workspaceId)
+            ->where(function ($q) {
+                $q->where('status', 'active')
+                    ->orWhere(function ($q2) {
+                        $q2->where('status', 'pending')
+                            ->where(function ($q3) {
+                                $q3->whereNull('invite_expires_at')
+                                    ->orWhere('invite_expires_at', '>', now());
+                            });
+                    });
+            })
+            ->count();
+    }
+
     /**
      * Display settings page with team members.
      */
@@ -27,16 +68,18 @@ class TeamController extends Controller
         $entitlements = app(\App\Services\EntitlementService::class);
         $packageSlug = $entitlements->plan($owner)?->slug ?? 'basic';
         $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
+        $canCustomPermissions = $entitlements->canAccessMenu($owner, 'audit_logs');
 
-        // Use central hasFeature() to block non-paying tiers
-        if (!$owner->hasFeature('team_members')) {
+        // Use central EntitlementService check to block non-paying tiers
+        if (!$entitlements->can($owner, 'team_feature')) {
             return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
         }
 
         $members = WorkspaceMember::where('workspace_id', $workspace->id)->get();
 
         $maxUsers = $teamMembersMax >= 999999 ? 'Unlimited' : $teamMembersMax;
-        $currentUsersCount = $members->count();
+        $currentUsersCount = $this->countBillableMembers($workspace->id);
+        $isOverLimit = ($teamMembersMax < 999999 && $currentUsersCount > $teamMembersMax);
 
         // Available permission list
         $availablePermissions = [
@@ -58,7 +101,16 @@ class TeamController extends Controller
             'team_management' => 'Team Management',
         ];
 
-        return view('dashboard.settings.team', compact('workspace', 'members', 'packageSlug', 'maxUsers', 'currentUsersCount', 'availablePermissions'));
+        return view('dashboard.settings.team', compact(
+            'workspace',
+            'members',
+            'packageSlug',
+            'maxUsers',
+            'currentUsersCount',
+            'isOverLimit',
+            'canCustomPermissions',
+            'availablePermissions'
+        ));
     }
 
     /**
@@ -94,14 +146,21 @@ class TeamController extends Controller
             return redirect()->back()->with('error', 'Email ini sudah diundang ke workspace Anda.');
         }
 
-        // Check max invited users limit
-        $membersCount = WorkspaceMember::where('workspace_id', $workspace->id)->count();
-        if ($membersCount >= $teamMembersMax) {
+        // Check max invited users limit (active + non-expired pending)
+        $membersCount = $this->countBillableMembers($workspace->id);
+        if ($teamMembersMax < 999999 && $membersCount >= $teamMembersMax) {
             return redirect()->back()->with('error', "Batas maksimal anggota tim untuk paket Anda ({$teamMembersMax}) telah tercapai.");
         }
 
-        // Only allow customizing permissions on Business/Enterprise tier (team_members_max >= 10)
-        $hasCustomPermissions = $teamMembersMax >= 10;
+        // Prevent inviting owner's own email
+        if (strtolower($validated['email']) === strtolower($owner->email)) {
+            return redirect()->back()->with('error', 'Email pemilik workspace tidak dapat diundang sebagai anggota.');
+        }
+
+        [$isOwner, $actorUser, $actorMember] = $this->resolveActorContext($workspace);
+
+        // Only allow customizing permissions on Business/Enterprise tier (via EntitlementService)
+        $hasCustomPermissions = $entitlements->canAccessMenu($owner, 'audit_logs');
         $permissions = $validated['permissions'] ?? [];
         if (!$hasCustomPermissions) {
             $permissions = [
@@ -109,28 +168,51 @@ class TeamController extends Controller
                 'ai_lead_assistant', 'broadcast', 'ai_follow_up', 'analytics_dashboard',
                 'live_monitoring', 'ai_settings', 'knowledge_base', 'subscription', 'billing', 'invoice'
             ];
+        } elseif (!$isOwner) {
+            // Non-owner cannot grant owner-only permissions or permissions they do not possess
+            foreach ($permissions as $perm) {
+                if (in_array($perm, self::OWNER_ONLY_PERMISSIONS, true)) {
+                    abort(403, 'Hanya pemilik workspace yang dapat memberikan izin sensitif (' . $perm . ').');
+                }
+                if (!$actorMember || !$actorMember->hasPermission($perm)) {
+                    abort(403, 'Anda tidak dapat memberikan izin yang tidak Anda miliki (' . $perm . ').');
+                }
+            }
         }
 
-        // Create member
+        // Create member with 64-char unique token & 7-day expiry
         $member = WorkspaceMember::create([
             'workspace_id' => $workspace->id,
             'name'         => $validated['name'],
             'email'        => $validated['email'],
             'role'         => $validated['role'] ?? 'Tim',
             'status'       => 'pending',
+            'invite_token' => Str::random(64),
+            'invite_expires_at' => now()->addDays(7),
             'permissions'  => $permissions,
         ]);
 
         // Send email
-        $acceptUrl = route('workspace.invite.accept', ['id' => $member->id]);
+        $acceptUrl = route('workspace.invite.accept', ['token' => $member->invite_token]);
+        $mailSent = true;
         try {
             Mail::to($member->email)->send(new TeamInviteMail($member, $workspace->name, $acceptUrl));
-        } catch (\Exception $e) {
-            \Log::error('Failed to send team invitation mail: ' . $e->getMessage());
+            $member->update([
+                'invite_delivery_status' => 'sent',
+                'invite_sent_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            $mailSent = false;
+            $member->update(['invite_delivery_status' => 'failed']);
+            \Log::error('Failed to send team invitation mail', [
+                'workspace_id' => $workspace->id,
+                'member_id' => $member->id,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         // Log activity
-        $actorEmail = Auth::user()->email;
+        $actorEmail = $actorUser?->email ?? Auth::user()->email;
         ActivityLog::create([
             'user_id' => $owner->id,
             'action' => sprintf('[Owner - %s] mengirim undangan tim ke %s', $actorEmail, $member->email),
@@ -139,7 +221,12 @@ class TeamController extends Controller
         \App\Services\AuditLogger::log('Mengundang anggota tim baru', 'team', [
             'email' => $member->email,
             'name' => $member->name,
+            'delivery_status' => $mailSent ? 'sent' : 'failed',
         ]);
+
+        if (!$mailSent) {
+            return redirect()->back()->with('error', 'Undangan dibuat tapi email gagal terkirim, klik kirim ulang');
+        }
 
         return redirect()->back()->with('success', 'Undangan tim berhasil dikirim ke ' . $member->email);
     }
@@ -155,7 +242,13 @@ class TeamController extends Controller
         $workspace = Workspace::findOrFail($workspaceId);
         $owner = $workspace->owner;
         $entitlements = app(\App\Services\EntitlementService::class);
-        $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
+        $canCustomPermissions = $entitlements->canAccessMenu($owner, 'audit_logs');
+
+        if (strtolower($member->email) === strtolower($owner->email)) {
+            abort(403, 'Pemilik workspace tidak dapat diubah melalui manajemen anggota.');
+        }
+
+        [$isOwner, $actorUser, $actorMember] = $this->resolveActorContext($workspace);
 
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -163,25 +256,49 @@ class TeamController extends Controller
             'permissions' => 'nullable|array',
         ]);
 
+        // Non-owner cannot change their own role or permissions
+        if (!$isOwner && $actorMember && (int) $actorMember->id === (int) $member->id) {
+            abort(403, 'Anda tidak diizinkan mengubah role atau izin Anda sendiri.');
+        }
+
         // Update name and role
         $member->name = $validated['name'];
         $member->role = $validated['role'] ?? ($member->role ?? 'Tim');
 
-        // Only allow customizing permissions on Business/Enterprise tier (team_members_max >= 10)
-        if ($teamMembersMax >= 10) {
-            $member->permissions = $validated['permissions'] ?? [];
+        // Only allow customizing permissions on Business/Enterprise tier (via EntitlementService)
+        if ($canCustomPermissions) {
+            $newPermissions = array_values(array_unique($validated['permissions'] ?? []));
+            $oldPermissions = is_array($member->permissions) ? $member->permissions : [];
+
+            if (!$isOwner) {
+                foreach (self::OWNER_ONLY_PERMISSIONS as $sensitive) {
+                    $wasPresent = in_array($sensitive, $oldPermissions, true);
+                    $isPresent = in_array($sensitive, $newPermissions, true);
+                    if ($wasPresent !== $isPresent) {
+                        abort(403, 'Hanya pemilik workspace yang dapat memberikan atau mencabut izin ' . $sensitive . '.');
+                    }
+                }
+
+                $addedPermissions = array_diff($newPermissions, $oldPermissions);
+                foreach ($addedPermissions as $added) {
+                    if (!$actorMember || !$actorMember->hasPermission($added)) {
+                        abort(403, 'Anda tidak dapat memberikan izin yang tidak Anda miliki (' . $added . ').');
+                    }
+                }
+            }
+
+            $member->permissions = $newPermissions;
         }
 
         $member->save();
 
         // Log activity
-        $originalUserId = session('original_user_id') ?? Auth::id();
-        $actor = User::find($originalUserId);
-        $actorRole = ($originalUserId === $owner->id) ? 'Owner' : 'Team Member';
+        $actorEmail = $actorUser?->email ?? Auth::user()->email;
+        $actorRole = $isOwner ? 'Owner' : 'Team Member';
 
         ActivityLog::create([
             'user_id' => $owner->id,
-            'action' => sprintf('[%s - %s] mengubah detail anggota tim %s', $actorRole, $actor->email, $member->email),
+            'action' => sprintf('[%s - %s] mengubah detail anggota tim %s', $actorRole, $actorEmail, $member->email),
         ]);
 
         \App\Services\AuditLogger::log('Mengubah detail anggota tim', 'team', [
@@ -203,17 +320,22 @@ class TeamController extends Controller
         $workspace = Workspace::findOrFail($workspaceId);
         $owner = $workspace->owner;
 
+        if (strtolower($member->email) === strtolower($owner->email)) {
+            abort(403, 'Pemilik workspace tidak dapat dihapus.');
+        }
+
+        [$isOwner, $actorUser] = $this->resolveActorContext($workspace);
+
         $email = $member->email;
         $member->delete();
 
         // Log activity
-        $originalUserId = session('original_user_id') ?? Auth::id();
-        $actor = User::find($originalUserId);
-        $actorRole = ($originalUserId === $owner->id) ? 'Owner' : 'Team Member';
+        $actorEmail = $actorUser?->email ?? Auth::user()->email;
+        $actorRole = $isOwner ? 'Owner' : 'Team Member';
 
         ActivityLog::create([
             'user_id' => $owner->id,
-            'action' => sprintf('[%s - %s] menghapus anggota tim %s', $actorRole, $actor->email, $email),
+            'action' => sprintf('[%s - %s] menghapus anggota tim %s', $actorRole, $actorEmail, $email),
         ]);
 
         \App\Services\AuditLogger::log('Menghapus anggota tim', 'team', [
@@ -224,7 +346,7 @@ class TeamController extends Controller
     }
 
     /**
-     * Resend the invite.
+     * Resend the invite with a fresh 64-char token & 7-day expiry.
      */
     public function resend($id)
     {
@@ -236,53 +358,124 @@ class TeamController extends Controller
         $workspace = Workspace::findOrFail($workspaceId);
         $owner = $workspace->owner;
 
-        $acceptUrl = route('workspace.invite.accept', ['id' => $member->id]);
+        $member->invite_token = Str::random(64);
+        $member->invite_expires_at = now()->addDays(7);
+        $member->save();
+
+        $acceptUrl = route('workspace.invite.accept', ['token' => $member->invite_token]);
+        $mailSent = true;
         try {
             Mail::to($member->email)->send(new TeamInviteMail($member, $workspace->name, $acceptUrl));
-        } catch (\Exception $e) {
-            \Log::error('Failed to resend team invitation mail: ' . $e->getMessage());
+            $member->update([
+                'invite_delivery_status' => 'sent',
+                'invite_sent_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            $mailSent = false;
+            $member->update(['invite_delivery_status' => 'failed']);
+            \Log::error('Failed to resend team invitation mail', [
+                'workspace_id' => $workspace->id,
+                'member_id' => $member->id,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         // Log activity
-        $originalUserId = session('original_user_id') ?? Auth::id();
-        $actor = User::find($originalUserId);
-        $actorRole = ($originalUserId === $owner->id) ? 'Owner' : 'Team Member';
+        [$isOwner, $actorUser] = $this->resolveActorContext($workspace);
+        $actorEmail = $actorUser?->email ?? Auth::user()->email;
+        $actorRole = $isOwner ? 'Owner' : 'Team Member';
 
         ActivityLog::create([
             'user_id' => $owner->id,
-            'action' => sprintf('[%s - %s] mengirim ulang undangan tim ke %s', $actorRole, $actor->email, $member->email),
+            'action' => sprintf('[%s - %s] mengirim ulang undangan tim ke %s', $actorRole, $actorEmail, $member->email),
         ]);
+
+        \App\Services\AuditLogger::log('Mengirim ulang undangan tim', 'team', [
+            'email' => $member->email,
+            'member_id' => $member->id,
+            'delivery_status' => $mailSent ? 'sent' : 'failed',
+        ]);
+
+        if (!$mailSent) {
+            return redirect()->back()->with('error', 'Undangan dibuat tapi email gagal terkirim, klik kirim ulang');
+        }
 
         return redirect()->back()->with('success', 'Undangan tim berhasil dikirim ulang ke ' . $member->email);
     }
 
     /**
-     * Accept a team invite.
+     * Accept a team invite via random 64-char token.
      */
-    public function acceptInvite($id)
+    public function acceptInvite(string $token)
     {
-        $member = WorkspaceMember::findOrFail($id);
+        $member = WorkspaceMember::where('invite_token', $token)->firstOrFail();
+        $workspace = $member->workspace;
 
         if ($member->status === 'active') {
             return redirect()->route('login')->with('success', 'Undangan sudah diterima sebelumnya. Silakan login.');
         }
 
+        if ($member->isInviteExpired()) {
+            $actorId = User::where('email', $member->email)->value('id') ?? $workspace?->owner_id;
+            \App\Services\AuditLogger::log('Undangan tim kedaluwarsa saat diakses', 'team', [
+                'email' => $member->email,
+                'member_id' => $member->id,
+            ], $actorId, $workspace?->id);
+
+            return response()->view('auth.invite-expired', [
+                'member' => $member,
+                'workspace' => $workspace,
+            ], 410);
+        }
+
+        // Enforce member limit when invitation is accepted
+        $owner = $workspace?->owner;
+        if ($owner) {
+            $entitlements = app(\App\Services\EntitlementService::class);
+            if (!$entitlements->can($owner, 'team_feature')) {
+                \App\Services\AuditLogger::log('Penolakan penerimaan undangan: paket owner tidak mendukung fitur tim', 'team', [
+                    'email' => $member->email,
+                    'member_id' => $member->id,
+                ], $owner->id, $workspace->id);
+                return redirect()->route('login')->with('error', 'Fitur Anggota Tim tidak aktif pada paket pemilik workspace.');
+            }
+
+            $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
+            $activeCount = WorkspaceMember::where('workspace_id', $workspace->id)->where('status', 'active')->count();
+            if ($teamMembersMax < 999999 && $activeCount >= $teamMembersMax) {
+                \App\Services\AuditLogger::log('Penolakan penerimaan undangan: melebihi batas anggota paket', 'team', [
+                    'email' => $member->email,
+                    'member_id' => $member->id,
+                    'active_count' => $activeCount,
+                    'limit' => $teamMembersMax,
+                ], $owner->id, $workspace->id);
+                return redirect()->route('login')->with('error', "Batas maksimal anggota tim untuk workspace ini ({$teamMembersMax}) telah tercapai.");
+            }
+        }
+
         $member->status = 'active';
         $member->joined_at = now();
+        $member->invite_token = null;
+        $member->invite_expires_at = null;
         $member->save();
 
-        // Log activity under workspace owner
-        $workspace = $member->workspace;
+        // Log activity under workspace owner & AuditLogger
+        $actorId = User::where('email', $member->email)->value('id') ?? $workspace->owner_id;
         ActivityLog::create([
             'user_id' => $workspace->owner_id,
             'action' => sprintf('[Team Member - %s] menerima undangan bergabung', $member->email),
         ]);
 
+        \App\Services\AuditLogger::log('Menerima undangan tim', 'team', [
+            'email' => $member->email,
+            'member_id' => $member->id,
+        ], $actorId, $workspace->id);
+
         return redirect()->route('login')->with('success', 'Undangan tim berhasil diterima! Silakan masuk menggunakan Google dengan email: ' . $member->email);
     }
 
     /**
-     * View Audit Logs (Business Package Only).
+     * View Audit Logs (Business / Enterprise Package Only).
      */
     public function auditLogs(Request $request)
     {
@@ -292,10 +485,15 @@ class TeamController extends Controller
         $owner = $workspace->owner;
         $entitlements = app(\App\Services\EntitlementService::class);
         $packageSlug = $entitlements->plan($owner)?->slug ?? 'basic';
-        $teamMembersMax = $entitlements->limit($owner, 'team_members_max', 0);
 
-        if ($teamMembersMax < 10) {
-            return view('dashboard.settings.team-locked', compact('workspace', 'packageSlug'));
+        if (!$entitlements->canAccessMenu($owner, 'audit_logs')) {
+            return response()->view('dashboard.feature_placeholder', [
+                'user' => $owner,
+                'title' => 'Audit Log Aktivitas',
+                'icon' => 'history',
+                'description' => 'Audit Log Aktivitas hanya tersedia pada paket Business atau Enterprise. Upgrade paket Anda untuk memantau seluruh aktivitas tim.',
+                'hasActiveSubscription' => false,
+            ], 403);
         }
 
         // Load members of this workspace for the filter dropdown
@@ -434,8 +632,9 @@ class TeamController extends Controller
         $workspaceId = session('active_workspace_id');
         $workspace = Workspace::findOrFail($workspaceId);
 
-        // Security check: Only workspace owner can change name/slug
-        if (Auth::id() !== $workspace->owner_id) {
+        // Security check: Only real authenticated workspace owner can change name/slug
+        [$isOwner] = $this->resolveActorContext($workspace);
+        if (!$isOwner) {
             return redirect()->back()->with('error', 'Hanya pemilik workspace (owner) yang dapat memperbarui nama & slug workspace.');
         }
 
@@ -459,6 +658,11 @@ class TeamController extends Controller
         ActivityLog::create([
             'user_id' => $workspace->owner_id,
             'action' => sprintf('[Owner - %s] mengubah nama workspace menjadi "%s" dan slug menjadi "%s"', Auth::user()->email, $workspace->name, $workspace->slug),
+        ]);
+
+        \App\Services\AuditLogger::log('Mengubah pengaturan workspace', 'team', [
+            'name' => $workspace->name,
+            'slug' => $workspace->slug,
         ]);
 
         return redirect()->back()->with('success', 'Workspace berhasil diperbarui.');

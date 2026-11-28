@@ -636,7 +636,7 @@
                     </div>
 
                     <!-- SECTION 3.5: AI Fallback Configuration -->
-                    <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
+                    <div x-show="!isLocalEngine()" x-cloak class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative">
                         <div
                             class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 rounded-t-2xl">
                         </div>

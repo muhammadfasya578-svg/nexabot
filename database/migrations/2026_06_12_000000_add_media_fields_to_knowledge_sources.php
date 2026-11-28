@@ -12,11 +12,21 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('knowledge_sources', function (Blueprint $table) {
-            $table->string('media_type')->default('text')->after('type');
-            $table->string('media_file')->nullable()->after('answer');
-            $table->string('media_url', 2048)->nullable()->after('media_file');
-            $table->string('media_caption', 1000)->nullable()->after('media_url');
-            $table->integer('media_file_size')->default(0)->after('media_caption');
+            if (!Schema::hasColumn('knowledge_sources', 'media_type')) {
+                $table->string('media_type')->default('text')->after('type');
+            }
+            if (!Schema::hasColumn('knowledge_sources', 'media_file')) {
+                $table->string('media_file')->nullable()->after('answer');
+            }
+            if (!Schema::hasColumn('knowledge_sources', 'media_url')) {
+                $table->string('media_url', 2048)->nullable()->after('media_file');
+            }
+            if (!Schema::hasColumn('knowledge_sources', 'media_caption')) {
+                $table->string('media_caption', 1000)->nullable()->after('media_url');
+            }
+            if (!Schema::hasColumn('knowledge_sources', 'media_file_size')) {
+                $table->integer('media_file_size')->default(0)->after('media_caption');
+            }
         });
     }
 

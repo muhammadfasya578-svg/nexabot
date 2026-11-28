@@ -16,9 +16,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (app()->environment('production') && empty(env('ADMIN_SEED_PASSWORD'))) {
+            throw new \RuntimeException('ADMIN_SEED_PASSWORD wajib diisi di environment production.');
+        }
 
-        if (!User::where('email', 'test@example.com')->exists()) {
+        if (!app()->environment('production') && !User::where('email', 'test@example.com')->exists()) {
             User::factory()->create([
                 'name' => 'Test User',
                 'email' => 'test@example.com',

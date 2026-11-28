@@ -50,9 +50,9 @@
                 <td>{{ $sub->end_date ? $sub->end_date->format('d M Y') : '-' }}</td>
                 <td>
                     <span class="badge 
-                        @if($sub->status === 'Active') badge-active
-                        @elseif($sub->status === 'Trial') badge-trial
-                        @elseif($sub->status === 'Suspended') badge-suspended
+                        @if($sub->status === 'active') badge-active
+                        @elseif($sub->status === 'trial') badge-trial
+                        @elseif($sub->status === 'suspended') badge-suspended
                         @else badge-expired
                         @endif">
                         {{ $sub->status }}

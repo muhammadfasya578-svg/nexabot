@@ -102,63 +102,70 @@
                         <i data-lucide="info" class="w-4 h-4 text-amber-500"></i>
                         Petunjuk Pembayaran:
                     </h3>
-                    @if (str_starts_with($transaction->payment_method, 'manual_'))
-                        <div class="bg-amber-50/50 rounded-2xl border border-amber-100 p-4 space-y-3">
-                            @if ($transaction->payment_method === 'manual_seabank')
+                    @php
+                        $displayAccounts = $selectedAccount ? [$selectedAccount] : ($accounts ?? []);
+                    @endphp
+                    <div class="bg-amber-50/50 rounded-2xl border border-amber-100 p-4 space-y-3">
+                        @foreach($displayAccounts as $acc)
+                            <div class="space-y-1 {{ !$loop->first ? 'pt-3 border-t border-amber-200/50' : '' }}">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-orange-600">SeaBank</span>
+                                    <span class="text-xs font-bold text-amber-700">{{ $acc['bank_name'] ?? $acc['name'] }}</span>
                                     <span class="text-xs font-bold text-slate-800">Transfer Manual</span>
                                 </div>
                                 <div class="text-xs text-slate-600 font-semibold space-y-1">
-                                    <p>No. Rekening: <span class="text-slate-900 font-bold">9013 36566350</span></p>
-                                    <p>Atas Nama: <span class="text-slate-900 font-bold">Muhammad Fasya'a Khoirul Jamil</span></p>
+                                    <p>No. Rekening / Akun: <span class="text-slate-900 font-bold">{{ $acc['account_number'] }}</span></p>
+                                    <p>Atas Nama: <span class="text-slate-900 font-bold">{{ $acc['account_name'] }}</span></p>
                                 </div>
-                            @elseif ($transaction->payment_method === 'manual_dana')
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-sky-500">DANA</span>
-                                    <span class="text-xs font-bold text-slate-800">Transfer Manual</span>
-                                </div>
-                                <div class="text-xs text-slate-600 font-semibold space-y-1">
-                                    <p>Nomor DANA: <span class="text-slate-900 font-bold">089605309300</span></p>
-                                    <p>Atas Nama: <span class="text-slate-900 font-bold">Muhammad Fasya'a Khoirul Jamil</span></p>
-                                </div>
-                            @endif
-                            <div class="text-[10px] text-slate-500 leading-relaxed pt-2 border-t border-amber-200/50">
-                                <strong>Langkah Konfirmasi:</strong><br>
-                                1. Transfer sesuai dengan nominal total <strong>Rp
-                                    {{ number_format($transaction->amount, 0, ',', '.') }}</strong>.<br>
-                                2. Simpan bukti transfer Anda.<br>
-                                3. Unggah bukti transfer menggunakan formulir di bawah ini.<br>
-                                4. Tunggu verifikasi oleh Admin, atau hubungi CS WhatsApp untuk aktivasi lebih cepat.
                             </div>
+                        @endforeach
+                        <div class="text-[10px] text-slate-500 leading-relaxed pt-2 border-t border-amber-200/50">
+                            <strong>Langkah Konfirmasi:</strong><br>
+                            1. Transfer sesuai nominal total <strong>Rp {{ number_format($transaction->amount, 0, ',', '.') }}</strong>.<br>
+                            2. Simpan bukti transfer Anda (JPEG/PNG/WEBP maks. 5MB).<br>
+                            3. Unggah bukti transfer pada formulir di bawah ini.<br>
+                            4. Admin akan memverifikasi pembayaran dan mengaktifkan paket Anda.
                         </div>
+                    </div>
 
-                        {{-- Payment Proof Upload Form --}}
-                        <div class="border-t border-slate-100 pt-4">
-                            @if ($transaction->proof_of_payment)
-                                <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-2">
-                                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-xs">
-                                        <i data-lucide="check-circle" class="w-4 h-4"></i>
-                                        Bukti Transfer Telah Diunggah
-                                    </div>
-                                    <p class="text-[10px] text-emerald-700/80 leading-relaxed">
-                                        Bukti transfer Anda telah dikirim dan sedang diverifikasi oleh admin. Anda dapat mengunggah ulang jika bukti sebelumnya salah.
-                                    </p>
-                                    <a href="{{ asset($transaction->proof_of_payment) }}" target="_blank"
-                                        class="inline-flex items-center gap-1 text-[11px] text-emerald-600 hover:text-emerald-800 font-bold underline">
-                                        <i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Bukti Terunggah
-                                    </a>
-                                </div>
+                    @if($transaction->status === 'waiting_verification')
+                        <div class="p-4 bg-blue-50 rounded-2xl border border-blue-100 space-y-2">
+                            <div class="flex items-center gap-2 text-blue-800 font-bold text-xs">
+                                <i data-lucide="clock" class="w-4 h-4"></i>
+                                Menunggu Verifikasi Admin
+                            </div>
+                            <p class="text-[11px] text-blue-700 leading-relaxed">
+                                Bukti transfer Anda telah diterima dan sedang diperiksa oleh tim admin.
+                            </p>
+                            @if($transaction->proof_of_payment)
+                                <a href="{{ route('payment.proof', ['type' => 'platform', 'invoice' => $transaction->invoice_number]) }}" target="_blank"
+                                    class="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-800 font-bold underline">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Bukti Terunggah
+                                </a>
                             @endif
+                        </div>
+                    @elseif($transaction->status === 'rejected')
+                        <div class="p-4 bg-rose-50 rounded-2xl border border-rose-200 space-y-1.5">
+                            <div class="flex items-center gap-2 text-rose-800 font-bold text-xs">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                Pembayaran Ditolak
+                            </div>
+                            <p class="text-[11px] text-rose-700 font-semibold">
+                                Alasan: {{ $transaction->reject_reason ?: 'Bukti transfer tidak valid.' }}
+                            </p>
+                            <p class="text-[10px] text-rose-600">Silakan unggah ulang bukti transfer yang benar di bawah ini.</p>
+                        </div>
+                    @endif
 
-                            <form action="{{ route('payment.upload-proof') }}" method="POST" enctype="multipart/form-data" class="mt-4 space-y-3">
+                    @if(in_array($transaction->status, ['pending', 'rejected'], true))
+                        <div class="border-t border-slate-100 pt-4">
+                            <form action="{{ route('payment.upload-proof') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                                 @csrf
                                 <input type="hidden" name="invoice" value="{{ $transaction->invoice_number }}">
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold text-slate-700">
-                                        {{ $transaction->proof_of_payment ? 'Ganti Bukti Transfer:' : 'Upload Bukti Transfer:' }}
+                                        {{ $transaction->status === 'rejected' ? 'Upload Ulang Bukti Transfer:' : 'Upload Bukti Transfer:' }}
                                     </label>
-                                    <input type="file" name="proof_of_payment" accept="image/*" required 
+                                    <input type="file" name="proof_of_payment" accept="image/jpeg,image/png,image/webp" required 
                                         class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-xl p-2 bg-slate-50 cursor-pointer">
                                 </div>
                                 <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition duration-200">
@@ -167,12 +174,6 @@
                                 </button>
                             </form>
                         </div>
-                    @else
-                        <p class="text-xs text-slate-500 leading-relaxed font-medium">
-                            Silakan selesaikan pembayaran Anda menggunakan aplikasi mobile banking atau e-wallet pilihan
-                            Anda sesuai instruksi pembayaran dari link transaksi resmi. Setelah pembayaran lunas, status
-                            Anda akan berubah menjadi aktif secara instan.
-                        </p>
                     @endif
                 </div>
 

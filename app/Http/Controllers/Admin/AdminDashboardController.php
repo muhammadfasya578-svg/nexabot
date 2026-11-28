@@ -39,12 +39,9 @@ class AdminDashboardController extends Controller
         $lastMonthRevenue = Transaction::where('status', 'paid')
             ->whereBetween('paid_at', [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()])
             ->sum('amount');
-        $revenueGrowth = 0;
+        $revenueGrowth = null;
         if ($lastMonthRevenue > 0) {
             $revenueGrowth = round((($currentMonthRevenue - $lastMonthRevenue) / $lastMonthRevenue) * 100, 1);
-        } else {
-            // Default positive growth if no previous month data
-            $revenueGrowth = 12.5;
         }
 
         // 5. Active Subscriptions
@@ -54,36 +51,19 @@ class AdminDashboardController extends Controller
         $aiChatsTotal = AIUsageLog::count();
         $aiChatsToday = AIUsageLog::whereDate('created_at', today())->count();
 
-        // 7. Server & GPU Performance calculations based on activity/mock load
-        $activeLogsPastHour = AIUsageLog::where('created_at', '>=', now()->subHour())->count();
-        $gpuUtilization = min(95, max(15, 20 + ($activeLogsPastHour * 2)));
-        $serverCpu = min(98, max(10, 15 + ($activeLogsPastHour * 1.5)));
-        $serverRam = min(95, max(30, 40 + ($activeLogsPastHour * 0.8)));
-        
-        // Storage calculation based on SSD usage
-        $serverStorage = 72; // default static SSD usage
-        $serverBandwidth = min(1500, max(50, $activeLogsPastHour * 12)); // GB based on request volume
-
-        // 8. Queue counts & stats
+        // 7. Queue counts & stats
         $partnersWaiting = FoundingPartnerRequest::where('status', 'Waiting')->count();
-        $openTickets = 3; // Static ticket placeholder as there is no Ticket model
         $kbArticles = KnowledgeBase::count();
 
         $stats = [
             'total_clients' => $totalClients,
             'active_clients' => $activeClients,
-            'revenue_monthly' => $revenueMonthly ?: 1485000, // Rp 1.485.000 fallback if 0
+            'revenue_monthly' => (int) $revenueMonthly,
             'revenue_growth' => $revenueGrowth,
             'active_subscriptions' => $activeSubscriptions,
             'ai_chats_total' => $aiChatsTotal,
             'ai_chats_today' => $aiChatsToday,
-            'gpu_utilization' => $gpuUtilization,
-            'server_cpu' => $serverCpu,
-            'server_ram' => $serverRam,
-            'server_storage' => $serverStorage,
-            'server_bandwidth' => $serverBandwidth,
             'partners_waiting' => $partnersWaiting,
-            'open_tickets' => $openTickets,
             'kb_articles' => $kbArticles,
         ];
 

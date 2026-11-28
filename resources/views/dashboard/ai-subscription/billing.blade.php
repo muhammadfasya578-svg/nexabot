@@ -74,15 +74,26 @@
                                 <td class="px-6 py-4">
                                     @if($tx->status === 'paid')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
-                                            Success
+                                            Berhasil
+                                        </span>
+                                    @elseif($tx->status === 'waiting_verification')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                            Menunggu Verifikasi
                                         </span>
                                     @elseif($tx->status === 'pending')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
                                             Pending
                                         </span>
-                                    @else
+                                    @elseif($tx->status === 'rejected')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
-                                            {{ $tx->status }}
+                                            Ditolak
+                                        </span>
+                                        @if($tx->reject_reason)
+                                            <div class="mt-1 text-[10px] text-rose-600">{{ $tx->reject_reason }}</div>
+                                        @endif
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                            {{ strtoupper($tx->status) }}
                                         </span>
                                     @endif
                                 </td>
@@ -90,11 +101,13 @@
                                     {{ $tx->created_at?->format('d M Y, H:i') }} WIB
                                 </td>
                                 <td class="px-8 py-4 text-right">
-                                    @if($tx->status === 'pending' && $tx->payment_url)
-                                        <a href="{{ $tx->payment_url }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[10px] font-bold transition">
-                                            Bayar Sekarang
-                                            <i data-lucide="external-link" class="w-3 h-3"></i>
+                                    @if(in_array($tx->status, ['pending', 'rejected'], true))
+                                        <a href="{{ route('ai.payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[10px] font-bold transition">
+                                            {{ $tx->status === 'rejected' ? 'Upload Ulang' : 'Upload Bukti' }}
+                                            <i data-lucide="upload-cloud" class="w-3 h-3"></i>
                                         </a>
+                                    @elseif($tx->status === 'waiting_verification')
+                                        <a href="{{ route('ai.payment.pending', ['invoice' => $tx->invoice_number]) }}" class="text-[10px] text-blue-600 font-bold hover:underline">Lihat Detail</a>
                                     @elseif($tx->status === 'paid')
                                         <span class="text-[10px] text-slate-400 italic">Terbayar</span>
                                     @else

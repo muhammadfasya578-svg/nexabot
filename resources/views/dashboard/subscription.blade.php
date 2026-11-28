@@ -104,106 +104,123 @@
 
         {{-- Package Grid Section --}}
         <div class="space-y-12">
-            {{-- Platform Plans --}}
-            <div class="space-y-6">
-                <div>
-                    <h3 class="text-lg font-extrabold text-slate-800 tracking-tight">Pilih Paket Langganan Utama</h3>
-                    <p class="text-xs text-slate-400 mt-1 font-medium">Pilih paket platform yang sesuai dengan skala bisnis Anda.</p>
-                </div>
-
-                @php
-                    $entitlementService = app(\App\Services\EntitlementService::class);
-                @endphp
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    @foreach($packages as $pkg)
-                        @php
-                            $formatted = $entitlementService->formatUiFeatures($pkg);
-                            $features = $formatted['included'];
-                            $notIncluded = $formatted['excluded'];
-
-                            $isCurrentPkg = $subscription && $subscription->package_id === $pkg->id;
-                            $cardStyle = 'border-slate-100 hover:border-slate-200';
-                            if ($isCurrentPkg && $isSubscriptionActive) {
-                                $cardStyle = 'border-emerald-500 ring-4 ring-emerald-500/10';
-                            } elseif ($pkg->is_popular) {
-                                $cardStyle = 'border-emerald-200 ring-2 ring-emerald-500/10';
-                            }
-                        @endphp
-
-                        <div class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-full min-h-[460px] transition-all duration-300 hover:shadow-lg {{ $cardStyle }}">
-                            <div class="flex-1 flex flex-col">
-                                <div class="flex flex-wrap gap-1.5 mb-3">
-                                    @if($isCurrentPkg && $isSubscriptionActive)
-                                        <span class="bg-emerald-500 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Aktif</span>
-                                    @endif
-                                    @if($pkg->is_popular)
-                                        <span class="bg-indigo-600 text-white text-[9px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Popular</span>
-                                    @endif
-                                </div>
-
-                                <h4 class="text-base font-extrabold text-slate-900">{{ $pkg->name }}</h4>
-                                <p class="text-xs text-slate-400 font-medium mt-1 leading-relaxed">{{ $pkg->description }}</p>
-
-                                <div class="mt-4 mb-4">
-                                    @if(!empty($pkg->original_price) && $pkg->original_price > $pkg->price)
-                                        <div class="text-xs line-through text-slate-400 font-medium">Rp {{ number_format($pkg->original_price, 0, ',', '.') }}/bulan</div>
-                                    @endif
-                                    @if($pkg->is_enterprise)
-                                        <span class="text-2xl font-extrabold text-slate-900">Custom</span>
-                                    @elseif((int) $pkg->price === 0)
-                                        <span class="text-2xl font-extrabold text-slate-900">Gratis</span>
-                                        <span class="text-xs text-slate-400 font-medium">/ bulan</span>
-                                    @else
-                                        <span class="text-2xl font-extrabold text-slate-900">Rp {{ number_format($pkg->price, 0, ',', '.') }}</span>
-                                        <span class="text-xs text-slate-400 font-medium">/ bulan</span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="space-y-4 pt-4 border-t border-slate-50">
-                                <ul class="space-y-2 text-xs text-slate-500 font-medium">
-                                    @foreach($features as $feat)
-                                        <li class="flex items-start gap-2">
-                                            <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i>
-                                            <span>{{ $feat }}</span>
-                                        </li>
-                                    @endforeach
-
-                                    @foreach($notIncluded as $feat)
-                                        <li class="flex items-start gap-2 text-slate-400 line-through opacity-60">
-                                            <i data-lucide="x" class="w-3.5 h-3.5 text-slate-300 shrink-0 mt-0.5"></i>
-                                            <span>{{ $feat }}</span>
-                                        </li>
-                                    @endforeach
-                                </ul>
-
-                                @if($pkg->is_enterprise || ((int) $pkg->price === 0 && $pkg->slug !== 'basic'))
-                                    @php $salesUrl = $entitlementService->salesWaUrl('Halo NexaBot saya tertarik paket ' . $pkg->name); @endphp
-                                    @if($salesUrl)
-                                        <a href="{{ $salesUrl }}" target="_blank" rel="noopener noreferrer" class="w-full block py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200">
-                                            Hubungi Sales
-                                        </a>
-                                    @else
-                                        <button type="button" disabled class="w-full py-3 px-4 bg-slate-200 text-slate-500 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
-                                            Hubungi kami
-                                        </button>
-                                    @endif
-                                @elseif($isCurrentPkg && $isSubscriptionActive)
-                                    <button type="button" disabled class="w-full py-3 px-4 bg-slate-100 text-slate-400 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
-                                        Paket Aktif Anda
-                                    </button>
-                                @else
-                                    <a href="{{ route('checkout', ['package' => $pkg->slug]) }}" class="w-full block py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200 active:scale-[0.98] shadow-md shadow-emerald-500/10">
-                                        Pilih Paket
-                                    </a>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
+    {{-- Platform Plans --}}
+    <div class="space-y-6">
+        <div>
+            <h3 class="text-lg font-extrabold text-slate-800 tracking-tight">Pilih Paket Langganan Utama</h3>
+            <p class="text-xs text-slate-400 mt-1 font-medium">Pilih paket platform yang sesuai dengan skala bisnis Anda.</p>
         </div>
+
+        @php
+            $entitlementService = app(\App\Services\EntitlementService::class);
+        @endphp
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-6 items-stretch">
+            @foreach($packages as $pkg)
+                @php
+                    $formatted   = $entitlementService->formatUiFeatures($pkg);
+                    $features    = $formatted['included'];
+                    $notIncluded = $formatted['excluded'];
+
+                    $isCurrentPkg = $subscription && $subscription->package_id === $pkg->id;
+                    $isActiveNow  = $isCurrentPkg && $isSubscriptionActive;
+
+                    $price        = (int) $pkg->price;
+                    $needsSales   = $price === 0 && ($pkg->is_enterprise || $pkg->slug !== 'basic');
+                    $isFree       = $price === 0 && !$needsSales;
+
+                    $cardStyle = 'border-slate-100 hover:border-slate-200';
+                    if ($isActiveNow) {
+                        $cardStyle = 'border-emerald-500 ring-4 ring-emerald-500/10';
+                    } elseif ($pkg->is_popular) {
+                        $cardStyle = 'border-emerald-200 ring-2 ring-emerald-500/10';
+                    }
+                @endphp
+
+                <div class="bg-white border rounded-3xl p-6 shadow-sm flex flex-col h-full min-w-0 transition duration-300 hover:shadow-lg {{ $cardStyle }}">
+
+                    {{-- Header --}}
+                    <div>
+                        <div class="flex flex-wrap gap-1.5 mb-3 min-h-[1.5rem]">
+                            @if($isActiveNow)
+                                <span class="bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Aktif</span>
+                            @endif
+                            @if($pkg->is_popular)
+                                <span class="bg-indigo-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">Popular</span>
+                            @endif
+                        </div>
+
+                        <h4 class="text-lg font-extrabold text-slate-900">{{ $pkg->name }}</h4>
+                        @if($pkg->description)
+                            <p class="text-xs text-slate-400 font-medium mt-1 leading-relaxed">{{ $pkg->description }}</p>
+                        @endif
+
+                        <div class="mt-4 mb-5">
+                            @if(!empty($pkg->original_price) && $pkg->original_price > $price)
+                                <div class="text-xs line-through text-slate-400 font-medium whitespace-nowrap">Rp {{ number_format($pkg->original_price, 0, ',', '.') }}/bulan</div>
+                            @endif
+
+                            @if($needsSales)
+                                <span class="text-2xl font-extrabold text-slate-900">Custom</span>
+                            @elseif($isFree)
+                                <span class="text-2xl font-extrabold text-slate-900">Gratis</span>
+                                <span class="text-xs text-slate-400 font-medium">/ bulan</span>
+                            @else
+                                <div class="flex items-baseline gap-1.5 flex-wrap">
+                                    <span class="text-2xl font-extrabold text-slate-900 whitespace-nowrap">Rp {{ number_format($price, 0, ',', '.') }}</span>
+                                    <span class="text-xs text-slate-400 font-medium whitespace-nowrap">/ bulan</span>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    {{-- Fitur --}}
+                    <div class="flex-1 border-t border-slate-100 pt-4">
+                        <ul class="space-y-2.5 text-xs text-slate-500 font-medium">
+                            @foreach($features as $feat)
+                                <li class="flex items-start gap-2">
+                                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5"></i>
+                                    <span class="min-w-0 break-words">{{ $feat }}</span>
+                                </li>
+                            @endforeach
+
+                            @foreach($notIncluded as $feat)
+                                <li class="flex items-start gap-2 text-slate-400 line-through opacity-60">
+                                    <i data-lucide="x" class="w-3.5 h-3.5 text-slate-300 shrink-0 mt-0.5"></i>
+                                    <span class="min-w-0 break-words">{{ $feat }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+
+                    {{-- Tombol --}}
+                    <div class="pt-6 mt-auto">
+                        @if($needsSales)
+                            @php $salesUrl = $entitlementService->salesWaUrl('Halo NexaBot saya tertarik paket ' . $pkg->name); @endphp
+                            @if($salesUrl)
+                                <a href="{{ $salesUrl }}" target="_blank" rel="noopener noreferrer" class="w-full block py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200">
+                                    Hubungi Sales
+                                </a>
+                            @else
+                                <button type="button" disabled class="w-full py-3 px-4 bg-slate-200 text-slate-500 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
+                                    Hubungi kami
+                                </button>
+                            @endif
+                        @elseif($isActiveNow)
+                            <button type="button" disabled class="w-full py-3 px-4 bg-slate-100 text-slate-400 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
+                                Paket Aktif Anda
+                            </button>
+                        @else
+                            <a href="{{ route('checkout', ['package' => $pkg->slug]) }}" class="w-full block py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200 active:scale-[0.98] shadow-md shadow-emerald-500/10">
+                                Pilih Paket
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
 
     </div>
 @endsection

@@ -38,6 +38,17 @@
         </div>
     </div>
 
+    {{-- Downgrade / Over-Limit Warning --}}
+    @if(!empty($isOverLimit))
+        <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 text-amber-900 text-sm">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+                <p class="font-bold">Melebihi limit paket ({{ $currentUsersCount }} dari {{ $maxUsers }})</p>
+                <p class="text-xs text-amber-800 mt-0.5">Anggota yang sudah aktif tetap dapat mengakses workspace, namun Anda tidak dapat mengundang anggota baru sebelum jumlah anggota sesuai kuota paket.</p>
+            </div>
+        </div>
+    @endif
+
     {{-- Panduan Kolaborasi Tim (User Friendly Guide Card) --}}
     <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm shadow-slate-100/50">
         <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -124,17 +135,16 @@
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-green-500 focus:bg-white rounded-2xl text-sm font-medium transition duration-200 outline-none" />
                     </div>
 
-                    @php $teamMax = app(\App\Services\EntitlementService::class)->limit($workspace->owner, 'team_members_max', 0); @endphp
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Hak Akses / Izin</label>
-                        @if($teamMax < 10)
+                        @if(!$canCustomPermissions)
                             <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-500 leading-relaxed space-y-2">
                                 <p class="flex items-start gap-1.5">
                                     <i data-lucide="info" class="w-4 h-4 text-green-600 shrink-0 mt-0.5"></i>
-                                    <span>Pada paket <strong>Pro</strong>, anggota tim mendapatkan akses penuh ke semua fitur kecuali pengaturan tim.</span>
+                                    <span>Pada paket Anda saat ini, anggota tim mendapatkan akses standar ke semua fitur kecuali pengaturan tim.</span>
                                 </p>
                                 <a href="{{ route('dashboard.subscription') }}" class="inline-flex items-center gap-1 text-xs font-bold text-green-600 hover:text-green-700 transition">
-                                    Upgrade ke Business untuk atur izin kustom <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                    Upgrade paket untuk atur izin kustom <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                                 </a>
                             </div>
                         @else
@@ -225,7 +235,7 @@
                                         @endif
                                     </td>
                                     <td class="py-4 pr-3">
-                                        @if($teamMax < 10)
+                                        @if(!$canCustomPermissions)
                                             <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
                                                 <i data-lucide="check" class="w-3.5 h-3.5 text-green-600"></i>
                                                 Semua Akses
@@ -257,7 +267,7 @@
                                             @endif
 
                                             {{-- Edit Trigger --}}
-                                            @if($teamMax >= 10)
+                                            @if($canCustomPermissions)
                                                 <button onclick="openEditModal({{ json_encode($m) }})" title="Atur Hak Akses"
                                                     class="p-2 text-slate-500 hover:text-green-600 hover:bg-white rounded-xl transition shadow-sm border border-transparent hover:border-slate-100">
                                                     <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -285,8 +295,8 @@
     </div>
 </div>
 
-{{-- Edit Member Modal (Business/Enterprise Only) --}}
-@if(($teamMax ?? 0) >= 10)
+{{-- Edit Member Modal (Custom Permissions Entitlement) --}}
+@if($canCustomPermissions)
 <div id="edit-member-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm hidden">
     <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden border border-slate-100 shadow-2xl animate-scaleIn">
         <div class="px-6 py-5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">

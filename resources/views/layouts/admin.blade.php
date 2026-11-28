@@ -453,10 +453,10 @@
     <div x-show="mobileSidebarOpen" x-cloak class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden"
         @click="mobileSidebarOpen = false"></div>
 
-    <div class="min-h-screen flex">
+    <div class="min-h-screen flex lg:h-screen lg:overflow-hidden">
         {{-- Sidebar Panel --}}
         <aside :class="[sidebarCollapsed ? 'w-20' : 'w-72', mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0']"
-            class="fixed inset-y-0 left-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800/50 flex flex-col z-50 transform -translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:shrink-0 transition-all duration-300 ease-in-out"
+            class="fixed inset-y-0 left-0 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800/50 flex flex-col z-50 transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 transition-all duration-300 ease-in-out"
             x-show="true">
 
             {{-- Sidebar Logo Header --}}
@@ -481,209 +481,65 @@
                     <i data-lucide="chevron-left" class="w-4 h-4" x-show="!sidebarCollapsed"></i>
                 </button>
             </div> {{-- Menu Navigation --}}
+            @php $adminUser = auth('admin')->user(); @endphp
             <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-6">
-                @if(auth()->user()->can('dashboard.view') || auth()->user()->can('client.view') || auth()->user()->can('billing.view') || auth()->user()->can('subscription.view') || auth()->user()->can('invoice.view') || auth()->user()->can('payment.view'))
+                @if($adminUser?->can('dashboard.view') || $adminUser?->can('client.view') || $adminUser?->can('billing.view'))
                     <div>
                         <span x-show="!sidebarCollapsed"
                             class="px-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-3">Utama</span>
                         <div class="space-y-1">
-                            @can('dashboard.view')
+                            @if($adminUser?->can('dashboard.view'))
                                 <a href="{{ route('admin.index') }}"
                                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.index') ? 'sidebar-active' : 'sidebar-inactive' }}">
                                     <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Overview</span>
                                 </a>
-                            @endcan
+                            @endif
 
-                            @can('client.view')
+                            @if($adminUser?->can('client.view'))
                                 <a href="{{ route('admin.clients') }}"
                                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.clients*') ? 'sidebar-active' : 'sidebar-inactive' }}">
                                     <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Client Management</span>
                                 </a>
-                            @endcan
+                            @endif
 
-                            @can('subscription.view')
-                                <a href="{{ route('admin.plans.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.plans*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Subscription Plans</span>
-                                </a>
-                                <a href="{{ route('admin.subscriptions.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.subscriptions*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Subscriptions</span>
-                                </a>
-                                <a href="{{ route('admin.ai-packages.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.ai-packages*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-purple-500"></i>
-                                    <span x-show="!sidebarCollapsed" class="flex items-center gap-2">
-                                        AI Packages
-                                        <span class="px-1 py-0.5 bg-purple-50 text-purple-600 border border-purple-100 text-[8px] font-extrabold rounded uppercase tracking-wider" x-show="!sidebarCollapsed">NEW</span>
-                                    </span>
-                                </a>
-                            @endcan
-
-                            @can('invoice.view')
-                                <a href="{{ route('admin.invoices.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.invoices*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Invoices</span>
-                                </a>
-                            @endcan
-
-                            @can('payment.view')
-                                <a href="{{ route('admin.payments.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.payments*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Payments</span>
-                                </a>
-                            @endcan
-
-                            @can('billing.view')
+                            @if($adminUser?->can('billing.view'))
                                 <a href="{{ route('admin.billing.index') }}"
                                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.billing*') ? 'sidebar-active' : 'sidebar-inactive' }}">
                                     <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Billing Management</span>
                                 </a>
-                            @endcan
+                            @endif
                         </div>
                     </div>
                 @endif
 
-                @if(auth()->user()->can('ai.view') || auth()->user()->can('partner.view'))
-                    <div>
-                        <span x-show="!sidebarCollapsed"
-                            class="px-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-3">Infrastruktur</span>
-                        <div class="space-y-1">
-                            @can('ai.view')
-                                <a href="{{ route('admin.ai-infra') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.ai-infra') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">AI Infrastructure</span>
-                                </a>
-                            @endcan
-
-                            @can('partner.view')
-                                <a href="{{ route('admin.founding-partners.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.founding-partners*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="handshake" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Founding Partner</span>
-                                </a>
-                            @endcan
-                        </div>
-                    </div>
-                @endif
-
-                @if(auth()->user()->can('ticket.view') || auth()->user()->can('analytics.view'))
-                    <div>
-                        <span x-show="!sidebarCollapsed"
-                            class="px-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-3">Dukungan</span>
-                        <div class="space-y-1">
-                            @can('ticket.view')
-                                <a href="{{ route('admin.support') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.support') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="help-circle" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Support Tickets</span>
-                                </a>
-                            @endcan
-
-                            @can('analytics.view')
-                                <a href="{{ route('admin.analytics') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.analytics') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Platform Stats</span>
-                                </a>
-                            @endcan
-                        </div>
-                    </div>
-                @endif
-
-                @if(auth()->user()->can('cms.view') || auth()->user()->can('blog.view') || auth()->user()->can('announcement.view'))
+                @if($adminUser?->can('cms.view') || $adminUser?->can('blog.view'))
                     <div>
                         <span x-show="!sidebarCollapsed"
                             class="px-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-3">Konten
                             CMS</span>
                         <div class="space-y-1">
-                            @can('cms.view')
-                                <a href="{{ route('admin.cms') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.cms') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="layout-template" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Landing Page</span>
-                                </a>
+                            @if($adminUser?->can('cms.view'))
                                 <a href="{{ route('admin.testimonials.index') }}"
                                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.testimonials*') ? 'sidebar-active' : 'sidebar-inactive' }}">
                                     <i data-lucide="star" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Testimonials</span>
                                 </a>
-                            @endcan
+                            @endif
 
-                            @can('blog.view')
+                            @if($adminUser?->can('blog.view'))
                                 <a href="{{ route('admin.blog.index') }}"
                                     class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.blog.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
                                     <i data-lucide="newspaper" class="w-4 h-4 shrink-0"></i>
                                     <span x-show="!sidebarCollapsed">Blog Articles</span>
                                 </a>
-                            @endcan
-
-                            @can('announcement.view')
-                                <a href="{{ route('admin.announcements') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.announcements') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Announcements</span>
-                                </a>
-                            @endcan
+                            @endif
                         </div>
                     </div>
                 @endif
 
-                @if(auth()->user()->can('user.view') || auth()->user()->can('role.view') || auth()->user()->can('permission.view') || auth()->user()->can('activity.view') || auth()->user()->can('settings.view'))
-                    <div>
-                        <span x-show="!sidebarCollapsed"
-                            class="px-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-3">Sistem</span>
-                        <div class="space-y-1">
-                            @can('user.view')
-                                <a href="{{ route('admin.users') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.users') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">User Management</span>
-                                </a>
-                            @endcan
-
-                            @can('role.view')
-                                <a href="{{ route('admin.roles.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.roles.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="fingerprint" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Role Management</span>
-                                </a>
-                            @endcan
-
-                            @can('permission.view')
-                                <a href="{{ route('admin.permissions.index') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.permissions.*') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Permission Management</span>
-                                </a>
-                            @endcan
-
-                            @can('activity.view')
-                                <a href="{{ route('admin.activities') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.activities') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Activity Log</span>
-                                </a>
-                            @endcan
-
-                            @can('settings.view')
-                                <a href="{{ route('admin.settings') }}"
-                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm transition duration-200 {{ Request::routeIs('admin.settings') ? 'sidebar-active' : 'sidebar-inactive' }}">
-                                    <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-                                    <span x-show="!sidebarCollapsed">Platform Settings</span>
-                                </a>
-                            @endcan
-                        </div>
-                    </div>
-                @endif
             </nav>
 
             {{-- Sidebar Footer --}}
@@ -699,14 +555,14 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                            {{ auth()->user()->name }}</p>
+                            {{ $adminUser->name }}</p>
                         <p
                             class="text-[9px] font-extrabold text-emerald-600 dark:text-emerald-450 uppercase tracking-widest truncate">
-                            {{ auth()->user()->getRoleNames()->first() ?? 'User' }}</p>
+                            {{ $adminUser->getRoleNames()->first() ?? 'User' }}</p>
                     </div>
                 </div>
 
-                <form action="{{ route('logout') }}" method="POST" class="mt-3">
+                <form action="{{ route('admin.logout') }}" method="POST" class="mt-3">
                     @csrf
                     <button type="submit"
                         class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-450 rounded-xl font-bold text-xs transition duration-200 cursor-pointer">
@@ -718,7 +574,7 @@
         </aside>
 
         {{-- Main Panel Workspace --}}
-        <div class="flex-1 flex flex-col min-w-0 lg:overflow-hidden lg:h-screen h-auto">
+        <div class="flex-1 flex flex-col min-w-0 lg:overflow-hidden lg:h-screen">
 
             {{-- Top Navbar --}}
             <header
@@ -856,22 +712,11 @@
                             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                             x-transition:leave-end="opacity-0 translate-y-1 scale-95"
                             class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl z-50 py-1.5 overflow-hidden">
-                            <a href="{{ route('admin.settings') }}"
-                                class="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-                                <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
-                                <span>Profil Saya</span>
-                            </a>
-                            <a href="{{ route('admin.settings') }}"
-                                class="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-                                <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
-                                <span>Pengaturan</span>
-                            </a>
-                            <a href="{{ route('admin.activities') }}"
-                                class="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition border-b border-slate-50 dark:border-slate-800">
-                                <i data-lucide="history" class="w-4 h-4 text-slate-400"></i>
-                                <span>Aktivitas</span>
-                            </a>
-                            <form action="{{ route('logout') }}" method="POST">
+                            <div class="px-4 py-2.5 border-b border-slate-50 dark:border-slate-800">
+                                <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{{ $adminUser?->name ?? 'Admin' }}</p>
+                                <p class="text-[10px] text-slate-400 truncate">{{ $adminUser?->email }}</p>
+                            </div>
+                            <form action="{{ route('admin.logout') }}" method="POST">
                                 @csrf
                                 <button type="submit"
                                     class="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-rose-50 dark:hover:bg-rose-950/20 text-xs font-semibold text-rose-600 transition text-left cursor-pointer">

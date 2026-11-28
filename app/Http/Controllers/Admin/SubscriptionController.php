@@ -9,10 +9,15 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Package;
+use App\Models\User;
 use App\Models\ActivityLog;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SubscriptionController extends Controller
 {
@@ -54,37 +59,51 @@ class SubscriptionController extends Controller
     public function create()
     {
         $clients = Client::whereNotIn('id', function($q) {
-            $q->select('client_id')->from('subscriptions')->whereIn('status', ['Active', 'Trial']);
+            $q->select('client_id')->from('subscriptions')->whereIn('status', ['active', 'trial']);
         })->get();
         
         $plans = SubscriptionPlan::where('status', 'active')->get();
+        $packages = Package::where('status', 'active')->orderBy('sort_order')->get();
+        $users = User::orderBy('name')->get(['id', 'name', 'email']);
         
-        return view('admin.subscriptions.create', compact('clients', 'plans'));
+        return view('admin.subscriptions.create', compact('clients', 'plans', 'packages', 'users'));
     }
 
     public function store(StoreSubscriptionRequest $request)
     {
         $data = $request->validated();
         
-        // Add default values for original subscriptions table fields if they exist
         $client = Client::findOrFail($data['client_id']);
         $plan = SubscriptionPlan::findOrFail($data['plan_id']);
 
-        $defaultUserId = auth()->id() ?? (\App\Models\User::first()->id ?? 1);
-        $defaultPackageId = \DB::table('packages')->first()->id ?? 1;
+        $targetUserId = $data['user_id'] ?? User::where('email', $client->email)->value('id');
+        if (!$targetUserId) {
+            throw ValidationException::withMessages([
+                'user_id' => 'User target tidak ditemukan dari email client; silakan pilih user secara manual.',
+            ]);
+        }
+
+        $targetPackageId = $data['package_id'] ?? $this->resolvePackageIdFromPlan($plan);
+        if (!$targetPackageId) {
+            throw ValidationException::withMessages([
+                'package_id' => 'Package tidak dapat dipetakan dari plan ini; silakan pilih package secara manual.',
+            ]);
+        }
+
+        $status = strtolower($data['status']);
 
         $subscription = Subscription::create([
             'client_id' => $data['client_id'],
             'plan_id' => $data['plan_id'],
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'],
-            'status' => $data['status'],
+            'status' => $status,
             'auto_renew' => $request->boolean('auto_renew'),
             // backward compatibility fields:
             'started_at' => $data['start_date'],
             'expired_at' => $data['end_date'],
-            'user_id' => $defaultUserId,
-            'package_id' => $defaultPackageId,
+            'user_id' => $targetUserId,
+            'package_id' => $targetPackageId,
         ]);
 
         // Link client to this subscription
@@ -104,9 +123,11 @@ class SubscriptionController extends Controller
             'due_date' => now()->addDays(7),
         ]);
 
+        $adminId = Auth::guard('admin')->id();
+
         // Log Invoice creation
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Buat Invoice',
             'model_type' => Invoice::class,
             'model_id' => $invoice->id,
@@ -115,15 +136,46 @@ class SubscriptionController extends Controller
 
         // Log Subscription creation
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Buat Subscription',
             'model_type' => Subscription::class,
             'model_id' => $subscription->id,
             'changes' => $subscription->toArray(),
         ]);
 
+        AuditLogger::logSystem('Buat Subscription #' . $subscription->id, 'admin_subscription', [
+            'subscription_id' => $subscription->id,
+            'user_id' => $targetUserId,
+            'package_id' => $targetPackageId,
+            'plan_id' => $plan->id,
+            'status' => $status,
+        ], $adminId);
+
         return redirect()->route('admin.subscriptions.index')
             ->with('success', 'Subscription berhasil dibuat dan Invoice otomatis ditagihkan!');
+    }
+
+    private function resolvePackageIdFromPlan(SubscriptionPlan $plan): ?int
+    {
+        $direct = Package::where('slug', $plan->slug)->value('id');
+        if ($direct) {
+            return (int) $direct;
+        }
+
+        $aliases = [
+            'basic-free' => 'basic',
+            'pro-monthly' => 'pro',
+            'business-yearly' => 'business',
+        ];
+
+        $aliasSlug = $aliases[$plan->slug] ?? null;
+        if (!$aliasSlug) {
+            return null;
+        }
+
+        $mapped = Package::where('slug', $aliasSlug)->value('id');
+
+        return $mapped ? (int) $mapped : null;
     }
 
     public function show(Subscription $subscription)
@@ -147,25 +199,36 @@ class SubscriptionController extends Controller
     public function update(UpdateSubscriptionRequest $request, Subscription $subscription)
     {
         $data = $request->validated();
-        
+        $oldStatus = $subscription->status;
+        $oldPlanId = $subscription->plan_id;
+        $status = strtolower($data['status']);
+
         $subscription->update([
             'plan_id' => $data['plan_id'],
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'],
-            'status' => $data['status'],
+            'status' => $status,
             'auto_renew' => $request->boolean('auto_renew'),
             // backward compatibility:
             'started_at' => $data['start_date'],
             'expired_at' => $data['end_date'],
         ]);
 
+        $adminId = Auth::guard('admin')->id();
+
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Edit Subscription',
             'model_type' => Subscription::class,
             'model_id' => $subscription->id,
             'changes' => $subscription->toArray(),
         ]);
+
+        AuditLogger::logSystem('Edit Subscription #' . $subscription->id, 'admin_subscription', [
+            'subscription_id' => $subscription->id,
+            'old' => ['status' => $oldStatus, 'plan_id' => $oldPlanId],
+            'new' => ['status' => $status, 'plan_id' => $data['plan_id']],
+        ], $adminId);
 
         return redirect()->route('admin.subscriptions.index')
             ->with('success', 'Subscription berhasil diperbarui!');
@@ -177,37 +240,61 @@ class SubscriptionController extends Controller
             'reason' => 'required|string|max:500'
         ]);
 
-        $subscription->update(['status' => 'Suspended']);
+        $oldStatus = $subscription->status;
+        $subscription->update(['status' => 'suspended']);
+        $adminId = Auth::guard('admin')->id();
 
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Suspend Subscription',
             'model_type' => Subscription::class,
             'model_id' => $subscription->id,
             'changes' => ['reason' => $request->reason],
         ]);
 
+        AuditLogger::logSystem('Suspend Subscription #' . $subscription->id, 'admin_subscription', [
+            'subscription_id' => $subscription->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => 'suspended', 'reason' => $request->reason],
+        ], $adminId);
+
         return redirect()->back()->with('success', 'Subscription berhasil ditangguhkan!');
     }
 
     public function activate(Subscription $subscription)
     {
-        $subscription->update(['status' => 'Active']);
+        $oldStatus = $subscription->status;
+        $subscription->update(['status' => 'active']);
+        $adminId = Auth::guard('admin')->id();
 
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Activate Subscription',
             'model_type' => Subscription::class,
             'model_id' => $subscription->id,
-            'changes' => ['status' => 'Active'],
+            'changes' => ['status' => 'active'],
         ]);
+
+        AuditLogger::logSystem('Activate Subscription #' . $subscription->id, 'admin_subscription', [
+            'subscription_id' => $subscription->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => 'active'],
+        ], $adminId);
 
         return redirect()->back()->with('success', 'Subscription berhasil diaktifkan kembali!');
     }
 
     public function destroy(Subscription $subscription)
     {
+        $subId = $subscription->id;
+        $subData = ['user_id' => $subscription->user_id, 'package_id' => $subscription->package_id, 'status' => $subscription->status];
         $subscription->delete();
+
+        AuditLogger::logSystem('Hapus Subscription #' . $subId, 'admin_subscription', [
+            'subscription_id' => $subId,
+            'deleted' => $subData,
+        ], Auth::guard('admin')->id());
+
         return redirect()->route('admin.subscriptions.index')
             ->with('success', 'Subscription berhasil dihapus!');
     }

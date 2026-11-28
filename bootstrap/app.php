@@ -28,7 +28,18 @@ return Application::configure(basePath: $basePath)
         // Trust all proxies (Docker / Nginx reverse proxy)
         $middleware->trustProxies(at: '*');
 
+        $middleware->web(prepend: [
+            \App\Http\Middleware\AdminSessionMiddleware::class,
+        ]);
+
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
+            return $request->is('admin', 'admin/*')
+                ? route('admin.login')
+                : route('login');
+        });
+
         $middleware->alias([
+            'admin.auth' => \App\Http\Middleware\EnsureAdminAuth::class,
             'verified' => \App\Http\Middleware\EnforceEmailVerification::class,
             'active.subscription' => \App\Http\Middleware\ActiveSubscription::class,
             'check.feature' => \App\Http\Middleware\CheckFeature::class,
@@ -39,9 +50,6 @@ return Application::configure(basePath: $basePath)
             'check.ai.subscription' => \App\Http\Middleware\CheckAiSubscription::class,
         ]);
         $middleware->validateCsrfTokens(except: [
-            'api/tripay/callback',
-            'api/midtrans/callback',
-            'api/doku/callback',
             'api/whatsapp/webhook',
         ]);
     })

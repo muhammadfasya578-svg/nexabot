@@ -192,7 +192,7 @@ class PackageSeeder extends Seeder
             [
                 'name' => 'Enterprise',
                 'slug' => 'enterprise',
-                'price' => 0,
+                'price' => 569000,
                 'original_price' => null,
                 'description' => 'Kapasitas tinggi untuk skala korporasi dengan dedicated support.',
                 'ui_features' => [
@@ -206,7 +206,7 @@ class PackageSeeder extends Seeder
                 ],
                 'status' => 'active',
                 'is_popular' => false,
-                'is_enterprise' => true,
+                'is_enterprise' => false,
                 'is_active' => true,
                 'sort_order' => 4,
                 'duration_days' => 30,
@@ -293,6 +293,14 @@ class PackageSeeder extends Seeder
 
         $knownSlugs = array_column($packages, 'slug');
         Package::whereNotIn('slug', $knownSlugs)->update([
+            'status' => 'inactive',
+            'is_active' => false,
+        ]);
+
+        // Ensure legacy starter row (aliased to basic) has price 0 and remains inactive
+        Package::where('slug', 'starter')->update([
+            'price' => 0,
+            'original_price' => null,
             'status' => 'inactive',
             'is_active' => false,
         ]);

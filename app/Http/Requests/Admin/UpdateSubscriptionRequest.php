@@ -17,7 +17,7 @@ class UpdateSubscriptionRequest extends FormRequest
             'plan_id' => ['required', 'exists:subscription_plans,id'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'status' => ['required', 'string', 'in:Trial,Active,Expired,Cancelled,Suspended'],
+            'status' => ['required', 'string', 'in:trial,active,expired,cancelled,suspended'],
             'auto_renew' => ['nullable', 'boolean'],
         ];
     }
