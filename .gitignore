@@ -30,3 +30,13 @@ Homestead.yaml
 Thumbs.db
 /scratch/
 /storage/*.php
+/.docker/
+/.kilo/
+/.env.docker
+/.env.example
+/.npmrc
+/anti-slop/
+/docs/
+/AGENTS.md
+/DESIGN.md
+/DOKUMENTASI_APLIKASI.*
