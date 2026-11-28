@@ -16,25 +16,33 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        $adminPassword = env('ADMIN_SEED_PASSWORD');
+        if (app()->environment('production') && empty($adminPassword)) {
+            throw new \RuntimeException('ADMIN_SEED_PASSWORD wajib diisi di environment production.');
+        }
+
+        $adminSeedPassword = $adminPassword ?: Str::random(24);
+        $clientSeedPassword = env('CLIENT_SEED_PASSWORD') ?: Str::random(24);
+
         $users = [
             [
                 'name' => 'Super Administrator',
                 'email' => 'admin@nexabot.click',
-                'password' => 'password',
+                'password' => $adminSeedPassword,
                 'role' => 'Super Admin',
                 'phone' => '081234567890',
             ],
             [
                 'name' => 'Admin Nexabot',
                 'email' => 'admin@nexabot.com',
-                'password' => 'password',
+                'password' => $adminSeedPassword,
                 'role' => 'Admin',
                 'phone' => '081234567891',
             ],
             [
                 'name' => 'Demo User',
                 'email' => 'user@nexabot.com',
-                'password' => 'password',
+                'password' => $clientSeedPassword,
                 'role' => 'Client',
                 'phone' => '081234567892',
             ],

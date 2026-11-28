@@ -15,10 +15,12 @@ class StoreSubscriptionRequest extends FormRequest
     {
         return [
             'client_id' => ['required', 'exists:clients,id'],
+            'user_id' => ['nullable', 'exists:users,id'],
             'plan_id' => ['required', 'exists:subscription_plans,id'],
+            'package_id' => ['nullable', 'exists:packages,id'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'status' => ['required', 'string', 'in:Trial,Active,Expired,Cancelled,Suspended'],
+            'status' => ['required', 'string', 'in:trial,active,expired,cancelled,suspended'],
             'auto_renew' => ['nullable', 'boolean'],
         ];
     }

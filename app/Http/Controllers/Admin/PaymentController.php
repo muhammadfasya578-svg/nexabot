@@ -8,7 +8,9 @@ use App\Models\Payment;
 use App\Models\Invoice;
 use App\Models\Client;
 use App\Models\ActivityLog;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Response;
 
 class PaymentController extends Controller
@@ -60,24 +62,31 @@ class PaymentController extends Controller
                 'paid_at' => $payment->paid_at ?? now(),
             ]);
 
-            // Extend subscription if it's connected
+            // Extend subscription from expired_at if still active
             if ($invoice->subscription) {
                 $sub = $invoice->subscription;
                 $plan = $sub->plan;
                 $days = ($plan && $plan->billing_cycle === 'yearly') ? 365 : 30;
-                $currentEnd = $sub->end_date ?? now();
-                if ($currentEnd->isPast()) {
-                    $currentEnd = now();
+                $baseDate = $sub->expired_at ?? $sub->end_date ?? now();
+                if ($baseDate->isPast()) {
+                    $baseDate = now();
                 }
-                $newEnd = $currentEnd->addDays($days);
+                $newEnd = $baseDate->copy()->addDays($days);
                 
                 $sub->update([
-                    'status' => 'Active',
+                    'status' => 'active',
                     'end_date' => $newEnd,
-                    'expired_at' => $newEnd, // backward compatibility
+                    'expired_at' => $newEnd,
                 ]);
             }
         }
+
+        AuditLogger::logSystem('Catat Payment #' . $payment->id, 'admin_payment', [
+            'payment_id' => $payment->id,
+            'invoice_id' => $payment->invoice_id,
+            'amount' => $payment->amount,
+            'status' => $payment->status,
+        ], Auth::guard('admin')->id());
 
         return redirect()->back()->with('success', 'Pembayaran berhasil dicatat!');
     }

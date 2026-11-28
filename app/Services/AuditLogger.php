@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class AuditLogger
 {
@@ -29,6 +30,11 @@ class AuditLogger
         // Resolve user
         $userId = $userId ?? session('original_user_id') ?? Auth::id();
         if (!$userId) {
+            Log::warning('AuditLogger skipped: missing user context', [
+                'category' => $category,
+                'activity' => $activity,
+                'workspace_id' => $workspaceId,
+            ]);
             return null; // Skip if no user context
         }
 
@@ -45,6 +51,11 @@ class AuditLogger
         }
 
         if (!$workspaceId) {
+            Log::warning('AuditLogger skipped: missing workspace context', [
+                'category' => $category,
+                'activity' => $activity,
+                'user_id' => $userId,
+            ]);
             return null; // Skip if no workspace context
         }
 
@@ -55,6 +66,30 @@ class AuditLogger
 
         return AuditLog::create([
             'workspace_id' => $workspaceId,
+            'user_id' => $userId,
+            'category' => $category,
+            'activity' => $activity,
+            'detail' => $detail,
+            'ip_address' => request()->ip(),
+            'device' => request()->userAgent() ? substr(request()->userAgent(), 0, 255) : null,
+        ]);
+    }
+
+    /**
+     * Log system/admin authentication events without requiring a tenant workspace.
+     */
+    public static function logSystem(
+        string $activity,
+        string $category,
+        $detail = null,
+        ?int $userId = null
+    ): AuditLog {
+        if (is_array($detail) || is_object($detail)) {
+            $detail = json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        }
+
+        return AuditLog::create([
+            'workspace_id' => null,
             'user_id' => $userId,
             'category' => $category,
             'activity' => $activity,

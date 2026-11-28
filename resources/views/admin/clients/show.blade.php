@@ -51,6 +51,12 @@
         </div>
     @endif
 
+    @if(!empty($hasDuplicateEmailUsers))
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-900/50 p-4 text-xs font-bold text-amber-800 dark:text-amber-300 shadow-sm">
+            Peringatan: Ditemukan {{ $duplicateEmailUsersCount }} akun User dengan email {{ $client->email }}. Pencocokan menggunakan user pertama; harap verifikasi data user terkait.
+        </div>
+    @endif
+
     {{-- Quick Profile Card --}}
     <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm">
         <div class="flex flex-col md:flex-row items-center gap-6">

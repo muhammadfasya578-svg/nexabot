@@ -19,6 +19,22 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, HasRoles;
 
+    public const ADMIN_ROLES = [
+        'Super Admin',
+        'Admin',
+        'Developer',
+        'Support',
+        'Finance',
+        'Marketing',
+    ];
+
+    protected string $guard_name = 'web';
+
+    public function isAdminUser(): bool
+    {
+        return $this->hasAnyRole(self::ADMIN_ROLES);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -511,7 +527,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAiVisionLimitReached(): bool
     {
         $entitlements = app(\App\Services\EntitlementService::class);
-        if ($entitlements->plan($this)?->is_enterprise) {
+        if ($entitlements->isFullEntitlementPackage($entitlements->plan($this))) {
             return false;
         }
 

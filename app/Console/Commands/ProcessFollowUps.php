@@ -9,8 +9,10 @@ use App\Models\FollowUpLog;
 use App\Models\Contact;
 use App\Models\Message;
 use App\Services\AI\FollowUpEngine;
+use App\Services\EntitlementService;
 use App\Services\MessageService;
 use App\Services\EvolutionApiService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -22,6 +24,7 @@ class ProcessFollowUps extends Command
     protected FollowUpEngine $engine;
     protected MessageService $messageService;
     protected EvolutionApiService $evolutionService;
+    protected array $userEntitlementsCache = [];
 
     public function __construct(
         FollowUpEngine $engine,
@@ -34,8 +37,30 @@ class ProcessFollowUps extends Command
         $this->evolutionService = $evolutionService;
     }
 
+    protected function resolveUserEntitlements(\App\Models\User $user): array
+    {
+        if (isset($this->userEntitlementsCache[$user->id])) {
+            return $this->userEntitlementsCache[$user->id];
+        }
+
+        $entitlements = app(EntitlementService::class);
+        $packageSlug = $entitlements->plan($user)?->slug ?? 'default';
+        $isProOrHigher = $entitlements->can($user, 'broadcast_enabled');
+        $adaptiveAllowed = $entitlements->can($user, 'followup_adaptive_ai');
+
+        return $this->userEntitlementsCache[$user->id] = [
+            'package_slug' => $packageSlug,
+            'enabled' => $entitlements->can($user, 'followup_enabled'),
+            'campaigns_max' => $entitlements->limit($user, 'followup_campaigns_max', 0),
+            'steps_max' => $entitlements->limit($user, 'followup_steps_max', 1),
+            'delay_fixed' => !$isProOrHigher,
+            'max_cycles' => $adaptiveAllowed ? 999999 : ($isProOrHigher ? 3 : 1),
+        ];
+    }
+
     public function handle()
     {
+        $this->userEntitlementsCache = [];
         $this->info('Starting AI Follow Up processing...');
 
         // 1. Check if any active customers have replied
@@ -98,33 +123,54 @@ class ProcessFollowUps extends Command
             $this->line("--------------------------------------------------");
             $this->info("Processing Campaign: '{$campaign->name}' (ID: {$campaign->id}) owned by User: '{$user->name}' (ID: {$user->id})");
 
-            // Enforce plan limit for campaigns count
-            $subscription = $user->activeSubscription();
-            $packageSlug = $subscription?->package?->slug ?? 'default';
-            $campaignLimit = config("package_features.{$packageSlug}.follow_up_campaigns_max", 0);
+            // Enforce plan limit for campaigns count (EntitlementService)
+            $ent = $this->resolveUserEntitlements($user);
+            $packageSlug = $ent['package_slug'];
+            $campaignLimit = $ent['campaigns_max'];
 
-            // Get user's active campaigns ordered by creation
-            $userCampaigns = FollowUpCampaign::where('user_id', $user->id)
-                ->where('is_active', true)
-                ->orderBy('created_at', 'asc')
-                ->pluck('id')
-                ->toArray();
-
-            // If campaign is outside limit, skip it
-            if (array_search($campaign->id, $userCampaigns) >= $campaignLimit) {
-                $this->warn("Campaign #{$campaign->id} exceeds subscription limit ({$campaignLimit}) for package '{$packageSlug}'. Skipping.");
+            if (!$ent['enabled'] || $campaignLimit <= 0) {
+                Log::warning('ProcessFollowUps: skipping campaign enrollment, follow-up disabled or limit 0', [
+                    'campaign_id' => $campaign->id,
+                    'user_id' => $user->id,
+                    'follow_up_customer_id' => null,
+                    'reason' => 'package_followup_disabled',
+                ]);
+                $this->warn("Campaign #{$campaign->id} disabled for package '{$packageSlug}'. Skipping.");
                 continue;
+            }
+
+            if ($campaignLimit < 999999) {
+                $userCampaigns = FollowUpCampaign::where('user_id', $user->id)
+                    ->where('is_active', true)
+                    ->orderBy('created_at', 'asc')
+                    ->pluck('id')
+                    ->toArray();
+
+                $pos = array_search($campaign->id, $userCampaigns);
+                if ($pos === false || $pos >= $campaignLimit) {
+                    Log::warning('ProcessFollowUps: skipping campaign enrollment, campaign limit exceeded', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => null,
+                        'reason' => 'campaign_limit_exceeded',
+                    ]);
+                    $this->warn("Campaign #{$campaign->id} exceeds subscription limit ({$campaignLimit}) for package '{$packageSlug}'. Skipping.");
+                    continue;
+                }
             }
 
             // Calculate threshold time
             $delayValue = $campaign->delay_value;
             $delayUnit = $campaign->delay_unit;
-            
+
             // Basic plan has a fixed delay of 24 hours
-            if ($packageSlug === 'basic') {
+            if ($ent['delay_fixed']) {
                 $delayValue = 24;
                 $delayUnit = 'hours';
             }
+
+            $enrolledCount = 0;
+            $restartedCount = 0;
 
             $threshold = now();
             if ($delayUnit === 'minutes') {
@@ -200,12 +246,12 @@ class ProcessFollowUps extends Command
                     $canRestart = false;
                     if (($campaign->follow_up_mode ?? 'once') === 'continuous' && $alreadyEnrolled->status === 'replied') {
                         $maxCycles = $campaign->max_cycles ?? 1;
-                        $packageMaxCycles = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
-                        if ($maxCycles > $packageMaxCycles) {
+                        $packageMaxCycles = $ent['max_cycles'];
+                        if ($packageMaxCycles < 999999 && $maxCycles > $packageMaxCycles) {
                             $maxCycles = $packageMaxCycles;
                         }
 
-                        if ($alreadyEnrolled->cycle_count < $maxCycles) {
+                        if ($maxCycles >= 999999 || $alreadyEnrolled->cycle_count < $maxCycles) {
                             $canRestart = true;
                         }
                     }
@@ -221,6 +267,7 @@ class ProcessFollowUps extends Command
                             'next_follow_up_at' => now(),
                             'status' => 'scheduled',
                         ]);
+                        $restartedCount++;
                         continue;
                     }
 
@@ -266,7 +313,19 @@ class ProcessFollowUps extends Command
                     'description'   => "Lead dipindahkan ke **{$statusName}** secara otomatis (Masuk Campaign)",
                 ]);
 
+                $enrolledCount++;
                 $this->info("    => SUCCESS: Enrolled Contact #{$contact->id} ({$contact->phone_number}) into Campaign '{$campaign->name}'");
+            }
+
+            if ($enrolledCount > 0 || $restartedCount > 0) {
+                Log::info('ProcessFollowUps: campaign enrollment summary', [
+                    'campaign_id' => $campaign->id,
+                    'user_id' => $user->id,
+                    'follow_up_customer_id' => null,
+                    'reason' => 'enrollment_batch_complete',
+                    'enrolled_count' => $enrolledCount,
+                    'restarted_count' => $restartedCount,
+                ]);
             }
         }
     }
@@ -285,251 +344,335 @@ class ProcessFollowUps extends Command
 
         $this->info("Found " . $pending->count() . " pending follow-up(s) ready to send.");
 
-        foreach ($pending as $item) {
-            $campaign = $item->campaign;
-            $contact = $item->contact;
-            $user = $item->user;
-
-            $this->line("  Processing follow-up queue item #{$item->id} for Contact: {$contact->name} (Campaign: '{$campaign->name}')");
-
-            if (!$campaign || !$contact || !$user) {
-                $this->warn("    -> Missing campaign, contact, or user entity. Stopping follow-up.");
-                $item->update([
-                    'status' => 'stopped',
-                    'next_follow_up_at' => null,
+        foreach ($pending as $pendingItem) {
+            $lock = Cache::lock('followup-customer:' . $pendingItem->id, 120);
+            if (!$lock->get()) {
+                Log::info('ProcessFollowUps: skipped customer due to active lock', [
+                    'campaign_id' => $pendingItem->campaign_id,
+                    'user_id' => $pendingItem->user_id,
+                    'follow_up_customer_id' => $pendingItem->id,
+                    'reason' => 'customer_lock_busy',
                 ]);
                 continue;
             }
 
-            // Gating: Package check if follow ups enabled
-            $subscription = $user->activeSubscription();
-            $packageSlug = $subscription?->package?->slug ?? 'default';
-            $enabled = config("package_features.{$packageSlug}.follow_up_enabled", false);
-            if (!$enabled) {
-                $this->warn("    -> Follow-up feature disabled for package '{$packageSlug}'. Stopping follow-up.");
-                $item->update([
-                    'status' => 'stopped',
-                    'next_follow_up_at' => null,
-                ]);
-                continue;
-            }
-
-            // Gating: check if campaign exceeds package limit
-            $campaignLimit = config("package_features.{$packageSlug}.follow_up_campaigns_max", 0);
-            $userCampaigns = FollowUpCampaign::where('user_id', $user->id)
-                ->where('is_active', true)
-                ->orderBy('created_at', 'asc')
-                ->pluck('id')
-                ->toArray();
-
-            if (array_search($campaign->id, $userCampaigns) >= $campaignLimit) {
-                $this->warn("    -> Campaign #{$campaign->id} exceeds subscription limit ({$campaignLimit}) for package '{$packageSlug}'. Skipping execution.");
-                continue;
-            }
-
-            if (!$campaign->is_active) {
-                $this->warn("    -> Campaign is paused/inactive. Skipping.");
-                continue;
-            }
-
-            // Stop Conditions Check
-            // 1. Customer replied? Let's check if there is an inbound message since the last follow up (or since the cycle started/restarted)
-            $sinceTime = $item->last_follow_up_at ?: $item->updated_at;
-            $lastInbound = Message::where('contact_id', $contact->id)
-                ->where('direction', 'inbound')
-                ->where('created_at', '>', $sinceTime)
-                ->exists();
-
-            if ($lastInbound) {
-                $item->update([
-                    'status' => 'replied',
-                    'next_follow_up_at' => null,
-                ]);
-                $this->info("    => Customer replied! Status updated to 'replied'.");
-                continue;
-            }
-
-            // 2. Blocked or Tagged as customer
-            if ($contact->is_blocked) {
-                $this->warn("    -> Contact is blocked. Stopping follow-up.");
-                $item->update([
-                    'status' => 'stopped',
-                    'next_follow_up_at' => null,
-                ]);
-                continue;
-            }
-
-            $hasBuyerTag = $contact->tags()->where(function($q) {
-                $q->where('name', 'like', '%buy%')
-                  ->orWhere('name', 'like', '%customer%')
-                  ->orWhere('name', 'like', '%pelanggan%');
-            })->exists();
-
-            if ($hasBuyerTag) {
-                $item->update([
-                    'status' => 'converted',
-                    'next_follow_up_at' => null,
-                ]);
-                $this->info("    => Customer converted (has buyer tag). Status updated to 'converted'.");
-                continue;
-            }
-
-            // 3. Max follow ups limit check
-            $maxFollowUpLimit = $campaign->max_follow_up;
-            // Enforce plan limits
-            $planMax = config("package_features.{$packageSlug}.follow_up_steps_max", 1);
-            if ($maxFollowUpLimit > $planMax) {
-                $maxFollowUpLimit = $planMax;
-            }
-
-            if ($item->follow_up_count >= $maxFollowUpLimit) {
-                // If in continuous mode and they still have cycles left, they are waiting for a reply to restart.
-                // Do not mark as 'completed' yet. Keep status as 'waiting' so we can still detect replies.
-                $maxCycles = $campaign->max_cycles ?? 1;
-                $packageMaxCycles = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
-                if ($maxCycles > $packageMaxCycles) {
-                    $maxCycles = $packageMaxCycles;
+            try {
+                $item = $pendingItem->fresh();
+                if (!$item || !in_array($item->status, ['waiting', 'scheduled'], true) || !$item->next_follow_up_at || $item->next_follow_up_at->gt(now())) {
+                    Log::info('ProcessFollowUps: skipped customer after lock re-fetch', [
+                        'campaign_id' => $item?->campaign_id ?? $pendingItem->campaign_id,
+                        'user_id' => $item?->user_id ?? $pendingItem->user_id,
+                        'follow_up_customer_id' => $pendingItem->id,
+                        'reason' => 'already_processed_or_rescheduled',
+                    ]);
+                    continue;
                 }
 
-                if (($campaign->follow_up_mode ?? 'once') === 'continuous' && $item->cycle_count < $maxCycles) {
-                    $this->line("    -> Reached max follow-ups for this cycle ({$item->follow_up_count}/{$maxFollowUpLimit}). Waiting for reply to restart next cycle ({$item->cycle_count}/{$maxCycles}).");
-                    $item->update([
-                        'status' => 'waiting',
-                        'next_follow_up_at' => now()->addMinutes(30), // check periodically for replies
+                $campaign = $item->campaign;
+                $contact = $item->contact;
+                $user = $item->user;
+
+                $this->line("  Processing follow-up queue item #{$item->id} for Contact: " . ($contact?->name ?? 'N/A') . " (Campaign: '" . ($campaign?->name ?? 'N/A') . "')");
+
+                if (!$campaign || !$contact || !$user) {
+                    $this->warn("    -> Missing campaign, contact, or user entity. Stopping follow-up.");
+                    Log::warning('ProcessFollowUps: missing entity, stopping customer', [
+                        'campaign_id' => $item->campaign_id,
+                        'user_id' => $item->user_id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'missing_entity',
                     ]);
-                } else {
-                    $this->line("    -> Already reached maximum follow-up count ({$item->follow_up_count}/{$maxFollowUpLimit}) and no cycles remaining. Completing.");
                     $item->update([
-                        'status' => 'completed',
+                        'status' => 'stopped',
                         'next_follow_up_at' => null,
                     ]);
+                    continue;
                 }
-                continue;
-            }
 
-            // All clear! Let's generate and send the follow up message.
-            $nextCount = $item->follow_up_count + 1;
-            
-            // Retrieve previous messages sent under this campaign
-            $previousMessages = FollowUpLog::where('follow_up_customer_id', $item->id)
-                ->orderBy('sent_at', 'asc')
-                ->pluck('message_text')
-                ->toArray();
-
-            // Generate message
-            $this->line("    -> Generating message from AI Engine (Step {$nextCount}/{$maxFollowUpLimit})...");
-            $messageText = $this->engine->generateFollowUpMessage($user, $contact, $campaign, $nextCount, $previousMessages);
-
-            if (empty($messageText)) {
-                $this->error("    -> Failed to generate follow-up message text.");
-                continue;
-            }
-
-            $this->line("    -> Message generated: \"{$messageText}\"");
-
-            // Get device
-            $device = $contact->device;
-            if (!$device || $device->status !== 'connected') {
-                $this->error("    -> WhatsApp Device '{$device->session_name}' is not connected/online. Skipping.");
-                continue;
-            }
-
-            // Send via MessageService
-            $message = $this->messageService->sendMessage($device, $contact, $messageText);
-
-            // Send to WhatsApp API
-            $sent = false;
-            try {
-                $result = $this->evolutionService->sendMessage(
-                    $device->session_name,
-                    $contact->phone_number,
-                    $messageText
-                );
-
-                if (isset($result['success']) && $result['success']) {
-                    $this->messageService->markAsSent($message, $result['waMessageId'] ?? null);
-                    $sent = true;
-                    $this->info("    => Message successfully sent via Evolution API.");
-                } else {
-                    $this->error('    => Evolution API return error: ' . ($result['error'] ?? 'Unknown error'));
+                // Gating: Package check via EntitlementService (cached per user per run)
+                $ent = $this->resolveUserEntitlements($user);
+                $packageSlug = $ent['package_slug'];
+                if (!$ent['enabled']) {
+                    $this->warn("    -> Follow-up feature disabled for package '{$packageSlug}'. Stopping follow-up.");
+                    Log::warning('ProcessFollowUps: package follow-up disabled, stopping customer', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'package_followup_disabled',
+                    ]);
+                    $item->update([
+                        'status' => 'stopped',
+                        'next_follow_up_at' => null,
+                    ]);
+                    continue;
                 }
-            } catch (\Exception $e) {
-                $this->error('    => Evolution API Exception: ' . $e->getMessage());
-            }
 
-            // Create Log
-            FollowUpLog::create([
-                'user_id' => $user->id,
-                'campaign_id' => $campaign->id,
-                'follow_up_customer_id' => $item->id,
-                'contact_id' => $contact->id,
-                'message_text' => $messageText,
-                'sent_at' => now(),
-                'status' => $sent ? 'success' : 'failed',
-            ]);
+                // Gating: check if campaign exceeds package limit (treat 999999 as unlimited)
+                $campaignLimit = $ent['campaigns_max'];
+                if ($campaignLimit <= 0) {
+                    Log::warning('ProcessFollowUps: campaign limit is 0, skipping execution', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'campaign_limit_exceeded',
+                    ]);
+                    continue;
+                }
 
-            if ($sent) {
-                \App\Models\ContactActivity::create([
-                    'contact_id'    => $contact->id,
-                    'user_id'       => $user->id,
-                    'activity_type' => 'followup_sent',
-                    'description'   => "Follow Up terkirim via Campaign **{$campaign->name}**",
+                if ($campaignLimit < 999999) {
+                    $userCampaigns = FollowUpCampaign::where('user_id', $user->id)
+                        ->where('is_active', true)
+                        ->orderBy('created_at', 'asc')
+                        ->pluck('id')
+                        ->toArray();
+
+                    $pos = array_search($campaign->id, $userCampaigns);
+                    if ($pos === false || $pos >= $campaignLimit) {
+                        $this->warn("    -> Campaign #{$campaign->id} exceeds subscription limit ({$campaignLimit}) for package '{$packageSlug}'. Skipping execution.");
+                        Log::warning('ProcessFollowUps: campaign exceeds subscription limit', [
+                            'campaign_id' => $campaign->id,
+                            'user_id' => $user->id,
+                            'follow_up_customer_id' => $item->id,
+                            'reason' => 'campaign_limit_exceeded',
+                        ]);
+                        continue;
+                    }
+                }
+
+                if (!$campaign->is_active) {
+                    $this->warn("    -> Campaign is paused/inactive. Skipping.");
+                    Log::info('ProcessFollowUps: campaign paused/inactive', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'campaign_paused',
+                    ]);
+                    continue;
+                }
+
+                // Stop Conditions Check
+                $sinceTime = $item->last_follow_up_at ?: $item->updated_at;
+                $lastInbound = Message::where('contact_id', $contact->id)
+                    ->where('direction', 'inbound')
+                    ->where('created_at', '>', $sinceTime)
+                    ->exists();
+
+                if ($lastInbound) {
+                    $item->update([
+                        'status' => 'replied',
+                        'next_follow_up_at' => null,
+                    ]);
+                    $this->info("    => Customer replied! Status updated to 'replied'.");
+                    continue;
+                }
+
+                if ($contact->is_blocked) {
+                    $this->warn("    -> Contact is blocked. Stopping follow-up.");
+                    $item->update([
+                        'status' => 'stopped',
+                        'next_follow_up_at' => null,
+                    ]);
+                    continue;
+                }
+
+                $hasBuyerTag = $contact->tags()->where(function($q) {
+                    $q->where('name', 'like', '%buy%')
+                      ->orWhere('name', 'like', '%customer%')
+                      ->orWhere('name', 'like', '%pelanggan%');
+                })->exists();
+
+                if ($hasBuyerTag) {
+                    $item->update([
+                        'status' => 'converted',
+                        'next_follow_up_at' => null,
+                    ]);
+                    $this->info("    => Customer converted (has buyer tag). Status updated to 'converted'.");
+                    continue;
+                }
+
+                // 3. Max follow ups limit check (treat 999999 as unlimited)
+                $maxFollowUpLimit = $campaign->max_follow_up;
+                $planMax = $ent['steps_max'];
+                if ($planMax < 999999 && $maxFollowUpLimit > $planMax) {
+                    $maxFollowUpLimit = $planMax;
+                }
+
+                if ($maxFollowUpLimit < 999999 && $item->follow_up_count >= $maxFollowUpLimit) {
+                    $maxCycles = $campaign->max_cycles ?? 1;
+                    $packageMaxCycles = $ent['max_cycles'];
+                    if ($packageMaxCycles < 999999 && $maxCycles > $packageMaxCycles) {
+                        $maxCycles = $packageMaxCycles;
+                    }
+
+                    Log::info('ProcessFollowUps: follow-up step limit reached', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'step_limit_reached',
+                    ]);
+
+                    if (($campaign->follow_up_mode ?? 'once') === 'continuous' && ($maxCycles >= 999999 || $item->cycle_count < $maxCycles)) {
+                        $this->line("    -> Reached max follow-ups for this cycle ({$item->follow_up_count}/{$maxFollowUpLimit}). Waiting for reply to restart next cycle ({$item->cycle_count}/{$maxCycles}).");
+                        $item->update([
+                            'status' => 'waiting',
+                            'next_follow_up_at' => now()->addMinutes(30),
+                        ]);
+                    } else {
+                        $this->line("    -> Already reached maximum follow-up count ({$item->follow_up_count}/{$maxFollowUpLimit}) and no cycles remaining. Completing.");
+                        $item->update([
+                            'status' => 'completed',
+                            'next_follow_up_at' => null,
+                        ]);
+                    }
+                    continue;
+                }
+
+                // All clear! Let's generate and send the follow up message.
+                $nextCount = $item->follow_up_count + 1;
+
+                $previousMessages = FollowUpLog::where('follow_up_customer_id', $item->id)
+                    ->orderBy('sent_at', 'asc')
+                    ->pluck('message_text')
+                    ->toArray();
+
+                $this->line("    -> Generating message from AI Engine (Step {$nextCount}/{$maxFollowUpLimit})...");
+                $messageText = $this->engine->generateFollowUpMessage($user, $contact, $campaign, $nextCount, $previousMessages);
+
+                if (empty($messageText)) {
+                    $this->error("    -> Failed to generate follow-up message text.");
+                    Log::warning('ProcessFollowUps: empty generated message', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'empty_generated_message',
+                    ]);
+                    continue;
+                }
+
+                // Get device
+                $device = $contact->device;
+                if (!$device || $device->status !== 'connected') {
+                    $this->error("    -> WhatsApp Device is not connected/online. Skipping.");
+                    Log::warning('ProcessFollowUps: device missing or not connected', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => !$device ? 'device_not_found' : 'device_not_connected',
+                    ]);
+                    continue;
+                }
+
+                // Send via MessageService
+                $message = $this->messageService->sendMessage($device, $contact, $messageText);
+
+                // Send to WhatsApp API
+                $sent = false;
+                try {
+                    $recipient = $contact->whatsappRecipient() ?: $contact->phone_number;
+                    $result = $this->evolutionService->sendMessage(
+                        $device->session_name,
+                        $recipient,
+                        $messageText
+                    );
+
+                    if (isset($result['success']) && $result['success']) {
+                        $this->messageService->markAsSent($message, $result['waMessageId'] ?? null);
+                        $sent = true;
+                        $this->info("    => Message successfully sent via Evolution API.");
+                    } else {
+                        $this->error('    => Evolution API return error: ' . ($result['error'] ?? 'Unknown error'));
+                        Log::warning('ProcessFollowUps: Evolution API send failed', [
+                            'campaign_id' => $campaign->id,
+                            'user_id' => $user->id,
+                            'follow_up_customer_id' => $item->id,
+                            'reason' => 'evolution_api_send_failed',
+                        ]);
+                    }
+                } catch (\Exception $e) {
+                    $this->error('    => Evolution API Exception: ' . $e->getMessage());
+                    Log::warning('ProcessFollowUps: Evolution API exception', [
+                        'campaign_id' => $campaign->id,
+                        'user_id' => $user->id,
+                        'follow_up_customer_id' => $item->id,
+                        'reason' => 'evolution_api_exception',
+                    ]);
+                }
+
+                // Create Log
+                FollowUpLog::create([
+                    'user_id' => $user->id,
+                    'campaign_id' => $campaign->id,
+                    'follow_up_customer_id' => $item->id,
+                    'contact_id' => $contact->id,
+                    'message_text' => $messageText,
+                    'sent_at' => now(),
+                    'status' => $sent ? 'success' : 'failed',
                 ]);
-            }
 
-            // Update item details
-            $delayValue = $campaign->delay_value;
-            $delayUnit = $campaign->delay_unit;
-            if ($packageSlug === 'basic') {
-                $delayValue = 24;
-                $delayUnit = 'hours';
-            }
-
-            $nextTime = now();
-            if ($delayUnit === 'minutes') {
-                $nextTime = $nextTime->addMinutes($delayValue);
-            } elseif ($delayUnit === 'hours') {
-                $nextTime = $nextTime->addHours($delayValue);
-            } else {
-                $nextTime = $nextTime->addDays($delayValue);
-            }
-
-            // Calculate if it should be completed or wait for reply
-            $hasMoreCycles = false;
-            if (($campaign->follow_up_mode ?? 'once') === 'continuous') {
-                $maxCycles = $campaign->max_cycles ?? 1;
-                $packageMaxCycles = config("package_features.{$packageSlug}.follow_up_max_cycles", 1);
-                if ($maxCycles > $packageMaxCycles) {
-                    $maxCycles = $packageMaxCycles;
+                if ($sent) {
+                    \App\Models\ContactActivity::create([
+                        'contact_id'    => $contact->id,
+                        'user_id'       => $user->id,
+                        'activity_type' => 'followup_sent',
+                        'description'   => "Follow Up terkirim via Campaign **{$campaign->name}**",
+                    ]);
                 }
-                if ($item->cycle_count < $maxCycles) {
-                    $hasMoreCycles = true;
-                }
-            }
 
-            if ($nextCount >= $maxFollowUpLimit) {
-                if ($hasMoreCycles) {
-                    $newStatus = 'waiting';
-                    $nextTime = now()->addMinutes(30); // check periodically for replies
+                // Update item details
+                $delayValue = $campaign->delay_value;
+                $delayUnit = $campaign->delay_unit;
+                if ($ent['delay_fixed']) {
+                    $delayValue = 24;
+                    $delayUnit = 'hours';
+                }
+
+                $nextTime = now();
+                if ($delayUnit === 'minutes') {
+                    $nextTime = $nextTime->addMinutes($delayValue);
+                } elseif ($delayUnit === 'hours') {
+                    $nextTime = $nextTime->addHours($delayValue);
                 } else {
-                    $newStatus = 'completed';
-                    $nextTime = null;
+                    $nextTime = $nextTime->addDays($delayValue);
                 }
-            } else {
-                $newStatus = 'waiting';
+
+                $hasMoreCycles = false;
+                if (($campaign->follow_up_mode ?? 'once') === 'continuous') {
+                    $maxCycles = $campaign->max_cycles ?? 1;
+                    $packageMaxCycles = $ent['max_cycles'];
+                    if ($packageMaxCycles < 999999 && $maxCycles > $packageMaxCycles) {
+                        $maxCycles = $packageMaxCycles;
+                    }
+                    if ($maxCycles >= 999999 || $item->cycle_count < $maxCycles) {
+                        $hasMoreCycles = true;
+                    }
+                }
+
+                if ($maxFollowUpLimit < 999999 && $nextCount >= $maxFollowUpLimit) {
+                    if ($hasMoreCycles) {
+                        $newStatus = 'waiting';
+                        $nextTime = now()->addMinutes(30);
+                    } else {
+                        $newStatus = 'completed';
+                        $nextTime = null;
+                    }
+                } else {
+                    $newStatus = 'waiting';
+                }
+
+                $item->update([
+                    'follow_up_count' => $nextCount,
+                    'last_follow_up_at' => now(),
+                    'next_follow_up_at' => $nextTime,
+                    'status' => $newStatus,
+                ]);
+
+                $this->info("    => Saved log and updated status to '{$newStatus}'.");
+
+                // Add delay to prevent API rate limits (especially for free tier keys)
+                sleep(3);
+            } finally {
+                $lock->release();
             }
-
-            $item->update([
-                'follow_up_count' => $nextCount,
-                'last_follow_up_at' => now(),
-                'next_follow_up_at' => $nextTime,
-                'status' => $newStatus,
-            ]);
-
-            $this->info("    => Saved log and updated status to '{$newStatus}'.");
-
-            // Add delay to prevent API rate limits (especially for free tier keys)
-            sleep(3);
         }
     }
 }

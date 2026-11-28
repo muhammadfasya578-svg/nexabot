@@ -33,11 +33,15 @@ class FollowUpEngine
         $aiSetting = $user->aiSetting;
         $connection = $aiSetting ? $aiSetting->activeConnection : null;
         $botName = $aiSetting->bot_name ?? 'NexaBot AI';
+        $entitlements = app(\App\Services\EntitlementService::class);
         $subscription = $user->activeSubscription();
         $packageSlug = $subscription?->package?->slug ?? 'default';
         
-        // Base system prompt from AI settings
-        $basePrompt = $aiSetting->system_prompt ?? "Anda adalah asisten virtual WA Customer Service.";
+        // Base system prompt from AI settings (trimmed for follow-up token efficiency)
+        $rawBasePrompt = $aiSetting->system_prompt ?? "Anda adalah asisten virtual WA Customer Service.";
+        $basePrompt = mb_strlen($rawBasePrompt) > 600
+            ? mb_substr($rawBasePrompt, 0, 600) . '...'
+            : $rawBasePrompt;
 
         // Data AI / Knowledge Base Context (only if allowed by package tier)
         $knowledgeContext = "";
@@ -46,14 +50,14 @@ class FollowUpEngine
             if ($knowledgeBase) {
                 try {
                     $searchEngine = app(KnowledgeSearchEngine::class);
-                    // Search knowledge based on campaign instructions
-                    $maxChunks = ($connection && $connection->provider === 'groq') ? 2 : 5;
-                    $searchResults = $searchEngine->search($campaign->ai_instruction, $knowledgeBase->id, $maxChunks);
+                    // Keep knowledge context compact (max 2 chunks) to save tokens
+                    $searchResults = $searchEngine->search($campaign->ai_instruction, $knowledgeBase->id, 2);
                     $combinedResults = $searchResults['combined'] ?? [];
                     if (!empty($combinedResults)) {
-                        $knowledgeContext = "Informasi Tambahan Bisnis (Data AI):\n";
-                        foreach ($combinedResults as $idx => $chunk) {
-                            $knowledgeContext .= "[" . ($idx + 1) . "] Content: " . $chunk['content'] . "\n";
+                        $knowledgeContext = "Info Bisnis:\n";
+                        foreach (array_slice($combinedResults, 0, 2) as $idx => $chunk) {
+                            $snippet = mb_substr(trim((string) $chunk['content']), 0, 250);
+                            $knowledgeContext .= "- " . $snippet . "\n";
                         }
                     }
                 } catch (\Exception $e) {
@@ -64,54 +68,34 @@ class FollowUpEngine
 
         // Customer Info
         $customerName = $contact->name ?? 'Pelanggan';
-        $customerPhone = $contact->phone_number;
 
-        // Build prompt system instructions
-        $systemPrompt = "Nama Bot Anda: {$botName}\n\n";
-        $systemPrompt .= "Instruksi Sistem Umum Anda:\n{$basePrompt}\n\n";
-        
+        // Build compact prompt system instructions
+        $systemPrompt = "Peran: {$botName}. {$basePrompt}\n\n";
         if (!empty($knowledgeContext)) {
-            $systemPrompt .= "{$knowledgeContext}\n\n";
+            $systemPrompt .= "{$knowledgeContext}\n";
         }
 
-        $systemPrompt .= "--- INSTRUKSI DETAIL FOLLOW UP ---\n";
-        $systemPrompt .= "Tujuan Campaign Follow Up: {$campaign->ai_instruction}\n";
-        $systemPrompt .= "Ini adalah pesan follow-up ke-{$followUpCount} dari maksimal {$campaign->max_follow_up}.\n";
+        $systemPrompt .= "Tugas Follow-Up (#{$followUpCount}/{$campaign->max_follow_up}): {$campaign->ai_instruction}\n";
+        $systemPrompt .= "Nama Pelanggan: {$customerName}\n";
 
         // Adaptive AI (Smart Follow Up) context
-        $adaptiveEnabled = config("package_features.{$packageSlug}.follow_up_adaptive_ai", false);
+        $adaptiveEnabled = $entitlements->can($user, 'followup_adaptive_ai');
         if ($campaign->adaptive_ai && $adaptiveEnabled) {
-            $systemPrompt .= "\nCRITICAL DIRECTIVE (AI Follow Up Adaptif):\n";
-            $systemPrompt .= "Anda HARUS membaca dan menganalisis riwayat percakapan terakhir dengan pelanggan ini. Sesuaikan pesan follow up agar sangat relevan dengan konteks obrolan terakhir mereka.\n";
-            $systemPrompt .= "- Jika pelanggan bertanya tentang harga/diskon, fokuskan follow up pada penawaran, harga, atau promo khusus penjualan.\n";
-            $systemPrompt .= "- Jika pelanggan bertanya tentang PPDB/pendaftaran, fokuskan follow up pada informasi pendaftaran, berkas, atau bantuan pengisian formulir.\n";
-            $systemPrompt .= "- Jika pelanggan menanyakan produk spesifik, sebutkan produk tersebut dan berikan info relevan atau tawarkan bantuan tambahan terkait produk tersebut.\n";
-            $systemPrompt .= "Buat pesan yang mengalir natural seolah-olah Anda mengingat obrolan terakhir mereka.\n\n";
+            $systemPrompt .= "Konteks Adaptif: Kaitkan singkat dengan topik/kebutuhan terakhir pelanggan di riwayat chat.\n";
         }
-        
+
         if (!empty($previousMessages)) {
-            $systemPrompt .= "Pesan follow-up yang sudah Anda kirim sebelumnya (JANGAN diulangi/buat variasi baru):\n";
-            foreach ($previousMessages as $idx => $prevMsg) {
-                $systemPrompt .= "- Follow up #" . ($idx + 1) . ": {$prevMsg}\n";
+            $systemPrompt .= "Sudah pernah dikirim (jangan ulangi):\n";
+            foreach (array_slice($previousMessages, -2) as $prevMsg) {
+                $systemPrompt .= "- " . mb_substr(trim((string) $prevMsg), 0, 140) . "\n";
             }
-            $systemPrompt .= "\n";
         }
 
-        $systemPrompt .= "--- DATA PELANGGAN ---\n";
-        $systemPrompt .= "Nama Pelanggan: {$customerName}\n";
-        $systemPrompt .= "Nomor WA Pelanggan: {$customerPhone}\n\n";
-
-        $systemPrompt .= "--- PETUNJUK FORMAT OUTPUT ---\n";
-        $systemPrompt .= "1. Tulis pesan follow up yang natural, personal, dan persuasif sesuai tujuan campaign.\n";
-        $systemPrompt .= "2. Jangan terlalu memaksa (soft-selling).\n";
-        $systemPrompt .= "3. Gunakan sapaan yang sopan (Kak/Bapak/Ibu/sesuai konteks).\n";
-        $systemPrompt .= "4. JANGAN menyertakan label seperti 'Follow up #', 'Bot:', atau teks pembuka seperti 'Ini pesan follow up:'.\n";
-        $systemPrompt .= "5. Tulis HANYA isi pesan WhatsApp yang siap dikirim langsung.\n";
-
-        // Enforce plan limits on prompt instruction
-        if ($packageSlug === 'basic') {
-            $systemPrompt .= "6. Batasan Penting: Tulis pesan yang sangat singkat dan padat (maksimal 300 karakter).\n";
-        }
+        $systemPrompt .= "\nATURAN FORMAT WA (WAJIB):\n";
+        $systemPrompt .= "1. Sangat singkat, ramah, natural seperti chat manusia (maksimal 2-3 kalimat pendek, ±150-280 karakter).\n";
+        $systemPrompt .= "2. Langsung ke inti tanpa basa-basi panjang. Maksimal 1 emoji.\n";
+        $systemPrompt .= "3. DILARANG pakai heading (#), bullet list, label 'Follow up:', atau tanda kutip pembungkus.\n";
+        $systemPrompt .= "4. Gunakan maksimal 2 paragraf pendek yang rapi (pisahkan dengan 1 baris kosong bila perlu).";
 
         // Language consistency
         if ($aiSetting->language && $aiSetting->language !== 'custom') {
@@ -126,18 +110,18 @@ class FollowUpEngine
             }
         }
 
-        // Get conversation history (last 10 messages, respecting reset_ai_at)
+        // Get compact conversation history (last 5 messages, max 1500 chars to save tokens)
         $messages = Message::where('contact_id', $contact->id)
             ->when($contact->reset_ai_at, function ($query) use ($contact) {
                 return $query->where('created_at', '>', $contact->reset_ai_at);
             })
             ->orderBy('created_at', 'desc')
-            ->limit(10)
+            ->limit(5)
             ->get();
 
         $messageHistory = [];
         $totalLength = 0;
-        $maxLengthLimit = ($connection && $connection->provider === 'groq') ? 2000 : 5000;
+        $maxLengthLimit = 1500;
 
         foreach ($messages as $msg) {
             $content = $msg->message_text;
@@ -149,14 +133,14 @@ class FollowUpEngine
                 $totalLength += $msgLen;
                 $messageHistory[] = [
                     'role' => $msg->direction === 'inbound' ? 'user' : 'assistant',
-                    'content' => $content,
+                    'content' => mb_substr(trim($content), 0, 400),
                 ];
             }
         }
         $messageHistory = array_reverse($messageHistory);
 
         // Run LLM call
-        $userMessage = "Buat pesan follow-up ke-{$followUpCount} yang ramah dan persuasif sesuai instruksi.";
+        $userMessage = "Tulis 1 pesan follow-up ke-{$followUpCount} yang singkat, rapi, dan siap kirim.";
 
         try {
             $connection = $aiSetting ? $aiSetting->activeConnection : null;
@@ -183,7 +167,7 @@ class FollowUpEngine
                             $messageHistory,
                             $userMessage,
                             $aiSetting->temperature ?? 0.7,
-                            300
+                            160
                         );
 
                         if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
@@ -249,7 +233,7 @@ class FollowUpEngine
                                 $messageHistory,
                                 $userMessage,
                                 $aiSetting->temperature ?? 0.7,
-                                300
+                                160
                             );
 
                             if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
@@ -288,6 +272,9 @@ class FollowUpEngine
                 if (!$this->defaultProvider->isAvailable()) {
                     Log::warning('FollowUpEngine: Platform Gemini fallback skipped — all keys circuit-broken or unavailable', [
                         'user_id' => $user->id,
+                        'campaign_id' => $campaign->id,
+                        'contact_id' => $contact->id,
+                        'reason' => 'platform_gemini_unavailable_static_fallback',
                     ]);
                     return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
                 }
@@ -301,7 +288,7 @@ class FollowUpEngine
                         $messageHistory,
                         $userMessage,
                         $aiSetting->temperature ?? 0.7,
-                        300
+                        160
                     );
 
                     if (\App\Services\AI\AIResponseService::isValidAIResponse($res)) {
@@ -313,6 +300,9 @@ class FollowUpEngine
                 } catch (\Exception $geminiEx) {
                     Log::error('FollowUpEngine: Platform Gemini fallback threw exception', [
                         'user_id' => $user->id,
+                        'campaign_id' => $campaign->id,
+                        'contact_id' => $contact->id,
+                        'reason' => 'platform_gemini_exception_static_fallback',
                         'error'   => $geminiEx->getMessage(),
                     ]);
                     return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
@@ -320,13 +310,25 @@ class FollowUpEngine
             }
 
             $cleaned = trim(\App\Services\AI\AIResponseService::cleanResponseContent($response['content'] ?? ''));
+            $cleaned = preg_replace('/^#{1,6}\s*/m', '', $cleaned);
+            $cleaned = preg_replace('/\n{3,}/', "\n\n", trim($cleaned, " \t\n\r\0\x0B\"'"));
             if ($cleaned === '') {
-                Log::warning('FollowUpEngine: empty content after cleaning, using static fallback', ['user_id' => $user->id]);
+                Log::warning('FollowUpEngine: empty content after cleaning, using static fallback', [
+                    'user_id' => $user->id,
+                    'campaign_id' => $campaign->id,
+                    'contact_id' => $contact->id,
+                    'reason' => 'empty_ai_response_static_fallback',
+                ]);
                 return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
             }
             return $cleaned;
         } catch (\Exception $e) {
-            Log::error('FollowUpEngine generation failed: ' . $e->getMessage());
+            Log::error('FollowUpEngine generation failed: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'campaign_id' => $campaign->id,
+                'contact_id' => $contact->id,
+                'reason' => 'generation_exception_static_fallback',
+            ]);
             return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
         }
     }
@@ -338,21 +340,18 @@ class FollowUpEngine
     {
         $aiSetting = $user->aiSetting;
         $botName = $aiSetting->bot_name ?? 'NexaBot AI';
-        $basePrompt = $aiSetting->system_prompt ?? "Anda adalah asisten virtual WA Customer Service.";
+        $rawBasePrompt = $aiSetting->system_prompt ?? "Anda adalah asisten virtual WA Customer Service.";
+        $basePrompt = mb_strlen($rawBasePrompt) > 400
+            ? mb_substr($rawBasePrompt, 0, 400) . '...'
+            : $rawBasePrompt;
 
-        $systemPrompt = "Nama Bot Anda: {$botName}\n\n";
-        $systemPrompt .= "Instruksi Sistem Umum Anda:\n{$basePrompt}\n\n";
-        $systemPrompt .= "--- INSTRUKSI DETAIL FOLLOW UP ---\n";
-        $systemPrompt .= "Tujuan Campaign Follow Up: {$instruction}\n";
-        $systemPrompt .= "Ini adalah SIMULASI preview follow-up ke-1.\n\n";
-        $systemPrompt .= "--- DATA PELANGGAN ---\n";
-        $systemPrompt .= "Nama Pelanggan: Budi Santoso\n";
-        $systemPrompt .= "Nomor WA Pelanggan: 6281234567890\n\n";
-        $systemPrompt .= "--- PETUNJUK FORMAT OUTPUT ---\n";
-        $systemPrompt .= "1. Tulis pesan follow up yang natural, personal, dan persuasif sesuai tujuan campaign.\n";
-        $systemPrompt .= "2. Jangan terlalu memaksa (soft-selling).\n";
-        $systemPrompt .= "3. JANGAN menyertakan label seperti 'Follow up #', 'Bot:', atau teks pembuka.\n";
-        $systemPrompt .= "4. Tulis HANYA isi pesan WhatsApp.\n";
+        $systemPrompt = "Peran: {$botName}. {$basePrompt}\n\n";
+        $systemPrompt .= "Tugas Simulasi Follow-Up #1: {$instruction}\n";
+        $systemPrompt .= "Nama Pelanggan: Budi Santoso\n\n";
+        $systemPrompt .= "ATURAN FORMAT WA (WAJIB):\n";
+        $systemPrompt .= "1. Sangat singkat, ramah, natural seperti chat manusia (maksimal 2-3 kalimat pendek, ±150-280 karakter).\n";
+        $systemPrompt .= "2. Langsung ke inti tanpa basa-basi panjang. Maksimal 1 emoji.\n";
+        $systemPrompt .= "3. DILARANG pakai heading (#), bullet list, label 'Follow up:', atau tanda kutip pembungkus.";
 
         // Language consistency
         if ($aiSetting->language && $aiSetting->language !== 'custom') {
@@ -498,6 +497,8 @@ class FollowUpEngine
             }
 
             $cleaned = trim(\App\Services\AI\AIResponseService::cleanResponseContent($response['content'] ?? ''));
+            $cleaned = preg_replace('/^#{1,6}\s*/m', '', $cleaned);
+            $cleaned = preg_replace('/\n{3,}/', "\n\n", trim($cleaned, " \t\n\r\0\x0B\"'"));
             if ($cleaned === '') {
                 return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
             }

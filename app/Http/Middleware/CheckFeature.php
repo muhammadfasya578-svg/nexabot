@@ -41,7 +41,7 @@ class CheckFeature
         }
 
         // Check if feature is available in package via EntitlementService
-        $hasAccess = in_array($feature, ['knowledge_base', 'ai_settings'], true)
+        $hasAccess = in_array($feature, ['knowledge_base', 'ai_settings', 'audit_logs'], true)
             ? $entitlements->canAccessMenu($user, $feature)
             : $entitlements->can($user, $feature);
 
@@ -84,6 +84,11 @@ class CheckFeature
                     'title' => 'Manajemen Tim',
                     'icon' => 'users',
                     'description' => 'Undang dan kelola anggota tim Anda untuk berkolaborasi dalam mengelola pelanggan.'
+                ],
+                'audit_logs' => [
+                    'title' => 'Audit Log Aktivitas',
+                    'icon' => 'history',
+                    'description' => 'Pantau seluruh riwayat aktivitas anggota tim secara detail pada paket Business atau Enterprise.'
                 ],
                 'ai_lead_assistant' => [
                     'title' => 'AI Lead Assistant',

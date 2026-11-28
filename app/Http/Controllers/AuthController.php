@@ -76,6 +76,7 @@ class AuthController extends Controller
         // Check package constraints of workspace owner
         $owner = $workspace->owner;
         if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+            \App\Services\AuditLogger::log('Penolakan login tim: paket owner tidak mendukung fitur tim', 'team', ['email' => $validated['email']], $owner->id, $workspace->id);
             return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
         }
 
@@ -128,19 +129,33 @@ class AuthController extends Controller
                 ->whereIn('status', ['active', 'pending'])
                 ->first();
 
-            if (!$member) {
-                return redirect()->route('login')->with('error', 'Akses ditolak. Keanggotaan tim Anda tidak aktif.');
-            }
-
-            // Automatically activate the status if it was pending
-            if ($member->status === 'pending') {
-                $member->update(['status' => 'active', 'joined_at' => now()]);
+            if (!$member || $member->isInviteExpired()) {
+                \App\Services\AuditLogger::log('Penolakan login tim: keanggotaan tidak aktif atau kedaluwarsa', 'team', ['email' => $email], $workspace->owner_id, $workspace->id);
+                return redirect()->route('login')->with('error', $member?->isInviteExpired() ? 'Undangan tim Anda telah kedaluwarsa. Minta pemilik workspace untuk mengirim ulang.' : 'Akses ditolak. Keanggotaan tim Anda tidak aktif.');
             }
 
             // Verify owner has team_feature entitlement
             $owner = $workspace->owner;
-            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+            $entitlements = app(\App\Services\EntitlementService::class);
+            if (!$entitlements->can($owner, 'team_feature')) {
+                \App\Services\AuditLogger::log('Penolakan login tim: paket owner tidak mendukung fitur tim', 'team', ['email' => $email], $owner->id, $workspace->id);
                 return redirect()->route('login')->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
+            }
+
+            // Automatically activate the status if it was pending (enforce member limit on accept)
+            if ($member->status === 'pending') {
+                $teamMax = $entitlements->limit($owner, 'team_members_max', 0);
+                $activeCount = WorkspaceMember::where('workspace_id', $workspace->id)->where('status', 'active')->count();
+                if ($teamMax < 999999 && $activeCount >= $teamMax) {
+                    \App\Services\AuditLogger::log('Penolakan aktivasi undangan tim: batas anggota tercapai', 'team', ['email' => $email], $owner->id, $workspace->id);
+                    return redirect()->route('login')->with('error', "Batas maksimal anggota tim untuk workspace ini ({$teamMax}) telah tercapai.");
+                }
+                $member->update([
+                    'status' => 'active',
+                    'joined_at' => now(),
+                    'invite_token' => null,
+                    'invite_expires_at' => null,
+                ]);
             }
 
             // Find or create local user
@@ -212,6 +227,10 @@ class AuthController extends Controller
             return redirect()->route('login')->with('error', 'Akun Anda ditangguhkan. Silakan hubungi admin.');
         }
 
+        if ($user->isAdminUser()) {
+            return redirect()->route('login')->with('error', 'Akun admin tidak dapat masuk melalui login pengguna atau Google OAuth.');
+        }
+
         // Log the user in
         Auth::login($user, true);
 
@@ -251,11 +270,7 @@ class AuthController extends Controller
                 'original_user_id' => $user->id,
             ]);
             \App\Services\AuditLogger::log('Login ke aplikasi', 'auth', null, $user->id, $ownedWorkspace->id);
-            
-            if ($user->hasAnyRole(['Super Admin', 'Admin', 'Developer', 'Support', 'Finance', 'Marketing'])) {
-                return redirect()->intended('/admin');
-            }
-            
+
             return redirect()->intended('/dashboard');
         }
 
@@ -296,6 +311,7 @@ class AuthController extends Controller
         // Authorize access
         $isOwner = $workspace->owner_id === $user->id;
         $isMember = false;
+        $member = null;
         if (!$isOwner) {
             $member = WorkspaceMember::where('workspace_id', $workspace->id)
                 ->where('email', $user->email)
@@ -304,10 +320,6 @@ class AuthController extends Controller
 
             if ($member) {
                 $isMember = true;
-                // Auto-activate pending member
-                if ($member->status === 'pending') {
-                    $member->update(['status' => 'active', 'joined_at' => now()]);
-                }
             }
         }
 
@@ -318,8 +330,28 @@ class AuthController extends Controller
         // Enforce team_feature entitlement for team workspace
         if (!$isOwner) {
             $owner = $workspace->owner;
-            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+            $entitlements = app(\App\Services\EntitlementService::class);
+            if (!$entitlements->can($owner, 'team_feature')) {
+                \App\Services\AuditLogger::log('Penolakan akses workspace tim: paket owner tidak mendukung fitur tim', 'team', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
                 return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
+            }
+            if ($member && $member->isInviteExpired()) {
+                \App\Services\AuditLogger::log('Penolakan akses workspace tim: undangan kedaluwarsa', 'team', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
+                return redirect()->back()->with('error', 'Undangan tim Anda telah kedaluwarsa.');
+            }
+            if ($member && $member->status === 'pending') {
+                $teamMax = $entitlements->limit($owner, 'team_members_max', 0);
+                $activeCount = WorkspaceMember::where('workspace_id', $workspace->id)->where('status', 'active')->count();
+                if ($teamMax < 999999 && $activeCount >= $teamMax) {
+                    \App\Services\AuditLogger::log('Penolakan aktivasi undangan tim: batas anggota tercapai', 'team', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
+                    return redirect()->back()->with('error', "Batas maksimal anggota tim untuk workspace ini ({$teamMax}) telah tercapai.");
+                }
+                $member->update([
+                    'status' => 'active',
+                    'joined_at' => now(),
+                    'invite_token' => null,
+                    'invite_expires_at' => null,
+                ]);
             }
         }
 
@@ -391,6 +423,7 @@ class AuthController extends Controller
         // Authorize: must be owner or member (active/pending)
         $isOwner  = $workspace->owner_id === $user->id;
         $isMember = false;
+        $member = null;
         if (!$isOwner) {
             $member = WorkspaceMember::where('workspace_id', $workspace->id)
                 ->where('email', $user->email)
@@ -399,10 +432,6 @@ class AuthController extends Controller
 
             if ($member) {
                 $isMember = true;
-                // Auto-activate pending member
-                if ($member->status === 'pending') {
-                    $member->update(['status' => 'active', 'joined_at' => now()]);
-                }
             }
         }
 
@@ -413,8 +442,28 @@ class AuthController extends Controller
         // Enforce team_feature entitlement for team workspace
         if (!$isOwner) {
             $owner = $workspace->owner;
-            if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+            $entitlements = app(\App\Services\EntitlementService::class);
+            if (!$entitlements->can($owner, 'team_feature')) {
+                \App\Services\AuditLogger::log('Penolakan akses workspace tim: paket owner tidak mendukung fitur tim', 'team', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
                 return redirect()->back()->with('error', 'Fitur Anggota Tim hanya tersedia untuk workspace dengan paket yang mendukung fitur tim.');
+            }
+            if ($member && $member->isInviteExpired()) {
+                \App\Services\AuditLogger::log('Penolakan akses workspace tim: undangan kedaluwarsa', 'team', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
+                return redirect()->back()->with('error', 'Undangan tim Anda telah kedaluwarsa.');
+            }
+            if ($member && $member->status === 'pending') {
+                $teamMax = $entitlements->limit($owner, 'team_members_max', 0);
+                $activeCount = WorkspaceMember::where('workspace_id', $workspace->id)->where('status', 'active')->count();
+                if ($teamMax < 999999 && $activeCount >= $teamMax) {
+                    \App\Services\AuditLogger::log('Penolakan aktivasi undangan tim: batas anggota tercapai', 'team', ['workspace_id' => $workspace->id], $user->id, $workspace->id);
+                    return redirect()->back()->with('error', "Batas maksimal anggota tim untuk workspace ini ({$teamMax}) telah tercapai.");
+                }
+                $member->update([
+                    'status' => 'active',
+                    'joined_at' => now(),
+                    'invite_token' => null,
+                    'invite_expires_at' => null,
+                ]);
             }
         }
 
@@ -465,6 +514,13 @@ class AuthController extends Controller
                 return redirect()->route('login')->with('error', 'Akun Anda ditangguhkan. Silakan hubungi admin.');
             }
 
+            if ($user->isAdminUser()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect()->route('login')->with('error', 'Akun admin harus masuk melalui halaman login admin.');
+            }
+
             ActivityLogger::log('Login sukses via email/password', $user);
 
             // Set session workspace variables if not set
@@ -492,10 +548,6 @@ class AuthController extends Controller
                 'active_workspace_owner_id' => $user->id,
                 'original_user_id' => $user->id,
             ]);
-
-            if ($user->hasAnyRole(['Super Admin', 'Admin', 'Developer', 'Support', 'Finance', 'Marketing'])) {
-                return redirect()->intended('/admin');
-            }
 
             return redirect()->intended('/dashboard');
         }

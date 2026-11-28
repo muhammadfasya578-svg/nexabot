@@ -41,13 +41,6 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
-    'midtrans' => [
-        'merchant_id' => env('MIDTRANS_MERCHANT_ID'),
-        'client_key' => env('MIDTRANS_CLIENT_KEY'),
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'is_production' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
-    ],
-
     'evolution' => [
         'url' => env('EVOLUTION_API_URL', ''),
         'key' => env('EVOLUTION_API_KEY', ''),
@@ -56,15 +49,6 @@ return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
-    ],
-
-    'doku' => [
-        'client_id'    => env('DOKU_CLIENT_ID'),
-        'api_key'      => env('DOKU_API_KEY'),
-        'secret_key'   => env('DOKU_SECRET_KEY'),
-        'public_key'   => env('DOKU_PUBLIC_KEY'),
-        'callback_url' => env('DOKU_CALLBACK_URL'),
-        'return_url'   => env('DOKU_RETURN_URL'),
     ],
 
     'sales_wa' => env('SALES_WA_NUMBER', ''),

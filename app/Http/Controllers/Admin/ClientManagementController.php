@@ -14,10 +14,15 @@ use App\Models\WhatsappDevice;
 use App\Models\KnowledgeBase;
 use App\Models\AISetting;
 use App\Models\ActivityLog;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ClientManagementController extends Controller
 {
@@ -106,10 +111,16 @@ class ClientManagementController extends Controller
                 $user = User::create([
                     'name' => $validated['owner_name'],
                     'email' => $validated['email'],
-                    'password' => Hash::make('NexaBotClient123!'),
+                    'password' => Hash::make(Str::random(32)),
                     'email_verified_at' => now(),
                     'onboarding_completed' => true,
                 ]);
+
+                try {
+                    Password::broker()->sendResetLink(['email' => $user->email]);
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal mengirim link reset password client baru: ' . $e->getMessage());
+                }
             }
 
             // Create active subscription
@@ -125,10 +136,11 @@ class ClientManagementController extends Controller
         }
 
         $client = Client::create($validated);
+        $adminId = Auth::guard('admin')->id();
 
         // Record Activity Log
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Create Client',
             'model_type' => Client::class,
             'model_id' => $client->id,
@@ -136,6 +148,12 @@ class ClientManagementController extends Controller
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
+
+        AuditLogger::logSystem('Buat Client: ' . $client->company_name, 'admin_client', [
+            'client_id' => $client->id,
+            'email' => $client->email,
+            'package_id' => $request->input('package_id'),
+        ], $adminId);
 
         return redirect()->route('admin.clients')->with('success', "Client {$client->company_name} berhasil ditambahkan.");
     }
@@ -145,8 +163,20 @@ class ClientManagementController extends Controller
      */
     public function show(Client $client)
     {
-        // Try to find the linked User based on email
-        $user = User::where('email', $client->email)->first();
+        $user = null;
+        $hasDuplicateEmailUsers = false;
+        $duplicateEmailUsersCount = 0;
+
+        if (!empty($client->user_id)) {
+            $user = User::find($client->user_id);
+        }
+
+        if (!$user) {
+            $matchingUsers = User::whereRaw('LOWER(email) = ?', [strtolower($client->email)])->get();
+            $duplicateEmailUsersCount = $matchingUsers->count();
+            $hasDuplicateEmailUsers = $duplicateEmailUsersCount > 1;
+            $user = $matchingUsers->first();
+        }
 
         $subscription = null;
         $transactions = collect();
@@ -200,7 +230,9 @@ class ClientManagementController extends Controller
             'knowledgeBases',
             'aiSetting',
             'users',
-            'activities'
+            'activities',
+            'hasDuplicateEmailUsers',
+            'duplicateEmailUsersCount'
         ));
     }
 
@@ -233,9 +265,11 @@ class ClientManagementController extends Controller
 
         $client->update($validated);
 
+        $adminId = Auth::guard('admin')->id();
+
         // Record Activity Log
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Edit Client',
             'model_type' => Client::class,
             'model_id' => $client->id,
@@ -246,6 +280,12 @@ class ClientManagementController extends Controller
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
+
+        AuditLogger::logSystem('Edit Client: ' . $client->company_name, 'admin_client', [
+            'client_id' => $client->id,
+            'old' => array_intersect_key($oldData, $validated),
+            'new' => array_intersect_key($client->toArray(), $validated),
+        ], $adminId);
 
         return redirect()->route('admin.clients')->with('success', "Client {$client->company_name} berhasil diubah.");
     }
@@ -259,11 +299,13 @@ class ClientManagementController extends Controller
             'reason' => 'required|string|max:500',
         ]);
 
+        $oldStatus = $client->status;
         $client->update(['status' => Client::STATUS_SUSPENDED]);
+        $adminId = Auth::guard('admin')->id();
 
         // Record Activity Log
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Suspend Client',
             'model_type' => Client::class,
             'model_id' => $client->id,
@@ -271,6 +313,12 @@ class ClientManagementController extends Controller
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
+
+        AuditLogger::logSystem('Suspend Client: ' . $client->company_name, 'admin_client', [
+            'client_id' => $client->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => Client::STATUS_SUSPENDED, 'reason' => $request->input('reason')],
+        ], $adminId);
 
         return redirect()->back()->with('success', "Client {$client->company_name} berhasil ditangguhkan.");
     }
@@ -280,11 +328,13 @@ class ClientManagementController extends Controller
      */
     public function activate(Request $request, Client $client)
     {
+        $oldStatus = $client->status;
         $client->update(['status' => Client::STATUS_ACTIVE]);
+        $adminId = Auth::guard('admin')->id();
 
         // Record Activity Log
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Activate Client',
             'model_type' => Client::class,
             'model_id' => $client->id,
@@ -292,6 +342,12 @@ class ClientManagementController extends Controller
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
+
+        AuditLogger::logSystem('Activate Client: ' . $client->company_name, 'admin_client', [
+            'client_id' => $client->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => Client::STATUS_ACTIVE],
+        ], $adminId);
 
         return redirect()->back()->with('success', "Client {$client->company_name} berhasil diaktifkan.");
     }
@@ -301,19 +357,27 @@ class ClientManagementController extends Controller
      */
     public function destroy(Request $request, Client $client)
     {
+        $clientId = $client->id;
         $clientName = $client->company_name;
+        $clientEmail = $client->email;
         $client->delete();
+        $adminId = Auth::guard('admin')->id();
 
         // Record Activity Log
         ActivityLog::create([
-            'user_id' => auth()->id(),
+            'user_id' => $adminId,
             'action' => 'Delete Client',
             'model_type' => Client::class,
-            'model_id' => $client->id,
+            'model_id' => $clientId,
             'changes' => ['deleted' => true],
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
+
+        AuditLogger::logSystem('Hapus Client: ' . $clientName, 'admin_client', [
+            'client_id' => $clientId,
+            'email' => $clientEmail,
+        ], $adminId);
 
         return redirect()->route('admin.clients')->with('success', "Client {$clientName} berhasil dihapus (Soft Delete).");
     }
@@ -449,6 +513,11 @@ class ClientManagementController extends Controller
             }
             fclose($handle);
         }
+
+        AuditLogger::logSystem('Import Client CSV', 'admin_client', [
+            'success_count' => $successCount,
+            'error_count' => $errorCount,
+        ], Auth::guard('admin')->id());
 
         return redirect()->back()->with('success', "Import berhasil. {$successCount} client diimpor, {$errorCount} gagal.");
     }

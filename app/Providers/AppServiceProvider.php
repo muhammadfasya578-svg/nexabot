@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
         // Payment Services
         $this->app->bind(
             \App\Services\Contracts\PaymentServiceInterface::class,
-            \App\Services\DokuPaymentService::class
+            \App\Services\ManualPaymentService::class
         );
 
         // AI Services

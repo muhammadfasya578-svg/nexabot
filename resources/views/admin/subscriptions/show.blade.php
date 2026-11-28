@@ -12,23 +12,6 @@
             </a>
             <h1 class="h3 mb-0 text-slate-800 dark:text-slate-100 font-extrabold">Detail Langganan client</h1>
         </div>
-        <div class="d-flex gap-2">
-            @if($subscription->status !== 'Suspended')
-                <button type="button" class="btn btn-outline-warning font-bold rounded-xl px-3 py-2" data-bs-toggle="modal" data-bs-target="#suspendModal">
-                    <i data-lucide="pause-circle" class="w-4 h-4 me-1 d-inline-block"></i> Suspend
-                </button>
-            @else
-                <form action="{{ route('admin.subscriptions.activate', $subscription) }}" method="POST" class="d-inline">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-success font-bold rounded-xl px-3 py-2">
-                        <i data-lucide="play-circle" class="w-4 h-4 me-1 d-inline-block"></i> Aktifkan
-                    </button>
-                </form>
-            @endif
-            <a href="{{ route('admin.subscriptions.edit', $subscription) }}" class="btn btn-slate dark:btn-slate-700 font-bold rounded-xl px-3 py-2">
-                <i data-lucide="edit-2" class="w-4 h-4 me-1 d-inline-block"></i> Edit
-            </a>
-        </div>
     </div>
 
     {{-- Info Card Header --}}
@@ -54,9 +37,9 @@
                 </div>
                 <div class="col-md-auto text-md-end">
                     <span class="badge rounded-pill px-3 py-1.5 font-bold text-xs uppercase d-inline-block mb-2
-                        @if($subscription->status === 'Active') bg-emerald-500/10 text-emerald-500
-                        @elseif($subscription->status === 'Trial') bg-blue-500/10 text-blue-500
-                        @elseif($subscription->status === 'Suspended') bg-amber-500/10 text-amber-500
+                        @if($subscription->status === 'active') bg-emerald-500/10 text-emerald-500
+                        @elseif($subscription->status === 'trial') bg-blue-500/10 text-blue-500
+                        @elseif($subscription->status === 'suspended') bg-amber-500/10 text-amber-500
                         @else bg-rose-500/10 text-rose-500
                         @endif">
                         {{ $subscription->status }}
@@ -296,31 +279,6 @@
                     @endforelse
                 </div>
             </div>
-        </div>
-    </div>
-</div>
-
-{{-- Suspend Modal --}}
-<div class="modal fade" id="suspendModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow dark:bg-slate-800 rounded-xl">
-            <div class="modal-header border-bottom dark:border-slate-700">
-                <h5 class="modal-title font-extrabold text-slate-800 dark:text-slate-100">Tangguhkan Langganan Client</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form action="{{ route('admin.subscriptions.suspend', $subscription) }}" method="POST">
-                @csrf
-                <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label for="reason" class="form-label font-bold text-slate-700 dark:text-slate-300">Alasan Penangguhan <span class="text-rose-500">*</span></label>
-                        <textarea class="form-control dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl" name="reason" rows="3" placeholder="Contoh: Pembayaran invoice terlambat, dll..." required></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer border-top dark:border-slate-700">
-                    <button type="button" class="btn btn-outline-slate dark:btn-outline-slate-700 font-bold rounded-xl" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-warning text-white font-bold rounded-xl px-4">Tangguhkan</button>
-                </div>
-            </form>
         </div>
     </div>
 </div>

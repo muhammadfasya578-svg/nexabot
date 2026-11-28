@@ -276,49 +276,6 @@ class DashboardController extends Controller
         ));
     }
 
-    public function activateSubscription(Request $request)
-    {
-        $request->validate([
-            'package_id' => 'required|exists:packages,id',
-        ]);
-
-        $user = $request->user();
-        $package = \App\Models\Package::findOrFail($request->package_id);
-
-        // Expire any existing subscription for clean state
-        if ($user->subscription) {
-            $user->subscription->delete();
-        }
-
-        // Create new active subscription valid for 30 days
-        Subscription::create([
-            'user_id' => $user->id,
-            'package_id' => $package->id,
-            'started_at' => now(),
-            'expired_at' => now()->addDays(30),
-            'status' => 'active',
-        ]);
-
-        // Create transaction history
-        $transaction = \App\Models\Transaction::create([
-            'user_id' => $user->id,
-            'package_id' => $package->id,
-            'invoice_number' => 'INV-' . strtoupper(str_replace('.', '', uniqid('', true))),
-            'amount' => $package->price,
-            'payment_method' => $package->price == 0 ? 'free_activation' : 'mock_payment',
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
-
-        // Trigger payment success event (which sends the email and creates the web notification)
-        event(new \App\Events\PaymentSuccess($transaction));
-
-        return redirect()->route('dashboard')
-            ->with('success', $package->price == 0 
-                ? 'Paket Free berhasil diaktifkan! Selamat menikmati NexaBot.' 
-                : 'Paket berhasil diaktifkan! Anda sekarang memiliki akses penuh ke Dashboard.');
-    }
-
     public function readAllNotifications(Request $request)
     {
         $user = $request->attributes->get('original_user') ?? $request->user();

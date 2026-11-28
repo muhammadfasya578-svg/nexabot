@@ -141,122 +141,119 @@
     @endif
 
     {{-- Package Showcase Section --}}
-    <div id="plans-section" class="space-y-6 pt-4">
-        <div class="text-center max-w-3xl mx-auto space-y-2">
-            <span class="px-3 py-1 bg-purple-50 border border-purple-100 rounded-full text-purple-600 font-extrabold text-[10px] uppercase tracking-wider">AI Packages</span>
-            <h2 class="text-3xl font-extrabold text-slate-900">Temukan Paket AI yang Sesuai</h2>
-            <p class="text-sm text-slate-500">
-                Pilih paket AI yang terpisah dan dapat berjalan bersamaan dengan paket Platform Subscription Anda.
-            </p>
-        </div>
+   <div id="plans-section" class="space-y-8 pt-4">
+    <div class="text-center max-w-3xl mx-auto space-y-3">
+        <span class="inline-block px-3 py-1 bg-purple-50 border border-purple-100 rounded-full text-purple-600 font-extrabold text-[10px] uppercase tracking-wider">AI Packages</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Temukan Paket AI yang Sesuai</h2>
+        <p class="text-sm text-slate-500">
+            Pilih paket AI yang terpisah dan dapat berjalan bersamaan dengan paket Platform Subscription Anda.
+        </p>
+    </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 pt-4 justify-center">
-            @foreach($plans as $plan)
-                @php
-                    $isCurrent = $activeSub && $activeSub->ai_plan_id == $plan->id;
-                    $cardBorder = $plan->is_popular 
-                        ? 'border-2 border-purple-500 bg-purple-50/5 shadow-[0_20px_50px_rgba(147,51,234,0.06)]' 
-                        : ($plan->isComingSoon() ? 'border border-slate-200 bg-slate-50/50' : 'border border-slate-100 bg-white shadow-sm');
-                @endphp
-                <div class="relative rounded-[2rem] p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-md {{ $cardBorder }}">
-                    
-                    @if($plan->is_popular)
-                        <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-purple-600 text-white text-[9px] font-extrabold rounded-full uppercase tracking-wider">Paling Populer</span>
-                    @endif
+    @php
+        $visiblePlans = $plans->filter(fn ($p) => $p->slug !== 'ai-enterprise' && !$p->is_enterprise);
+    @endphp
 
-                    <div class="space-y-5">
-                        <div class="space-y-1">
-                            <span class="text-[10px] font-extrabold text-purple-500 uppercase tracking-widest">NexaBot AI</span>
-                            <h3 class="text-lg font-extrabold text-slate-950 flex items-center gap-1.5">
-                                {{ $plan->name }}
-                                @if($plan->isComingSoon())
-                                    <span class="bg-amber-500 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">Soon</span>
-                                @endif
-                            </h3>
-                        </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-6 pt-4 items-stretch">
+        @foreach($visiblePlans as $plan)
+            @php
+                $isCurrent = $activeSub && $activeSub->ai_plan_id == $plan->id;
+                $cardBorder = $plan->is_popular
+                    ? 'border-2 border-purple-500 bg-purple-50/10 shadow-[0_20px_50px_rgba(147,51,234,0.08)]'
+                    : ($plan->isComingSoon() ? 'border border-slate-200 bg-slate-50/60' : 'border border-slate-100 bg-white shadow-sm');
+            @endphp
 
-                        <div class="flex flex-col">
+            <div class="relative h-full rounded-3xl p-6 flex flex-col transition duration-300 hover:-translate-y-1 hover:shadow-md min-w-0 {{ $cardBorder }}">
+
+                @if($plan->is_popular)
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 bg-purple-600 text-white text-[10px] font-extrabold rounded-full uppercase tracking-wider">Paling Populer</span>
+                @endif
+
+                <div class="flex-1 space-y-5">
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-extrabold text-purple-500 uppercase tracking-widest">NexaBot AI</span>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-lg font-extrabold text-slate-950">{{ $plan->name }}</h3>
                             @if($plan->isComingSoon())
-                                <span class="text-xl font-extrabold text-slate-400">Segera Hadir</span>
-                            @elseif($plan->is_enterprise)
-                                <span class="text-lg font-extrabold text-purple-600">Hubungi Kami</span>
-                            @else
-                                <span class="text-2xl font-extrabold text-slate-950">
-                                    Rp {{ number_format($plan->price, 0, ',', '.') }}
-                                </span>
-                                <span class="text-[10px] text-slate-400 font-medium">/ 30 Hari</span>
+                                <span class="shrink-0 bg-amber-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">Soon</span>
                             @endif
-                        </div>
-
-                        <div class="border-t border-slate-100 pt-4">
-                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Fitur Utama</p>
-                            <ul class="space-y-2.5 text-xs text-slate-600">
-                                <li class="flex items-center gap-2">
-                                    <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                    <span>AI Auto Reply & Chat</span>
-                                </li>
-                                <li class="flex items-center gap-2">
-                                    <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                    <span>Knowledge Base AI</span>
-                                </li>
-                                <li class="flex items-center gap-2">
-                                    @if($plan->vision_limit > 0)
-                                        <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                        <span class="font-semibold text-purple-700">{{ $plan->vision_limit }} Vision AI / bln</span>
-                                    @elseif($plan->hasUnlimitedVision())
-                                        <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                        <span class="font-semibold text-purple-700">Unlimited Vision AI</span>
-                                    @else
-                                        <span class="w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-400">✕</span>
-                                        <span class="text-slate-400 line-through">Tanpa Vision AI</span>
-                                    @endif
-                                </li>
-                                @if($plan->has_ai_reply_suggestions)
-                                    <li class="flex items-center gap-2">
-                                        <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                        <span>AI Reply Suggestion</span>
-                                    </li>
-                                @endif
-                                @if($plan->has_ocr)
-                                    <li class="flex items-center gap-2">
-                                        <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                        <span>OCR & Document Reader</span>
-                                    </li>
-                                @endif
-                                @if($plan->has_dedicated_ai_resource)
-                                    <li class="flex items-center gap-2">
-                                        <span class="w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">✓</span>
-                                        <span class="font-semibold text-indigo-700 text-[10px]">Dedicated AI Resource</span>
-                                    </li>
-                                @endif
-                            </ul>
                         </div>
                     </div>
 
-                    <div class="pt-6">
-                        @if($isCurrent)
-                            <button disabled class="w-full py-2.5 bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider flex items-center justify-center gap-1">
-                                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                                Paket Aktif
-                            </button>
-                        @elseif($plan->isComingSoon())
-                            <button disabled class="w-full py-2.5 bg-amber-50 border border-amber-200 text-amber-600 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider">
-                                Coming Soon
-                            </button>
-                        @elseif($plan->is_enterprise)
-                            <a href="https://wa.me/628132024295" target="_blank" class="block w-full py-2.5 text-center bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl uppercase tracking-wider transition">
-                                Hubungi Sales
-                            </a>
+                    <div>
+                        @if($plan->isComingSoon())
+                            <span class="block text-xl font-extrabold text-slate-400 leading-tight">Segera Hadir</span>
                         @else
-                            <a href="{{ route('ai.checkout', ['aiPlan' => $plan->slug]) }}" class="block w-full py-2.5 text-center bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl uppercase tracking-wider transition shadow-sm">
-                                Pilih Paket
-                            </a>
+                            <div class="flex items-baseline gap-1.5 flex-wrap">
+                                <span class="text-2xl font-extrabold text-slate-950 whitespace-nowrap">Rp {{ number_format($plan->price, 0, ',', '.') }}</span>
+                                <span class="text-[11px] text-slate-400 font-medium whitespace-nowrap">/ 30 hari</span>
+                            </div>
                         @endif
                     </div>
 
+                    <div class="border-t border-slate-100 pt-4">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Fitur Utama</p>
+                        <ul class="space-y-2.5 text-xs text-slate-600">
+                            <li class="flex items-start gap-2">
+                                <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                <span>AI Auto Reply &amp; Chat</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                <span>Knowledge Base AI</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                @if($plan->vision_limit > 0)
+                                    <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                    <span class="font-semibold text-purple-700">{{ $plan->vision_limit }} Vision AI / bln</span>
+                                @elseif($plan->hasUnlimitedVision())
+                                    <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                    <span class="font-semibold text-purple-700">Unlimited Vision AI</span>
+                                @else
+                                    <span class="mt-0.5 w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-400 text-[10px]">✕</span>
+                                    <span class="text-slate-400 line-through">Tanpa Vision AI</span>
+                                @endif
+                            </li>
+                            @if($plan->has_ai_reply_suggestions)
+                                <li class="flex items-start gap-2">
+                                    <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                    <span>AI Reply Suggestion</span>
+                                </li>
+                            @endif
+                            @if($plan->has_ocr)
+                                <li class="flex items-start gap-2">
+                                    <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                    <span>OCR &amp; Document Reader</span>
+                                </li>
+                            @endif
+                            @if($plan->has_dedicated_ai_resource)
+                                <li class="flex items-start gap-2">
+                                    <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                    <span class="font-semibold text-indigo-700">Dedicated AI Resource</span>
+                                </li>
+                            @endif
+                        </ul>
+                    </div>
                 </div>
-            @endforeach
-        </div>
+
+                <div class="pt-6 mt-auto">
+                    @if($isCurrent)
+                        <button disabled class="w-full py-2.5 bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider flex items-center justify-center gap-1">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Paket Aktif
+                        </button>
+                    @elseif($plan->isComingSoon())
+                        <button disabled class="w-full py-2.5 bg-amber-50 border border-amber-200 text-amber-600 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider">
+                            Coming Soon
+                        </button>
+                    @else
+                        <a href="{{ route('ai.checkout', ['aiPlan' => $plan->slug]) }}" class="block w-full py-2.5 text-center bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl uppercase tracking-wider transition shadow-sm">
+                            Pilih Paket
+                        </a>
+                    @endif
+                </div>
+            </div>
+        @endforeach
     </div>
+</div>
 </div>
 @endsection

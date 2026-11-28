@@ -69,6 +69,7 @@ class FoundingPartnerController extends Controller
             'status' => 'required|in:Waiting,Review,Meeting,Approved,Rejected',
         ]);
 
+        $oldStatus = $requestModel->status;
         $requestModel->update([
             'status' => $validated['status']
         ]);
@@ -78,6 +79,12 @@ class FoundingPartnerController extends Controller
             'user_id' => Auth::id(),
             'note' => 'System log: Status updated to ' . $validated['status'] . '.'
         ]);
+
+        \App\Services\AuditLogger::logSystem('Update Status Founding Partner #' . $requestModel->id, 'admin_partner', [
+            'request_id' => $requestModel->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => $validated['status']],
+        ], Auth::guard('admin')->id());
 
         return response()->json([
             'success' => true,
@@ -113,6 +120,12 @@ class FoundingPartnerController extends Controller
             'note' => 'System log: Meeting scheduled on ' . $validated['meeting_date'] . ' at ' . $validated['meeting_time'] . ' - Location: ' . $validated['meeting_location']
         ]);
 
+        \App\Services\AuditLogger::logSystem('Schedule Meeting Founding Partner #' . $requestModel->id, 'admin_partner', [
+            'request_id' => $requestModel->id,
+            'meeting_date' => $validated['meeting_date'],
+            'meeting_time' => $validated['meeting_time'],
+        ], Auth::guard('admin')->id());
+
         return response()->json([
             'success' => true,
             'message' => 'Meeting scheduled successfully.',
@@ -125,7 +138,12 @@ class FoundingPartnerController extends Controller
      */
     public function destroy(FoundingPartnerRequest $requestModel)
     {
+        $requestId = $requestModel->id;
         $requestModel->delete();
+
+        \App\Services\AuditLogger::logSystem('Hapus Founding Partner #' . $requestId, 'admin_partner', [
+            'request_id' => $requestId,
+        ], Auth::guard('admin')->id());
 
         return response()->json([
             'success' => true,
@@ -210,6 +228,11 @@ class FoundingPartnerController extends Controller
             'note' => $validated['note']
         ]);
 
+        \App\Services\AuditLogger::logSystem('Tambah Catatan Founding Partner #' . $requestModel->id, 'admin_partner', [
+            'request_id' => $requestModel->id,
+            'note_id' => $note->id,
+        ], Auth::guard('admin')->id());
+
         return response()->json([
             'success' => true,
             'message' => 'Note added successfully.',
@@ -242,6 +265,10 @@ class FoundingPartnerController extends Controller
             'note' => $validated['note']
         ]);
 
+        \App\Services\AuditLogger::logSystem('Update Catatan Founding Partner #' . $note->id, 'admin_partner', [
+            'note_id' => $note->id,
+        ], Auth::guard('admin')->id());
+
         return response()->json([
             'success' => true,
             'message' => 'Note updated successfully.',
@@ -261,7 +288,12 @@ class FoundingPartnerController extends Controller
             ], 403);
         }
 
+        $noteId = $note->id;
         $note->delete();
+
+        \App\Services\AuditLogger::logSystem('Hapus Catatan Founding Partner #' . $noteId, 'admin_partner', [
+            'note_id' => $noteId,
+        ], Auth::guard('admin')->id());
 
         return response()->json([
             'success' => true,

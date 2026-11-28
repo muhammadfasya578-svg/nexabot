@@ -60,7 +60,14 @@ class TestimonialAdminController extends Controller
 
     public function approve(Testimonial $testimonial): RedirectResponse
     {
+        $oldStatus = $testimonial->status;
         $testimonial->update(['status' => 'approved', 'admin_notes' => null]);
+
+        \App\Services\AuditLogger::logSystem('Approve Testimonial #' . $testimonial->id, 'admin_testimonial', [
+            'testimonial_id' => $testimonial->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => 'approved'],
+        ], \Illuminate\Support\Facades\Auth::guard('admin')->id());
 
         return redirect()
             ->route('admin.testimonials.index')
@@ -73,10 +80,17 @@ class TestimonialAdminController extends Controller
             'admin_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $oldStatus = $testimonial->status;
         $testimonial->update([
             'status'      => 'rejected',
             'admin_notes' => $request->admin_notes,
         ]);
+
+        \App\Services\AuditLogger::logSystem('Reject Testimonial #' . $testimonial->id, 'admin_testimonial', [
+            'testimonial_id' => $testimonial->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => 'rejected', 'admin_notes' => $request->admin_notes],
+        ], \Illuminate\Support\Facades\Auth::guard('admin')->id());
 
         return redirect()
             ->route('admin.testimonials.index')
@@ -93,7 +107,14 @@ class TestimonialAdminController extends Controller
             \Illuminate\Support\Facades\Storage::disk('public')->delete($testimonial->company_logo);
         }
 
+        $testimonialId = $testimonial->id;
+        $testimonialName = $testimonial->name;
         $testimonial->delete();
+
+        \App\Services\AuditLogger::logSystem('Hapus Testimonial #' . $testimonialId, 'admin_testimonial', [
+            'testimonial_id' => $testimonialId,
+            'name' => $testimonialName,
+        ], \Illuminate\Support\Facades\Auth::guard('admin')->id());
 
         return redirect()
             ->route('admin.testimonials.index')
@@ -107,6 +128,11 @@ class TestimonialAdminController extends Controller
         ]);
 
         $testimonial->update(['admin_notes' => $request->admin_notes]);
+
+        \App\Services\AuditLogger::logSystem('Tambah Catatan Testimonial #' . $testimonial->id, 'admin_testimonial', [
+            'testimonial_id' => $testimonial->id,
+            'admin_notes' => $request->admin_notes,
+        ], \Illuminate\Support\Facades\Auth::guard('admin')->id());
 
         return redirect()
             ->back()

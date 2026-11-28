@@ -104,6 +104,7 @@
         @if($isAiPage)
             <section class="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
                 @foreach($aiPlans as $ai)
+                    @continue($ai->slug === 'ai-enterprise' || $ai->is_enterprise)
                     <div class="rounded-[2rem] border border-purple-100 bg-white p-6 shadow-sm flex flex-col justify-between">
                         <div>
                             <p class="text-xs font-bold uppercase tracking-[0.15em] text-purple-600">{{ $ai->name }}</p>

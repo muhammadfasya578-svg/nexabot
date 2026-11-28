@@ -2,23 +2,18 @@
 
 namespace App\Services\Contracts;
 
-use App\Models\User;
 use App\Models\Package;
+use App\Models\User;
 
 interface PaymentServiceInterface
 {
     /**
-     * Get all active payment channels from the provider.
+     * Get all active manual payment channels from config.
      */
     public function getPaymentChannels(): array;
 
     /**
-     * Create a payment transaction with the provider.
+     * Create a manual payment instruction reference and local pending URL.
      */
     public function createTransaction(User $user, Package $package, string $paymentMethod, string $invoiceNumber): array;
-
-    /**
-     * Verify the webhook signature and decode the payload.
-     */
-    public function verifyWebhook(array $headers, string $jsonPayload): ?array;
 }

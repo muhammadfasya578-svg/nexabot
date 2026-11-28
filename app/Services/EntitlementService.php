@@ -137,6 +137,27 @@ class EntitlementService
     }
 
     /**
+     * Determine whether a package grants full/unlimited platform + AI entitlements
+     * via entitlement key (`dedicated_support`) or legacy `is_enterprise` flag.
+     */
+    public function isFullEntitlementPackage(?Package $package): bool
+    {
+        if (!$package) {
+            return false;
+        }
+
+        if ($package->is_enterprise) {
+            return true;
+        }
+
+        if (!Schema::hasTable('package_entitlements')) {
+            return (bool) config("package_features.{$package->slug}.dedicated_support", false);
+        }
+
+        return $this->findEntitlement($package, 'dedicated_support')?->typedValue() === true;
+    }
+
+    /**
      * Unified check for whether a user has an active AI add-on
      * (via active enterprise package, ai_subscriptions, legacy users.ai_expired_at, or grandfathered pro-ai/business-ai).
      */
@@ -146,8 +167,8 @@ class EntitlementService
             return false;
         }
 
-        // Enterprise includes all AI features without needing an AI add-on
-        if ($this->plan($user)?->is_enterprise) {
+        // Enterprise/full-entitlement package includes all AI features without needing an AI add-on
+        if ($this->isFullEntitlementPackage($this->plan($user))) {
             return true;
         }
 
@@ -182,7 +203,7 @@ class EntitlementService
             return false;
         }
 
-        if ($plan->is_enterprise) {
+        if ($this->isFullEntitlementPackage($plan)) {
             return true;
         }
 
@@ -254,7 +275,7 @@ class EntitlementService
         }
 
         if (in_array($key, self::AI_PLAN_LIMITS, true)) {
-            if ($this->plan($user)?->is_enterprise) {
+            if ($this->isFullEntitlementPackage($this->plan($user))) {
                 return in_array($key, ['vision_limit', 'text_limit'], true) ? -1 : 999999;
             }
             $aiPlan = $this->aiPlan($user);
@@ -307,8 +328,8 @@ class EntitlementService
             return false;
         }
 
-        // Enterprise includes every AI feature unconditionally
-        if ($this->plan($user)?->is_enterprise) {
+        // Enterprise/full-entitlement package includes every AI feature unconditionally
+        if ($this->isFullEntitlementPackage($this->plan($user))) {
             return true;
         }
 
@@ -456,7 +477,7 @@ class EntitlementService
             }
         }
 
-        if ($package->is_enterprise) {
+        if ($this->isFullEntitlementPackage($package)) {
             $included[] = 'Termasuk semua fitur AI (Unlimited)';
         } else {
             $included[] = 'AI Auto-Reply: butuh add-on AI';

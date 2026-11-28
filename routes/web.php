@@ -124,7 +124,6 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
     // Subscription, Billing, & Profile
     Route::middleware(['permission:subscription'])->group(function () {
         Route::get('/subscription', [DashboardController::class, 'subscription'])->name('dashboard.subscription');
-        Route::post('/subscription/activate', [DashboardController::class, 'activateSubscription'])->name('dashboard.subscription.activate');
     });
     Route::middleware(['permission:billing'])->get('/billing', [BillingController::class, 'index'])->name('dashboard.billing');
     Route::get('/profile', [ProfileController::class, 'index'])->name('dashboard.profile');
@@ -367,8 +366,12 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
             Route::put('/settings/team/{member}', [\App\Http\Controllers\TeamController::class, 'update'])->name('dashboard.team.update');
             Route::delete('/settings/team/{member}', [\App\Http\Controllers\TeamController::class, 'destroy'])->name('dashboard.team.destroy');
             Route::post('/settings/team/{member}/resend', [\App\Http\Controllers\TeamController::class, 'resend'])->name('dashboard.team.resend');
-            Route::get('/settings/audit-logs', [\App\Http\Controllers\TeamController::class, 'auditLogs'])->name('dashboard.audit-logs.index');
             Route::put('/settings/workspace', [\App\Http\Controllers\TeamController::class, 'updateWorkspace'])->name('dashboard.workspace.update');
+        });
+
+        // Audit Logs (Business / Enterprise Only)
+        Route::middleware(['permission:team_management', 'check.feature:audit_logs'])->group(function () {
+            Route::get('/settings/audit-logs', [\App\Http\Controllers\TeamController::class, 'auditLogs'])->name('dashboard.audit-logs.index');
         });
 
     }); // end active.subscription group
@@ -394,8 +397,8 @@ Route::middleware(['auth', 'verified', 'check.onboarding', 'workspace.context'])
     Route::post('/onboarding/complete-checklist', [DashboardController::class, 'completeChecklist'])->name('dashboard.onboarding.complete-checklist');
 });
 
-// Public Invite Acceptance Route
-Route::get('/workspace/invite/accept/{id}', [\App\Http\Controllers\TeamController::class, 'acceptInvite'])->name('workspace.invite.accept');
+// Public Invite Acceptance Route (token-based)
+Route::get('/workspace/invite/accept/{token}', [\App\Http\Controllers\TeamController::class, 'acceptInvite'])->name('workspace.invite.accept');
 
 // Checkout & Payment Status pages
 use App\Http\Controllers\CheckoutController;
@@ -406,7 +409,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/payment/failed', [CheckoutController::class, 'paymentFailed'])->name('payment.failed');
     Route::get('/payment/pending', [CheckoutController::class, 'paymentPending'])->name('payment.pending');
     Route::post('/payment/pending', [CheckoutController::class, 'uploadProof'])->name('payment.upload-proof');
-    Route::post('/payment/simulate-confirm/{invoice}', [CheckoutController::class, 'simulateConfirm'])->name('payment.simulate-confirm');
+    Route::get('/payment/proof/{type}/{invoice}', [CheckoutController::class, 'showProof'])
+        ->whereIn('type', ['platform', 'ai'])
+        ->name('payment.proof');
 });
 
 // ─── AI Checkout & Payment (Separate from Platform) ───────────────────────
@@ -419,12 +424,6 @@ Route::middleware(['auth'])->prefix('ai')->group(function () {
     Route::get('/payment/pending', [AiCheckoutController::class, 'paymentPending'])->name('ai.payment.pending');
     Route::post('/payment/pending', [AiCheckoutController::class, 'uploadProof'])->name('ai.payment.upload-proof');
 });
-
-// Payment Callback Webhooks (CSRF Excluded in bootstrap/app.php)
-use App\Http\Controllers\WebhookController;
-Route::post('/api/tripay/callback', [WebhookController::class, 'handleCallback'])->name('api.tripay.callback');
-Route::post('/api/midtrans/callback', [WebhookController::class, 'handleCallback'])->name('api.midtrans.callback');
-Route::post('/api/doku/callback', [WebhookController::class, 'handleCallback'])->name('api.doku.callback');
 
 // WhatsApp Webhook from wa-engine (CSRF Excluded in bootstrap/app.php)
 Route::post('/api/whatsapp/webhook', [\App\Http\Controllers\AutomationController::class, 'handleWebhook'])

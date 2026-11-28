@@ -7,7 +7,9 @@ use App\Models\AiPlan;
 use App\Models\AiSubscription;
 use App\Models\AiTransaction;
 use App\Models\AiUsage;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AiPackageController extends Controller
 {
@@ -72,7 +74,13 @@ class AiPackageController extends Controller
         $validated['is_popular'] = $request->boolean('is_popular');
         $validated['is_enterprise'] = $request->boolean('is_enterprise');
 
-        AiPlan::create($validated);
+        $plan = AiPlan::create($validated);
+
+        AuditLogger::logSystem('Buat AI Package: ' . $plan->name, 'admin_ai_package', [
+            'ai_plan_id' => $plan->id,
+            'slug' => $plan->slug,
+            'price' => $plan->price,
+        ], Auth::guard('admin')->id());
 
         return redirect()->route('admin.ai-packages.index')
             ->with('success', 'AI Package berhasil dibuat.');
@@ -125,7 +133,14 @@ class AiPackageController extends Controller
         $validated['is_popular'] = $request->boolean('is_popular');
         $validated['is_enterprise'] = $request->boolean('is_enterprise');
 
+        $old = ['name' => $aiPackage->name, 'price' => $aiPackage->price, 'status' => $aiPackage->status];
         $aiPackage->update($validated);
+
+        AuditLogger::logSystem('Update AI Package: ' . $aiPackage->name, 'admin_ai_package', [
+            'ai_plan_id' => $aiPackage->id,
+            'old' => $old,
+            'new' => ['name' => $aiPackage->name, 'price' => $aiPackage->price, 'status' => $aiPackage->status],
+        ], Auth::guard('admin')->id());
 
         return redirect()->route('admin.ai-packages.index')
             ->with('success', 'AI Package berhasil diupdate.');
@@ -146,7 +161,14 @@ class AiPackageController extends Controller
                 ->with('error', "Tidak dapat menghapus paket dengan {$activeCount} subscriber aktif.");
         }
 
+        $planId = $aiPackage->id;
+        $planName = $aiPackage->name;
         $aiPackage->delete();
+
+        AuditLogger::logSystem('Hapus AI Package: ' . $planName, 'admin_ai_package', [
+            'ai_plan_id' => $planId,
+            'name' => $planName,
+        ], Auth::guard('admin')->id());
 
         return redirect()->route('admin.ai-packages.index')
             ->with('success', 'AI Package berhasil dihapus.');
@@ -157,8 +179,15 @@ class AiPackageController extends Controller
      */
     public function toggleComingSoon(AiPlan $aiPackage)
     {
+        $oldStatus = $aiPackage->status;
         $newStatus = $aiPackage->status === 'coming_soon' ? 'active' : 'coming_soon';
         $aiPackage->update(['status' => $newStatus]);
+
+        AuditLogger::logSystem('Toggle Status AI Package: ' . $aiPackage->name, 'admin_ai_package', [
+            'ai_plan_id' => $aiPackage->id,
+            'old' => ['status' => $oldStatus],
+            'new' => ['status' => $newStatus],
+        ], Auth::guard('admin')->id());
 
         return redirect()->route('admin.ai-packages.index')
             ->with('success', "Status berubah ke {$newStatus}.");

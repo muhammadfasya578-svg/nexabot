@@ -52,6 +52,27 @@ class WorkspaceContextMiddleware
                 }
 
                 if (!$isOwner && !$isMember) {
+                    $wasMemberSession = (int) $workspace->owner_id !== (int) $origId;
+                    \Illuminate\Support\Facades\Log::warning('WorkspaceContextMiddleware: unauthorized or removed member workspace access', [
+                        'workspace_id' => $workspace->id,
+                        'user_id' => $origId,
+                        'reason' => 'member_removed_or_unauthorized',
+                    ]);
+                    \App\Services\AuditLogger::log(
+                        'Sesi anggota tim diputus (member_removed_or_unauthorized)',
+                        'team',
+                        ['reason' => 'member_removed_or_unauthorized'],
+                        $origId,
+                        $workspace->id
+                    );
+
+                    if ($wasMemberSession) {
+                        Auth::logout();
+                        $request->session()->invalidate();
+                        $request->session()->regenerateToken();
+                        return redirect()->route('login')->with('error', 'Akses Anda ke workspace tim telah dicabut.');
+                    }
+
                     // Unauthorized access to this workspace, clear session
                     session()->forget(['active_workspace_id', 'active_workspace_owner_id', 'original_user_id']);
                 } else {
@@ -130,7 +151,18 @@ class WorkspaceContextMiddleware
                 ->whereIn('status', ['active', 'pending'])
                 ->first();
 
-            if (!$member) {
+            if (!$member || $member->isInviteExpired()) {
+                $wsId = (int) session('active_workspace_id');
+                $reason = !$member ? 'member_removed_or_inactive' : 'invite_expired';
+                \Illuminate\Support\Facades\Log::warning('WorkspaceContextMiddleware: terminating member session', [
+                    'workspace_id' => $wsId,
+                    'user_id' => $originalUserId,
+                    'reason' => $reason,
+                ]);
+                if ($wsId > 0) {
+                    \App\Services\AuditLogger::log('Sesi anggota tim diputus (' . $reason . ')', 'team', ['reason' => $reason], $originalUserId, $wsId);
+                }
+
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -140,6 +172,17 @@ class WorkspaceContextMiddleware
             // Check subscription of owner via EntitlementService
             $owner = User::find($ownerId);
             if (!app(\App\Services\EntitlementService::class)->can($owner, 'team_feature')) {
+                $wsId = (int) session('active_workspace_id');
+                \Illuminate\Support\Facades\Log::warning('WorkspaceContextMiddleware: terminating session due to owner plan lacking team_feature', [
+                    'workspace_id' => $wsId,
+                    'user_id' => $originalUserId,
+                    'owner_id' => $ownerId,
+                    'reason' => 'owner_plan_team_disabled',
+                ]);
+                if ($wsId > 0) {
+                    \App\Services\AuditLogger::log('Sesi anggota tim diputus: paket owner tidak mendukung fitur tim', 'team', ['owner_id' => $ownerId], $originalUserId, $wsId);
+                }
+
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

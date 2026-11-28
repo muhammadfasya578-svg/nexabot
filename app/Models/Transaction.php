@@ -18,11 +18,20 @@ class Transaction extends Model
         'status',
         'paid_at',
         'proof_of_payment',
+        'reject_reason',
+        'verified_by',
+        'verified_at',
     ];
 
     protected $casts = [
         'paid_at' => 'datetime',
+        'verified_at' => 'datetime',
     ];
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
 
     /**
      * Get the user that made the transaction.

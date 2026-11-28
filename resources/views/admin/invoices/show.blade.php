@@ -172,7 +172,7 @@
 
                             <div>
                                 <label for="payment_gateway" class="form-label font-bold text-slate-700 dark:text-slate-300 text-xs">Payment Gateway (Opsional)</label>
-                                <input type="text" class="form-control dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2" id="payment_gateway" name="payment_gateway" placeholder="Contoh: BCA Manual, Midtrans">
+                                <input type="text" class="form-control dark:bg-slate-900 dark:border-slate-700 dark:text-white rounded-xl py-2" id="payment_gateway" name="payment_gateway" placeholder="Contoh: BCA Manual, SeaBank Manual">
                             </div>
 
                             <div>
