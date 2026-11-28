@@ -215,6 +215,68 @@ class EvolutionApiService
     }
 
     /**
+     * Normalize a phone number into international E.164 digits (without leading +) for WhatsApp pairing.
+     */
+    public function normalizePairingPhone(string $phone, string $defaultCountryCode = '62'): string
+    {
+        $clean = trim($phone);
+        if ($clean === '') {
+            return '';
+        }
+
+        // Strip JID domain and multi-device companion suffix if present (e.g. 6281234567890:12@s.whatsapp.net)
+        $clean = explode('@', $clean)[0];
+        $clean = explode(':', $clean)[0];
+
+        $digits = preg_replace('/\D+/', '', $clean) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = $defaultCountryCode . ltrim($digits, '0');
+        } elseif ($defaultCountryCode === '62' && str_starts_with($digits, '620')) {
+            // Fix accidental +62 + 08... input (e.g. 6208123456789 -> 628123456789)
+            $digits = '62' . ltrim(substr($digits, 2), '0');
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Extract clean phone digits from a WhatsApp JID or phone string.
+     */
+    public function extractPhoneDigits(?string $phone): string
+    {
+        if (empty($phone)) {
+            return '';
+        }
+
+        return $this->normalizePairingPhone($phone);
+    }
+
+    /**
+     * Check whether two phone/JID values refer to the same WhatsApp number.
+     */
+    public function phonesMatch(?string $expected, ?string $actual): bool
+    {
+        $normalizedExpected = $this->extractPhoneDigits($expected);
+        $normalizedActual = $this->extractPhoneDigits($actual);
+
+        if ($normalizedExpected === '' || $normalizedActual === '') {
+            return true;
+        }
+
+        return $normalizedActual === $normalizedExpected
+            || str_ends_with($normalizedActual, $normalizedExpected)
+            || str_ends_with($normalizedExpected, $normalizedActual);
+    }
+
+    /**
      * Sync the local device row with the live WA-Engine session state.
      */
     public function syncDeviceStatus(WhatsappDevice $device): array
@@ -222,6 +284,9 @@ class EvolutionApiService
         $result = $this->checkConnection($device->session_name);
 
         if (!empty($result['connected'])) {
+            $cleanPhone = !empty($result['phone']) ? $this->extractPhoneDigits($result['phone']) : null;
+            $result['phone'] = $cleanPhone ?: ($result['phone'] ?? null);
+
             $device->update([
                 'phone_number' => $result['phone'] ?? $device->phone_number,
                 'status' => 'connected',
@@ -252,32 +317,115 @@ class EvolutionApiService
      */
     public function requestPairingCode(string $instanceName, string $phone): string
     {
+        $normalizedPhone = $this->normalizePairingPhone($phone);
+        if (strlen($normalizedPhone) < 8 || strlen($normalizedPhone) > 15) {
+            throw new Exception("Nomor WhatsApp tidak valid. Gunakan format internasional, contoh: 6281234567890.");
+        }
+
         if ($this->isMock) {
-            Log::info("WA-Engine (Mock): Requesting pairing code for {$instanceName} with {$phone}");
+            Log::info("WA-Engine (Mock): Requesting pairing code for {$instanceName} with {$normalizedPhone}");
             return 'NEXA-1234';
         }
 
         try {
-            $response = Http::withHeaders([
-                'apikey' => $this->apiKey,
-                'Content-Type' => 'application/json'
-            ])
-                ->timeout(15)
-                ->post("{$this->baseUrl}/session/pairing-code/{$instanceName}", [
-                    'phone' => $phone
-                ]);
+            $this->ensureSessionForPairing($instanceName);
+
+            $response = $this->sendPairingCodeRequest($instanceName, $normalizedPhone);
+
+            // If wa-engine reports session missing/not ready, re-initialize once and retry.
+            if ($response->failed() && $this->shouldRetryPairingRequest($response->status(), $response->body())) {
+                Log::warning("WA-Engine pairing code retry triggered for {$instanceName}. Status: " . $response->status());
+                $this->createInstance($instanceName);
+                usleep(1500000);
+                $response = $this->sendPairingCodeRequest($instanceName, $normalizedPhone);
+            }
 
             if ($response->failed()) {
                 Log::error("WA-Engine Error requesting pairing code: " . $response->status() . " " . $response->body());
-                throw new Exception("Gagal mendapatkan kode pairing. Pastikan nomor WhatsApp Anda benar dan coba lagi.");
+                $serverError = $response->json('error') ?? $response->json('message') ?? '';
+                $message = $serverError !== ''
+                    ? "Gagal mendapatkan kode pairing: {$serverError}"
+                    : "Gagal mendapatkan kode pairing. Pastikan nomor WhatsApp Anda benar dan coba lagi.";
+                throw new Exception($message);
             }
 
             $data = $response->json();
-            return $data['code'] ?? '';
+            if (is_array($data) && ($data['success'] ?? true) === false) {
+                $serverError = $data['error'] ?? $data['message'] ?? 'Gagal mendapatkan kode pairing.';
+                throw new Exception((string) $serverError);
+            }
+
+            $code = '';
+            if (is_array($data)) {
+                $code = trim((string) (
+                    $data['code']
+                    ?? $data['pairingCode']
+                    ?? ($data['data']['code'] ?? ($data['data']['pairingCode'] ?? ''))
+                ));
+            }
+
+            if ($code === '') {
+                Log::error("WA-Engine returned empty pairing code for {$instanceName}: " . $response->body());
+                throw new Exception("Kode pairing tidak tersedia dari server WhatsApp. Silakan coba lagi.");
+            }
+
+            return $code;
         } catch (Exception $e) {
             Log::error("WA-Engine PairingCode Exception: " . $e->getMessage());
             throw new Exception($e->getMessage());
         }
+    }
+
+    /**
+     * Ensure a WA-Engine session exists and is ready for pairing code generation.
+     */
+    protected function ensureSessionForPairing(string $instanceName): void
+    {
+        $status = $this->checkConnection($instanceName);
+
+        if (!empty($status['connected'])) {
+            throw new Exception("Perangkat WhatsApp sudah terhubung.");
+        }
+
+        $state = $status['state'] ?? 'error';
+        if (in_array($state, ['error', 'timeout', 'disconnected', 'close', 'not_found'], true)) {
+            $this->createInstance($instanceName);
+            usleep(1500000);
+        }
+    }
+
+    /**
+     * Send HTTP request to WA-Engine pairing code endpoint.
+     */
+    protected function sendPairingCodeRequest(string $instanceName, string $phone)
+    {
+        return Http::withHeaders([
+            'apikey' => $this->apiKey,
+            'Content-Type' => 'application/json'
+        ])
+            ->timeout(20)
+            ->post("{$this->baseUrl}/session/pairing-code/{$instanceName}", [
+                'phone' => $phone
+            ]);
+    }
+
+    /**
+     * Determine whether a failed pairing code request should re-create the session and retry.
+     */
+    protected function shouldRetryPairingRequest(int $statusCode, string $body): bool
+    {
+        if (in_array($statusCode, [404, 425, 503], true)) {
+            return true;
+        }
+
+        $lowerBody = strtolower($body);
+        foreach (['not found', 'not ready', 'initializing', 'closed', 'no session', 'qr'] as $needle) {
+            if (str_contains($lowerBody, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

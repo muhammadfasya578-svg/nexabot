@@ -291,4 +291,38 @@ class WhatsappDeviceTest extends TestCase
         $device->refresh();
         $this->assertEquals('connecting', $device->status);
     }
+
+    /**
+     * Test requesting a pairing code normalizes phone numbers and rejects invalid input.
+     */
+    public function test_request_pairing_code_normalizes_phone_and_validates_input(): void
+    {
+        $user = $this->subscriber;
+        $device = WhatsappDevice::create([
+            'user_id' => $user->id,
+            'subscription_id' => $user->activeSubscription()->id,
+            'session_name' => 'session_user_' . $user->id . '_001_mock',
+            'status' => 'connecting',
+        ]);
+
+        // Invalid short phone returns 422
+        $invalidResp = $this->actingAs($user)->postJson(
+            route('dashboard.devices.connect.pairing-code', $device->id),
+            ['phone' => '123']
+        );
+        $invalidResp->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Local 08... or accidental 6208... normalizes to 628...
+        $validResp = $this->actingAs($user)->postJson(
+            route('dashboard.devices.connect.pairing-code', $device->id),
+            ['phone' => '620812-3456-7890']
+        );
+        $validResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'code' => 'NEXA-1234',
+                'phone' => '6281234567890',
+            ]);
+    }
 }

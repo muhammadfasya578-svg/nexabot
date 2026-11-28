@@ -472,9 +472,10 @@ class DashboardController extends Controller
     public function requestOnboardingPairingCode(Request $request)
     {
         $user   = $request->user();
-        $phone  = preg_replace('/[^0-9]/', '', $request->input('phone', ''));
+        $evolutionService = app(\App\Services\EvolutionApiService::class);
+        $phone  = $evolutionService->normalizePairingPhone((string) $request->input('phone', ''));
 
-        if (strlen($phone) < 8) {
+        if (strlen($phone) < 8 || strlen($phone) > 15) {
             return response()->json(['error' => 'Nomor WhatsApp tidak valid. Gunakan format internasional, contoh: 628123456789'], 422);
         }
 
@@ -491,8 +492,6 @@ class DashboardController extends Controller
                 ]);
             }
         }
-
-        $evolutionService = app(\App\Services\EvolutionApiService::class);
 
         // Ensure a device/session exists
         $device = $user->devices()->first();
@@ -512,13 +511,23 @@ class DashboardController extends Controller
             } catch (\Exception $e) {
                 return response()->json(['error' => $e->getMessage()], 500);
             }
+        } else {
+            $status = $evolutionService->syncDeviceStatus($device);
+            if (!empty($status['connected'])) {
+                return response()->json([
+                    'id'        => $device->id,
+                    'connected' => true,
+                    'code'      => '',
+                ]);
+            }
         }
 
         try {
             $code = $evolutionService->requestPairingCode($device->session_name, $phone);
             return response()->json([
-                'id'   => $device->id,
-                'code' => $code,
+                'id'    => $device->id,
+                'code'  => $code,
+                'phone' => $phone,
             ]);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);

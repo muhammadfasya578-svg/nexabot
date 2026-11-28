@@ -17,14 +17,14 @@
             <div
                 class="flex items-center gap-6 bg-white/10 backdrop-blur-md px-5 py-3 rounded-xl border border-white/10 shrink-0">
                 <div class="text-left">
-                    <span class="text-[10px] font-bold text-green-250 uppercase block tracking-wider">Total Potensi
+                    <span class="text-[10px] font-bold text-emerald-100 uppercase block tracking-wider">Total Potensi
                         Penjualan</span>
-                    <span class="text-lg font-black">Rp{{ number_format($totalPipelineValue ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-lg font-black tabular-nums">Rp{{ number_format($totalPipelineValue ?? 0, 0, ',', '.') }}</span>
                 </div>
                 <div class="w-px h-8 bg-white/20"></div>
                 <div class="text-left">
-                    <span class="text-[10px] font-bold text-green-250 uppercase block tracking-wider">Limit CRM</span>
-                    <span class="text-lg font-black">{{ $totalLeads }} / {{ $maxLeads >= 999999 ? '🛡️ Unlimited' : $maxLeads }} Leads</span>
+                    <span class="text-[10px] font-bold text-emerald-100 uppercase block tracking-wider">Limit CRM</span>
+                    <span class="text-lg font-black tabular-nums">{{ $totalLeads }} / {{ $maxLeads >= 999999 ? '🛡️ Unlimited' : $maxLeads }} Leads</span>
                 </div>
             </div>
         </div>
@@ -79,20 +79,20 @@
 
         <!-- Filters & Search Bar -->
         <div
-            class="bg-white rounded-2xl border border-slate-100 p-4 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            class="bg-white rounded-2xl border border-slate-100 p-4 mb-6 shadow-sm flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
             <form method="GET" action="{{ route('dashboard.leads.index') }}"
-                class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:max-w-2xl xl:max-w-3xl">
+                class="flex flex-wrap sm:flex-nowrap items-stretch sm:items-center gap-2.5 w-full">
                 <!-- Search -->
-                <div class="relative flex-1">
+                <div class="relative flex-1 min-w-[200px]">
                     <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, WhatsApp, atau tag..."
-                        class="w-full pl-10 pr-4 py-2 bg-slate-55/40 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition">
+                        class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition">
                 </div>
 
                 <!-- Tag Filter -->
-                <div class="relative">
+                <div class="relative min-w-[130px] shrink-0">
                     <select name="tag" onchange="this.form.submit()"
-                        class="w-full pl-3 pr-8 py-2 bg-slate-55/40 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
+                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
                         <option value="">Semua Tag</option>
                         @foreach($tags as $tag)
                             <option value="{{ $tag->id }}" {{ $tagId == $tag->id ? 'selected' : '' }}>{{ $tag->name }}</option>
@@ -103,9 +103,9 @@
                 </div>
 
                 <!-- Status Filter -->
-                <div class="relative">
+                <div class="relative min-w-[140px] shrink-0">
                     <select name="status" onchange="this.form.submit()"
-                        class="w-full pl-3 pr-8 py-2 bg-slate-55/40 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
+                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
                         <option value="">Semua Status</option>
                         @foreach($stages as $key => $stage)
                             <option value="{{ $key }}" {{ $statusFilter == $key ? 'selected' : '' }}>{{ $stage['label'] }}
@@ -117,9 +117,9 @@
                 </div>
 
                 <!-- Device Filter -->
-                <div class="relative">
+                <div class="relative min-w-[140px] shrink-0">
                     <select name="device_id" onchange="this.form.submit()"
-                        class="w-full pl-3 pr-8 py-2 bg-slate-55/40 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
+                        class="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-green-500 focus:bg-white transition appearance-none">
                         <option value="">Semua Device</option>
                         @foreach($devices as $dev)
                             <option value="{{ $dev->id }}" {{ $deviceId == $dev->id ? 'selected' : '' }}>
@@ -133,26 +133,26 @@
 
                 @if($search || $tagId || $statusFilter || $deviceId)
                     <a href="{{ route('dashboard.leads.index') }}"
-                        class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold text-center transition">
+                        class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold text-center transition whitespace-nowrap shrink-0">
                         Reset
                     </a>
                 @endif
             </form>
 
-            <div class="flex items-center gap-2 flex-wrap lg:justify-end shrink-0">
+            <div class="flex items-center gap-2 flex-wrap justify-end shrink-0">
                 <a href="{{ route('dashboard.leads.pipeline') }}"
-                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition border border-slate-200">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
-                    Kelola Pipeline
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition border border-slate-200 whitespace-nowrap">
+                    <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+                    <span>Kelola Pipeline</span>
                 </a>
 
                 <!-- Export Dropdown -->
                 <div class="relative" x-data="{ open: false }">
                     <button type="button" @click="open = !open" @click.outside="open = false"
-                        class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition border border-slate-200">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        Export
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                        class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition border border-slate-200 whitespace-nowrap">
+                        <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+                        <span>Export</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                     </button>
                     <div x-show="open" x-transition
                         class="absolute right-0 mt-1.5 w-36 bg-white border border-slate-200 rounded-xl shadow-lg z-50 py-1"
@@ -171,9 +171,9 @@
                 </div>
 
                 <a href="{{ route('dashboard.contacts.create') }}"
-                    class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
-                    Tambah Lead Baru
+                    class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                    <span>Tambah Lead Baru</span>
                 </a>
             </div>
         </div>

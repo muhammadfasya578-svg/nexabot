@@ -106,12 +106,6 @@ class PromptBuilder
         if ($contact->total_messages > 0) {
             $contactInfo .= "Previous Interactions: " . $contact->total_messages . " messages\n";
         }
-        if (!empty($conversation->current_city)) {
-            $contactInfo .= "Current City: " . $conversation->current_city . "\n";
-        }
-        if (!empty($conversation->place_of_pawn)) {
-            $contactInfo .= "Place of Pawn: " . $conversation->place_of_pawn . "\n";
-        }
 
         return $systemPrompt . "\n\n" . $contactInfo;
     }

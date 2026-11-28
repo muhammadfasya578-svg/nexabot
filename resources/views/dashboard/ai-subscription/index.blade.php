@@ -108,12 +108,12 @@
                         @endif
                     </div>
 
-                    <div class="border-t border-slate-100 pt-4 mt-6 flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="clock" class="w-4 h-4 text-purple-500"></i>
+                    <div class="border-t border-slate-100 pt-4 mt-6 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                            <i data-lucide="clock" class="w-4 h-4 text-purple-500 shrink-0"></i>
                             <span class="text-xs font-bold text-slate-600">Sisa {{ $activeSub->days_left }} Hari</span>
                         </div>
-                        <a href="#plans-section" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition">
+                        <a href="#plans-section" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition whitespace-nowrap shrink-0">
                             Perpanjang atau Upgrade
                         </a>
                     </div>

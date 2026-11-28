@@ -44,19 +44,16 @@
 }
 </style>
 
-<div class="min-h-screen bg-slate-50 p-4 md:p-8">
-    <div class="max-w-7xl mx-auto">
+<div class="space-y-6 animate-fadeIn">
         <!-- Header -->
-        <div class="mb-6">
+        <div>
             <a href="{{ route('dashboard.broadcast.index') }}"
-               class="text-slate-600 hover:text-slate-900 text-xs font-bold mb-2 inline-flex items-center gap-1.5 min-h-[44px] transition rounded focus-visible:outline-2 focus-visible:outline-emerald-700">
-                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                </svg>
-                Kembali ke Campaign
+               class="text-slate-500 hover:text-slate-900 text-xs font-bold mb-2 inline-flex items-center gap-1.5 transition rounded">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Campaign</span>
             </a>
-            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">Buat Broadcast Baru</h1>
-            <p class="text-slate-600 text-sm">Atur pesan, target penerima, dan jadwal pengiriman kampanye WhatsApp Anda.</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Buat Broadcast Baru</h1>
+            <p class="text-slate-500 text-xs sm:text-sm mt-1 font-medium">Atur pesan, target penerima, dan jadwal pengiriman kampanye WhatsApp Anda.</p>
         </div>
 
         <!-- Server Validation Errors -->
@@ -96,8 +93,8 @@
                 <!-- Left Column: Campaign Info & Messages -->
                 <div class="lg:col-span-7 space-y-6">
                     <!-- Detail Kampanye -->
-                    <section class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
-                        <h2 class="text-base font-bold text-slate-900 mb-4 pb-3 border-b border-slate-200">Detail Kampanye</h2>
+                    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 md:p-6">
+                        <h2 class="text-base font-extrabold text-slate-900 mb-4 pb-3 border-b border-slate-100">Detail Kampanye</h2>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -107,7 +104,7 @@
                                 <input type="text" id="campaign_name" name="campaign_name" required
                                        value="{{ old('campaign_name') }}"
                                        placeholder="cth. Penjualan Musim Panas 2026"
-                                       class="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-lg text-slate-900 placeholder-slate-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 text-sm transition">
+                                       class="w-full h-11 px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm transition">
                             </div>
 
                             <div>
@@ -115,7 +112,7 @@
                                     Perangkat WhatsApp *
                                 </label>
                                 <select id="device_id" name="device_id" required
-                                        class="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-lg text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 text-sm transition">
+                                        class="w-full h-11 px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm transition">
                                     <option value="">Pilih Perangkat</option>
                                     @foreach($devices as $device)
                                         <option value="{{ $device->id }}" {{ old('device_id') == $device->id ? 'selected' : '' }}>
@@ -128,8 +125,8 @@
                     </section>
 
                     <!-- Isi Pesan -->
-                    <section class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
-                        <h2 class="text-base font-bold text-slate-900 mb-4 pb-3 border-b border-slate-200">Isi Pesan</h2>
+                    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 md:p-6">
+                        <h2 class="text-base font-extrabold text-slate-900 mb-4 pb-3 border-b border-slate-100">Isi Pesan</h2>
 
                         <div class="space-y-5">
                             <!-- Media Attachment (Pesan 1) -->
@@ -141,9 +138,9 @@
                                     <input type="text" id="media_url" name="media_url"
                                            placeholder="Tempel URL file atau klik tombol unggah..."
                                            value="{{ old('media_url') }}"
-                                           class="flex-1 min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-lg text-slate-900 placeholder-slate-500 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 text-sm transition">
+                                           class="flex-1 h-11 px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm transition">
                                     <button type="button" id="btn-upload-media" aria-label="Unggah file media pesan pertama"
-                                            class="min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-bold transition shrink-0">
+                                            class="h-11 px-3.5 inline-flex items-center justify-center gap-1.5 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition shrink-0">
                                         <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
                                         </svg>
@@ -194,7 +191,7 @@
                                 </label>
 
                                 <!-- Formatting Toolbar (44px touch targets) -->
-                                <div class="flex items-center gap-1 bg-slate-50 border border-slate-300 border-b-0 rounded-t-lg px-2 py-1 flex-wrap" role="toolbar" aria-label="Pemformatan teks pesan 1">
+                                <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 border-b-0 rounded-t-xl px-2 py-1 flex-wrap" role="toolbar" aria-label="Pemformatan teks pesan 1">
                                     <button type="button" id="editor-btn-bold" onmousedown="event.preventDefault()" onclick="execEditorCommand('bold')" aria-label="Tebal (Bold)" title="Tebal (Bold)"
                                             class="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-slate-200 text-slate-700 font-bold text-sm rounded transition">B</button>
                                     <button type="button" id="editor-btn-italic" onmousedown="event.preventDefault()" onclick="execEditorCommand('italic')" aria-label="Miring (Italic)" title="Miring (Italic)"
@@ -220,7 +217,7 @@
                                 </div>
 
                                 <div class="relative">
-                                    <div class="relative w-full h-44 bg-white border border-slate-300 hover:border-slate-400 focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/20 rounded-b-lg transition overflow-y-auto">
+                                    <div class="relative w-full h-44 bg-white border border-slate-200 hover:border-slate-300 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 rounded-b-xl transition overflow-y-auto">
                                         <div id="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi pesan utama"
                                              class="w-full min-h-full px-3.5 py-3 text-sm text-slate-900 font-sans"
                                              style="line-height: 1.6; font-size: 14px;"
@@ -347,45 +344,45 @@
                 </div>
 
                 <!-- Right Column: Delivery Settings, Recipients, Schedule & Actions -->
-                <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-6">
+                <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-6 self-start">
                     <!-- Pengaturan Pengiriman -->
-                    <section class="bg-white border border-slate-200 rounded-xl p-5 md:p-6 space-y-4" id="delivery-settings-panel">
-                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
-                            <h2 class="text-base font-bold text-slate-900">Pengaturan Pengiriman</h2>
-                            <span id="duration-estimate" class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
+                    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 md:p-6 space-y-4" id="delivery-settings-panel">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <h2 class="text-base font-extrabold text-slate-900">Pengaturan Pengiriman</h2>
+                            <span id="duration-estimate" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
                                 200 penerima ≈ 27 menit
                             </span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="send_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Jeda Antar Penerima (detik) *
+                                <label for="send_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Jeda Kirim (detik) *
                                 </label>
                                 <input type="number" id="send_delay_seconds" name="send_delay_seconds" min="5" max="300" required
                                        value="{{ old('send_delay_seconds', $broadcastSetting->send_delay_seconds ?? 8) }}"
                                        oninput="if(this.value !== '' && Number(this.value) < 5) this.setCustomValidity('Minimal 5 detik'); else this.setCustomValidity(''); updateDurationEstimate();"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
-                                <p class="text-[11px] text-slate-600 mt-1">Minimal 5 detik (default 8 detik).</p>
+                                       class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums">
+                                <p class="text-[11px] text-slate-500 mt-1">Minimal 5 detik (default 8 detik).</p>
                             </div>
 
                             <div>
-                                <label for="daily_limit_per_device" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Limit Harian per Device *
+                                <label for="daily_limit_per_device" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Limit Harian / Device *
                                 </label>
                                 <input type="number" id="daily_limit_per_device" name="daily_limit_per_device" min="1" max="1000" required
                                        value="{{ old('daily_limit_per_device', $broadcastSetting->daily_limit_per_device ?? 200) }}"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
-                                <p class="text-[11px] text-slate-600 mt-1">Maksimal pesan/device/hari (1–1000).</p>
+                                       class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums">
+                                <p class="text-[11px] text-slate-500 mt-1">Maksimal pesan/device/hari (1–1000).</p>
                             </div>
 
                             <div>
-                                <label for="messages_per_recipient" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                <label for="messages_per_recipient" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
                                     Pesan per Penerima *
                                 </label>
                                 <select id="messages_per_recipient" name="messages_per_recipient"
                                         onchange="toggleSequentialMessages(); updateDurationEstimate();"
-                                        class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                        class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold">
                                     @php $mpr = old('messages_per_recipient', $broadcastSetting->messages_per_recipient ?? 1); @endphp
                                     <option value="1" {{ $mpr == 1 ? 'selected' : '' }}>1 Pesan</option>
                                     <option value="2" {{ $mpr == 2 ? 'selected' : '' }}>2 Pesan Berurutan</option>
@@ -394,28 +391,28 @@
                             </div>
 
                             <div>
-                                <label for="intra_message_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Jeda Pesan Berurutan (detik) *
+                                <label for="intra_message_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Jeda Berurutan (detik) *
                                 </label>
                                 <input type="number" id="intra_message_delay_seconds" name="intra_message_delay_seconds" min="5" max="300" required
                                        value="{{ old('intra_message_delay_seconds', $broadcastSetting->intra_message_delay_seconds ?? 8) }}"
                                        oninput="if(this.value !== '' && Number(this.value) < 5) this.setCustomValidity('Minimal 5 detik'); else this.setCustomValidity(''); updateDurationEstimate();"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                       class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums">
                             </div>
                         </div>
 
-                        <label class="flex items-start gap-2.5 text-xs font-semibold text-slate-700 pt-1">
+                        <label class="flex items-start gap-2.5 text-xs font-semibold text-slate-600 pt-1">
                             <input type="checkbox" id="jitter_enabled" name="jitter_enabled" value="1"
                                    onchange="updateDurationEstimate();"
                                    {{ old('jitter_enabled', $broadcastSetting->jitter_enabled ?? false) ? 'checked' : '' }}
-                                   class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700">
+                                   class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                             <span>Aktifkan Jitter Acak (+0% sampai +30% per pesan agar pola kirim lebih natural)</span>
                         </label>
                     </section>
 
                     <!-- Penerima -->
-                    <section class="bg-white border border-slate-200 rounded-xl p-5 md:p-6 space-y-4">
-                        <h2 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-200">Penerima</h2>
+                    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 md:p-6 space-y-4">
+                        <h2 class="text-base font-extrabold text-slate-900 pb-3 border-b border-slate-100">Penerima</h2>
 
                         <div>
                             <label for="recipient_selection_type" class="block text-xs font-bold text-slate-700 mb-1.5">
@@ -485,27 +482,27 @@
                     </section>
 
                     <!-- Konfigurasi Jadwal -->
-                    <section class="bg-white border border-slate-200 rounded-xl p-5 md:p-6 space-y-4">
-                        <h2 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-200">Konfigurasi Jadwal</h2>
+                    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 md:p-6 space-y-4">
+                        <h2 class="text-base font-extrabold text-slate-900 pb-3 border-b border-slate-100">Konfigurasi Jadwal</h2>
 
                         <div class="flex flex-col sm:flex-row gap-4">
                             <label class="flex items-center min-h-[44px] text-slate-800 text-sm font-semibold">
                                 <input type="radio" name="schedule_type" value="now" checked onchange="updateScheduleUI()"
-                                       class="w-4 h-4 text-emerald-700 border-slate-300 focus:ring-emerald-700">
+                                       class="w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500">
                                 <span class="ml-2">Kirim Sekarang</span>
                             </label>
                             <label class="flex items-center min-h-[44px] text-slate-800 text-sm font-semibold">
                                 <input type="radio" name="schedule_type" value="later" onchange="updateScheduleUI()"
-                                       class="w-4 h-4 text-emerald-700 border-slate-300 focus:ring-emerald-700">
+                                       class="w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500">
                                 <span class="ml-2">Jadwalkan Nanti</span>
                             </label>
                         </div>
 
-                        <div id="schedule-later" class="hidden space-y-3 pt-3 border-t border-slate-200">
+                        <div id="schedule-later" class="hidden space-y-3 pt-3 border-t border-slate-100">
                             <div>
                                 <label for="scheduled_at" class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal &amp; Waktu Jadwal</label>
                                 <input type="datetime-local" id="scheduled_at" name="scheduled_at" value="{{ old('scheduled_at') }}"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                       class="w-full h-11 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-sm">
                             </div>
                             <div>
                                 <label for="timezone" class="block text-xs font-bold text-slate-700 mb-1.5">Zona Waktu</label>
@@ -522,19 +519,17 @@
                     <!-- Aksi -->
                     <div class="flex flex-col gap-3">
                         <button type="submit" name="send_now" value="1"
-                                class="w-full min-h-[44px] px-5 py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs transition flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                            </svg>
-                            Buat &amp; Kirim Sekarang
+                                class="w-full py-3 px-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm shadow-emerald-600/20">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Buat &amp; Kirim Sekarang</span>
                         </button>
                         <div class="grid grid-cols-2 gap-3">
                             <button type="submit"
-                                    class="min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl font-bold text-xs transition flex items-center justify-center">
+                                    class="py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-bold text-xs transition flex items-center justify-center">
                                 Simpan Draf
                             </button>
                             <a href="{{ route('dashboard.broadcast.index') }}"
-                               class="min-h-[44px] px-4 py-2.5 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl font-bold text-xs transition flex items-center justify-center">
+                               class="py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-bold text-xs transition flex items-center justify-center">
                                 Batal
                             </a>
                         </div>
@@ -542,7 +537,6 @@
                 </div>
             </div>
         </form>
-    </div>
 </div>
 
 <script>

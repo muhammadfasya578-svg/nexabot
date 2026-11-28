@@ -159,7 +159,7 @@
                             <input type="radio" name="template" value="umum" class="mt-1 accent-green-600" checked>
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Umum / Fleksibel</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Masuk Baru -> Diproses -> Butuh Tindak Lanjut -> Selesai -> Tidak Lanjut</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Masuk Baru → Diproses → Butuh Tindak Lanjut → Selesai → Tidak Lanjut</span>
                             </div>
                         </label>
 
@@ -167,7 +167,7 @@
                             <input type="radio" name="template" value="toko_online" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Toko Online / Retail</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Baru -> Prospek -> Negosiasi -> Selesai -> Batal</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Baru → Prospek → Negosiasi → Selesai → Batal</span>
                             </div>
                         </label>
 
@@ -175,7 +175,7 @@
                             <input type="radio" name="template" value="ppdb_sekolah" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">PPDB / Pendidikan</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Pendaftar -> Konsultasi -> Kirim Berkas -> Verifikasi -> Diterima</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Pendaftar → Konsultasi → Kirim Berkas → Verifikasi → Diterima</span>
                             </div>
                         </label>
 
@@ -183,7 +183,7 @@
                             <input type="radio" name="template" value="klinik" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Klinik / Kesehatan</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Pasien Baru -> Konsultasi -> Booking -> Datang -> Selesai</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Pasien Baru → Konsultasi → Booking → Datang → Selesai</span>
                             </div>
                         </label>
 
@@ -191,7 +191,7 @@
                             <input type="radio" name="template" value="properti" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Properti / Real Estate</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Leads -> Survei Lokasi -> Booking -> KPR -> Akad -> Batal</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Leads → Survei Lokasi → Booking → KPR → Akad → Batal</span>
                             </div>
                         </label>
 
@@ -199,7 +199,7 @@
                             <input type="radio" name="template" value="travel" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Tour & Travel</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Tanya Paket -> Penawaran -> DP -> Pelunasan -> Selesai</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Tanya Paket → Penawaran → DP → Pelunasan → Selesai</span>
                             </div>
                         </label>
 
@@ -207,7 +207,7 @@
                             <input type="radio" name="template" value="agency" class="mt-1 accent-green-600">
                             <div class="text-left">
                                 <span class="text-xs font-bold text-slate-800 block">Agency / Jasa Proyek</span>
-                                <span class="text-[9px] text-slate-500 font-medium">Lead -> Discovery -> Proposal -> Kickoff -> Selesai</span>
+                                <span class="text-[10px] text-slate-500 font-medium leading-relaxed mt-0.5 block">Lead → Discovery → Proposal → Kickoff → Selesai</span>
                             </div>
                         </label>
                     </div>
@@ -275,8 +275,8 @@
 
 <!-- MODAL: ADD STATUS -->
 <div id="add-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[9990] hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-100 flex flex-col transform translate-y-4 transition-transform duration-300">
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] shadow-2xl overflow-hidden border border-slate-100 flex flex-col transform translate-y-4 transition-transform duration-300">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
             <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-4 h-4 text-green-600"></i>
                 Tambah Status Baru
@@ -286,7 +286,7 @@
             </button>
         </div>
 
-        <form action="{{ route('dashboard.leads.pipeline.store') }}" method="POST" class="p-6 space-y-4">
+        <form action="{{ route('dashboard.leads.pipeline.store') }}" method="POST" class="p-6 space-y-4 overflow-y-auto">
             @csrf
             <div>
                 <label class="text-[10px] font-bold text-slate-500 block mb-1">Nama Status <span class="text-rose-500">*</span></label>
@@ -314,9 +314,9 @@
                     <span>Contoh Percakapan / Kata Kunci (AI Training)</span>
                     <span class="text-[9px] text-slate-400 font-bold">(Satu per baris)</span>
                 </label>
-                <textarea name="conditions" rows="3" placeholder="Contoh:&#10;Saya mau kirim KK&#10;KK sudah saya upload&#10;Sudah kirim berkas"
-                          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-green-500 focus:outline-none transition resize-none"></textarea>
-                <span class="text-[9px] text-slate-400 font-medium leading-normal mt-1 block">Tuliskan contoh percakapan customer yang mencirikan status ini. AI Pipeline Analyzer akan mempelajari pola ini untuk memberikan rekomendasi.</span>
+                <textarea name="conditions" rows="4" placeholder="Contoh:&#10;Tanya harga produk&#10;Mau pesan sekarang&#10;Sudah kirim bukti transfer"
+                          class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold leading-relaxed focus:bg-white focus:border-green-500 focus:outline-none transition resize-none"></textarea>
+                <span class="text-[10px] text-slate-400 font-medium leading-normal mt-1.5 block">Tuliskan contoh percakapan customer yang mencirikan status ini. AI Pipeline Analyzer akan mempelajari pola ini untuk memberikan rekomendasi.</span>
             </div>
 
             <div class="pt-2 flex items-center gap-3">
@@ -335,8 +335,8 @@
 
 <!-- MODAL: EDIT STATUS -->
 <div id="edit-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[9990] hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-100 flex flex-col transform translate-y-4 transition-transform duration-300">
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] shadow-2xl overflow-hidden border border-slate-100 flex flex-col transform translate-y-4 transition-transform duration-300">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
             <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
                 <i data-lucide="edit" class="w-4 h-4 text-emerald-600"></i>
                 Ubah Status
@@ -346,7 +346,7 @@
             </button>
         </div>
 
-        <form id="edit-form" method="POST" class="p-6 space-y-4">
+        <form id="edit-form" method="POST" class="p-6 space-y-4 overflow-y-auto">
             @csrf
             @method('PUT')
             <div>
@@ -375,8 +375,8 @@
                     <span>Contoh Percakapan / Kata Kunci (AI Training)</span>
                     <span class="text-[9px] text-slate-400 font-bold">(Satu per baris)</span>
                 </label>
-                <textarea name="conditions" id="edit-input-conditions" rows="3"
-                          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-green-500 focus:outline-none transition resize-none"></textarea>
+                <textarea name="conditions" id="edit-input-conditions" rows="4"
+                          class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold leading-relaxed focus:bg-white focus:border-green-500 focus:outline-none transition resize-none"></textarea>
                 <span class="text-[9px] text-slate-400 font-medium leading-normal mt-1 block">Tuliskan contoh percakapan customer yang mencirikan status ini. AI Pipeline Analyzer akan mempelajari pola ini untuk memberikan rekomendasi.</span>
             </div>
 

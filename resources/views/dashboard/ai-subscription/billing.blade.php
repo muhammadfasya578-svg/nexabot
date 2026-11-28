@@ -44,72 +44,72 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50/50 border-b border-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            <th class="px-8 py-4">Nomor Invoice</th>
-                            <th class="px-6 py-4">Paket AI</th>
-                            <th class="px-6 py-4">Metode</th>
-                            <th class="px-6 py-4">Total Bayar</th>
-                            <th class="px-6 py-4">Status</th>
-                            <th class="px-6 py-4">Tanggal Transaksi</th>
-                            <th class="px-8 py-4 text-right">Aksi</th>
+                            <th class="pl-6 pr-4 py-3.5 whitespace-nowrap">Nomor Invoice</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Paket AI</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Metode</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Total Bayar</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Status</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Tanggal Transaksi</th>
+                            <th class="pl-4 pr-6 py-3.5 text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50 text-xs font-medium text-slate-600">
                         @foreach($transactions as $tx)
                             <tr class="hover:bg-slate-50/30 transition">
-                                <td class="px-8 py-4 font-bold text-slate-800">
+                                <td class="pl-6 pr-4 py-3.5 align-middle font-mono font-bold text-slate-800 whitespace-nowrap">
                                     {{ $tx->invoice_number }}
                                 </td>
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center gap-2">
-                                        <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-2 whitespace-nowrap">
+                                        <span class="w-2 h-2 rounded-full bg-purple-500 shrink-0"></span>
                                         <span class="font-bold text-slate-700">{{ $tx->aiPlan->name ?? 'AI Package' }}</span>
                                     </div>
                                 </td>
-                                <td class="px-6 py-4 uppercase">
-                                    {{ str_replace('_', ' ', $tx->payment_method ?? '-') }}
+                                <td class="px-4 py-3.5 align-middle uppercase whitespace-nowrap">
+                                    <span class="bg-slate-100 px-2.5 py-1 rounded-md text-[10px] font-bold whitespace-nowrap">{{ str_replace('_', ' ', $tx->payment_method ?? '-') }}</span>
                                 </td>
-                                <td class="px-6 py-4 font-bold text-slate-800">
+                                <td class="px-4 py-3.5 align-middle font-extrabold text-slate-800 tabular-nums whitespace-nowrap">
                                     {{ $tx->formatted_amount }}
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">
                                     @if($tx->status === 'paid')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
                                             Berhasil
                                         </span>
                                     @elseif($tx->status === 'waiting_verification')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
                                             Menunggu Verifikasi
                                         </span>
                                     @elseif($tx->status === 'pending')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
                                             Pending
                                         </span>
                                     @elseif($tx->status === 'rejected')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-100 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
                                             Ditolak
                                         </span>
                                         @if($tx->reject_reason)
                                             <div class="mt-1 text-[10px] text-rose-600">{{ $tx->reject_reason }}</div>
                                         @endif
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
                                             {{ strtoupper($tx->status) }}
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-4 py-3.5 align-middle tabular-nums whitespace-nowrap">
                                     {{ $tx->created_at?->format('d M Y, H:i') }} WIB
                                 </td>
-                                <td class="px-8 py-4 text-right">
+                                <td class="pl-4 pr-6 py-3.5 align-middle text-right whitespace-nowrap">
                                     @if(in_array($tx->status, ['pending', 'rejected'], true))
-                                        <a href="{{ route('ai.payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[10px] font-bold transition">
+                                        <a href="{{ route('ai.payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[10px] font-bold transition whitespace-nowrap">
                                             {{ $tx->status === 'rejected' ? 'Upload Ulang' : 'Upload Bukti' }}
-                                            <i data-lucide="upload-cloud" class="w-3 h-3"></i>
+                                            <i data-lucide="upload-cloud" class="w-3 h-3 shrink-0"></i>
                                         </a>
                                     @elseif($tx->status === 'waiting_verification')
-                                        <a href="{{ route('ai.payment.pending', ['invoice' => $tx->invoice_number]) }}" class="text-[10px] text-blue-600 font-bold hover:underline">Lihat Detail</a>
+                                        <a href="{{ route('ai.payment.pending', ['invoice' => $tx->invoice_number]) }}" class="text-[10px] text-blue-600 font-bold hover:underline whitespace-nowrap">Lihat Detail</a>
                                     @elseif($tx->status === 'paid')
-                                        <span class="text-[10px] text-slate-400 italic">Terbayar</span>
+                                        <span class="text-[10px] text-slate-400 italic whitespace-nowrap">Terbayar</span>
                                     @else
                                         <span class="text-[10px] text-slate-400">-</span>
                                     @endif

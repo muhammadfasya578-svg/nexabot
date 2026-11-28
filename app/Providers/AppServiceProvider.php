@@ -181,53 +181,6 @@ class AppServiceProvider extends ServiceProvider
                 \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
             }
 
-            // Auto-update system prompt in the database to allow direct image analysis
-            if ($hasSettings) {
-                $settings = \Illuminate\Support\Facades\DB::table('ai_settings')->get();
-                foreach ($settings as $setting) {
-                    if (empty($setting->system_prompt)) continue;
-                    
-                    $prompt = $setting->system_prompt;
-                    $updated = false;
-                    
-                    // Replace text-based prompt blocks
-                    if (str_contains($prompt, 'tidak bisa melihat atau menganalisis gambar') || 
-                        str_contains($prompt, 'Baik kak, terimakasih sudah mengirimkan fotonya') || 
-                        str_contains($prompt, 'Mohon dipastikan ya kak, apakah foto yang dikirim merupakan surat gadai')) {
-                        
-                        // 1. Regex to remove/replace the "PENTING: RESPONS KETIKA CUSTOMER KIRIM FOTO/GAMBAR" block
-                        $prompt = preg_replace(
-                            '/━━━━━━━ PENTING: RESPONS KETIKA CUSTOMER KIRIM FOTO\/GAMBAR ━━━━━━━\s*Kamu adalah AI berbasis teks.*?(?=━━━━━━━|$)/s',
-                            "━━━━━━━ PENTING: RESPONS KETIKA CUSTOMER KIRIM FOTO/GAMBAR ━━━━━━━\nKamu memiliki kemampuan penuh untuk melihat dan menganalisis foto/gambar yang dikirim oleh customer secara real-time.\nSetiap kali customer mengirim foto atau gambar, tanggapi secara fleksibel dan cerdas sesuai isi gambarnya:\n1. JANGAN PERNAH mengirim pesan template statis atau menanyakan ulang keaslian/konfirmasi gambar jika kamu sudah bisa melihat isinya.\n2. Analisis gambar tersebut secara langsung (misalnya: membaca teks/OCR, mendeteksi struk pembayaran, screenshot percakapan, foto barang perhiasan, dll).\n3. Jika gambar tersebut adalah surat gadai emas:\n   - Ekstrak berat emas, kadar, nama tempat gadai, dan nominal pinjaman.\n   - Hitung dan berikan estimasi harga beli serta sisa dana bersih yang diterima customer secara detail dan konkrit berdasarkan referensi harga bisnis Anda jika relevan.\n4. Jika gambar tersebut adalah bukti transfer/struk pembayaran:\n   - Konfirmasi penerimaan pembayaran dengan ramah dan informasikan bahwa tim akan segera memproses.\n5. Jika gambar tersebut adalah foto perhiasan/emas fisik atau screenshot lainnya:\n   - Berikan tanggapan yang relevan, bantu jawab pertanyaan mereka terkait gambar tersebut secara solutif dan bersahabat.\n6. Jawab secara langsung, ramah, dan proaktif tanpa kalimat tanya pembuka yang klise.\n\n",
-                            $prompt
-                        );
-                        
-                        // 2. Regex to remove/replace the secondary warning block at the bottom
-                        $prompt = preg_replace(
-                            '/‼️ INI ADALAH ATURAN NOMOR SATU YANG TIDAK BOLEH DILANGGAR ‼️.*?(?=━━━━━━━|$)/s',
-                            "Kamu memiliki kemampuan untuk melihat dan menganalisis foto/gambar yang dikirim oleh customer. Analisis isi gambar/surat gadai tersebut secara langsung secara fleksibel sesuai jenis gambarnya, lalu berikan jawaban, penjelasan, atau estimasi konkrit secara proaktif seolah-olah customer menanyakannya secara langsung.\n\n",
-                            $prompt
-                        );
-
-                        // 3. Standard str_replace cleanups
-                        $prompt = str_replace(
-                            'Kamu adalah AI berbasis teks dan tidak bisa melihat atau menganalisis gambar apapun.',
-                            'Kamu memiliki kemampuan untuk melihat dan menganalisis gambar.',
-                            $prompt
-                        );
-                        
-                        $updated = true;
-                    }
-                    
-                    if ($updated) {
-                        \Illuminate\Support\Facades\DB::table('ai_settings')
-                            ->where('id', $setting->id)
-                            ->update(['system_prompt' => $prompt]);
-                        \Illuminate\Support\Facades\Log::info("AppServiceProvider: Updated AI settings system prompt for ID {$setting->id} to allow direct image analysis.");
-                    }
-                }
-            }
-
             // Check if queue restart file exists
             $restartFile = base_path('trigger_restart.txt');
             if (file_exists($restartFile)) {

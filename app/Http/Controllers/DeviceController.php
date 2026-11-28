@@ -159,16 +159,37 @@ class DeviceController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $phone = $request->input('phone');
-        if (!$phone) {
-            return response()->json(['error' => 'Phone number required'], 400);
+        $rawPhone = (string) $request->input('phone', '');
+        $phone = $this->evolutionService->normalizePairingPhone($rawPhone);
+        if ($phone === '' || strlen($phone) < 8 || strlen($phone) > 15) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Nomor WhatsApp tidak valid. Masukkan nomor yang benar (8-15 digit), contoh: 81234567890.'
+            ], 422);
         }
 
         try {
+            $status = $this->evolutionService->syncDeviceStatus($device);
+            if (!empty($status['connected'])) {
+                return response()->json([
+                    'success' => true,
+                    'connected' => true,
+                    'redirect' => route('dashboard.devices.index'),
+                ]);
+            }
+
             $code = $this->evolutionService->requestPairingCode($device->session_name, $phone);
-            return response()->json(['success' => true, 'code' => $code]);
+            if ($device->status !== 'connecting') {
+                $device->update(['status' => 'connecting']);
+            }
+
+            return response()->json([
+                'success' => true,
+                'code' => $code,
+                'phone' => $phone,
+            ]);
         } catch (Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
     }
 
@@ -188,16 +209,13 @@ class DeviceController extends Controller
         $expectedPhone = $request->query('phone');
 
         if ($result['connected']) {
-            if (!empty($expectedPhone) && !empty($result['phone'])) {
-                $normalizedExpected = preg_replace('/\D+/', '', $expectedPhone);
-                $normalizedActual = preg_replace('/\D+/', '', $result['phone']);
-
-                if (!str_ends_with($normalizedActual, $normalizedExpected) && !str_ends_with($normalizedExpected, $normalizedActual)) {
-                    return response()->json([
-                        'connected' => false,
-                        'state' => $result['state'] ?? 'connecting'
-                    ]);
-                }
+            if (!empty($expectedPhone) && !empty($result['phone']) && !$this->evolutionService->phonesMatch($expectedPhone, $result['phone'])) {
+                return response()->json([
+                    'connected' => false,
+                    'mismatch' => true,
+                    'error' => 'Nomor WhatsApp yang tersambung tidak sesuai dengan nomor verifikasi.',
+                    'state' => $result['state'] ?? 'connecting'
+                ]);
             }
 
             return response()->json([

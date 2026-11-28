@@ -21,22 +21,29 @@
 
     {{-- Stats Cards --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="p-6 bg-white border border-slate-100 rounded-[2rem] shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Request AI (Bulan Ini)</span>
-                <h3 class="text-3xl font-extrabold text-slate-900">{{ $usageStats['text_usage'] + $usageStats['vision_usage'] }}</h3>
-                <p class="text-[10px] text-slate-400">Permintaan teks dan gambar diproses.</p>
+        <div class="p-6 bg-white border border-slate-100 rounded-[2rem] shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-start justify-between gap-3">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">Total Request AI (Bulan Ini)</span>
+                <span class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </span>
             </div>
-            <span class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                <i data-lucide="cpu" class="w-6 h-6"></i>
-            </span>
+            <div class="mt-4">
+                <h3 class="text-3xl font-extrabold text-slate-900 tabular-nums">{{ $usageStats['text_usage'] + $usageStats['vision_usage'] }}</h3>
+                <p class="text-[11px] text-slate-400 mt-1">Permintaan teks dan gambar diproses.</p>
+            </div>
         </div>
 
-        <div class="p-6 bg-white border border-slate-100 rounded-[2rem] shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Vision AI Terpakai</span>
-                <h3 class="text-3xl font-extrabold text-slate-900">{{ $usageStats['vision_usage'] }}</h3>
-                <p class="text-[10px] text-slate-400">
+        <div class="p-6 bg-white border border-slate-100 rounded-[2rem] shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-start justify-between gap-3">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">Vision AI Terpakai</span>
+                <span class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                </span>
+            </div>
+            <div class="mt-4">
+                <h3 class="text-3xl font-extrabold text-slate-900 tabular-nums">{{ $usageStats['vision_usage'] }}</h3>
+                <p class="text-[11px] text-slate-400 mt-1">
                     @if($usageStats['vision_limit'] > 0)
                         Batas kuota bulanan: {{ $usageStats['vision_limit'] }}
                     @elseif($usageStats['vision_limit'] === -1)
@@ -46,22 +53,21 @@
                     @endif
                 </p>
             </div>
-            <span class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <i data-lucide="eye" class="w-6 h-6"></i>
-            </span>
         </div>
 
-        <div class="p-6 bg-white border border-slate-100 rounded-[2rem] shadow-sm flex items-center justify-between">
-            <div class="space-y-1">
-                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Model AI Utama</span>
-                <h3 class="text-lg font-extrabold text-slate-900 truncate max-w-[200px]">
+        <div class="p-6 bg-white border border-slate-100 rounded-[2rem] shadow-sm flex flex-col justify-between h-full">
+            <div class="flex items-start justify-between gap-3">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">Model AI Utama</span>
+                <span class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </span>
+            </div>
+            <div class="mt-4">
+                <h3 class="text-xl font-extrabold text-slate-900 truncate">
                     {{ $modelBreakdown->first()?->model_used ?? 'Gemma-4 / Qwen' }}
                 </h3>
-                <p class="text-[10px] text-slate-400">Model AI paling sering digunakan.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Model AI paling sering digunakan.</p>
             </div>
-            <span class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <i data-lucide="sparkles" class="w-6 h-6"></i>
-            </span>
         </div>
     </div>
 

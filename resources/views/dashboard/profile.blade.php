@@ -4,25 +4,25 @@
 @section('page_title', 'Profil Saya')
 
 @section('content')
-<div class="space-y-8 animate-fadeIn">
+<div class="space-y-6 animate-fadeIn">
     
     {{-- Toast/Flash Messages --}}
     @if (session('success'))
-        <div class="max-w-2xl p-4 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center gap-2">
-            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+        <div class="p-4 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i>
             <div>{{ session('success') }}</div>
         </div>
     @endif
 
     @if (session('error'))
-        <div class="max-w-2xl p-4 bg-red-50 border border-red-100 text-red-800 rounded-2xl text-xs font-semibold flex items-center gap-2">
-            <i data-lucide="alert-circle" class="w-4 h-4 text-red-600"></i>
+        <div class="p-4 bg-red-50 border border-red-100 text-red-800 rounded-2xl text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0"></i>
             <div>{{ session('error') }}</div>
         </div>
     @endif
 
     @if ($errors->any())
-        <div class="max-w-2xl p-4 bg-red-50 border border-red-100 text-red-800 rounded-2xl text-xs font-semibold space-y-1">
+        <div class="p-4 bg-red-50 border border-red-100 text-red-800 rounded-2xl text-xs font-semibold space-y-1">
             <ul class="list-disc pl-4 space-y-0.5">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -31,8 +31,9 @@
         </div>
     @endif
 
-    {{-- Profile Details Card --}}
-    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl">
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        {{-- Left Column: Profile Details Card --}}
+        <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
         <div class="p-6 md:p-8 border-b border-slate-50">
             <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Detail Profil Akun</h3>
             <p class="text-xs text-slate-500 mt-1 font-medium">Perbarui informasi profil Anda atau kelola kontak terdaftar.</p>
@@ -106,18 +107,20 @@
                 </div>
             </div>
 
-            <div class="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
+            <div class="p-6 bg-slate-50/50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
                 <span class="text-xs text-slate-400 font-medium">Lengkapi profil Anda untuk integrasi penuh.</span>
-                <button type="submit" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-500/10 flex items-center gap-2">
-                    <i data-lucide="save" class="w-4 h-4"></i>
-                    Simpan Perubahan
+                <button type="submit" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-500/10 inline-flex items-center gap-2 whitespace-nowrap shrink-0">
+                    <i data-lucide="save" class="w-4 h-4 shrink-0"></i>
+                    <span>Simpan Perubahan</span>
                 </button>
             </div>
         </form>
     </div>
 
+        {{-- Right Column: Security, Sessions, Socials --}}
+        <div class="space-y-6">
     {{-- Change Password Card --}}
-    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl mt-8">
+    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
         <div class="p-6 md:p-8 border-b border-slate-50">
             <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Keamanan & Ubah Password</h3>
             <p class="text-xs text-slate-400 mt-1 font-medium">Perbarui sandi akun Anda secara berkala untuk menjaga keamanan data.</p>
@@ -153,16 +156,16 @@
             </div>
 
             <div class="p-6 bg-slate-50/50 border-t border-slate-100 flex items-center justify-end">
-                <button type="submit" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-500/10 flex items-center gap-2">
-                    <i data-lucide="key-round" class="w-4 h-4"></i>
-                    Ubah Password
+                <button type="submit" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-emerald-500/10 inline-flex items-center gap-2 whitespace-nowrap shrink-0">
+                    <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i>
+                    <span>Ubah Password</span>
                 </button>
             </div>
         </form>
     </div>
 
     {{-- Active Sessions / Session Management Card --}}
-    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl mt-8">
+    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
         <div class="p-6 md:p-8 border-b border-slate-50">
             <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Sesi & Perangkat Aktif</h3>
             <p class="text-xs text-slate-400 mt-1 font-medium">Daftar browser dan perangkat yang sedang mengakses akun Anda saat ini.</p>
@@ -179,11 +182,11 @@
                                 <i data-lucide="smartphone" class="w-5 h-5"></i>
                             @endif
                         </div>
-                        <div>
-                            <div class="text-xs font-bold text-slate-800">
-                                {{ $session->browser }} di {{ $session->platform }}
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-800 flex flex-wrap items-center gap-1.5">
+                                <span>{{ $session->browser }} di {{ $session->platform }}</span>
                                 @if ($session->is_current)
-                                    <span class="ml-1.5 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 text-emerald-700 uppercase tracking-wider">Perangkat Ini</span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 text-emerald-700 uppercase tracking-wider whitespace-nowrap">Perangkat Ini</span>
                                 @endif
                             </div>
                             <div class="text-[10px] text-slate-400 font-semibold mt-0.5">
@@ -197,9 +200,9 @@
             @if (count($sessions) > 1)
                 <form action="{{ route('dashboard.profile.logout-others') }}" method="POST" class="pt-4 border-t border-slate-50">
                     @csrf
-                    <button type="submit" class="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-red-500/10 flex items-center gap-2">
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                        Logout dari Perangkat Lain
+                    <button type="submit" class="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-extrabold text-xs transition duration-200 shadow-md shadow-red-500/10 inline-flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                        <span>Logout dari Perangkat Lain</span>
                     </button>
                 </form>
             @endif
@@ -207,14 +210,14 @@
     </div>
 
     {{-- Connect With NexaBot Section --}}
-    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden max-w-2xl mt-8">
+    <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
         <div class="p-6 md:p-8 border-b border-slate-50">
             <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Hubungkan dengan NexaBot</h3>
             <p class="text-xs text-slate-400 mt-1 font-medium">Tetap terhubung untuk mendapatkan pembaruan tentang AI Chatbot, WhatsApp Automation, dan lainnya.</p>
         </div>
 
         <div class="p-6 md:p-8">
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <!-- LinkedIn -->
                 <a href="https://www.linkedin.com/in/nexabot-ai" target="_blank" rel="noopener noreferrer" class="group flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-100 hover:border-emerald-500/40 hover:bg-emerald-50/10 transition-all duration-300">
                     <div class="w-10 h-10 rounded-xl bg-slate-50 group-hover:bg-emerald-50 flex items-center justify-center text-slate-500 group-hover:text-emerald-600 transition-all duration-300">
@@ -267,6 +270,8 @@
                     <span class="text-xs font-bold text-slate-600 mt-2.5 group-hover:text-emerald-600 transition-colors duration-300">Facebook</span>
                 </a>
             </div>
+        </div>
+    </div>
         </div>
     </div>
 

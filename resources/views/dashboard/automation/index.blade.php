@@ -216,8 +216,8 @@
                         <div>
                             <h4 class="text-xs font-bold text-slate-700 group-hover:text-emerald-600 transition">Lihat Semua
                             </h4>
-                            <p class="text-[9px] text-slate-400 mt-0.5 leading-relaxed font-medium">Lihat
-                                {{ count($templates ?? []) - 5 }} template lainnya</p>
+                            <p class="text-[10px] text-slate-400 mt-0.5 leading-relaxed font-medium"
+                                x-text="'Lihat ' + Math.max(0, templates.length - 4) + ' template lainnya'"></p>
                         </div>
                     </div>
                 </template>
@@ -233,65 +233,65 @@
         </div>
 
         <!-- Statistics -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Aturan</p>
-                    <p class="text-2xl font-extrabold text-slate-800">{{ $totalWorkflows }}</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-full gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-0.5">Total Aturan</p>
+                    <div class="w-9 h-9 bg-slate-50 text-slate-400 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </div>
                 </div>
-                <div class="w-10 h-10 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center shrink-0">
-                    <i data-lucide="settings" class="w-5 h-5"></i>
-                </div>
+                <p class="text-2xl font-extrabold text-slate-800 tabular-nums">{{ $totalWorkflows }}</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Aturan Aktif</p>
-                    <p class="text-2xl font-extrabold text-emerald-500">{{ $activeWorkflows }}</p>
+            <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-full gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-0.5">Aturan Aktif</p>
+                    <div class="w-9 h-9 bg-emerald-50 text-emerald-500 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                    </div>
                 </div>
-                <div class="w-10 h-10 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center shrink-0">
-                    <i data-lucide="play" class="w-5 h-5"></i>
-                </div>
+                <p class="text-2xl font-extrabold text-emerald-500 tabular-nums">{{ $activeWorkflows }}</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Aturan Nonaktif</p>
-                    <p class="text-2xl font-extrabold text-slate-400">{{ $inactiveWorkflows }}</p>
+            <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-full gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-0.5">Aturan Nonaktif</p>
+                    <div class="w-9 h-9 bg-slate-50 text-slate-400 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="square" class="w-4 h-4"></i>
+                    </div>
                 </div>
-                <div class="w-10 h-10 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center shrink-0">
-                    <i data-lucide="square" class="w-5 h-5"></i>
-                </div>
+                <p class="text-2xl font-extrabold text-slate-400 tabular-nums">{{ $inactiveWorkflows }}</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Eksekusi Hari Ini</p>
-                    <p class="text-2xl font-extrabold text-slate-800">{{ $executedToday }}</p>
+            <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-full gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-0.5">Eksekusi Hari Ini</p>
+                    <div class="w-9 h-9 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                    </div>
                 </div>
-                <div class="w-10 h-10 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center shrink-0">
-                    <i data-lucide="activity" class="w-5 h-5"></i>
-                </div>
+                <p class="text-2xl font-extrabold text-slate-800 tabular-nums">{{ $executedToday }}</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Eksekusi Bulan Ini</p>
-                    <p class="text-2xl font-extrabold text-slate-800">{{ $executedThisMonth }}</p>
+            <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-full gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-0.5">Eksekusi Bulan Ini</p>
+                    <div class="w-9 h-9 bg-purple-50 text-purple-500 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="calendar" class="w-4 h-4"></i>
+                    </div>
                 </div>
-                <div class="w-10 h-10 bg-purple-50 text-purple-500 rounded-2xl flex items-center justify-center shrink-0">
-                    <i data-lucide="calendar" class="w-5 h-5"></i>
-                </div>
+                <p class="text-2xl font-extrabold text-slate-800 tabular-nums">{{ $executedThisMonth }}</p>
             </div>
 
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Error Aturan</p>
-                    <p class="text-2xl font-extrabold text-rose-500">{{ $failedExecutions }}</p>
+            <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-full gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-0.5">Error Aturan</p>
+                    <div class="w-9 h-9 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                    </div>
                 </div>
-                <div class="w-10 h-10 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center shrink-0">
-                    <i data-lucide="alert-circle" class="w-5 h-5"></i>
-                </div>
+                <p class="text-2xl font-extrabold text-rose-500 tabular-nums">{{ $failedExecutions }}</p>
             </div>
         </div>
 

@@ -402,7 +402,7 @@ Route::get('/workspace/invite/accept/{token}', [\App\Http\Controllers\TeamContro
 
 // Checkout & Payment Status pages
 use App\Http\Controllers\CheckoutController;
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'workspace.context'])->group(function () {
     Route::get('/checkout/{package:slug}', [CheckoutController::class, 'showCheckout'])->name('checkout');
     Route::post('/checkout/{package:slug}/process', [CheckoutController::class, 'processCheckout'])->name('checkout.process');
     Route::get('/payment/success', [CheckoutController::class, 'paymentSuccess'])->name('payment.success');
@@ -416,7 +416,7 @@ Route::middleware(['auth'])->group(function () {
 
 // ─── AI Checkout & Payment (Separate from Platform) ───────────────────────
 use App\Http\Controllers\AiCheckoutController;
-Route::middleware(['auth'])->prefix('ai')->group(function () {
+Route::middleware(['auth', 'workspace.context'])->prefix('ai')->group(function () {
     Route::get('/checkout/{aiPlan:slug}', [AiCheckoutController::class, 'showCheckout'])->name('ai.checkout');
     Route::post('/checkout/{aiPlan:slug}/process', [AiCheckoutController::class, 'processCheckout'])->name('ai.checkout.process');
     Route::get('/payment/success', [AiCheckoutController::class, 'paymentSuccess'])->name('ai.payment.success');

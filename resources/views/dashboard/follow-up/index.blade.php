@@ -159,24 +159,24 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50/75 border-b border-slate-100">
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Nama Campaign</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Kondisi / Pemicu</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Delay</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Maks Follow Up</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Pelanggan Diikuti</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Status</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Dibuat Pada</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-right">Aksi</th>
+                            <th class="pl-6 pr-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Nama Campaign</th>
+                            <th class="px-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Kondisi / Pemicu</th>
+                            <th class="px-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center whitespace-nowrap">Delay</th>
+                            <th class="px-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center whitespace-nowrap">Maks Follow Up</th>
+                            <th class="px-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center whitespace-nowrap">Pelanggan Diikuti</th>
+                            <th class="px-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+                            <th class="px-3.5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Dibuat Pada</th>
+                            <th class="pl-3.5 pr-6 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50">
                         @foreach($campaigns as $campaign)
                             <tr class="hover:bg-slate-50/50 transition duration-150">
-                                <td class="px-6 py-4">
-                                    <div class="font-bold text-slate-900 text-sm">{{ $campaign->name }}</div>
-                                    <div class="text-[10px] text-slate-400 font-medium mt-0.5 truncate max-w-xs">{{ Str::limit($campaign->ai_instruction, 60) }}</div>
+                                <td class="pl-6 pr-3.5 py-3.5 align-middle">
+                                    <div class="font-bold text-slate-900 text-sm whitespace-nowrap">{{ $campaign->name }}</div>
+                                    <div class="text-[11px] text-slate-400 font-medium mt-0.5 truncate max-w-[220px]">{{ Str::limit($campaign->ai_instruction, 60) }}</div>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-3.5 py-3.5 align-middle whitespace-nowrap">
                                     @php
                                         $cond = match($campaign->run_condition) {
                                             'no_reply' => 'Tidak Membalas',
@@ -186,11 +186,11 @@
                                             default => 'Kustom'
                                         };
                                     @endphp
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                                    <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
                                         {{ $cond }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-center">
+                                <td class="px-3.5 py-3.5 align-middle text-center whitespace-nowrap">
                                     @php
                                         $unit = match($campaign->delay_unit) {
                                             'minutes' => 'Menit',
@@ -199,27 +199,27 @@
                                             default => 'Jam'
                                         };
                                     @endphp
-                                    <span class="text-xs font-bold text-slate-800">{{ $campaign->delay_value }} {{ $unit }}</span>
+                                    <span class="text-xs font-bold text-slate-800 tabular-nums whitespace-nowrap">{{ $campaign->delay_value }} {{ $unit }}</span>
                                 </td>
-                                <td class="px-6 py-4 text-center text-xs font-bold text-slate-800">
+                                <td class="px-3.5 py-3.5 align-middle text-center text-xs font-bold text-slate-800 tabular-nums whitespace-nowrap">
                                     {{ $campaign->max_follow_up }}x
                                 </td>
-                                <td class="px-6 py-4 text-center">
-                                    <a href="{{ route('dashboard.follow-up.show', $campaign->id) }}" class="inline-flex px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold transition">
+                                <td class="px-3.5 py-3.5 align-middle text-center whitespace-nowrap">
+                                    <a href="{{ route('dashboard.follow-up.show', $campaign->id) }}" class="inline-flex px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold transition whitespace-nowrap tabular-nums">
                                         {{ $campaign->customers_count }} Pelanggan
                                     </a>
                                 </td>
-                                <td class="px-6 py-4 text-center">
-                                    <button onclick="toggleCampaign({{ $campaign->id }})" class="relative inline-flex items-center cursor-pointer">
+                                <td class="px-3.5 py-3.5 align-middle text-center whitespace-nowrap">
+                                    <button onclick="toggleCampaign({{ $campaign->id }})" class="relative inline-flex items-center cursor-pointer align-middle">
                                         <input type="checkbox" id="campaign-toggle-{{ $campaign->id }}" {{ $campaign->is_active ? 'checked' : '' }} class="sr-only peer">
                                         <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                                     </button>
                                 </td>
-                                <td class="px-6 py-4 text-xs font-semibold text-slate-500">
+                                <td class="px-3.5 py-3.5 align-middle text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
                                     {{ $campaign->created_at->format('d/m/Y') }}
                                 </td>
-                                <td class="px-6 py-4 text-right">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="pl-3.5 pr-6 py-3.5 align-middle text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-1">
                                         <a href="{{ route('dashboard.follow-up.show', $campaign->id) }}" class="p-1.5 hover:bg-slate-100 text-slate-500 hover:text-slate-800 rounded-lg transition" title="Lihat Detail">
                                             <i data-lucide="eye" class="w-4 h-4"></i>
                                         </a>

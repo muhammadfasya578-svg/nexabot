@@ -22,44 +22,51 @@
         
         {{-- ONBOARDING ACTIVATION CHECKLIST WIDGET --}}
         @if($checklistProgress < 100)
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
+            <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 md:p-7 shadow-sm space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div class="space-y-1">
                         <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-                            <i data-lucide="list-todo" class="w-5 h-5 text-green-600"></i>
-                            Langkah Aktivasi Akun NexaBot
+                            <i data-lucide="list-todo" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+                            <span>Langkah Aktivasi Akun NexaBot</span>
                         </h2>
                         <p class="text-xs text-slate-500 font-medium">Selesaikan checklist ini untuk mengaktifkan seluruh fitur asisten AI Anda sepenuhnya.</p>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <span class="text-xs font-bold text-slate-500">{{ round($checklistProgress) }}% Selesai</span>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="text-xs font-bold text-slate-600 whitespace-nowrap">{{ round($checklistProgress) }}% Selesai</span>
                         <div class="h-2.5 w-32 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 transition-all duration-500" style="width: {{ $checklistProgress }}%"></div>
+                            <div class="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-500" style="width: {{ $checklistProgress }}%"></div>
                         </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
                     @foreach($checklistTasks as $task)
-                        <div class="border {{ $task['completed'] ? 'border-green-100 bg-green-50/20' : 'border-slate-100 hover:border-slate-200' }} rounded-2xl p-4 flex flex-col justify-between min-h-[140px] transition duration-200">
-                            <div class="space-y-2">
-                                <div class="flex items-start justify-between">
-                                    <div class="w-7 h-7 rounded-lg {{ $task['completed'] ? 'bg-green-100 text-green-650' : 'bg-slate-50 text-slate-400' }} flex items-center justify-center shrink-0">
+                        <div class="border {{ $task['completed'] ? 'border-emerald-200/80 bg-emerald-50/30' : 'border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-sm' }} rounded-2xl p-4 flex flex-col justify-between transition duration-200">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <div class="w-8 h-8 rounded-xl {{ $task['completed'] ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500' }} flex items-center justify-center shrink-0">
                                         <i data-lucide="{{ $task['completed'] ? 'check' : $task['icon'] }}" class="w-4 h-4"></i>
                                     </div>
-                                    <span class="text-[9px] font-extrabold uppercase tracking-wider {{ $task['completed'] ? 'text-emerald-700' : 'text-slate-500' }}">
+                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider whitespace-nowrap {{ $task['completed'] ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
                                         {{ $task['completed'] ? 'Selesai' : 'Pending' }}
                                     </span>
                                 </div>
-                                <h3 class="text-xs font-extrabold text-slate-800 leading-snug">{{ $task['title'] }}</h3>
-                                <p class="text-[10px] text-slate-500 leading-relaxed font-semibold">{{ $task['desc'] }}</p>
+                                <h3 class="text-[13px] font-extrabold text-slate-800 leading-snug">{{ $task['title'] }}</h3>
+                                <p class="text-[11px] text-slate-500 leading-relaxed font-medium mt-1.5">{{ $task['desc'] }}</p>
                             </div>
-                            @if(!$task['completed'])
-                                <a href="{{ $task['link'] }}" class="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 mt-3 transition group">
-                                    <span>Siapkan Sekarang</span>
-                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition group-hover:translate-x-0.5"></i>
-                                </a>
-                            @endif
+                            <div class="mt-4 pt-3 border-t {{ $task['completed'] ? 'border-emerald-100' : 'border-slate-100' }}">
+                                @if(!$task['completed'])
+                                    <a href="{{ $task['link'] }}" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1 transition group">
+                                        <span>Siapkan Sekarang</span>
+                                        <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition group-hover:translate-x-0.5"></i>
+                                    </a>
+                                @else
+                                    <span class="text-[11px] font-bold text-emerald-600 inline-flex items-center gap-1">
+                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                        <span>Sudah aktif</span>
+                                    </span>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -219,68 +226,68 @@
         @endif
 
         {{-- Stats Cards Grid --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             
             {{-- Card: Active Package --}}
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Paket Saat Ini</span>
+            <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[148px]">
+                <div class="flex items-start justify-between gap-3">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">Paket Saat Ini</span>
                     <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
                         <i data-lucide="package" class="w-5 h-5"></i>
                     </div>
                 </div>
-                <div>
-                    <h3 class="text-2xl font-extrabold text-slate-900 leading-tight">
+                <div class="mt-3">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight truncate">
                         {{ $activeSubscription ? $activeSubscription->package->name : 'Tidak Ada Paket' }}
                     </h3>
-                    <p class="text-xs text-slate-400 mt-1 font-medium">Status: {{ $activeSubscription ? 'Aktif' : 'Non-aktif' }}</p>
+                    <p class="text-xs text-slate-400 mt-1.5 font-medium">Status: <span class="{{ $activeSubscription ? 'text-emerald-600 font-bold' : 'text-slate-400' }}">{{ $activeSubscription ? 'Aktif' : 'Non-aktif' }}</span></p>
                 </div>
             </div>
 
             {{-- Card: Connected Devices --}}
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">WhatsApp Terhubung</span>
+            <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[148px]">
+                <div class="flex items-start justify-between gap-3">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">WhatsApp Terhubung</span>
                     <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
                         <i data-lucide="message-square" class="w-5 h-5"></i>
                     </div>
                 </div>
-                <div>
-                    <h3 class="text-2xl font-extrabold text-slate-900 leading-tight">
+                <div class="mt-3">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight tabular-nums">
                         {{ $whatsappCount }} Device Aktif
                     </h3>
-                    <p class="text-xs text-slate-400 mt-1 font-semibold">Status: <span class="{{ $whatsappCount > 0 ? 'text-emerald-500 font-bold' : 'text-slate-400' }}">{{ $whatsappCount > 0 ? 'Online' : 'Offline' }}</span></p>
+                    <p class="text-xs text-slate-400 mt-1.5 font-medium">Status: <span class="{{ $whatsappCount > 0 ? 'text-emerald-600 font-bold' : 'text-slate-400' }}">{{ $whatsappCount > 0 ? 'Online' : 'Offline' }}</span></p>
                 </div>
             </div>
 
             {{-- Card: Data AI --}}
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Data AI</span>
+            <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[148px]">
+                <div class="flex items-start justify-between gap-3">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">Data AI</span>
                     <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
                         <i data-lucide="brain" class="w-5 h-5"></i>
                     </div>
                 </div>
-                <div>
-                    <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
+                <div class="mt-3">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight tabular-nums">
                         {{ $totalData }} / {{ $limitData >= 999999 ? '∞' : $limitData }} Data
                     </h3>
-                    <p class="text-xs text-slate-500 font-medium">
-                        {{ $storageUsedText }} / {{ $limitStorageText }} | <span class="text-[10px] text-slate-400">{{ $lastUpdatedText }}</span>
+                    <p class="text-xs text-slate-500 mt-1.5 font-medium truncate">
+                        {{ $storageUsedText }} / {{ $limitStorageText }} <span class="text-slate-300 mx-0.5">|</span> <span class="text-[11px] text-slate-400">{{ $lastUpdatedText }}</span>
                     </p>
                 </div>
             </div>
 
             {{-- Card: Expiration --}}
-            <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-40">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Tanggal Berakhir</span>
+            <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[148px]">
+                <div class="flex items-start justify-between gap-3">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider leading-snug pt-1">Tanggal Berakhir</span>
                     <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
                         <i data-lucide="calendar" class="w-5 h-5"></i>
                     </div>
                 </div>
-                <div>
-                    <h3 class="text-xl font-extrabold text-slate-900 leading-tight">
+                <div class="mt-3">
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight tabular-nums">
                         {{ $activeSubscription && $activeSubscription->expired_at ? $activeSubscription->expired_at->format('Y-m-d') : '-' }}
                     </h3>
                     <p class="text-xs text-slate-400 mt-1.5 font-medium">Batas pemakaian aktif</p>
@@ -291,50 +298,62 @@
 
         {{-- Main Modules Navigation Cards --}}
         <div>
-            <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-widest block mb-4">Akses Cepat Modul</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <h3 class="text-xs font-extrabold text-slate-500 uppercase tracking-widest block mb-4">Akses Cepat Modul</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
                 
                 {{-- Module: Subscription --}}
-                <a href="{{ route('dashboard.subscription') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                        <i data-lucide="credit-card" class="w-6 h-6"></i>
-                    </div>
+                <a href="{{ route('dashboard.subscription') }}" class="bg-white border border-slate-100 hover:border-emerald-200 hover:shadow-md rounded-3xl p-5 sm:p-6 transition duration-200 flex flex-col justify-between h-full group">
                     <div>
-                        <h4 class="font-bold text-slate-950 text-sm">Subscription</h4>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Upgrade paket, aktifkan lisensi, dan lihat info langganan aktif.</p>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                            </div>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-emerald-600 transition"></i>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-sm">Subscription</h4>
+                        <p class="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">Upgrade paket, aktifkan lisensi, dan lihat info langganan aktif.</p>
                     </div>
                 </a>
 
                 {{-- Module: WhatsApp Connection --}}
-                <a href="{{ route('dashboard.devices.index') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                        <i data-lucide="qr-code" class="w-6 h-6"></i>
-                    </div>
+                <a href="{{ route('dashboard.devices.index') }}" class="bg-white border border-slate-100 hover:border-emerald-200 hover:shadow-md rounded-3xl p-5 sm:p-6 transition duration-200 flex flex-col justify-between h-full group">
                     <div>
-                        <h4 class="font-bold text-slate-950 text-sm">WhatsApp Devices</h4>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Kelola perangkat WhatsApp terhubung, lakukan scan QR code, dan cek status.</p>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                                <i data-lucide="qr-code" class="w-5 h-5"></i>
+                            </div>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-emerald-600 transition"></i>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-sm">WhatsApp Devices</h4>
+                        <p class="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">Kelola perangkat WhatsApp terhubung, lakukan scan QR code, dan cek status.</p>
                     </div>
                 </a>
 
                 {{-- Module: AI Configuration --}}
-                <a href="{{ route('dashboard.ai-settings') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                        <i data-lucide="settings" class="w-6 h-6"></i>
-                    </div>
+                <a href="{{ route('dashboard.ai-settings') }}" class="bg-white border border-slate-100 hover:border-emerald-200 hover:shadow-md rounded-3xl p-5 sm:p-6 transition duration-200 flex flex-col justify-between h-full group">
                     <div>
-                        <h4 class="font-bold text-slate-950 text-sm">AI Configuration</h4>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Atur prompt AI Agent dan sesuaikan kepribadian respon chatbot.</p>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                                <i data-lucide="settings" class="w-5 h-5"></i>
+                            </div>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-emerald-600 transition"></i>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-sm">AI Configuration</h4>
+                        <p class="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">Atur prompt AI Agent dan sesuaikan kepribadian respon chatbot.</p>
                     </div>
                 </a>
 
                 {{-- Module: Billing & Invoice --}}
-                <a href="{{ route('dashboard.billing') }}" class="bg-white border border-slate-100 hover:border-emerald-500/20 hover:shadow-lg rounded-3xl p-6 transition duration-300 block space-y-4 group">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-all group-hover:scale-110">
-                        <i data-lucide="receipt" class="w-6 h-6"></i>
-                    </div>
+                <a href="{{ route('dashboard.billing') }}" class="bg-white border border-slate-100 hover:border-emerald-200 hover:shadow-md rounded-3xl p-5 sm:p-6 transition duration-200 flex flex-col justify-between h-full group">
                     <div>
-                        <h4 class="font-bold text-slate-950 text-sm">Billing & Invoice</h4>
-                        <p class="text-[11px] text-slate-400 font-semibold mt-1 leading-relaxed">Cari daftar riwayat transaksi, kelola tagihan, dan unduh kwitansi.</p>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                                <i data-lucide="receipt" class="w-5 h-5"></i>
+                            </div>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-emerald-600 transition"></i>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-sm">Billing & Invoice</h4>
+                        <p class="text-xs text-slate-500 font-medium mt-1.5 leading-relaxed">Cari daftar riwayat transaksi, kelola tagihan, dan unduh kwitansi.</p>
                     </div>
                 </a>
 

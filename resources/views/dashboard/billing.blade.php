@@ -111,7 +111,7 @@
                         <div class="space-y-4">
                             <div>
                                 <span class="text-[10px] text-slate-400 font-bold block">Nomor Invoice</span>
-                                <span class="text-sm font-extrabold text-slate-800">`{{ $latestTransaction->invoice_number }}`</span>
+                                <span class="text-sm font-mono font-extrabold text-slate-800">{{ $latestTransaction->invoice_number }}</span>
                             </div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -163,64 +163,64 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            <th class="px-6 py-4">Nomor Invoice</th>
-                            <th class="px-6 py-4">Paket</th>
-                            <th class="px-6 py-4">Jumlah</th>
-                            <th class="px-6 py-4">Metode</th>
-                            <th class="px-6 py-4">Tanggal</th>
-                            <th class="px-6 py-4">Status</th>
-                            <th class="px-6 py-4 text-right">Aksi</th>
+                            <th class="pl-6 pr-4 py-3.5 whitespace-nowrap">Nomor Invoice</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Paket</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Jumlah</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Metode</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Tanggal</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Status</th>
+                            <th class="pl-4 pr-6 py-3.5 text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="transaction-history-rows" class="divide-y divide-slate-50 text-xs font-semibold text-slate-600">
                         @foreach($transactions as $tx)
                             <tr class="hover:bg-slate-50/50 transition">
-                                <td class="px-6 py-4 font-mono font-bold text-slate-800">`{{ $tx->invoice_number }}`</td>
-                                <td class="px-6 py-4 font-bold text-slate-800">Paket {{ $tx->package->name }}</td>
-                                <td class="px-6 py-4 font-extrabold text-slate-900">Rp {{ number_format($tx->amount, 0, ',', '.') }}</td>
-                                <td class="px-6 py-4"><span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-bold uppercase">{{ $tx->payment_method }}</span></td>
-                                <td class="px-6 py-4 text-slate-400 font-medium">{{ $tx->created_at->format('d M Y H:i') }}</td>
-                                <td class="px-6 py-4">
+                                <td class="pl-6 pr-4 py-3.5 align-middle font-mono font-bold text-slate-800 whitespace-nowrap">{{ $tx->invoice_number }}</td>
+                                <td class="px-4 py-3.5 align-middle font-bold text-slate-800 whitespace-nowrap">Paket {{ $tx->package->name }}</td>
+                                <td class="px-4 py-3.5 align-middle font-extrabold text-slate-900 tabular-nums whitespace-nowrap">Rp {{ number_format($tx->amount, 0, ',', '.') }}</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap"><span class="bg-slate-100 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase whitespace-nowrap">{{ $tx->payment_method }}</span></td>
+                                <td class="px-4 py-3.5 align-middle text-slate-400 font-medium tabular-nums whitespace-nowrap">{{ $tx->created_at->format('d M Y H:i') }}</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">
                                     @if($tx->status === 'paid')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-50 text-emerald-700">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 whitespace-nowrap">
                                             Lunas
                                         </span>
                                     @elseif($tx->status === 'waiting_verification')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-blue-50 text-blue-700">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 whitespace-nowrap">
                                             Menunggu Verifikasi
                                         </span>
                                     @elseif($tx->status === 'pending')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 whitespace-nowrap">
                                             Pending
                                         </span>
                                     @elseif($tx->status === 'rejected')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-50 text-rose-700">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 whitespace-nowrap">
                                             Ditolak
                                         </span>
                                         @if($tx->reject_reason)
                                             <div class="mt-1 text-[10px] text-rose-600">{{ $tx->reject_reason }}</div>
                                         @endif
                                     @elseif($tx->status === 'expired')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-100 text-slate-500">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500 whitespace-nowrap">
                                             Kedaluwarsa
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-red-50 text-red-700">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-red-50 text-red-700 whitespace-nowrap">
                                             {{ strtoupper($tx->status) }}
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-right">
+                                <td class="pl-4 pr-6 py-3.5 align-middle text-right whitespace-nowrap">
                                     @if(in_array($tx->status, ['pending', 'rejected'], true))
-                                        <a href="{{ route('payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition">
+                                        <a href="{{ route('payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition whitespace-nowrap">
                                             {{ $tx->status === 'rejected' ? 'Upload Ulang' : 'Upload Bukti' }}
                                         </a>
                                     @elseif($tx->status === 'waiting_verification')
-                                        <a href="{{ route('payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-bold transition">
+                                        <a href="{{ route('payment.pending', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap">
                                             Lihat Status
                                         </a>
                                     @elseif($tx->status === 'paid')
-                                        <a href="{{ route('payment.success', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 rounded-lg text-[10px] font-bold transition">
+                                        <a href="{{ route('payment.success', ['invoice' => $tx->invoice_number]) }}" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap">
                                             Lihat Detail
                                         </a>
                                     @else
@@ -497,7 +497,7 @@
                         <div class="space-y-4">
                             <div>
                                 <span class="text-[10px] text-slate-400 font-bold block">Nomor Invoice</span>
-                                <span class="text-sm font-extrabold text-slate-800">\`${data.latest_transaction.invoice_number}\`</span>
+                                <span class="text-sm font-mono font-extrabold text-slate-800">${data.latest_transaction.invoice_number}</span>
                             </div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -533,13 +533,13 @@
                         let actionBtn = '';
                         if (tx.status === 'pending' && tx.payment_url) {
                             actionBtn = `
-                                <a href="${tx.payment_url}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition">
+                                <a href="${tx.payment_url}" target="_blank" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition whitespace-nowrap">
                                     Bayar Sekarang
                                 </a>
                             `;
                         } else if (tx.status === 'paid') {
                             actionBtn = `
-                                <a href="${tx.success_url}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 rounded-lg text-[10px] font-bold transition">
+                                <a href="${tx.success_url}" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap">
                                     Lihat Detail
                                 </a>
                             `;
@@ -549,13 +549,13 @@
 
                         html += `
                             <tr class="hover:bg-slate-50/50 transition">
-                                <td class="px-6 py-4 font-mono font-bold text-slate-800">\`${tx.invoice_number}\`</td>
-                                <td class="px-6 py-4 font-bold text-slate-800">Paket ${tx.package_name}</td>
-                                <td class="px-6 py-4 font-extrabold text-slate-900">${tx.amount_formatted}</td>
-                                <td class="px-6 py-4"><span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-bold uppercase">${tx.payment_method}</span></td>
-                                <td class="px-6 py-4 text-slate-400 font-medium">${tx.created_at}</td>
-                                <td class="px-6 py-4">${statusBadge}</td>
-                                <td class="px-6 py-4 text-right">${actionBtn}</td>
+                                <td class="pl-6 pr-4 py-3.5 align-middle font-mono font-bold text-slate-800 whitespace-nowrap">${tx.invoice_number}</td>
+                                <td class="px-4 py-3.5 align-middle font-bold text-slate-800 whitespace-nowrap">Paket ${tx.package_name}</td>
+                                <td class="px-4 py-3.5 align-middle font-extrabold text-slate-900 tabular-nums whitespace-nowrap">${tx.amount_formatted}</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap"><span class="bg-slate-100 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase whitespace-nowrap">${tx.payment_method}</span></td>
+                                <td class="px-4 py-3.5 align-middle text-slate-400 font-medium tabular-nums whitespace-nowrap">${tx.created_at}</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">${statusBadge}</td>
+                                <td class="pl-4 pr-6 py-3.5 align-middle text-right whitespace-nowrap">${actionBtn}</td>
                             </tr>
                         `;
                     });

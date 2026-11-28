@@ -107,15 +107,12 @@ if (!function_exists('parseWhatsappMarkdown')) {
     }
 }
 @endphp
-<div class="min-h-screen bg-slate-50 p-4 md:p-8">
-    <div class="max-w-6xl mx-auto">
+<div class="space-y-6 animate-fadeIn">
         <!-- Header -->
-        <div class="mb-8">
-            <a href="{{ route('dashboard.broadcast.index') }}" class="text-slate-600 hover:text-slate-900 text-xs font-bold mb-4 inline-flex items-center gap-1.5 min-h-[44px] transition focus-visible:outline-2 focus-visible:outline-emerald-700 rounded">
-                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                </svg>
-                Kembali ke Campaign
+        <div>
+            <a href="{{ route('dashboard.broadcast.index') }}" class="text-slate-500 hover:text-slate-900 text-xs font-bold mb-2 inline-flex items-center gap-1.5 transition rounded">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Campaign</span>
             </a>
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-1">
                 <div>
@@ -382,7 +379,7 @@ if (!function_exists('parseWhatsappMarkdown')) {
                         
                         <form action="{{ route('dashboard.broadcast.duplicate', $broadcast->id) }}" method="POST" class="w-full">
                             @csrf
-                            <button type="submit" class="w-full px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition duration-200 text-center text-xs font-bold shadow-sm">
+                            <button type="submit" class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition duration-200 text-center text-xs font-bold shadow-sm">
                                 Duplikat Kampanye
                             </button>
                         </form>
@@ -400,9 +397,9 @@ if (!function_exists('parseWhatsappMarkdown')) {
         </div>
 
         <!-- Recipients Table -->
-        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
-                <h2 class="text-base font-bold text-slate-900">Daftar Penerima</h2>
+        <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100">
+                <h2 class="text-base font-extrabold text-slate-900">Daftar Penerima</h2>
             </div>
 
             <!-- Mobile Reflow Cards -->
@@ -452,15 +449,15 @@ if (!function_exists('parseWhatsappMarkdown')) {
             </div>
 
             <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
-                        <tr>
-                            <th class="px-5 py-3.5 text-left text-xs font-bold">Nomor Telepon</th>
-                            <th class="px-5 py-3.5 text-left text-xs font-bold">Nama Kontak</th>
-                            <th class="px-5 py-3.5 text-left text-xs font-bold">Status</th>
-                            <th class="px-5 py-3.5 text-left text-xs font-bold">Detail Pengiriman Pesan</th>
-                            <th class="px-5 py-3.5 text-left text-xs font-bold">Waktu Dikirim</th>
-                            <th class="px-5 py-3.5 text-left text-xs font-bold">Waktu Terkirim</th>
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-50/70 border-b border-slate-100">
+                        <tr class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                            <th class="pl-6 pr-4 py-3.5 text-left whitespace-nowrap">Nomor Telepon</th>
+                            <th class="px-4 py-3.5 text-left whitespace-nowrap">Nama Kontak</th>
+                            <th class="px-4 py-3.5 text-left whitespace-nowrap">Status</th>
+                            <th class="px-4 py-3.5 text-left whitespace-nowrap">Detail Pengiriman Pesan</th>
+                            <th class="px-4 py-3.5 text-left whitespace-nowrap">Waktu Dikirim</th>
+                            <th class="pl-4 pr-6 py-3.5 text-left whitespace-nowrap">Waktu Terkirim</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -468,15 +465,15 @@ if (!function_exists('parseWhatsappMarkdown')) {
                             @php
                                 $recipientLogs = $recipient->contact_id ? ($logsByContact[$recipient->contact_id] ?? collect()) : collect();
                             @endphp
-                            <tr class="hover:bg-slate-50/30 transition-colors">
-                                <td class="px-6 py-4 font-bold text-slate-800">{{ explode('@', $recipient->phone_number)[0] }}</td>
-                                <td class="px-6 py-4 text-slate-600 font-medium">{{ $recipient->contact?->name ?? 'N/A' }}</td>
-                                <td class="px-6 py-4">
-                                    <span class="px-3 py-1 rounded-full text-xs font-bold border
-                                        @if($recipient->status === 'delivered') bg-emerald-50 text-emerald-700 border-emerald-100
-                                        @elseif($recipient->status === 'sending') bg-blue-50 text-blue-700 border-blue-100
-                                        @elseif($recipient->status === 'pending' || $recipient->status === 'queued') bg-yellow-50 text-yellow-700 border-yellow-100
-                                        @else bg-rose-50 text-rose-700 border-rose-100
+                            <tr class="hover:bg-slate-50/70 transition-colors">
+                                <td class="pl-6 pr-4 py-3.5 align-middle font-bold text-slate-800 tabular-nums whitespace-nowrap">{{ explode('@', $recipient->phone_number)[0] }}</td>
+                                <td class="px-4 py-3.5 align-middle text-slate-600 font-medium whitespace-nowrap">{{ $recipient->contact?->name ?? 'N/A' }}</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                                    <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap
+                                        @if($recipient->status === 'delivered') bg-emerald-50 text-emerald-700 border-emerald-200
+                                        @elseif($recipient->status === 'sending') bg-blue-50 text-blue-700 border-blue-200
+                                        @elseif($recipient->status === 'pending' || $recipient->status === 'queued') bg-amber-50 text-amber-700 border-amber-200
+                                        @else bg-rose-50 text-rose-700 border-rose-200
                                         @endif">
                                         @if($recipient->status === 'delivered') Terkirim
                                         @elseif($recipient->status === 'sending') Mengirim
@@ -486,15 +483,15 @@ if (!function_exists('parseWhatsappMarkdown')) {
                                         @endif
                                     </span>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">
                                     @if($recipientLogs->isNotEmpty())
                                         <div class="flex flex-col gap-1.5">
                                             @foreach($recipientLogs as $logIdx => $log)
-                                                <div class="flex items-center gap-2 text-xs">
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md font-bold {{ $log->status === 'delivered' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                                <div class="flex items-center gap-2 text-xs whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md font-bold whitespace-nowrap {{ $log->status === 'delivered' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                                         Pesan {{ $logIdx + 1 }}: {{ $log->status === 'delivered' ? 'Terkirim' : 'Gagal' }}
                                                     </span>
-                                                    <span class="text-slate-400 font-mono text-[11px]">
+                                                    <span class="text-slate-400 font-mono text-[11px] tabular-nums whitespace-nowrap">
                                                         {{ ($log->delivered_at ?? $log->sent_at ?? $log->created_at)?->format('H:i:s') }}
                                                     </span>
                                                 </div>
@@ -504,8 +501,8 @@ if (!function_exists('parseWhatsappMarkdown')) {
                                         <span class="text-xs text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-slate-500 text-xs">{{ $recipient->sent_at?->format('d M H:i:s') ?? '-' }}</td>
-                                <td class="px-6 py-4 text-slate-500 text-xs">{{ $recipient->delivered_at?->format('d M H:i:s') ?? '-' }}</td>
+                                <td class="px-4 py-3.5 align-middle text-slate-500 text-xs tabular-nums whitespace-nowrap">{{ $recipient->sent_at?->format('d M H:i:s') ?? '-' }}</td>
+                                <td class="pl-4 pr-6 py-3.5 align-middle text-slate-500 text-xs tabular-nums whitespace-nowrap">{{ $recipient->delivered_at?->format('d M H:i:s') ?? '-' }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -524,6 +521,5 @@ if (!function_exists('parseWhatsappMarkdown')) {
                 </div>
             @endif
         </div>
-    </div>
 </div>
 @endsection

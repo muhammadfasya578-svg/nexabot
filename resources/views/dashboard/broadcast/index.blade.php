@@ -1,102 +1,94 @@
 @extends('dashboard.layout')
 
+@section('title', 'WhatsApp Broadcast')
+@section('page_title', 'WhatsApp Broadcast')
+
 @section('content')
-<div class="min-h-screen bg-slate-50 p-4 md:p-8">
-    <div class="max-w-7xl mx-auto">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 md:mb-8 gap-4">
+<div class="space-y-6 animate-fadeIn">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">WhatsApp Broadcast</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Kelola dan pantau kampanye broadcast WhatsApp Anda.</p>
+        </div>
+        <div class="shrink-0">
+            <a href="{{ route('dashboard.broadcast.create') }}"
+               class="inline-flex items-center justify-center px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 gap-2 shadow-sm shadow-emerald-600/20 whitespace-nowrap">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                <span>Broadcast Baru</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Package Info -->
+    <div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">WhatsApp Broadcast</h1>
-                <p class="text-slate-600 text-sm">Kelola dan pantau kampanye broadcast WhatsApp Anda</p>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paket Saat Ini</p>
+                <p class="text-lg font-extrabold text-slate-900">{{ $packageName }}</p>
             </div>
+            <div class="sm:text-right">
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Penggunaan Bulanan</p>
+                <p class="text-lg font-extrabold text-slate-900 tabular-nums">
+                    {{ $stats['monthly_usage'] }}
+                    @if($monthlyLimit)
+                        <span class="text-slate-400 font-semibold text-sm">/ {{ $monthlyLimit }}</span>
+                    @else
+                        <span class="text-slate-400 font-semibold text-sm">/ Tidak Terbatas</span>
+                    @endif
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
             <div>
-                <a href="{{ route('dashboard.broadcast.create') }}"
-                   class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs transition duration-200 gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-                    <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Broadcast Baru
-                </a>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Dikirim</p>
+                <p class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ $stats['total_sent'] }}</p>
+            </div>
+            <div class="w-11 h-11 bg-slate-50 text-slate-600 rounded-2xl flex items-center justify-center shrink-0">
+                <i data-lucide="send" class="w-5 h-5"></i>
             </div>
         </div>
 
-        <!-- Package Info -->
-        <div class="mb-6 p-5 bg-white border border-slate-200 rounded-xl">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <p class="text-xs font-semibold text-slate-600 mb-1">Paket Saat Ini</p>
-                    <p class="text-lg font-bold text-slate-900">{{ $packageName }}</p>
-                </div>
-                <div class="sm:text-right">
-                    <p class="text-xs font-semibold text-slate-600 mb-1">Penggunaan Bulanan</p>
-                    <p class="text-lg font-bold text-slate-900">
-                        {{ $stats['monthly_usage'] }}
-                        @if($monthlyLimit)
-                            <span class="text-slate-600 font-normal">/ {{ $monthlyLimit }}</span>
-                        @else
-                            <span class="text-slate-600 font-normal">/ Tidak Terbatas</span>
-                        @endif
-                    </p>
-                </div>
+        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
+            <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Terkirim</p>
+                <p class="text-2xl font-extrabold text-emerald-600 tabular-nums">{{ $stats['total_delivered'] }}</p>
+            </div>
+            <div class="w-11 h-11 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center shrink-0">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
             </div>
         </div>
 
-        <!-- Statistics -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mb-6 md:mb-8">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5 flex items-center justify-between gap-3">
-                <div>
-                    <p class="text-xs font-semibold text-slate-600 mb-1">Total Dikirim</p>
-                    <p class="text-2xl md:text-3xl font-extrabold text-slate-900">{{ $stats['total_sent'] }}</p>
-                </div>
-                <div class="w-10 h-10 bg-slate-100 text-slate-700 rounded-lg flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                    </svg>
-                </div>
+        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
+            <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Gagal</p>
+                <p class="text-2xl font-extrabold text-rose-600 tabular-nums">{{ $stats['total_failed'] }}</p>
             </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5 flex items-center justify-between gap-3">
-                <div>
-                    <p class="text-xs font-semibold text-slate-600 mb-1">Total Terkirim</p>
-                    <p class="text-2xl md:text-3xl font-extrabold text-emerald-700">{{ $stats['total_delivered'] }}</p>
-                </div>
-                <div class="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5 flex items-center justify-between gap-3">
-                <div>
-                    <p class="text-xs font-semibold text-slate-600 mb-1">Total Gagal</p>
-                    <p class="text-2xl md:text-3xl font-extrabold text-rose-700">{{ $stats['total_failed'] }}</p>
-                </div>
-                <div class="w-10 h-10 bg-rose-50 text-rose-700 rounded-lg flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5 flex items-center justify-between gap-3">
-                <div>
-                    <p class="text-xs font-semibold text-slate-600 mb-1">Total Penerima</p>
-                    <p class="text-2xl md:text-3xl font-extrabold text-slate-900">{{ $stats['total_recipients'] }}</p>
-                </div>
-                <div class="w-10 h-10 bg-slate-100 text-slate-700 rounded-lg flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.856-1.487M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 0a1 1 0 11-2 0 1 1 0 012 0z" />
-                    </svg>
-                </div>
+            <div class="w-11 h-11 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center shrink-0">
+                <i data-lucide="x-circle" class="w-5 h-5"></i>
             </div>
         </div>
 
-        <!-- Campaigns List -->
-        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
-                <h2 class="text-base font-bold text-slate-900">Kampanye Terbaru</h2>
+        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
+            <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Penerima</p>
+                <p class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ $stats['total_recipients'] }}</p>
             </div>
+            <div class="w-11 h-11 bg-slate-50 text-slate-600 rounded-2xl flex items-center justify-center shrink-0">
+                <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Campaigns List -->
+    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-slate-900">Kampanye Terbaru</h2>
+        </div>
 
             @if($broadcasts->count() > 0)
                 <!-- Mobile Reflow Cards -->
@@ -174,42 +166,42 @@
 
                 <!-- Desktop Table -->
                 <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
-                            <tr>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Kampanye</th>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Dibuat</th>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Perangkat</th>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Penerima</th>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Status</th>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Rasio Sukses</th>
-                                <th class="px-5 py-3.5 text-left text-xs font-bold">Aksi</th>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-slate-50/70 border-b border-slate-100">
+                            <tr class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                <th class="pl-6 pr-4 py-3.5 text-left whitespace-nowrap">Kampanye</th>
+                                <th class="px-4 py-3.5 text-left whitespace-nowrap">Dibuat</th>
+                                <th class="px-4 py-3.5 text-left whitespace-nowrap">Perangkat</th>
+                                <th class="px-4 py-3.5 text-left whitespace-nowrap">Penerima</th>
+                                <th class="px-4 py-3.5 text-left whitespace-nowrap">Status</th>
+                                <th class="px-4 py-3.5 text-left whitespace-nowrap">Rasio Sukses</th>
+                                <th class="pl-4 pr-6 py-3.5 text-right whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200">
+                        <tbody class="divide-y divide-slate-100">
                             @foreach($broadcasts as $broadcast)
                                 <tr class="hover:bg-slate-50/70 transition-colors">
-                                    <td class="px-5 py-3.5">
+                                    <td class="pl-6 pr-4 py-3.5 align-middle whitespace-nowrap">
                                         <a href="{{ route('dashboard.broadcast.show', $broadcast->id) }}"
-                                           class="font-bold text-slate-900 hover:text-emerald-700 transition focus-visible:outline-2 focus-visible:outline-emerald-700 rounded">
+                                           class="font-bold text-slate-900 hover:text-emerald-600 transition rounded">
                                             {{ $broadcast->campaign_name }}
                                         </a>
                                     </td>
-                                    <td class="px-5 py-3.5 text-slate-600 text-xs">
+                                    <td class="px-4 py-3.5 align-middle text-slate-500 tabular-nums whitespace-nowrap">
                                         {{ $broadcast->created_at->format('d M Y H:i') }}
                                     </td>
-                                    <td class="px-5 py-3.5 text-slate-700 font-medium">
+                                    <td class="px-4 py-3.5 align-middle text-slate-700 font-medium tabular-nums whitespace-nowrap">
                                         {{ $broadcast->device?->phone_number ? explode('@', $broadcast->device->phone_number)[0] : 'N/A' }}
                                     </td>
-                                    <td class="px-5 py-3.5 text-slate-900 font-bold">
+                                    <td class="px-4 py-3.5 align-middle text-slate-900 font-bold tabular-nums whitespace-nowrap">
                                         {{ $broadcast->total_recipients }}
                                     </td>
-                                    <td class="px-5 py-3.5">
-                                        <span class="px-2.5 py-1 rounded-md text-xs font-bold border
-                                            @if($broadcast->status === 'sent') bg-emerald-50 text-emerald-800 border-emerald-200
-                                            @elseif($broadcast->status === 'queued' || $broadcast->status === 'scheduled') bg-blue-50 text-blue-800 border-blue-200
-                                            @elseif($broadcast->status === 'draft') bg-amber-50 text-amber-800 border-amber-200
-                                            @else bg-rose-50 text-rose-800 border-rose-200
+                                    <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                                        <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap
+                                            @if($broadcast->status === 'sent') bg-emerald-50 text-emerald-700 border-emerald-200
+                                            @elseif($broadcast->status === 'queued' || $broadcast->status === 'scheduled') bg-blue-50 text-blue-700 border-blue-200
+                                            @elseif($broadcast->status === 'draft') bg-amber-50 text-amber-700 border-amber-200
+                                            @else bg-rose-50 text-rose-700 border-rose-200
                                             @endif">
                                             @if($broadcast->status === 'sent') Terkirim
                                             @elseif($broadcast->status === 'queued') Mengantri
@@ -219,36 +211,29 @@
                                             @endif
                                         </span>
                                     </td>
-                                    <td class="px-5 py-3.5 text-slate-900 font-bold">
+                                    <td class="px-4 py-3.5 align-middle text-slate-900 font-bold tabular-nums whitespace-nowrap">
                                         {{ $broadcast->successRate() }}%
                                     </td>
-                                    <td class="px-5 py-3.5">
-                                        <div class="flex items-center gap-1">
+                                    <td class="pl-4 pr-6 py-3.5 align-middle text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center justify-end gap-1">
                                             <a href="{{ route('dashboard.broadcast.show', $broadcast->id) }}"
-                                               aria-label="Lihat detail {{ $broadcast->campaign_name }}"
-                                               class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-600 hover:text-emerald-700 hover:bg-slate-100 rounded-lg transition focus-visible:outline-2 focus-visible:outline-emerald-700">
-                                                <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                </svg>
+                                               title="Lihat Detail"
+                                               class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition">
+                                                <i data-lucide="eye" class="w-4 h-4"></i>
                                             </a>
                                             @if($broadcast->status === 'draft')
                                                 <a href="{{ route('dashboard.broadcast.edit', $broadcast->id) }}"
-                                                   aria-label="Ubah {{ $broadcast->campaign_name }}"
-                                                   class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-600 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition focus-visible:outline-2 focus-visible:outline-emerald-700">
-                                                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                    </svg>
+                                                   title="Ubah"
+                                                   class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition">
+                                                    <i data-lucide="edit" class="w-4 h-4"></i>
                                                 </a>
                                             @endif
                                             <form action="{{ route('dashboard.broadcast.destroy', $broadcast->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus broadcast ini?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" aria-label="Hapus {{ $broadcast->campaign_name }}"
-                                                        class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition focus-visible:outline-2 focus-visible:outline-emerald-700">
-                                                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                    </svg>
+                                                <button type="submit" title="Hapus"
+                                                        class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
                                                 </button>
                                             </form>
                                         </div>
@@ -260,25 +245,23 @@
                 </div>
 
                 @if($broadcasts->hasPages())
-                    <div class="px-5 py-4 border-t border-slate-200">
+                    <div class="px-6 py-4 border-t border-slate-100">
                         {{ $broadcasts->links() }}
                     </div>
                 @endif
             @else
                 <div class="px-6 py-16 text-center">
-                    <div class="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
-                        <svg class="w-7 h-7 text-slate-600" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                    <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-emerald-100">
+                        <i data-lucide="send" class="w-6 h-6"></i>
                     </div>
-                    <p class="text-slate-700 font-medium mb-5 text-sm">Belum ada kampanye broadcast yang dibuat.</p>
+                    <p class="text-slate-500 font-medium mb-5 text-sm">Belum ada kampanye broadcast yang dibuat.</p>
                     <a href="{{ route('dashboard.broadcast.create') }}"
-                       class="inline-flex items-center min-h-[44px] px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-                        Buat Kampanye Pertama Anda
+                       class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 shadow-sm shadow-emerald-600/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Buat Kampanye Pertama Anda</span>
                     </a>
                 </div>
             @endif
-        </div>
     </div>
 </div>
 @endsection

@@ -241,66 +241,6 @@ class AIResponseServiceFallbackTest extends TestCase
         $this->assertSame('Fallback answer from Gemini', $result['response']);
     }
 
-    public function test_update_session_state_extracts_city_and_pawn_shop(): void
-    {
-        $package = Package::create([
-            'name' => 'Business',
-            'slug' => 'business',
-            'description' => 'Business package',
-            'price' => 500000,
-            'features' => json_encode(['whatsapp_limit' => 5]),
-        ]);
-
-        $user = User::create([
-            'name' => 'State User',
-            'email' => 'state@example.com',
-            'google_id' => 'state-user',
-            'status' => 'active',
-        ]);
-
-        Subscription::create([
-            'user_id' => $user->id,
-            'package_id' => $package->id,
-            'status' => 'active',
-            'started_at' => now(),
-            'expired_at' => now()->addMonth(),
-        ]);
-
-        $device = \App\Models\WhatsappDevice::create([
-            'user_id' => $user->id,
-            'session_name' => 'session-state-test',
-            'phone_number' => '628555555555',
-            'status' => 'connected',
-        ]);
-
-        $contact = \App\Models\Contact::create([
-            'user_id' => $user->id,
-            'device_id' => $device->id,
-            'phone_number' => '628666666666',
-            'name' => 'State Contact',
-            'status' => 'active',
-        ]);
-
-        $conversation = Conversation::create([
-            'user_id' => $user->id,
-            'device_id' => $device->id,
-            'contact_id' => $contact->id,
-            'last_message' => 'Halo',
-        ]);
-
-        // 1. Test city extraction
-        AIResponseService::updateSessionState($conversation, 'saya mau tebus emas di batang');
-        $this->assertSame('Batang', $conversation->current_city);
-
-        // 2. Test pawn shop extraction
-        AIResponseService::updateSessionState($conversation, 'barangnya digadaikan di pegadaian kak');
-        $this->assertSame('PEGADAIAN', $conversation->place_of_pawn);
-
-        // 3. Test other pawn shop variation
-        AIResponseService::updateSessionState($conversation, 'ada di tempat lainnya');
-        $this->assertSame('Tempat Lain', $conversation->place_of_pawn);
-    }
-
     public function test_circuit_breaker_trips_with_dynamic_durations(): void
     {
         $package = Package::create([
@@ -516,13 +456,12 @@ class AIResponseServiceFallbackTest extends TestCase
 
         $this->assertSame('success', $result['status']);
         $this->assertSame('Injected answer', $result['response']);
-        
-        // Assert that state information is present in the prompt
-        $this->assertStringContainsString('Current City: Batang', $context->capturedSystemPrompt);
-        $this->assertStringContainsString('Place of Pawn: PEGADAIAN', $context->capturedSystemPrompt);
-        $this->assertStringContainsString('[CRITICAL STATE DIRECTIVE]', $context->capturedSystemPrompt);
-        $this->assertStringContainsString('Customer\'s current city is already KNOWN and CONFIRMED as: Batang', $context->capturedSystemPrompt);
-        $this->assertStringContainsString('Customer\'s pawn location/shop is already KNOWN and CONFIRMED as: PEGADAIAN', $context->capturedSystemPrompt);
+
+        // Assert that pawn/gold-specific state directives are NOT injected into general system prompts
+        $this->assertStringNotContainsString('Current City:', $context->capturedSystemPrompt);
+        $this->assertStringNotContainsString('Place of Pawn:', $context->capturedSystemPrompt);
+        $this->assertStringNotContainsString('[CRITICAL STATE DIRECTIVE]', $context->capturedSystemPrompt);
+        $this->assertStringNotContainsString('pawn location/shop', $context->capturedSystemPrompt);
     }
 
     public function test_generate_response_throws_exception_when_monthly_token_limit_reached_on_ai_included_packages(): void

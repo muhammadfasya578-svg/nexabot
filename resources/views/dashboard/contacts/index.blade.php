@@ -58,21 +58,21 @@
     {{-- Contacts Table --}}
     <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="px-6 py-3 text-left font-bold text-slate-700">Kontak</th>
-                        <th class="px-6 py-3 text-left font-bold text-slate-700">Telepon</th>
-                        <th class="px-6 py-3 text-left font-bold text-slate-700">Tag</th>
-                        <th class="px-6 py-3 text-left font-bold text-slate-700">Pesan</th>
-                        <th class="px-6 py-3 text-left font-bold text-slate-700">Interaksi Terakhir</th>
-                        <th class="px-6 py-3 text-center font-bold text-slate-700">Aksi</th>
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/70 border-b border-slate-100">
+                    <tr class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        <th class="pl-6 pr-4 py-3.5 text-left whitespace-nowrap">Kontak</th>
+                        <th class="px-4 py-3.5 text-left whitespace-nowrap">Telepon</th>
+                        <th class="px-4 py-3.5 text-left whitespace-nowrap">Tag</th>
+                        <th class="px-4 py-3.5 text-left whitespace-nowrap">Pesan</th>
+                        <th class="px-4 py-3.5 text-left whitespace-nowrap">Interaksi Terakhir</th>
+                        <th class="pl-4 pr-6 py-3.5 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($contacts as $contact)
-                        <tr class="hover:bg-slate-50 transition">
-                            <td class="px-6 py-4">
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="pl-6 pr-4 py-3.5 align-middle whitespace-nowrap">
                                 <div class="flex items-center gap-3">
                                     <div class="h-8 w-8 rounded-full overflow-hidden shrink-0">
                                         @if($contact->profile_picture)
@@ -83,23 +83,21 @@
                                             </div>
                                         @endif
                                     </div>
-                                    <div>
-                                        <a href="{{ route('dashboard.contacts.show', $contact) }}" class="font-bold text-slate-900 hover:text-emerald-600">
-                                            {{ $contact->name }}
-                                        </a>
-                                    </div>
+                                    <a href="{{ route('dashboard.contacts.show', $contact) }}" class="font-bold text-slate-900 hover:text-emerald-600 whitespace-nowrap">
+                                        {{ $contact->name }}
+                                    </a>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-slate-600">
-                                <a href="https://wa.me/{{ str_replace(['+', '-', ' ', '@s.whatsapp.net', '@lid'], '', $contact->clean_phone) }}" target="_blank" class="hover:text-emerald-600 font-medium">
+                            <td class="px-4 py-3.5 align-middle text-slate-600 whitespace-nowrap">
+                                <a href="https://wa.me/{{ str_replace(['+', '-', ' ', '@s.whatsapp.net', '@lid'], '', $contact->clean_phone) }}" target="_blank" class="hover:text-emerald-600 font-medium tabular-nums whitespace-nowrap">
                                     {{ $contact->display_phone }}
                                 </a>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-4 py-3.5 align-middle whitespace-nowrap">
                                 @if($contact->tags->count() > 0)
                                     <div class="flex flex-wrap gap-1">
                                         @foreach($contact->tags->take(2) as $tag)
-                                            <span class="px-2 py-0.5 text-xs rounded-full" style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
+                                            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap" style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
                                                 {{ $tag->name }}
                                             </span>
                                         @endforeach
@@ -111,31 +109,31 @@
                                     <span class="text-xs text-slate-400">-</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 font-bold text-slate-900">
+                            <td class="px-4 py-3.5 align-middle font-bold text-slate-900 tabular-nums whitespace-nowrap">
                                 {{ $contact->total_messages }}
                             </td>
-                            <td class="px-6 py-4 text-slate-600">
+                            <td class="px-4 py-3.5 align-middle text-slate-600 whitespace-nowrap">
                                 {{ $contact->last_interaction?->diffForHumans() ?? 'Belum pernah' }}
                             </td>
-                            <td class="px-6 py-4 text-center">
-                                <div class="flex items-center justify-center gap-2">
-                                    <a href="{{ route('dashboard.contacts.show', $contact) }}" class="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Lihat">
+                            <td class="pl-4 pr-6 py-3.5 align-middle text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1">
+                                    <a href="{{ route('dashboard.contacts.show', $contact) }}" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Lihat">
                                         <i data-lucide="eye" class="w-4 h-4"></i>
                                     </a>
-                                    <a href="{{ route('dashboard.contacts.edit', $contact) }}" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                                    <a href="{{ route('dashboard.contacts.edit', $contact) }}" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Edit">
                                         <i data-lucide="edit" class="w-4 h-4"></i>
                                     </a>
                                     <form action="{{ route('dashboard.contacts.reset-ai', $contact) }}" method="POST" class="inline" onsubmit="return confirm('Reset memori AI untuk kontak ini?')">
                                         @csrf
-                                        <button type="submit" class="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Reset AI">
+                                        <button type="submit" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="Reset AI">
                                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                                         </button>
                                     </form>
                                     <form action="{{ route('dashboard.contacts.delete', $contact) }}" method="POST" class="inline" onsubmit="return confirm('Hapus kontak ini?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus">
-                                            <i data-lucide="trash" class="w-4 h-4"></i>
+                                        <button type="submit" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
                                         </button>
                                     </form>
                                 </div>

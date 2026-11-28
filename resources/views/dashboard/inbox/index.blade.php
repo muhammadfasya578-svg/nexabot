@@ -69,10 +69,10 @@
             class="{{ isset($activeConversation) ? 'hidden lg:flex' : 'flex' }} lg:col-span-1 bg-white rounded-2xl border border-slate-100 flex flex-col shadow-sm h-full min-h-0">
             {{-- Header with Search & Filter --}}
             <form action="{{ request()->url() }}" method="GET" class="p-4 border-b border-slate-100 space-y-3">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 min-w-0">
                     <input type="text" name="search" placeholder="Cari percakapan..." value="{{ request('search') }}"
-                        class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500">
-                    <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition">
+                        class="flex-1 min-w-0 w-full px-3 py-2 rounded-lg border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500">
+                    <button type="submit" class="p-2 hover:bg-slate-50 rounded-lg transition shrink-0">
                         <i data-lucide="search" class="w-4 h-4 text-slate-500"></i>
                     </button>
                 </div>
@@ -317,7 +317,7 @@
                 </div>
 
                 {{-- Messages --}}
-                <div id="message-thread-container" class="flex-1 overflow-y-auto p-4 space-y-6"
+                <div id="message-thread-container" class="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-6"
                     style="background-color: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; background-size: 360px;">
                     @forelse($messages as $message)
                         @if($message->message_type === 'note')
@@ -578,8 +578,8 @@
                         </button>
 
                         <textarea name="message" id="message-input" placeholder="Ketik pesan..." rows="1"
-                            class="flex-1 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 resize-none overflow-y-auto max-h-32 transition-all duration-150"
-                            style="min-height: 38px; height: 38px;"></textarea>
+                            class="flex-1 min-w-0 px-3 sm:px-4 py-2 rounded-xl border border-slate-200 text-sm leading-5 placeholder-slate-400 focus:outline-none focus:border-emerald-500 resize-none overflow-y-auto max-h-32 transition-all duration-150"
+                            style="min-height: 40px; height: 40px;"></textarea>
 
                         {{-- Emoji Button with Popover --}}
                         <div class="relative shrink-0">
@@ -685,14 +685,14 @@
                 </div>
 
                 {{-- Stats --}}
-                <div class="p-4 space-y-2 border-b border-slate-100 text-sm">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">Total Pesan:</span>
-                        <span class="font-bold">{{ $contact->total_messages }}</span>
+                <div class="p-4 space-y-2.5 border-b border-slate-100 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 whitespace-nowrap">Total Pesan:</span>
+                        <span class="font-bold text-slate-800 tabular-nums whitespace-nowrap">{{ $contact->total_messages }}</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">Interaksi Terakhir:</span>
-                        <span class="font-bold">{{ $contact->last_interaction?->diffForHumans() ?? '-' }}</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 whitespace-nowrap">Interaksi Terakhir:</span>
+                        <span class="font-bold text-slate-800 whitespace-nowrap">{{ $contact->last_interaction?->diffForHumans() ?? '-' }}</span>
                     </div>
                 </div>
 

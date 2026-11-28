@@ -45,9 +45,6 @@ class AIResponseService
     ): array {
         $startTime = microtime(true);
 
-        // Update session state
-        self::updateSessionState($conversation, $userMessage);
-
         // Get AI settings
         $aiSetting = $user->aiSetting;
         if (!$aiSetting || !$aiSetting->is_enabled) {
@@ -677,7 +674,7 @@ class AIResponseService
             if (str_contains($userMessage, '--- Isi Dokumen ---')) {
                 $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Konten teks dari dokumen tersebut telah berhasil diekstrak dan dilampirkan dalam pesan pengguna di bawah di antara penanda --- Isi Dokumen --- dan --- Akhir Isi Dokumen ---. Analisis dan pahami isi dokumen tersebut dengan seksama, lalu berikan jawaban, penjelasan, atau instruksi tindak lanjut yang tepat berdasarkan isi dokumen tersebut tanpa mengatakan bahwa Anda tidak dapat membuka file.";
             } else {
-                $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Karena Anda tidak dapat membuka file secara langsung, berikan respons yang sangat sopan dan tanyakan apakah dokumen tersebut merupakan surat gadai, rincian barang jaminan, atau dokumen lain yang ingin mereka tanyakan, atau tawarkan bantuan agar tim admin dapat membantunya mengecek dokumen tersebut.";
+                $systemPrompt .= "\n\n[DOCUMENT] Customer mengirim dokumen/file. Karena Anda tidak dapat membuka file secara langsung, berikan respons yang sopan, tanyakan maksud atau isi dokumen yang ingin mereka sampaikan/tanyakan, atau tawarkan bantuan agar tim admin dapat membantunya mengecek dokumen tersebut.";
             }
         }
 
@@ -691,17 +688,6 @@ class AIResponseService
             };
             if ($langName) {
                 $systemPrompt .= "\n\nBahasa balasan: {$langName} saja.";
-            }
-        }
-
-        // Session state priority directive if conversation is provided
-        if ($conversation && (!empty($conversation->current_city) || !empty($conversation->place_of_pawn))) {
-            $systemPrompt .= "\n\n[CRITICAL STATE DIRECTIVE]";
-            if (!empty($conversation->current_city)) {
-                $systemPrompt .= "\n- Customer's current city is already KNOWN and CONFIRMED as: {$conversation->current_city}. Do NOT ask the customer for their city under any circumstances. Proceed directly to the next steps.";
-            }
-            if (!empty($conversation->place_of_pawn)) {
-                $systemPrompt .= "\n- Customer's pawn location/shop is already KNOWN and CONFIRMED as: {$conversation->place_of_pawn}. Do NOT ask the customer where their gold is pawned. Proceed directly to asking for the gold details or photos.";
             }
         }
 

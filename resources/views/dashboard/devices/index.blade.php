@@ -46,17 +46,17 @@
 
     {{-- Devices Grid --}}
     @if ($devices->count() > 0)
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             @foreach ($devices as $device)
-                <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex flex-col justify-between h-72 hover:shadow-md transition duration-300">
+                <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5 hover:shadow-md transition duration-300">
                     <div>
                         {{-- Top Metadata Row --}}
-                        <div class="flex items-start justify-between gap-4">
-                            <div class="flex items-center gap-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0 flex-1">
                                 @php
                                     $deviceInitial = substr($device->profile_name ?? 'W', 0, 1);
                                 @endphp
-                                <div class="relative h-12 w-12 rounded-full border border-slate-100 shadow-sm overflow-hidden shrink-0">
+                                <div class="relative h-11 w-11 rounded-full border border-slate-100 shadow-sm overflow-hidden shrink-0">
                                     @if ($device->profile_picture)
                                         <img src="{{ $device->profile_picture }}" 
                                              class="h-full w-full object-cover" 
@@ -69,29 +69,29 @@
                                         {{ $deviceInitial }}
                                     </div>
                                 </div>
-                                <div class="min-w-0">
-                                    <h4 class="font-extrabold text-slate-900 truncate">{{ $device->profile_name ?? 'WhatsApp Session' }}</h4>
-                                    <p class="text-xs text-slate-400 font-semibold truncate">{{ $device->phone_number ?? '-' }}</p>
+                                <div class="min-w-0 flex-1">
+                                    <h4 class="font-extrabold text-slate-900 truncate leading-tight" title="{{ $device->profile_name ?? 'WhatsApp Session' }}">{{ $device->profile_name ?? 'WhatsApp Session' }}</h4>
+                                    <p class="text-xs text-slate-400 font-semibold tabular-nums mt-0.5 whitespace-nowrap">{{ $device->phone_number ? '+' . ltrim($device->phone_number, '+') : '-' }}</p>
                                 </div>
                             </div>
 
-                            <div>
+                            <div class="shrink-0">
                                 @if ($device->status === 'connected')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold bg-green-50 text-green-700 border border-green-200">
-                                        <span class="w-1 h-1 rounded-full bg-green-500 animate-ping"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         Connected
                                     </span>
                                 @elseif ($device->status === 'connecting')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
-                                        <span class="w-1 h-1 rounded-full bg-amber-500"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse whitespace-nowrap">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                         Connecting
                                     </span>
                                 @elseif ($device->status === 'expired')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                                         Expired
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-extrabold bg-slate-50 text-slate-600 border border-slate-200">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200 whitespace-nowrap">
                                         Disconnected
                                     </span>
                                 @endif
@@ -99,36 +99,36 @@
                         </div>
 
                         {{-- Metadata Details --}}
-                        <div class="mt-6 space-y-2 border-t border-slate-50 pt-4 text-xs text-slate-500 font-medium">
-                            <div class="flex justify-between">
-                                <span>Session ID</span>
-                                <span class="font-mono font-bold text-slate-700 select-all">{{ explode('_', $device->session_name)[2] ?? $device->session_name }}</span>
+                        <div class="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-500 font-medium">
+                            <div class="flex items-center justify-between gap-4">
+                                <span class="shrink-0">Session ID</span>
+                                <span class="font-mono font-bold text-slate-700 truncate select-all" title="{{ $device->session_name }}">{{ $device->session_name }}</span>
                             </div>
-                            <div class="flex justify-between">
-                                <span>Terhubung Sejak</span>
-                                <span class="font-bold text-slate-700">{{ $device->connected_at ? $device->connected_at->format('d M Y H:i') : '-' }}</span>
+                            <div class="flex items-center justify-between gap-4">
+                                <span class="shrink-0">Terhubung Sejak</span>
+                                <span class="font-bold text-slate-700 whitespace-nowrap">{{ $device->connected_at ? $device->connected_at->format('d M Y H:i') : '-' }}</span>
                             </div>
                         </div>
                     </div>
 
                     {{-- Actions Block --}}
-                    <div class="flex items-center justify-between gap-4 mt-6 border-t border-slate-50 pt-4">
+                    <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <a href="{{ route('dashboard.devices.show', $device->id) }}"
-                           class="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-bold text-xs transition duration-200">
+                           class="inline-flex items-center justify-center h-9 px-4 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-bold text-xs transition duration-200 whitespace-nowrap">
                             Detail
                         </a>
 
-                        <div class="flex gap-2">
+                        <div class="flex items-center gap-2">
                             @if ($device->status === 'connecting')
                                 <a href="{{ route('dashboard.devices.connect', $device->id) }}"
-                                   class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold text-xs transition duration-200">
+                                   class="inline-flex items-center justify-center h-9 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold text-xs transition duration-200 whitespace-nowrap">
                                     Scan QR
                                 </a>
                             @elseif ($device->status === 'connected')
                                 <form action="{{ route('dashboard.devices.disconnect', $device->id) }}" method="POST">
                                     @csrf
                                     <button type="submit"
-                                            class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-extrabold text-xs transition duration-200">
+                                            class="inline-flex items-center justify-center h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-extrabold text-xs transition duration-200 whitespace-nowrap">
                                         Disconnect
                                     </button>
                                 </form>
@@ -136,7 +136,7 @@
                                 <form action="{{ route('dashboard.devices.reconnect', $device->id) }}" method="POST">
                                     @csrf
                                     <button type="submit"
-                                            class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-extrabold text-xs transition duration-200">
+                                            class="inline-flex items-center justify-center h-9 px-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-extrabold text-xs transition duration-200 whitespace-nowrap">
                                         Connect
                                     </button>
                                 </form>
@@ -146,7 +146,7 @@
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit"
-                                        class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl font-extrabold text-xs transition duration-200"
+                                        class="inline-flex items-center justify-center h-9 w-9 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl font-extrabold text-xs transition duration-200"
                                         title="Hapus Perangkat">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>

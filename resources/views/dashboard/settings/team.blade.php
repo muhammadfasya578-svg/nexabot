@@ -100,7 +100,7 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {{-- Invite Member Section --}}
         <div class="lg:col-span-1 bg-white border border-slate-100 rounded-3xl p-6 shadow-sm shadow-slate-100/50 flex flex-col justify-between">
             <div>
@@ -200,53 +200,53 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse min-w-[650px]">
+                    <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-100">
-                                <th class="pb-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Nama & Email</th>
-                                <th class="pb-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Status</th>
-                                <th class="pb-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Izin Modul</th>
-                                <th class="pb-3 text-xs font-bold text-slate-400 uppercase tracking-wider text-right">Aksi</th>
+                                <th class="pb-3 pr-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Nama &amp; Email</th>
+                                <th class="pb-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Status</th>
+                                <th class="pb-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Izin Modul</th>
+                                <th class="pb-3 pl-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-50">
                             @foreach($members as $m)
                                 <tr>
-                                    <td class="py-4 pr-3">
-                                        <div class="flex items-center gap-2">
-                                            <span class="block text-sm font-bold text-slate-800">{{ $m->name }}</span>
-                                            <span class="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-md text-[9px] font-extrabold uppercase tracking-wider">
+                                    <td class="py-3.5 pr-3 align-middle">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="text-sm font-bold text-slate-800 whitespace-nowrap">{{ $m->name }}</span>
+                                            <span class="inline-flex items-center px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-md text-[9px] font-extrabold uppercase tracking-wider whitespace-nowrap">
                                                 {{ $m->role ?? 'Tim' }}
                                             </span>
                                         </div>
-                                        <span class="block text-xs text-slate-400 font-medium mt-0.5">{{ $m->email }}</span>
+                                        <span class="block text-xs text-slate-400 font-medium mt-0.5 truncate max-w-[200px]">{{ $m->email }}</span>
                                     </td>
-                                    <td class="py-4 pr-3">
+                                    <td class="py-3.5 px-3 align-middle whitespace-nowrap">
                                         @if($m->status === 'active')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-bold">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-full text-[10px] font-bold whitespace-nowrap">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                                 Aktif
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-100 rounded-full text-[10px] font-bold">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-100 rounded-full text-[10px] font-bold whitespace-nowrap">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                                 Pending
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="py-4 pr-3">
+                                    <td class="py-3.5 px-3 align-middle">
                                         @if(!$canCustomPermissions)
-                                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
-                                                <i data-lucide="check" class="w-3.5 h-3.5 text-green-600"></i>
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                                                 Semua Akses
                                             </span>
                                         @else
-                                            <div class="flex flex-wrap gap-1 max-w-[280px]">
+                                            <div class="flex flex-wrap gap-1 max-w-[240px]">
                                                 @if(empty($m->permissions))
                                                     <span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-lg text-[9px] font-semibold">No Access</span>
                                                 @else
                                                     @foreach($m->permissions as $pSlug)
-                                                        <span class="px-2 py-1 bg-green-50 text-green-700 border border-green-100 rounded-lg text-[9px] font-bold capitalize">
+                                                        <span class="px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg text-[9px] font-bold capitalize whitespace-nowrap">
                                                             {{ str_replace('_', ' ', $pSlug) }}
                                                         </span>
                                                     @endforeach
@@ -254,7 +254,7 @@
                                             </div>
                                         @endif
                                     </td>
-                                    <td class="py-4 text-right">
+                                    <td class="py-3.5 pl-3 align-middle text-right whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1 bg-slate-50 border border-slate-200/60 p-1.5 rounded-2xl">
                                             @if($m->status === 'pending')
                                                 <form action="{{ route('dashboard.team.resend', $m->id) }}" method="POST" class="inline">

@@ -9,7 +9,7 @@
 @section('content')
 <div class="min-h-screen bg-slate-50">
     <!-- Header -->
-    <div class="bg-white border-b border-slate-100 sticky top-0 z-30">
+    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm">
         <div class="px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-sm shadow-blue-500/30 text-lg shrink-0">🧪</div>

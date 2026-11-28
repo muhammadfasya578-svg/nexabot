@@ -8,10 +8,12 @@
     {{-- ══════════════════════════════════
          HEADER
     ══════════════════════════════════ --}}
-    <div class="bg-white border-b border-slate-100 sticky top-0 z-30">
+    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm">
         <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center text-white shadow-sm shadow-emerald-500/30 text-lg shrink-0">🧠</div>
+                <div class="w-9 h-9 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center text-white shadow-sm shadow-emerald-500/30 shrink-0">
+                    <i data-lucide="brain" class="w-5 h-5"></i>
+                </div>
                 <div>
                     <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Knowledge Base</h1>
                     <p class="text-[11px] text-slate-400 font-medium">{{ $totalEntries }} informasi tersimpan</p>
@@ -53,7 +55,7 @@
 
         @if(session('error'))
         <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-bold flex items-center gap-2">
-            <span>⚠️</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
             <span>{{ session('error') }}</span>
         </div>
         @endif
@@ -62,34 +64,42 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             {{-- Jumlah Dokumen --}}
             <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg shrink-0">📄</div>
+                <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah Dokumen</p>
-                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">{{ $jumlahDokumen }}</p>
+                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5 tabular-nums">{{ $jumlahDokumen }}</p>
                 </div>
             </div>
 
             {{-- Jumlah FAQ --}}
             <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
-                <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg shrink-0">❓</div>
+                <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="help-circle" class="w-5 h-5"></i>
+                </div>
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah FAQ</p>
-                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">{{ $jumlahFaq }}</p>
+                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5 tabular-nums">{{ $jumlahFaq }}</p>
                 </div>
             </div>
 
             {{-- Jumlah Produk --}}
             <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
-                <div class="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-lg shrink-0">📦</div>
+                <div class="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                </div>
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah Produk</p>
-                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">{{ $jumlahProduk }}</p>
+                    <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5 tabular-nums">{{ $jumlahProduk }}</p>
                 </div>
             </div>
 
             {{-- Terakhir Update --}}
             <div class="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm flex items-center gap-3">
-                <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg shrink-0">🕒</div>
+                <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
                 <div class="min-w-0">
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Terakhir Update</p>
                     <p class="text-xs font-extrabold text-slate-900 leading-tight mt-1 truncate" title="{{ $lastUpdateText }}">{{ $lastUpdateText }}</p>
@@ -102,10 +112,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
-                        <span class="flex items-center gap-1">
-                            🧠 Data AI Terpakai
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="brain" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Data AI Terpakai</span>
                         </span>
-                        <span>{{ $totalEntries }} / {{ $limitData >= 999999 ? 'Tak Terbatas' : $limitData }} Entri</span>
+                        <span class="tabular-nums">{{ $totalEntries }} / {{ $limitData >= 999999 ? 'Tak Terbatas' : $limitData }} Entri</span>
                     </div>
                     <div class="w-full bg-slate-100 rounded-full h-2">
                         <div class="bg-emerald-500 h-2 rounded-full transition-all duration-300"
@@ -115,10 +126,11 @@
                 </div>
                 <div>
                     <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
-                        <span class="flex items-center gap-1">
-                            💾 Penyimpanan Data AI
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-blue-600"></i>
+                            <span>Penyimpanan Data AI</span>
                         </span>
-                        <span>{{ $storageUsedText }} / {{ $limitStorageText }}</span>
+                        <span class="tabular-nums">{{ $storageUsedText }} / {{ $limitStorageText }}</span>
                     </div>
                     <div class="w-full bg-slate-100 rounded-full h-2">
                         <div class="bg-blue-500 h-2 rounded-full transition-all duration-300"
@@ -129,9 +141,12 @@
             </div>
             
             @if($totalEntries >= $limitData && $packageSlug === 'basic')
-                <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-semibold">
-                    ⚠️ Anda telah mencapai batas maksimal {{ $limitData }} Data AI. 
-                    <a href="{{ route('dashboard.subscription') }}" class="text-emerald-700 underline font-bold ml-1">Upgrade ke Paket Pro</a> untuk menambahkan lebih banyak informasi dan upload dokumen.
+                <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-semibold flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <span>
+                        Anda telah mencapai batas maksimal {{ $limitData }} Data AI. 
+                        <a href="{{ route('dashboard.subscription') }}" class="text-emerald-700 underline font-bold ml-1">Upgrade ke Paket Pro</a> untuk menambahkan lebih banyak informasi dan upload dokumen.
+                    </span>
                 </div>
             @endif
         </div>
@@ -141,7 +156,9 @@
         ══════════════════════════════════ --}}
         @if($totalEntries === 0)
         <div class="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200 rounded-2xl p-8 text-center shadow-sm">
-            <div class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-sm border border-emerald-100">🧠</div>
+            <div class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 text-emerald-600 shadow-sm border border-emerald-100">
+                <i data-lucide="brain" class="w-8 h-8"></i>
+            </div>
             <h2 class="text-xl font-extrabold text-slate-900 mb-2">Ajarkan AI tentang bisnis Anda</h2>
             <p class="text-sm text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
                 Tambahkan informasi bisnis Anda agar AI bisa menjawab pelanggan dengan lebih akurat.
@@ -241,24 +258,24 @@
                 <div class="mt-1 flex flex-wrap gap-1">
                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-50 border border-blue-100 text-blue-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
                         @if($entry->media_type === 'image')
-                            🖼️ Image
+                            <i data-lucide="image" class="w-3 h-3"></i> Image
                         @elseif($entry->media_type === 'pdf')
-                            📄 PDF
+                            <i data-lucide="file-text" class="w-3 h-3"></i> PDF
                         @elseif($entry->media_type === 'video')
-                            🎥 Video
+                            <i data-lucide="video" class="w-3 h-3"></i> Video
                         @elseif($entry->media_type === 'audio')
-                            🔊 Audio
+                            <i data-lucide="volume-2" class="w-3 h-3"></i> Audio
                         @else
-                            📁 Document
+                            <i data-lucide="folder" class="w-3 h-3"></i> Document
                         @endif
                     </span>
                     @if($entry->media_file)
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
-                        💾 Stored File
+                        <i data-lucide="hard-drive" class="w-3 h-3"></i> Stored File
                     </span>
                     @elseif($entry->media_url)
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 border border-purple-100 text-purple-700 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
-                        🔗 Remote URL
+                        <i data-lucide="link" class="w-3 h-3"></i> Remote URL
                     </span>
                     @endif
                 </div>
@@ -281,12 +298,12 @@
                     </span>
                     <div class="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                         <button @click="editEntry({{ $entry->id }})"
-                                class="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-emerald-100 text-slate-500 hover:text-emerald-700 rounded-lg transition text-xs">
-                            ✏️
+                                class="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-emerald-100 text-slate-500 hover:text-emerald-700 rounded-lg transition" title="Edit">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
                         <button @click="deleteEntry({{ $entry->id }}, '{{ addslashes($entry->title) }}')"
-                                class="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-700 rounded-lg transition text-xs">
-                            🗑️
+                                class="w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-700 rounded-lg transition" title="Hapus">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
                 </div>
@@ -301,7 +318,9 @@
 
         @elseif($search || ($filter && $filter !== 'all'))
         <div class="text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
-            <div class="text-4xl mb-3">🔍</div>
+            <div class="w-12 h-12 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="search" class="w-6 h-6"></i>
+            </div>
             <p class="text-slate-600 font-semibold text-sm">Tidak ditemukan untuk "<strong>{{ $search ?: $filter }}</strong>"</p>
             <a href="{{ route('dashboard.knowledge-base') }}" class="inline-block mt-3 text-xs text-emerald-600 font-bold hover:underline">
                 Tampilkan semua →
@@ -315,7 +334,9 @@
         @if($totalEntries > 0)
         <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 shadow-sm">
             <div class="flex items-start gap-3">
-                <div class="text-2xl shrink-0">💡</div>
+                <div class="w-9 h-9 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                </div>
                 <div>
                     <p class="text-sm font-extrabold text-slate-800 mb-1">Cara AI menggunakan Data AI Anda</p>
                     <p class="text-xs text-slate-500 leading-relaxed">
@@ -342,13 +363,16 @@
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="closeModal()"></div>
 
         {{-- Modal Box --}}
-        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-xl border border-slate-100 flex flex-col overflow-hidden"
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] border border-slate-100 flex flex-col overflow-hidden"
              @click.stop>
 
             {{-- Modal Header --}}
             <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-700 text-base" x-text="editingId ? '✏️' : '➕'"></div>
+                    <div class="w-8 h-8 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-700">
+                        <i x-show="editingId" data-lucide="pencil" class="w-4 h-4"></i>
+                        <i x-show="!editingId" data-lucide="plus" class="w-4 h-4"></i>
+                    </div>
                     <h3 class="font-extrabold text-slate-900 text-base" x-text="editingId ? 'Edit Informasi' : 'Tambah Informasi'"></h3>
                 </div>
                 <button @click="closeModal()" class="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 transition">
@@ -357,12 +381,12 @@
             </div>
 
             {{-- Modal Body --}}
-            <div class="p-6 space-y-4 overflow-y-auto">
+            <div class="p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
 
                 {{-- Error Alert --}}
                 <div x-show="formError" x-cloak
                      class="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold flex items-center gap-2">
-                    <span>❌</span>
+                    <i data-lucide="x-circle" class="w-4 h-4 text-red-600 shrink-0"></i>
                     <span x-text="formError"></span>
                 </div>
 
@@ -441,8 +465,8 @@
                     <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">
                         Pesan Respon Teks <span class="text-red-500" x-show="form.media_type === 'text'">*</span>
                     </label>
-                    <textarea x-model="form.content" rows="6"
-                              placeholder="Tuliskan informasi atau pesan respon di sini...&#10;&#10;Contoh:&#10;Berikut katalog cincin terbaru kami Kak 😊"
+                    <textarea x-model="form.content" rows="5"
+                              placeholder="Tuliskan informasi atau pesan respon di sini...&#10;&#10;Contoh:&#10;Berikut informasi produk, harga, dan layanan terbaru kami."
                               maxlength="10000"
                               class="w-full px-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 rounded-xl text-sm text-slate-800 placeholder-slate-400 outline-none transition font-sans leading-relaxed resize-none"></textarea>
                     <div class="flex justify-between mt-1">

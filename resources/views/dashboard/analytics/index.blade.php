@@ -5,37 +5,19 @@
 
 @section('content')
 <div class="space-y-8 animate-fadeIn">
-    {{-- Notice/Demo Banner --}}
-    <div class="flex flex-col md:flex-row items-center justify-between gap-4 p-6 bg-white border border-slate-100 rounded-3xl shadow-sm">
-        <div class="flex items-center gap-4">
-            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-2xl">
+    {{-- Header Banner --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white border border-slate-100 rounded-3xl shadow-sm">
+        <div class="flex items-center gap-4 min-w-0">
+            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0">
                 <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
             </div>
-            <div>
-                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Analytics Dashboard</h1>
-                <p class="text-xs text-slate-500 font-medium mt-1">
-                    @if($useDemoData)
-                        <span class="inline-flex items-center gap-1 text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase">💡 Mode Simulasi</span>
-                        Menampilkan data demo/contoh untuk demonstrasi visual. Hubungkan WhatsApp untuk melihat statistik real-time.
-                    @else
-                        <span class="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase">⚡ Live Data</span>
-                        Menampilkan data riil dari aktivitas WhatsApp dan AI Anda.
-                    @endif
+            <div class="min-w-0">
+                <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Analytics Dashboard</h1>
+                <p class="text-xs text-slate-500 font-medium mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span class="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase whitespace-nowrap shrink-0"> Live Data</span>
+                    <span>Menampilkan data riil dari aktivitas WhatsApp dan AI Anda.</span>
                 </p>
             </div>
-        </div>
-        <div class="flex items-center gap-3">
-            @if($useDemoData)
-                <a href="{{ request()->fullUrlWithQuery(['demo' => '0']) }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
-                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
-                    Lihat Data Asli
-                </a>
-            @else
-                <a href="{{ request()->fullUrlWithQuery(['demo' => '1']) }}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    Aktifkan Simulasi Demo
-                </a>
-            @endif
         </div>
     </div>
 

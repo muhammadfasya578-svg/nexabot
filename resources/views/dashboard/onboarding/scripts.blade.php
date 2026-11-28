@@ -5,6 +5,7 @@
     let whatsappPollInterval = null;
     let isWhatsappConnected = false;
     let whatsappDeviceId = null;
+    let waConnectionMode = 'qr';
 
     function obUpdateUI() {
         // Timeline dots
@@ -169,21 +170,38 @@
     }
 
     // ── Mode switching helpers ──────────────────────────────────────────────
+    function normalizeOnboardingPhone(raw) {
+        let digits = String(raw || '').trim().replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('00')) digits = digits.slice(2);
+        if (digits.startsWith('0')) {
+            digits = '62' + digits.replace(/^0+/, '');
+        } else if (digits.startsWith('620')) {
+            digits = '62' + digits.slice(2).replace(/^0+/, '');
+        }
+        return digits;
+    }
+
     function switchToPairingMode() {
+        waConnectionMode = 'pairing';
         // Hide QR container & mode buttons, show phone input
         const qrBox = document.getElementById('qr-display-container');
         const modeButtons = document.getElementById('wa-mode-buttons');
         const pairingArea = document.getElementById('pairing-input-area');
+        const pairingDiv = document.getElementById('pairing-code-display');
         const hintText = document.getElementById('wa-hint-text');
         if (qrBox) qrBox.classList.add('hidden');
         if (modeButtons) modeButtons.classList.add('hidden');
+        if (pairingDiv) pairingDiv.classList.add('hidden');
         if (pairingArea) pairingArea.classList.remove('hidden');
         if (hintText) hintText.classList.add('hidden');
         // Stop QR polling while in pairing mode
         clearInterval(whatsappPollInterval);
+        whatsappPollInterval = null;
     }
 
     function switchToQrMode() {
+        waConnectionMode = 'qr';
         // Show QR container & mode buttons, hide phone input
         const qrBox = document.getElementById('qr-display-container');
         const modeButtons = document.getElementById('wa-mode-buttons');
@@ -196,15 +214,16 @@
         if (pairingDiv) pairingDiv.classList.add('hidden');
         if (hintText) hintText.classList.remove('hidden');
         // Re-init QR
+        clearInterval(whatsappPollInterval);
         initWhatsAppConnection('qr');
         whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
     }
 
     function requestPairingCode() {
         const phoneInput = document.getElementById('pairing-phone-input');
-        const phone = phoneInput ? phoneInput.value.trim().replace(/[^0-9]/g, '') : '';
+        const phone = normalizeOnboardingPhone(phoneInput ? phoneInput.value : '');
 
-        if (!phone || phone.length < 8) {
+        if (!phone || phone.length < 8 || phone.length > 15) {
             phoneInput.classList.add('border-red-400');
             phoneInput.placeholder = 'Masukkan nomor yang valid!';
             setTimeout(() => {
@@ -222,16 +241,27 @@
 
         fetch("{{ route('dashboard.onboarding.request-pairing') }}", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
             body: JSON.stringify({ phone })
         })
         .then(r => r.json())
         .then(data => {
-            if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="key" class="w-3.5 h-3.5"></i> Minta Kode'; if (typeof lucide !== 'undefined') lucide.createIcons(); }
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="key" class="w-3.5 h-3.5"></i> Minta Kode Pairing'; if (typeof lucide !== 'undefined') lucide.createIcons(); }
 
-            if (data.error) {
+            if (data.connected) {
+                isWhatsappConnected = true;
+                if (data.id) whatsappDeviceId = data.id;
                 document.getElementById('wa-connection-status').innerHTML =
-                    '<span class="w-2 h-2 rounded-full bg-red-500"></span> <span class="text-red-500">' + data.error + '</span>';
+                    '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> <span class="text-emerald-600 font-bold">WhatsApp Terhubung!</span>';
+                clearInterval(whatsappPollInterval);
+                obUpdateUI();
+                setTimeout(() => { if (obStep === 1) obNavigate(1); }, 1500);
+                return;
+            }
+
+            if (data.error || !(data.code || data.qrValue)) {
+                document.getElementById('wa-connection-status').innerHTML =
+                    '<span class="w-2 h-2 rounded-full bg-red-500"></span> <span class="text-red-500">' + (data.error || 'Kode pairing gagal dibuat. Coba lagi.') + '</span>';
                 return;
             }
 
@@ -240,14 +270,15 @@
             const pairingDiv = document.getElementById('pairing-code-display');
             const pairingTxt = document.getElementById('pairing-code-text');
             if (pairingArea) pairingArea.classList.add('hidden');
-            if (pairingTxt) pairingTxt.textContent = data.code || data.qrValue || '';
+            if (pairingTxt) pairingTxt.textContent = data.code || data.qrValue;
             if (pairingDiv) pairingDiv.classList.remove('hidden');
             if (data.id) whatsappDeviceId = data.id;
 
             document.getElementById('wa-connection-status').innerHTML =
                 '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span class="text-emerald-600 font-bold">Kode diterima! Masukkan di WhatsApp.</span>';
 
-            // Start polling for connection after pairing code shown
+            // Start polling for connection after pairing code shown (without stacking intervals)
+            clearInterval(whatsappPollInterval);
             whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
         })
         .catch(e => {
@@ -260,6 +291,7 @@
 
     // ── WhatsApp QR init ────────────────────────────────────────────────────
     function initWhatsAppConnection(mode = 'qr') {
+        if (waConnectionMode !== 'qr') return;
         const spinner = document.getElementById('qr-loading-spinner');
         const qrImg = document.getElementById('qr-code-img');
         const pairingDiv = document.getElementById('pairing-code-display');
@@ -275,6 +307,7 @@
         .then(r => r.json())
         .then(data => {
             if (data.id) whatsappDeviceId = data.id;
+            if (waConnectionMode !== 'qr') return;
             const qrValue = data.qrValue || null;
             const qrType = data.qrType || 'pending';
 
@@ -290,7 +323,7 @@
                 if (spinner) spinner.classList.remove('hidden');
                 document.getElementById('wa-connection-status').innerHTML =
                     '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> <span class="text-amber-600">Menyiapkan QR...</span>';
-                setTimeout(() => { if (obStep === 1) initWhatsAppConnection('qr'); }, 3000);
+                setTimeout(() => { if (obStep === 1 && waConnectionMode === 'qr') initWhatsAppConnection('qr'); }, 3000);
                 return;
             }
             if (spinner) spinner.classList.add('hidden');

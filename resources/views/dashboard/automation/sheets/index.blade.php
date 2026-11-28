@@ -4,10 +4,9 @@
 @section('page_title', 'Data Tersimpan')
 
 @section('content')
-<div class="min-h-screen bg-slate-50 p-4 md:p-8">
-    <div class="max-w-6xl mx-auto">
+<div class="space-y-6 animate-fadeIn">
         <!-- Breadcrumbs -->
-        <nav class="flex text-[10px] font-bold text-slate-400 mb-6 gap-1.5 uppercase tracking-wider">
+        <nav class="flex text-[10px] font-bold text-slate-400 gap-1.5 uppercase tracking-wider">
             <a href="{{ route('dashboard') }}" class="hover:text-slate-800 transition">Dashboard</a>
             <span class="text-slate-300">/</span>
             <a href="{{ route('dashboard.automation.index') }}" class="hover:text-slate-800 transition">Otomasi</a>
@@ -16,17 +15,17 @@
         </nav>
 
         <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
-            <div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">Penyimpanan Data</h1>
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="min-w-0">
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mb-1">Penyimpanan Data</h1>
                 <p class="text-slate-500 text-sm">
                     Pusat penyimpanan informasi kontak, pendaftaran, pesanan, dan prospek yang terkumpul secara otomatis dari chatbot WhatsApp Anda.
                 </p>
             </div>
-            <div class="mt-4 md:mt-0">
-                <a href="{{ route('dashboard.automation.index') }}" class="inline-flex items-center px-4.5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 hover:text-slate-950 transition font-bold text-xs shadow-sm gap-2">
-                    <i data-lucide="arrow-left" class="w-4 h-4 text-green-600"></i>
-                    Kembali ke Alur Otomasi
+            <div class="shrink-0">
+                <a href="{{ route('dashboard.automation.index') }}" class="inline-flex items-center px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 hover:text-slate-950 transition font-bold text-xs shadow-sm gap-2 whitespace-nowrap">
+                    <i data-lucide="arrow-left" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    <span>Kembali ke Alur Otomasi</span>
                 </a>
             </div>
         </div>
@@ -108,7 +107,6 @@
                 </a>
             </div>
         @endif
-    </div>
 </div>
 
 <script>

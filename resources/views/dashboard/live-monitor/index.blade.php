@@ -6,55 +6,47 @@
 @section('content')
 <div class="space-y-6 animate-fadeIn">
     {{-- Header Card --}}
-    <div class="flex flex-col md:flex-row items-center justify-between gap-4 p-6 bg-white border border-slate-100 rounded-3xl shadow-sm">
-        <div class="flex items-center gap-4">
-            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-2xl relative">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 sm:p-6 bg-white border border-slate-100 rounded-3xl shadow-sm">
+        <div class="flex items-center gap-4 min-w-0">
+            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-2xl relative shrink-0">
                 <i data-lucide="activity" class="w-6 h-6"></i>
                 <span class="absolute top-1 right-1 flex h-3.5 w-3.5">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
                 </span>
             </div>
-            <div>
-                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                    <span>Live Conversation Monitor</span>
-                    <span id="header-total-badge" class="px-2 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">0</span>
+            <div class="min-w-0">
+                <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                    <span class="truncate">Live Conversation Monitor</span>
+                    <span id="header-total-badge" class="px-2 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100 shrink-0">0</span>
                 </h1>
-                <p class="text-xs text-slate-500 font-medium mt-1 flex items-center gap-2">
-                    <span class="flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <p class="text-xs text-slate-500 font-medium mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                         <span class="font-bold text-emerald-600" id="live-indicator-text">Live: Auto-refreshing in 5s</span>
                     </span>
-                    • Pantau percakapan WhatsApp masuk dan keluar secara langsung.
+                    <span class="text-slate-300 hidden sm:inline">•</span>
+                    <span>Pantau percakapan WhatsApp masuk dan keluar secara langsung.</span>
                 </p>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <button id="btn-manual-refresh" class="px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl transition duration-200 flex items-center gap-2 font-bold text-xs" title="Refresh Sekarang">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition" id="refresh-icon"></i>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button id="btn-manual-refresh" class="px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl transition duration-200 inline-flex items-center gap-2 font-bold text-xs whitespace-nowrap" title="Refresh Sekarang">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition shrink-0" id="refresh-icon"></i>
                 <span>Refresh</span>
             </button>
-            <a href="{{ route('dashboard.live-monitor.export', ['format' => 'csv']) }}" id="btn-export-csv" class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition duration-200 flex items-center gap-2 font-bold text-xs" title="Export CSV">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <a href="{{ route('dashboard.live-monitor.export', ['format' => 'csv']) }}" id="btn-export-csv" class="px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition duration-200 inline-flex items-center gap-2 font-bold text-xs whitespace-nowrap" title="Export CSV">
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Export CSV</span>
             </a>
-            <a href="{{ route('dashboard.live-monitor.export', ['format' => 'xlsx']) }}" id="btn-export-xlsx" class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition duration-200 flex items-center gap-2 font-bold text-xs" title="Export Excel">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <a href="{{ route('dashboard.live-monitor.export', ['format' => 'xlsx']) }}" id="btn-export-xlsx" class="px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl transition duration-200 inline-flex items-center gap-2 font-bold text-xs whitespace-nowrap" title="Export Excel">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Export Excel</span>
             </a>
-            @if($useDemoData)
-                <a href="{{ request()->fullUrlWithQuery(['demo' => '0']) }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
-                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
-                    Lihat Data Asli
-                </a>
-            @else
-                <a href="{{ request()->fullUrlWithQuery(['demo' => '1']) }}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition duration-200 flex items-center gap-2">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    Simulasi Demo
-                </a>
-            @endif
         </div>
-    </div>    {{-- Summary Dashboard Cards --}}
+    </div>
+
+    {{-- Summary Dashboard Cards --}}
     <div id="dashboard-kpis" class="grid grid-cols-2 xl:grid-cols-7 gap-3">
         <div class="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4">
             <div class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Lead Masuk</div>
@@ -87,126 +79,153 @@
     </div>
 
     {{-- Filter Panel --}}
-    <div class="p-5 bg-white border border-slate-100 rounded-3xl shadow-sm">
-        <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-8 gap-4">
-            <div class="space-y-1.5">
-                <label for="search" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Cari Customer</label>
-                <div class="relative">
-                    <input type="text" id="search" name="search" placeholder="Nama, nomor, agent..." 
-                           class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <div class="absolute left-3.5 top-3.5 text-slate-400">
-                        <i data-lucide="search" class="w-4 h-4"></i>
-                    </div>
-                </div>
-            </div>
+    @php
+    $fieldLabel = 'block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider truncate';
+    $fieldBase  = 'w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition';
+@endphp
 
-            <div class="space-y-1.5">
-                <label for="device_id" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">WhatsApp Device</label>
-                <select id="device_id" name="device_id" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua Device</option>
-                    @foreach($devices as $dev)
-                        <option value="{{ $dev->id }}">{{ $dev->profile_name ?: $dev->session_name }}</option>
-                    @endforeach
-                </select>
-            </div>
+<div class="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm">
+    <form id="filter-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
-            <div class="space-y-1.5">
-                <label for="status" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status Percakapan</label>
-                <select id="status" name="status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua Status</option>
-                    <option value="Sedang Chat">Sedang Chat</option>
-                    <option value="Menunggu Balasan">Menunggu Balasan</option>
-                    <option value="AI Menangani">AI Menangani</option>
-                    <option value="Follow Up Aktif">Follow Up Aktif</option>
-                    <option value="Selesai">Selesai</option>
-                </select>
+        {{-- Baris 1: cari melebar --}}
+        <div class="space-y-1.5 sm:col-span-2 xl:col-span-2 min-w-0">
+            <label for="search" class="{{ $fieldLabel }}">Cari Customer</label>
+            <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="search" name="search" placeholder="Nama, nomor, agent..."
+                       class="{{ $fieldBase }} pl-10">
             </div>
+        </div>
 
-            <input type="hidden" id="lead_status_id" name="lead_status_id" value="">
-            <div class="space-y-1.5">
-                <label for="lead_status" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status Lead</label>
-                <select id="lead_status" name="lead_status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua Status Lead</option>
-                    <option value="Belum Ditangani">Belum Ditangani</option>
-                    <option value="Sedang Ditangani">Sedang Ditangani</option>
-                    <option value="Follow Up">Follow Up</option>
-                    <option value="Closing">Closing</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Spam">Spam</option>
-                    <option value="Batal">Batal</option>
-                </select>
-            </div>
+        <div class="space-y-1.5 min-w-0">
+            <label for="device_id" class="{{ $fieldLabel }}">WhatsApp Device</label>
+            <select id="device_id" name="device_id" class="{{ $fieldBase }}">
+                <option value="">Semua Device</option>
+                @foreach($devices as $dev)
+                    <option value="{{ $dev->id }}">{{ $dev->profile_name ?: $dev->session_name }}</option>
+                @endforeach
+            </select>
+        </div>
 
-            <div class="space-y-1.5">
-                <label for="label" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Label</label>
-                <select id="label" name="label" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua Label</option>
-                    <option value="Hot Lead">Hot Lead</option>
-                    <option value="Cold Lead">Cold Lead</option>
-                    <option value="VIP">VIP</option>
-                    <option value="Repeat">Repeat</option>
-                    <option value="Prospek">Prospek</option>
-                    <option value="Closing">Closing</option>
-                </select>
-            </div>
+        <div class="space-y-1.5 min-w-0">
+            <label for="date" class="{{ $fieldLabel }}">Tanggal Aktivitas</label>
+            <input type="date" id="date" name="date" class="{{ $fieldBase }}">
+        </div>
 
-            <div class="space-y-1.5">
-                <label for="agent" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Agent</label>
-                <input type="text" id="agent" name="agent" placeholder="Nama agent..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-            </div>
+        {{-- Baris 2 --}}
+        <div class="space-y-1.5 min-w-0">
+            <label for="status" class="{{ $fieldLabel }}">Status Percakapan</label>
+            <select id="status" name="status" class="{{ $fieldBase }}">
+                <option value="">Semua Status</option>
+                <option value="Sedang Chat">Sedang Chat</option>
+                <option value="Menunggu Balasan">Menunggu Balasan</option>
+                <option value="AI Menangani">AI Menangani</option>
+                <option value="Follow Up Aktif">Follow Up Aktif</option>
+                <option value="Selesai">Selesai</option>
+            </select>
+        </div>
 
-            <div class="space-y-1.5">
-                <label for="handled" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Status Penanganan</label>
-                <select id="handled" name="handled" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-                    <option value="">Semua</option>
-                    <option value="unhandled">Belum Ditangani</option>
-                    <option value="handled">Sudah Ditangani</option>
-                </select>
-            </div>
+        <input type="hidden" id="lead_status_id" name="lead_status_id" value="">
+        <div class="space-y-1.5 min-w-0">
+            <label for="lead_status" class="{{ $fieldLabel }}">Status Lead</label>
+            <select id="lead_status" name="lead_status" class="{{ $fieldBase }}">
+                <option value="">Semua Status Lead</option>
+                <option value="Belum Ditangani">Belum Ditangani</option>
+                <option value="Sedang Ditangani">Sedang Ditangani</option>
+                <option value="Follow Up">Follow Up</option>
+                <option value="Closing">Closing</option>
+                <option value="Pending">Pending</option>
+                <option value="Spam">Spam</option>
+                <option value="Batal">Batal</option>
+            </select>
+        </div>
 
-            <div class="space-y-1.5">
-                <label for="date" class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Tanggal Aktivitas</label>
-                <input type="date" id="date" name="date" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
-            </div>
-        </form>
-    </div>
+        <div class="space-y-1.5 min-w-0">
+            <label for="label" class="{{ $fieldLabel }}">Label</label>
+            <select id="label" name="label" class="{{ $fieldBase }}">
+                <option value="">Semua Label</option>
+                <option value="Hot Lead">Hot Lead</option>
+                <option value="Cold Lead">Cold Lead</option>
+                <option value="VIP">VIP</option>
+                <option value="Repeat">Repeat</option>
+                <option value="Prospek">Prospek</option>
+                <option value="Closing">Closing</option>
+            </select>
+        </div>
+
+        <div class="space-y-1.5 min-w-0">
+            <label for="handled" class="{{ $fieldLabel }}">Status Penanganan</label>
+            <select id="handled" name="handled" class="{{ $fieldBase }}">
+                <option value="">Semua</option>
+                <option value="unhandled">Belum Ditangani</option>
+                <option value="handled">Sudah Ditangani</option>
+            </select>
+        </div>
+
+        {{-- Baris 3 --}}
+        <div class="space-y-1.5 min-w-0 sm:col-span-1 xl:col-span-3">
+            <label for="agent" class="{{ $fieldLabel }}">Agent</label>
+            <input type="text" id="agent" name="agent" placeholder="Nama agent..." class="{{ $fieldBase }}">
+        </div>
+
+        <div class="flex items-end">
+            <button type="button" id="filter-reset"
+                    class="w-full h-10 px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-extrabold transition">
+                Reset Filter
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('filter-reset')?.addEventListener('click', function () {
+        const form = document.getElementById('filter-form');
+        form.reset();
+        form.querySelectorAll('input, select').forEach(function (el) {
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+</script>
 
     {{-- Pipeline Summary Bar (updated dynamically by JS) --}}
     <div id="pipeline-summary" class="hidden">
-        <div class="px-1 flex flex-wrap items-center gap-3">
-            {{-- Total chip --}}
-            <div class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-100 rounded-2xl shadow-sm">
-                <div class="w-7 h-7 rounded-xl bg-slate-100 flex items-center justify-center">
-                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-slate-600"></i>
-                </div>
-                <div class="flex flex-col leading-tight">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Chat</span>
-                    <span id="summary-total" class="text-base font-extrabold text-slate-900 leading-tight">0</span>
-                </div>
+    <div class="flex flex-wrap items-center gap-3">
+        {{-- Total --}}
+        <div class="flex items-center gap-3 px-4 py-2.5 bg-white border border-slate-100 rounded-2xl shadow-sm shrink-0">
+            <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                <i data-lucide="bar-chart-2" class="w-4 h-4 text-slate-600"></i>
             </div>
-
-            <div class="h-8 w-px bg-slate-100"></div>
-
-            {{-- Pipeline chips container --}}
-            <div id="pipeline-chips" class="flex flex-wrap gap-2"></div>
+            <div class="flex flex-col leading-tight">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Total Chat</span>
+                <span id="summary-total" class="text-lg font-extrabold text-slate-900">0</span>
+            </div>
         </div>
+
+        <div class="hidden sm:block h-8 w-px bg-slate-200 shrink-0"></div>
+
+        {{-- Chip pipeline (diisi JS) --}}
+        <div id="pipeline-chips" class="flex flex-wrap gap-2 min-w-0 flex-1"></div>
     </div>
+</div>
 
     {{-- Conversations List Container --}}
     <div class="bg-white border border-slate-100 rounded-3xl shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50/50 border-b border-slate-100">
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Customer</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Nomor WhatsApp</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Lead Status</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Label</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Terakhir Aktif</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">Agent</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider">WhatsApp Device</th>
-                        <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-wider text-right">Aksi</th>
+                    <tr class="bg-slate-50/70 border-b border-slate-100">
+                        <th class="pl-5 pr-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Customer</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Nomor WhatsApp</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Status</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Lead Status</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Label</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Terakhir Aktif</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">Agent</th>
+                        <th class="px-3 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider whitespace-nowrap">WhatsApp Device</th>
+                        <th class="pl-3 pr-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="conversations-table-body" class="divide-y divide-slate-50 font-medium text-xs text-slate-700">
@@ -529,28 +548,18 @@
                 const assignedAgentName = c.agent_name || (c.agent_id ? `Agent #${c.agent_id}` : null);
                 let agentBadge = '';
                 if (assignedAgentName) {
-                    agentBadge = `<span class="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-700 font-bold border border-emerald-100 rounded-lg text-[10px]">
-                                    <i data-lucide="user-check" class="w-3 h-3"></i> ${assignedAgentName}
+                    agentBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 font-bold border border-emerald-100 rounded-lg text-[10px] whitespace-nowrap">
+                                    <i data-lucide="user-check" class="w-3 h-3 shrink-0"></i> ${assignedAgentName}
                                   </span>`;
                 } else {
-                    agentBadge = `<span class="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 font-bold border border-amber-100 rounded-lg text-[10px]">
-                                    <i data-lucide="clock" class="w-3 h-3"></i> Belum Ditangani
+                    agentBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 font-bold border border-amber-100 rounded-lg text-[10px] whitespace-nowrap">
+                                    <i data-lucide="clock" class="w-3 h-3 shrink-0"></i> Belum Ditangani
                                   </span>`;
                 }
 
-                const assignmentBadge = assignedAgentName
-                    ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg text-[10px] font-bold">
-                            <i data-lucide="user-check" class="w-3 h-3"></i>
-                            Ditangani oleh ${assignedAgentName}
-                       </span>`
-                    : `<span class="inline-flex items-center gap-1 mt-1 px-2 py-1 bg-amber-50 text-amber-700 border border-amber-100 rounded-lg text-[10px] font-bold">
-                            <i data-lucide="clock" class="w-3 h-3"></i>
-                            Belum ditangani
-                       </span>`;
-
                 const chatUrl = (c.id >= 101 && c.id <= 105) ? '/dashboard/inbox' : `/dashboard/inbox/${c.id}`;
-                const leadLabelBadge = c.lead_label ? `<span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">${c.lead_label}</span>` : '<span class="text-slate-400">-</span>';
-                const leadStatusBadge = c.lead_status ? `<span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">${c.lead_status}</span>` : '<span class="text-slate-400">-</span>';
+                const leadLabelBadge = c.lead_label ? `<span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 whitespace-nowrap">${c.lead_label}</span>` : '<span class="text-slate-400">-</span>';
+                const leadStatusBadge = c.lead_status ? `<span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700 whitespace-nowrap">${c.lead_status}</span>` : '<span class="text-slate-400">-</span>';
 
                 const hasAgent = Boolean(c.agent_id || c.agent_name);
                 const isOwnedByCurrentUser = hasAgent && Number(c.agent_id) === currentUserId;
@@ -571,60 +580,53 @@
                     : '';
                 const actionButtons = c.contact_id ? `
                             ${showApproveReject ? `
-                                <button type="button" onclick="handleLeadAction('${c.contact_id}', 'approve-transfer')" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 bg-emerald-50 hover:bg-emerald-100 border-emerald-100 text-emerald-700">Approve</button>
-                                <button type="button" onclick="handleLeadAction('${c.contact_id}', 'reject-transfer')" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 bg-rose-50 hover:bg-rose-100 border-rose-100 text-rose-700">Reject</button>
+                                <button type="button" onclick="handleLeadAction('${c.contact_id}', 'approve-transfer')" class="px-2.5 py-1.5 border rounded-lg text-[10px] font-extrabold transition duration-150 whitespace-nowrap bg-emerald-50 hover:bg-emerald-100 border-emerald-100 text-emerald-700">Approve</button>
+                                <button type="button" onclick="handleLeadAction('${c.contact_id}', 'reject-transfer')" class="px-2.5 py-1.5 border rounded-lg text-[10px] font-extrabold transition duration-150 whitespace-nowrap bg-rose-50 hover:bg-rose-100 border-rose-100 text-rose-700">Reject</button>
                             ` : ''}
-                            ${showClaimRelease ? `<button type="button" onclick="${hasAgent && !isOwnedByCurrentUser ? 'return false;' : `handleLeadAction('${c.contact_id}', '${hasAgent ? 'release' : 'claim'}')`}" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 ${hasAgent ? (isOwnedByCurrentUser ? releaseBtnClass : claimBtnClass) : claimBtnClass}" ${hasAgent && !isOwnedByCurrentUser ? 'disabled' : ''}>${hasAgent ? (isOwnedByCurrentUser ? 'Lepas' : 'Ambil') : 'Ambil'}</button>` : ''}
-                            ${isOwnedByCurrentUser && !isPendingTransfer ? `<button type="button" onclick="handleLeadAction('${c.contact_id}', 'transfer')" class="px-2.5 py-2 border rounded-lg text-[10px] font-extrabold transition duration-150 ${transferBtnClass}">Transfer</button>` : ''}
-                        ` : `<span class="text-[10px] text-slate-500">Aksi tidak tersedia</span>`;
+                            ${showClaimRelease ? `<button type="button" onclick="${hasAgent && !isOwnedByCurrentUser ? 'return false;' : `handleLeadAction('${c.contact_id}', '${hasAgent ? 'release' : 'claim'}')`}" class="px-2.5 py-1.5 border rounded-lg text-[10px] font-extrabold transition duration-150 whitespace-nowrap ${hasAgent ? (isOwnedByCurrentUser ? releaseBtnClass : claimBtnClass) : claimBtnClass}" ${hasAgent && !isOwnedByCurrentUser ? 'disabled' : ''}>${hasAgent ? (isOwnedByCurrentUser ? 'Lepas' : 'Ambil') : 'Ambil'}</button>` : ''}
+                            ${isOwnedByCurrentUser && !isPendingTransfer ? `<button type="button" onclick="handleLeadAction('${c.contact_id}', 'transfer')" class="px-2.5 py-1.5 border rounded-lg text-[10px] font-extrabold transition duration-150 whitespace-nowrap ${transferBtnClass}">Transfer</button>` : ''}
+                        ` : `<span class="text-[10px] text-slate-500 whitespace-nowrap">Aksi tidak tersedia</span>`;
 
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50/50 transition duration-150';
                 tr.innerHTML = `
-                    <td class="px-6 py-4.5">
-                        <div class="flex items-center gap-3">
+                    <td class="pl-5 pr-3 py-3.5 align-middle">
+                        <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-500 text-white font-bold flex items-center justify-center tracking-tight shadow-sm shrink-0">
                                 ${initials}
                             </div>
-                            <div class="flex flex-col">
-                                <span class="font-extrabold text-slate-800">${c.customer_name}</span>
-                                ${c.pipeline_name ? `
-                                    <span class="inline-flex items-center gap-1 mt-0.5 text-[9px] font-bold text-slate-500">
-                                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${c.pipeline_color}"></span>
-                                        ${c.pipeline_name}
-                                    </span>
-                                ` : ''}
-                                ${assignmentBadge}
+                            <div class="flex flex-col min-w-0">
+                                <span class="font-extrabold text-slate-800 whitespace-nowrap">${c.customer_name}</span>
                                 ${transferPendingBadge}
                             </div>
                         </div>
                     </td>
-                    <td class="px-6 py-4.5 text-slate-500 font-bold">${c.phone_number}</td>
-                    <td class="px-6 py-4.5">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 border rounded-full text-[10px] font-black uppercase tracking-wider ${cfg.bg}">
-                            <span class="w-1.5 h-1.5 rounded-full ${cfg.dot}"></span>
+                    <td class="px-3 py-3.5 align-middle text-slate-500 font-bold tabular-nums whitespace-nowrap">${c.phone_number}</td>
+                    <td class="px-3 py-3.5 align-middle whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${cfg.bg}">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dot}"></span>
                             ${displayStatus}
                         </span>
                     </td>
-                    <td class="px-6 py-4.5">${leadStatusBadge}</td>
-                    <td class="px-6 py-4.5">${leadLabelBadge}</td>
-                    <td class="px-6 py-4.5 text-slate-500 font-bold">${c.last_active_human}</td>
-                    <td class="px-6 py-4.5">${agentBadge}</td>
-                    <td class="px-6 py-4.5">
+                    <td class="px-3 py-3.5 align-middle whitespace-nowrap">${leadStatusBadge}</td>
+                    <td class="px-3 py-3.5 align-middle whitespace-nowrap">${leadLabelBadge}</td>
+                    <td class="px-3 py-3.5 align-middle text-slate-500 font-bold whitespace-nowrap">${c.last_active_human}</td>
+                    <td class="px-3 py-3.5 align-middle whitespace-nowrap">${agentBadge}</td>
+                    <td class="px-3 py-3.5 align-middle whitespace-nowrap">
                         <div class="flex flex-col gap-0.5 text-slate-600 font-bold">
                             <div class="flex items-center gap-1.5 text-slate-800">
                                 <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                 <span>${c.device_name}</span>
                             </div>
                             ${c.device_phone ? `
-                                <span class="text-[10px] font-medium text-slate-400 pl-5">${c.device_phone}</span>
+                                <span class="text-[10px] font-medium text-slate-400 pl-5 tabular-nums">${c.device_phone}</span>
                             ` : ''}
                         </div>
                     </td>
-                    <td class="px-6 py-4.5 text-right">
-                        <div class="flex flex-wrap justify-end gap-2">
+                    <td class="pl-3 pr-5 py-3.5 align-middle text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
                             ${actionButtons}
-                            <a href="${chatUrl}" class="px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 text-emerald-700 rounded-lg text-[10px] font-extrabold transition duration-150">Chat</a>
+                            <a href="${chatUrl}" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 text-emerald-700 rounded-lg text-[10px] font-extrabold transition duration-150 whitespace-nowrap">Chat</a>
                         </div>
                     </td>
                 `;

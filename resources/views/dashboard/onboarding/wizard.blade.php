@@ -126,10 +126,20 @@
                         </div>
 
                         {{-- Pairing Code Result --}}
-                        <div id="pairing-code-display" class="hidden bg-white border border-emerald-100 rounded-xl p-4">
-                            <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2">Kode Pairing Anda</p>
-                            <div id="pairing-code-text" class="text-2xl font-extrabold text-emerald-600 tracking-[.3em] py-1"></div>
-                            <p class="text-[10px] text-slate-400 mt-2 leading-relaxed">Buka WhatsApp → Perangkat Tertaut → Tautkan Perangkat → Masukkan Kode</p>
+                        <div id="pairing-code-display" class="hidden bg-white border border-emerald-100 rounded-xl p-4 space-y-3">
+                            <div>
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2">Kode Pairing Anda</p>
+                                <div id="pairing-code-text" class="text-2xl font-extrabold text-emerald-600 tracking-[.3em] py-1"></div>
+                                <p class="text-[10px] text-slate-400 mt-2 leading-relaxed">Buka WhatsApp → Perangkat Tertaut → Tautkan Perangkat → Masukkan Kode</p>
+                            </div>
+                            <div class="flex gap-2 justify-center pt-1">
+                                <button type="button" onclick="switchToPairingMode()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                                    Minta Ulang / Ubah Nomor
+                                </button>
+                                <button type="button" onclick="switchToQrMode()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                                    Gunakan QR
+                                </button>
+                            </div>
                         </div>
 
                         {{-- Pairing Phone Input --}}

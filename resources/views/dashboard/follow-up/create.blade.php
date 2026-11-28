@@ -45,9 +45,9 @@
                             <option value="no_reply" {{ old('run_condition') === 'no_reply' ? 'selected' : '' }}>Tidak
                                 Membalas (Last message is from bot/agent)</option>
                             <option value="no_buy" {{ old('run_condition') === 'no_buy' ? 'selected' : '' }} {{ !$limits['tag_based'] ? 'disabled' : '' }}>Tidak Membeli (Tag: bukan Customer/Buyer)
-                                {{ !$limits['tag_based'] ? '🔒' : '' }}</option>
+                                {{ !$limits['tag_based'] ? '(Terkunci)' : '' }}</option>
                             <option value="no_respond_offer" {{ old('run_condition') === 'no_respond_offer' ? 'selected' : '' }} {{ !$limits['tag_based'] ? 'disabled' : '' }}>Tidak Merespon Penawaran
-                                {{ !$limits['tag_based'] ? '🔒' : '' }}</option>
+                                {{ !$limits['tag_based'] ? '(Terkunci)' : '' }}</option>
                             <option value="all_prospects" {{ old('run_condition') === 'all_prospects' ? 'selected' : '' }}>
                                 Semua Prospek Quiet</option>
                         </select>
@@ -80,8 +80,10 @@
                             </div>
                         </div>
                         @if($limits['delay_fixed'])
-                            <p class="text-[10px] text-slate-400 font-medium mt-1">🔒 Paket Basic dibatasi ke delay tetap 24
-                                Jam.</p>
+                            <p class="text-[10px] text-slate-400 font-medium mt-1 flex items-center gap-1">
+                                <i data-lucide="lock" class="w-3 h-3 shrink-0"></i>
+                                <span>Paket Basic dibatasi ke delay tetap 24 Jam.</span>
+                            </p>
                             {{-- Hidden inputs to submit values since disabled inputs don't submit --}}
                             <input type="hidden" name="delay_value" value="24">
                             <input type="hidden" name="delay_unit" value="hours">
@@ -108,14 +110,18 @@
                             </select>
                         </div>
                         @if($limits['delay_fixed'])
-                            <p class="text-[10px] text-slate-400 font-medium mt-1">🔒 Paket Basic dibatasi ke maks 1 kali
-                                pengingat.</p>
+                            <p class="text-[10px] text-slate-400 font-medium mt-1 flex items-center gap-1">
+                                <i data-lucide="lock" class="w-3 h-3 shrink-0"></i>
+                                <span>Paket Basic dibatasi ke maks 1 kali pengingat.</span>
+                            </p>
                             <input type="hidden" name="max_follow_up" value="1">
                         @else
                             <p class="text-[10px] text-slate-400 font-medium mt-1" x-show="mode !== 'once'">Berapa kali AI boleh
                                 mengingatkan pelanggan jika belum ada balasan.</p>
-                            <p class="text-[10px] text-slate-400 font-medium mt-1" x-show="mode === 'once'">🔒 Mode Sekali Saja
-                                dibatasi ke 1 kali pengingat.</p>
+                            <p class="text-[10px] text-slate-400 font-medium mt-1 flex items-center gap-1" x-show="mode === 'once'">
+                                <i data-lucide="lock" class="w-3 h-3 shrink-0"></i>
+                                <span>Mode Sekali Saja dibatasi ke 1 kali pengingat.</span>
+                            </p>
                             <input type="hidden" name="max_follow_up" value="1" :disabled="mode !== 'once'">
                         @endif
                     </div>
@@ -171,14 +177,15 @@
 
                                 {{-- Recommendation Badge --}}
                                 <span
-                                    class="absolute -top-2.5 left-4 px-2 py-0.5 bg-emerald-500 text-white text-[8.5px] font-extrabold rounded-full flex items-center gap-0.5 shadow-sm">
-                                    ⭐ Direkomendasikan
+                                    class="absolute -top-2.5 left-4 px-2 py-0.5 bg-emerald-500 text-white text-[8.5px] font-extrabold rounded-full inline-flex items-center gap-1 shadow-sm whitespace-nowrap">
+                                    <i data-lucide="star" class="w-2.5 h-2.5 fill-current"></i>
+                                    <span>Direkomendasikan</span>
                                 </span>
 
                                 <div class="space-y-2 mt-1">
-                                    <span class="text-xs font-bold text-slate-800 block flex items-center gap-1">
-                                        Sampai Dibalas
-                                        @if(!$isPeriodicAllowed) <i data-lucide="lock" class="w-3 h-3 text-amber-500"></i>
+                                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1 pr-6">
+                                        <span>Sampai Dibalas</span>
+                                        @if(!$isPeriodicAllowed) <i data-lucide="lock" class="w-3 h-3 text-amber-500 shrink-0"></i>
                                         @endif
                                     </span>
                                     <p class="text-[10px] text-slate-400 leading-relaxed font-medium">AI akan terus
@@ -206,9 +213,9 @@
                                     class="absolute top-4 right-4 text-emerald-500 focus:ring-emerald-500/10"
                                     @change="mode = 'continuous'" :checked="mode === 'continuous'" {{ !$isContinuousAllowed ? 'disabled' : '' }}>
                                 <div class="space-y-2">
-                                    <span class="text-xs font-bold text-slate-800 block flex items-center gap-1">
-                                        Setiap Kali Pelanggan Diam
-                                        @if(!$isContinuousAllowed) <i data-lucide="lock" class="w-3 h-3 text-amber-500"></i>
+                                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1 pr-6">
+                                        <span>Setiap Kali Pelanggan Diam</span>
+                                        @if(!$isContinuousAllowed) <i data-lucide="lock" class="w-3 h-3 text-amber-500 shrink-0"></i>
                                         @endif
                                     </span>
                                     <p class="text-[10px] text-slate-400 leading-relaxed font-medium">Setelah pelanggan
@@ -357,11 +364,11 @@
                                 <select name="max_cycles" id="max_cycles"
                                     class="w-full px-4 py-2 bg-white border border-slate-200 focus:border-emerald-500 rounded-2xl text-xs font-semibold transition duration-200 outline-none">
                                     <option value="1" {{ old('max_cycles') == 1 ? 'selected' : '' }}>1 Kali</option>
-                                    <option value="3" {{ old('max_cycles') == 3 ? 'selected' : '' }} {{ $maxCyclesAllowed < 3 ? 'disabled' : '' }}>3 Kali {{ $maxCyclesAllowed < 3 ? '🔒' : '' }}</option>
-                                    <option value="5" {{ old('max_cycles') == 5 ? 'selected' : '' }} {{ $maxCyclesAllowed < 5 ? 'disabled' : '' }}>5 Kali {{ $maxCyclesAllowed < 5 ? '🔒' : '' }}</option>
-                                    <option value="10" {{ old('max_cycles') == 10 ? 'selected' : '' }} {{ $maxCyclesAllowed < 10 ? 'disabled' : '' }}>10 Kali {{ $maxCyclesAllowed < 10 ? '🔒' : '' }}</option>
+                                    <option value="3" {{ old('max_cycles') == 3 ? 'selected' : '' }} {{ $maxCyclesAllowed < 3 ? 'disabled' : '' }}>3 Kali {{ $maxCyclesAllowed < 3 ? '(Terkunci)' : '' }}</option>
+                                    <option value="5" {{ old('max_cycles') == 5 ? 'selected' : '' }} {{ $maxCyclesAllowed < 5 ? 'disabled' : '' }}>5 Kali {{ $maxCyclesAllowed < 5 ? '(Terkunci)' : '' }}</option>
+                                    <option value="10" {{ old('max_cycles') == 10 ? 'selected' : '' }} {{ $maxCyclesAllowed < 10 ? 'disabled' : '' }}>10 Kali {{ $maxCyclesAllowed < 10 ? '(Terkunci)' : '' }}</option>
                                     <option value="999999" {{ old('max_cycles') == 999999 ? 'selected' : '' }} {{ $maxCyclesAllowed < 999999 ? 'disabled' : '' }}>Unlimited (Business)
-                                        {{ $maxCyclesAllowed < 999999 ? '🔒' : '' }}</option>
+                                        {{ $maxCyclesAllowed < 999999 ? '(Terkunci)' : '' }}</option>
                                 </select>
                                 <p class="text-[9.5px] text-slate-400 font-medium">Mengatur berapa kali AI boleh memulai
                                     pengingat baru setelah pelanggan sebelumnya sempat membalas.</p>
@@ -628,7 +635,7 @@
             </div>
 
             {{-- Right Sidebar --}}
-            <div class="space-y-6">
+            <div class="space-y-6 lg:sticky lg:top-6 self-start">
                 {{-- Simple Guide Card --}}
                 <div
                     class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-md border border-slate-700/30 space-y-4">
