@@ -350,33 +350,52 @@
                             </span>
                         </div>
 
+                        @php
+                            $initSendSec = max(5, (int) old('send_delay_seconds', $broadcast->message_delay ?? $broadcastSetting->send_delay_seconds ?? 8));
+                            $initSendUnit = $initSendSec % 3600 === 0 ? 'hours' : ($initSendSec % 60 === 0 ? 'minutes' : 'seconds');
+                            $initSendVal = $initSendUnit === 'hours' ? (int) ($initSendSec / 3600) : ($initSendUnit === 'minutes' ? (int) ($initSendSec / 60) : $initSendSec);
+
+                            $initIntraSec = max(5, (int) old('intra_message_delay_seconds', $broadcastSetting->intra_message_delay_seconds ?? 8));
+                            $initIntraUnit = $initIntraSec % 3600 === 0 ? 'hours' : ($initIntraSec % 60 === 0 ? 'minutes' : 'seconds');
+                            $initIntraVal = $initIntraUnit === 'hours' ? (int) ($initIntraSec / 3600) : ($initIntraUnit === 'minutes' ? (int) ($initIntraSec / 60) : $initIntraSec);
+                        @endphp
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="send_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Jeda Antar Penerima (detik) *
+                                <label for="send_delay_value" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Jeda Kirim *
                                 </label>
-                                <input type="number" id="send_delay_seconds" name="send_delay_seconds" min="5" max="300" required
-                                       value="{{ old('send_delay_seconds', max(5, (int) ($broadcast->message_delay ?? $broadcastSetting->send_delay_seconds ?? 8))) }}"
-                                       oninput="if(this.value !== '' && Number(this.value) < 5) this.setCustomValidity('Minimal 5 detik'); else this.setCustomValidity(''); updateDurationEstimate();"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                <input type="hidden" id="send_delay_seconds" name="send_delay_seconds" value="{{ $initSendSec }}">
+                                <div class="flex items-stretch">
+                                    <input type="number" id="send_delay_value" min="{{ $initSendUnit === 'seconds' ? 5 : 1 }}" max="86400" required
+                                           value="{{ $initSendVal }}"
+                                           oninput="syncDelaySeconds('send')"
+                                           class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-l-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums min-w-0">
+                                    <select id="send_delay_unit" onchange="syncDelaySeconds('send')"
+                                            class="h-10 px-2.5 py-2 bg-slate-50 border border-l-0 border-slate-200 rounded-r-xl text-slate-700 focus:border-emerald-500 text-xs font-bold shrink-0">
+                                        <option value="seconds" {{ $initSendUnit === 'seconds' ? 'selected' : '' }}>Detik</option>
+                                        <option value="minutes" {{ $initSendUnit === 'minutes' ? 'selected' : '' }}>Menit</option>
+                                        <option value="hours" {{ $initSendUnit === 'hours' ? 'selected' : '' }}>Jam</option>
+                                    </select>
+                                </div>
                             </div>
 
                             <div>
-                                <label for="daily_limit_per_device" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Limit Harian per Device *
+                                <label for="daily_limit_per_device" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Limit Harian / Device *
                                 </label>
                                 <input type="number" id="daily_limit_per_device" name="daily_limit_per_device" min="1" max="1000" required
                                        value="{{ old('daily_limit_per_device', $broadcastSetting->daily_limit_per_device ?? 200) }}"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                       class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums">
                             </div>
 
                             <div>
-                                <label for="messages_per_recipient" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                <label for="messages_per_recipient" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
                                     Pesan per Penerima *
                                 </label>
                                 <select id="messages_per_recipient" name="messages_per_recipient"
                                         onchange="toggleSequentialMessages(); updateDurationEstimate();"
-                                        class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                        class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold">
                                     @php $mpr = old('messages_per_recipient', $initialMessagesPerRecipient ?? 1); @endphp
                                     <option value="1" {{ $mpr == 1 ? 'selected' : '' }}>1 Pesan</option>
                                     <option value="2" {{ $mpr == 2 ? 'selected' : '' }}>2 Pesan Berurutan</option>
@@ -385,13 +404,22 @@
                             </div>
 
                             <div>
-                                <label for="intra_message_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                    Jeda Pesan Berurutan (detik) *
+                                <label for="intra_delay_value" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Jeda Berurutan *
                                 </label>
-                                <input type="number" id="intra_message_delay_seconds" name="intra_message_delay_seconds" min="5" max="300" required
-                                       value="{{ old('intra_message_delay_seconds', $broadcastSetting->intra_message_delay_seconds ?? 8) }}"
-                                       oninput="if(this.value !== '' && Number(this.value) < 5) this.setCustomValidity('Minimal 5 detik'); else this.setCustomValidity(''); updateDurationEstimate();"
-                                       class="w-full min-h-[44px] px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 focus:border-emerald-700 text-sm">
+                                <input type="hidden" id="intra_message_delay_seconds" name="intra_message_delay_seconds" value="{{ $initIntraSec }}">
+                                <div class="flex items-stretch">
+                                    <input type="number" id="intra_delay_value" min="{{ $initIntraUnit === 'seconds' ? 5 : 1 }}" max="86400" required
+                                           value="{{ $initIntraVal }}"
+                                           oninput="syncDelaySeconds('intra')"
+                                           class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-l-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums min-w-0">
+                                    <select id="intra_delay_unit" onchange="syncDelaySeconds('intra')"
+                                            class="h-10 px-2.5 py-2 bg-slate-50 border border-l-0 border-slate-200 rounded-r-xl text-slate-700 focus:border-emerald-500 text-xs font-bold shrink-0">
+                                        <option value="seconds" {{ $initIntraUnit === 'seconds' ? 'selected' : '' }}>Detik</option>
+                                        <option value="minutes" {{ $initIntraUnit === 'minutes' ? 'selected' : '' }}>Menit</option>
+                                        <option value="hours" {{ $initIntraUnit === 'hours' ? 'selected' : '' }}>Jam</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -402,6 +430,74 @@
                                    class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700">
                             <span>Aktifkan Jitter Acak (+0% sampai +30% per pesan agar pola kirim lebih natural)</span>
                         </label>
+                    </section>
+
+                    <!-- Penerima -->
+                    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 md:p-6 space-y-4">
+                        <h2 class="text-base font-extrabold text-slate-900 pb-3 border-b border-slate-100">Penerima</h2>
+
+                        <div>
+                            <label for="recipient_selection_type" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Pilih Penerima Berdasarkan *
+                            </label>
+                            <select id="recipient_selection_type" name="recipient_selection_type" required onchange="updateRecipientTypeUI()"
+                                    class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold">
+                                @php $rst = old('recipient_selection_type', $broadcast->recipient_selection_type ?? 'individual'); @endphp
+                                <option value="individual" {{ $rst == 'individual' ? 'selected' : '' }}>Kontak Individual</option>
+                                <option value="tags" {{ $rst == 'tags' ? 'selected' : '' }}>Tag Kontak</option>
+                                <option value="all" {{ $rst == 'all' ? 'selected' : '' }}>Semua Kontak</option>
+                                <option value="filtered" {{ $rst == 'filtered' ? 'selected' : '' }}>Difilter Berdasarkan Tipe</option>
+                            </select>
+                        </div>
+
+                        <!-- Kontak Individual -->
+                        <div id="individual-contacts" class="hidden">
+                            @if($contacts->isNotEmpty())
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-slate-700">Pilih Kontak</span>
+                                    <label class="inline-flex items-center text-xs font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">
+                                        <input type="checkbox" id="select-all-contacts"
+                                               class="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 mr-2">
+                                        <span>Pilih Semua</span>
+                                    </label>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                                    @foreach($contacts as $contact)
+                                        @php $isChecked = in_array($contact->id, old('contact_ids', $selectedContactIds ?? [])); @endphp
+                                        <label class="flex items-center text-slate-800 text-xs font-medium py-1">
+                                            <input type="checkbox" name="contact_ids[]" value="{{ $contact->id }}"
+                                                   {{ $isChecked ? 'checked' : '' }}
+                                                   class="contact-checkbox w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500 shrink-0">
+                                            <span class="ml-2.5 truncate">{{ $contact->name }} <span class="text-slate-500 font-normal">({{ $contact->display_phone }})</span></span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="text-xs text-slate-500">Belum ada kontak tersimpan di workspace ini.</p>
+                            @endif
+                        </div>
+
+                        <!-- Pilihan Tag -->
+                        <div id="tags-selection" class="hidden">
+                            <span class="block text-xs font-bold text-slate-700 mb-2">Pilih Tag</span>
+                            @if($tags->isNotEmpty())
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($tags as $tag)
+                                        <label class="inline-flex items-center px-3 py-2 bg-slate-50 border border-slate-200 hover:border-emerald-500 rounded-xl transition cursor-pointer">
+                                            <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}"
+                                                   class="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500">
+                                            <span class="ml-2 text-xs text-slate-800 font-semibold">{{ $tag->name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="text-xs text-slate-500">Belum ada tag kontak tersedia.</p>
+                            @endif
+                        </div>
+
+                        <div id="contact-types-filter" class="hidden">
+                            <p class="text-slate-600 text-xs">Memilih semua kontak untuk broadcast terfilter.</p>
+                        </div>
                     </section>
 
                     <!-- Aksi -->
@@ -557,6 +653,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    window.syncDelaySeconds = function(prefix) {
+        const valInput = document.getElementById(prefix === 'send' ? 'send_delay_value' : 'intra_delay_value');
+        const unitSelect = document.getElementById(prefix === 'send' ? 'send_delay_unit' : 'intra_delay_unit');
+        const hiddenInput = document.getElementById(prefix === 'send' ? 'send_delay_seconds' : 'intra_message_delay_seconds');
+        if (!valInput || !unitSelect || !hiddenInput) return;
+
+        const unit = unitSelect.value;
+        const multiplier = unit === 'hours' ? 3600 : (unit === 'minutes' ? 60 : 1);
+        valInput.min = unit === 'seconds' ? '5' : '1';
+
+        const rawVal = valInput.value === '' ? 0 : Number(valInput.value);
+        const totalSeconds = Math.round(rawVal * multiplier);
+
+        if (valInput.value !== '' && totalSeconds < 5) {
+            valInput.setCustomValidity('Minimal 5 detik');
+        } else if (totalSeconds > 86400) {
+            valInput.setCustomValidity('Maksimal 24 jam (86.400 detik)');
+        } else {
+            valInput.setCustomValidity('');
+        }
+
+        hiddenInput.value = Math.max(5, Math.min(86400, totalSeconds || 8));
+        updateDurationEstimate();
+    };
+
     window.updateDurationEstimate = function() {
         const recipients = {{ (int) ($broadcast->total_recipients ?: 0) }};
         const count = Math.max(1, recipients);
@@ -570,6 +691,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = document.getElementById('duration-estimate');
         if (el) el.textContent = `${recipients} penerima ≈ ${mins} menit`;
     };
+    window.updateRecipientTypeUI = function() {
+        const type = document.getElementById('recipient_selection_type')?.value || 'individual';
+        document.getElementById('individual-contacts')?.classList.toggle('hidden', type !== 'individual');
+        document.getElementById('tags-selection')?.classList.toggle('hidden', type !== 'tags');
+        document.getElementById('contact-types-filter')?.classList.toggle('hidden', type !== 'filtered');
+    };
+
+    const selectAllCb = document.getElementById('select-all-contacts');
+    if (selectAllCb) {
+        selectAllCb.addEventListener('change', function() {
+            document.querySelectorAll('.contact-checkbox').forEach(cb => { cb.checked = this.checked; });
+        });
+    }
+
+    updateRecipientTypeUI();
     toggleSequentialMessages();
     updateDurationEstimate();
 

@@ -15,11 +15,11 @@
             </div>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 font-semibold">Review isi dan metadata testimonial dari client.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2.5">
             @if($testimonial->status === 'waiting' || $testimonial->status === 'rejected')
                 <form action="{{ route('admin.testimonials.approve', $testimonial) }}" method="POST" class="inline-block">
                     @csrf
-                    <button type="submit" class="btn inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                    <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
                         <i data-lucide="check" class="w-4 h-4"></i>
                         <span>Approve</span>
                     </button>
@@ -27,7 +27,7 @@
             @endif
 
             @if($testimonial->status === 'waiting' || $testimonial->status === 'approved')
-                <button onclick="document.getElementById('rejectFormContainer').scrollIntoView({behavior: 'smooth'})" class="btn inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                <button type="button" onclick="document.getElementById('rejectFormContainer').scrollIntoView({behavior: 'smooth'})" class="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                     <span>Reject / Tambah Catatan</span>
                 </button>
@@ -103,9 +103,16 @@
                     <div class="space-y-2">
                         <h4 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Info Tambahan</h4>
                         <div class="space-y-1 text-xs text-slate-600 dark:text-slate-400 font-semibold">
-                            <div class="flex justify-between">
+                            <div class="flex justify-between items-center">
                                 <span>Status:</span>
-                                <span class="font-extrabold uppercase text-emerald-600">{{ $testimonial->status }}</span>
+                                @php
+                                    $statusTextColor = match($testimonial->status) {
+                                        'approved' => 'text-emerald-600',
+                                        'rejected' => 'text-rose-600',
+                                        default => 'text-amber-600',
+                                    };
+                                @endphp
+                                <span class="font-extrabold uppercase {{ $statusTextColor }}">{{ $testimonial->status }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span>Tanggal Masuk:</span>
@@ -131,11 +138,11 @@
                         <textarea name="admin_notes" placeholder="Tulis catatan atau alasan mengapa testimoni ini direject atau catatan internal lainnya..." rows="4" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-2.5 text-xs font-semibold outline-none focus:border-rose-500 text-slate-800 dark:text-slate-100">{{ $testimonial->admin_notes }}</textarea>
                     </div>
 
-                    <div class="flex gap-2 justify-end">
-                        <button type="submit" name="action" value="save_notes" formAction="{{ route('admin.testimonials.notes.store', $testimonial) }}" class="btn px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                    <div class="flex flex-wrap gap-2.5 justify-end">
+                        <button type="submit" name="action" value="save_notes" formAction="{{ route('admin.testimonials.notes.store', $testimonial) }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
                             Simpan Catatan Saja
                         </button>
-                        <button type="submit" class="btn px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                        <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
                             Reject & Simpan Catatan
                         </button>
                     </div>

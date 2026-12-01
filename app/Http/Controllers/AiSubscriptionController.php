@@ -6,6 +6,7 @@ use App\Models\AiPlan;
 use App\Models\AiSubscription;
 use App\Models\AiTransaction;
 use App\Models\AiUsage;
+use App\Models\AIUsageLog;
 use App\Services\AiSubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,11 @@ class AiSubscriptionController extends Controller
     public function index()
     {
         $user = Auth::user();
+        $entitlements = app(\App\Services\EntitlementService::class);
+        if ($entitlements->isFullEntitlementPackage($entitlements->plan($user)) && !$user->activeAiSubscription()) {
+            $this->service->grantEnterpriseBonusAiCore($user, $user->activeSubscription()?->expired_at);
+        }
+
         $plans = $this->service->getAvailablePlans();
         $activeSub = $this->service->getActiveSubscription($user);
         $usageStats = $this->service->getUsageStats($user);
@@ -71,15 +77,7 @@ class AiSubscriptionController extends Controller
      */
     public function billing()
     {
-        $user = Auth::user();
-        $transactions = AiTransaction::where('user_id', $user->id)
-            ->with('aiPlan')
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
-
-        $activeSub = $this->service->getActiveSubscription($user);
-
-        return view('dashboard.ai-subscription.billing', compact('user', 'transactions', 'activeSub'));
+        return redirect()->route('dashboard.billing');
     }
 
     /**
@@ -93,12 +91,27 @@ class AiSubscriptionController extends Controller
 
         // Get usage breakdown by feature
         $startDate = $activeSub?->started_at ?? now()->startOfMonth();
-        
-        $featureBreakdown = AiUsage::where('user_id', $user->id)
+        $aiSetting = $user->aiSetting;
+        $activeModelName = $user->isUsingByokEngine()
+            ? ($aiSetting?->activeConnection?->model ?? 'Cloud AI (BYOK)')
+            : ($aiSetting?->local_server_model ?: 'Nexa AI');
+
+        $aiUsageFeatures = AiUsage::where('user_id', $user->id)
             ->where('created_at', '>=', $startDate)
             ->selectRaw('feature, usage_type, COUNT(*) as count, SUM(tokens_used) as total_tokens')
             ->groupBy('feature', 'usage_type')
             ->get();
+
+        $logFeatures = AIUsageLog::where('user_id', $user->id)
+            ->where('status', 'success')
+            ->where('created_at', '>=', $startDate)
+            ->selectRaw("COALESCE(request_type, 'auto_reply') as feature, 'text' as usage_type, COUNT(*) as count, SUM(total_tokens) as total_tokens")
+            ->groupBy('request_type')
+            ->get();
+
+        $featureBreakdown = $logFeatures->sum('count') > $aiUsageFeatures->sum('count')
+            ? $logFeatures
+            : $aiUsageFeatures;
 
         // Get usage by model
         $modelBreakdown = AiUsage::where('user_id', $user->id)
@@ -110,6 +123,15 @@ class AiSubscriptionController extends Controller
             ->limit(10)
             ->get();
 
+        if ($modelBreakdown->isEmpty() && $featureBreakdown->isNotEmpty()) {
+            $modelBreakdown = collect([
+                (object) [
+                    'model_used' => $activeModelName,
+                    'count' => (int) $featureBreakdown->sum('count'),
+                ],
+            ]);
+        }
+
         // Daily usage for chart
         $dailyUsage = AiUsage::where('user_id', $user->id)
             ->where('created_at', '>=', now()->subDays(30))
@@ -119,7 +141,7 @@ class AiSubscriptionController extends Controller
             ->get();
 
         return view('dashboard.ai-subscription.analytics', compact(
-            'user', 'activeSub', 'usageStats', 'featureBreakdown', 'modelBreakdown', 'dailyUsage'
+            'user', 'activeSub', 'usageStats', 'featureBreakdown', 'modelBreakdown', 'dailyUsage', 'activeModelName'
         ));
     }
 

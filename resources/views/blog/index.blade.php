@@ -13,12 +13,12 @@
         content="Artikel seputar WhatsApp Chatbot AI, WhatsApp Automation, AI Customer Service, PPDB Online, dan solusi otomatisasi bisnis dari NexaBot." />
     <meta property="og:url" content="{{ url()->current() }}" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://nexabot.click/images/blog/blog-landing.jpg" />
+    <meta property="og:image" content="https://nexabot.ti-project.site/images/blog/blog-landing.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Blog WhatsApp Chatbot AI Indonesia | NexaBot" />
     <meta name="twitter:description"
         content="Artikel seputar WhatsApp Chatbot AI, WhatsApp Automation, AI Customer Service, PPDB Online, dan solusi otomatisasi bisnis dari NexaBot." />
-    <meta name="twitter:image" content="https://nexabot.click/images/blog/blog-landing.jpg" />
+    <meta name="twitter:image" content="https://nexabot.ti-project.site/images/blog/blog-landing.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
@@ -34,13 +34,18 @@
     {{-- HERO — centered, seperti Takumi --}}
     <div class="bg-gradient-to-b from-green-50 to-white border-b border-green-100 py-16 px-4 text-center">
         <div class="container mx-auto max-w-2xl">
-            <div
-                class="inline-flex items-center gap-2 bg-white border border-green-200 text-green-700 text-xs font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest mb-6 shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"
-                    aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                Artikel & Insight
+            <div class="inline-flex flex-col items-center gap-2 mb-6">
+                <div class="inline-flex items-center gap-3">
+                    <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-green-200 shadow-sm">
+                        <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot AI"
+                            class="h-7 w-auto object-contain" />
+                    </div>
+                    <span class="text-lg font-bold text-slate-900">NexaBot AI</span>
+                </div>
+                <span
+                    style="display:inline-block; border-radius:999px; background:#f0fdf4; padding:3px 12px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:#16a34a; border: 1px solid #bbf7d0;">
+                    WhatsApp Automation
+                </span>
             </div>
             <h1 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-4 leading-tight">
                 Blog <span class="text-green-600">NexaBot AI</span>
@@ -72,7 +77,7 @@
                 {{-- Image kiri --}}
                 <div class="relative h-56 md:h-auto overflow-hidden bg-gradient-to-br from-green-50 to-green-100">
                     @if ($latestPost->featured_image)
-                        <img src="{{ asset('img/blog/' . $latestPost->featured_image) }}" alt="{{ $latestPost->title }}"
+                        <img src="{{ $latestPost->featured_image_url }}" alt="{{ $latestPost->title }}"
                             class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
                     @else
                         <div class="flex h-full min-h-[220px] items-center justify-center">
@@ -145,7 +150,7 @@
                             {{-- Thumbnail --}}
                             <div class="relative h-48 overflow-hidden bg-gradient-to-br from-green-50 to-green-100 shrink-0">
                                 @if ($post->featured_image)
-                                    <img src="{{ asset('img/blog/' . $post->featured_image) }}" alt="{{ $post->title }}"
+                                    <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}"
                                         class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
                                 @else
                                     <div class="flex h-full items-center justify-center">
@@ -172,10 +177,10 @@
                                 <p class="text-sm text-gray-500 leading-relaxed mb-4 line-clamp-2 card-excerpt">{{ $post->excerpt }}
                                 </p>
                                 <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
-                                    <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+                                    <span class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
                                         <img src="{{ asset('landing_page/image/logo/logo.png') }}"
-                                            class="h-7 md:h-9 w-auto object-contain" alt="NexaBot AI Logo" />
-                                        NexaBot Blog
+                                            class="h-6 w-auto object-contain" alt="NexaBot AI Logo" />
+                                        NexaBot AI
                                     </span>
                                     <a href="{{ route('blog.show', $post) }}"
                                         class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 transition inline-flex items-center gap-1 group">

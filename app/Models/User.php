@@ -238,11 +238,21 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Check if the user is authorized to use the NexaBot AI Server engine.
+     * Check whether the user's configured AI engine is Cloud AI (BYOK).
+     */
+    public function isUsingByokEngine(): bool
+    {
+        $engine = $this->aiSetting()->value('ai_engine') ?? 'byok';
+
+        return $engine === 'byok';
+    }
+
+    /**
+     * Check if the user is authorized to use the NexaBot AI Server engine (Nexa AI).
      */
     public function canAccessAIServer(): bool
     {
-        return $this->hasActiveAISubscription();
+        return app(\App\Services\EntitlementService::class)->hasActiveNexaAiSubscription($this);
     }
 
     /**
@@ -522,12 +532,11 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Check if user's AI vision limit is reached.
+     * Check if user's AI vision limit is reached (only applies to Nexa AI; BYOK is unlimited).
      */
     public function isAiVisionLimitReached(): bool
     {
-        $entitlements = app(\App\Services\EntitlementService::class);
-        if ($entitlements->isFullEntitlementPackage($entitlements->plan($this))) {
+        if ($this->isUsingByokEngine()) {
             return false;
         }
 

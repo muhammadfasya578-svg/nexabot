@@ -10,7 +10,7 @@ class BroadcastSetting extends Model
 {
     public const DEFAULT_SEND_DELAY = 8;
     public const MIN_SEND_DELAY = 5;
-    public const MAX_SEND_DELAY = 300;
+    public const MAX_SEND_DELAY = 86400;
     public const DEFAULT_DAILY_LIMIT_PER_DEVICE = 200;
     public const DEFAULT_MESSAGES_PER_RECIPIENT = 1;
     public const DEFAULT_INTRA_MESSAGE_DELAY = 8;

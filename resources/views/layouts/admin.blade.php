@@ -43,6 +43,15 @@
         p { margin-bottom: 0; }
         h1, h2, h3, h4, h5, h6 { margin-top: 0; margin-bottom: 0; }
 
+        /* Neutralize Bootstrap Reboot `button { border-radius: 0; }` overriding Tailwind @layer utilities */
+        button.rounded { border-radius: 0.25rem; }
+        button.rounded-md { border-radius: 0.375rem; }
+        button.rounded-lg { border-radius: 0.5rem; }
+        button.rounded-xl { border-radius: 0.75rem; }
+        button.rounded-2xl { border-radius: 1rem; }
+        button.rounded-3xl { border-radius: 1.5rem; }
+        button.rounded-full { border-radius: 9999px; }
+
         /* Bootstrap container override – let the main layout handle padding */
         .container-fluid {
             padding-left: 0 !important;
@@ -247,18 +256,20 @@
         }
 
         /* Button & Input resets for Tailwind-styled components (Preflight is disabled) */
-        button:not(.btn) {
-            background: transparent;
-            border: none;
-            padding: 0;
-            margin: 0;
-            font: inherit;
-            color: inherit;
-            appearance: none;
-            -webkit-appearance: none;
-            outline: none;
-            box-shadow: none;
-            cursor: pointer;
+        @layer base {
+            button:not(.btn) {
+                background: transparent;
+                border: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                appearance: none;
+                -webkit-appearance: none;
+                outline: none;
+                box-shadow: none;
+                cursor: pointer;
+            }
         }
 
         .spotlight-search-input {
@@ -370,13 +381,16 @@
       }" @keydown.window.prevent.cmd.k="searchOpen = true" @keydown.window.prevent.ctrl.k="searchOpen = true">
 
     {{-- Spotlight Search Modal --}}
-    <div x-show="searchOpen" x-cloak class="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 md:pt-32"
+    <div x-show="searchOpen" x-cloak
+        x-data="{ spotlightQuery: '' }"
+        x-effect="if (searchOpen) { $nextTick(() => $refs.spotlightInput?.focus()); } else { spotlightQuery = ''; }"
+        class="fixed inset-0 z-[100] flex items-start justify-center pt-20 px-4 md:pt-32"
         role="dialog" aria-modal="true">
         {{-- Backdrop --}}
         <div x-show="searchOpen" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0"
             x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200"
             x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-            class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="searchOpen = false"></div>
+            class="fixed inset-0 z-0 bg-slate-900/60 backdrop-blur-sm" @click="searchOpen = false"></div>
 
         {{-- Dialog --}}
         <div x-show="searchOpen" x-transition:enter="ease-out duration-300"
@@ -384,65 +398,85 @@
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" x-transition:leave="ease-in duration-200"
             x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
             x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            class="w-full max-w-xl transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all"
+            class="relative z-10 w-full max-w-xl transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all"
             @keydown.escape.window="searchOpen = false">
             <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
-                <i data-lucide="search" class="w-5 h-5 text-slate-400"></i>
-                <input type="text" placeholder="Cari client, paket, fitur atau logs... (Ketik minimal 3 huruf)"
-                    class="spotlight-search-input w-full bg-transparent border-0 outline-none text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 py-1"
-                    autofocus>
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 shrink-0"></i>
+                <input type="text" x-ref="spotlightInput" x-model="spotlightQuery"
+                    placeholder="Cari menu, billing, client, testimoni, atau blog..."
+                    class="spotlight-search-input w-full bg-transparent border-0 outline-none text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 py-1">
                 <kbd
                     class="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-400 font-mono">ESC</kbd>
             </div>
 
-            <div class="p-4 max-h-[320px] overflow-y-auto">
-                <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2.5">
-                    Saran Pencarian</p>
+            <div class="p-4 max-h-[340px] overflow-y-auto"
+                x-data="{
+                    matches(text) {
+                        const q = spotlightQuery.trim().toLowerCase();
+                        return !q || text.toLowerCase().includes(q);
+                    }
+                }">
+                <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2.5"
+                    x-text="spotlightQuery.trim() ? 'Hasil Pencarian' : 'Saran Pencarian'"></p>
                 <div class="space-y-1.5">
-                    <a href="{{ route('admin.billing.index') }}"
+                    <a href="{{ route('admin.index') }}" x-show="matches('Overview Dashboard Ringkasan performa statistik platform')"
                         class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-2xl transition text-left group">
-                        <span
-                            class="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-450 shrink-0">
+                        <span class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+                            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Overview Dashboard</p>
+                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Ringkasan performa &amp; statistik platform</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                    </a>
+
+                    <a href="{{ route('admin.billing.index') }}" x-show="matches('Konfirmasi Transfer Manual Billing Kelola verifikasi pembayaran client')"
+                        class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-2xl transition text-left group">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                             <i data-lucide="credit-card" class="w-4 h-4"></i>
                         </span>
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Konfirmasi Transfer
-                                Manual</p>
-                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Kelola dan verifikasi pembayaran
-                                client</p>
+                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Konfirmasi Transfer Manual</p>
+                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Kelola dan verifikasi pembayaran client</p>
                         </div>
-                        <i data-lucide="chevron-right"
-                            class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
                     </a>
 
-                    <a href="{{ route('admin.blog.index') }}"
+                    <a href="{{ route('admin.clients') }}" x-show="matches('Daftar Client Aktif Pantau kelola limits client')"
                         class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-2xl transition text-left group">
-                        <span
-                            class="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                            <i data-lucide="newspaper" class="w-4 h-4"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Tulis Artikel Blog Baru
-                            </p>
-                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Kelola CMS landing page</p>
-                        </div>
-                        <i data-lucide="chevron-right"
-                            class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
-                    </a>
-
-                    <a href="{{ route('admin.clients') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-2xl transition text-left group">
-                        <span
-                            class="w-8 h-8 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                        <span class="w-8 h-8 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
                             <i data-lucide="users" class="w-4 h-4"></i>
                         </span>
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Daftar Client Aktif</p>
-                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Pantau dan kelola limits client
-                            </p>
+                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Pantau dan kelola limits client</p>
                         </div>
-                        <i data-lucide="chevron-right"
-                            class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                    </a>
+
+                    <a href="{{ route('admin.testimonials.index') }}" x-show="matches('Testimonial Management Kelola review testimoni client')"
+                        class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-2xl transition text-left group">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                            <i data-lucide="star" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Testimonial Management</p>
+                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Kelola dan review testimoni client</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
+                    </a>
+
+                    <a href="{{ route('admin.blog.index') }}" x-show="matches('Tulis Artikel Blog Baru Kelola CMS landing page')"
+                        class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-2xl transition text-left group">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                            <i data-lucide="newspaper" class="w-4 h-4"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">Tulis Artikel Blog Baru</p>
+                            <p class="text-[10px] text-slate-400 dark:text-slate-500">Kelola CMS landing page &amp; artikel</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0"></i>
                     </a>
                 </div>
             </div>
@@ -565,8 +599,9 @@
                 <form action="{{ route('admin.logout') }}" method="POST" class="mt-3">
                     @csrf
                     <button type="submit"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-450 rounded-xl font-bold text-xs transition duration-200 cursor-pointer">
-                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        style="background-color: #fff1f2; color: #e11d48; border: 1px solid #ffe4e6;"
+                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 hover:!bg-rose-100 dark:!bg-rose-950/30 dark:hover:!bg-rose-950/50 dark:!text-rose-400 rounded-xl font-bold text-xs transition duration-200 cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
                         <span x-show="!sidebarCollapsed">Log Out</span>
                     </button>
                 </form>
@@ -603,57 +638,68 @@
                 <div class="flex items-center gap-3">
 
                     {{-- Global Spotlight Search Button --}}
-                    <button @click="searchOpen = true"
-                        class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 rounded-xl text-xs text-slate-400 dark:text-slate-400 cursor-pointer transition">
-                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                        <span class="hidden md:inline">Spotlight...</span>
-                        <kbd
-                            class="hidden md:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-[9px] text-slate-400 border border-slate-200 dark:border-slate-700/80 font-mono">⌘K</kbd>
+                    <button type="button" @click="searchOpen = true"
+                        style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem;"
+                        class="flex items-center gap-2 px-3 py-1.5 hover:!bg-slate-100 text-xs !text-slate-500 cursor-pointer transition">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="hidden md:inline font-medium text-slate-500">Spotlight...</span>
+                        <kbd style="background-color: #ffffff; color: #64748b; border: 1px solid #e2e8f0; border-radius: 0.375rem; font-size: 10px; padding: 2px 6px;"
+                            class="hidden md:inline-block font-mono font-semibold">Ctrl K</kbd>
                     </button>
 
                     {{-- Quick Action Dropdown --}}
-                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                        <button @click="open = !open"
-                            class="h-9 w-9 bg-emerald-500 hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white rounded-xl flex items-center justify-center transition cursor-pointer shadow-sm">
-                            <i data-lucide="plus" class="w-5 h-5"></i>
-                        </button>
-                        <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150"
-                            x-transition:enter-start="opacity-0 translate-y-1 scale-95"
-                            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                            x-transition:leave="transition ease-in duration-100"
-                            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-                            x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-                            class="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl z-50 py-1.5 overflow-hidden">
-                            <div class="px-3.5 py-2 border-b border-slate-50 dark:border-slate-800">
-                                <p
-                                    class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                                    Aksi Cepat</p>
-                            </div>
-                            <a href="{{ route('admin.clients') }}"
-                                class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-                                <i data-lucide="user-plus" class="w-4 h-4 text-emerald-500"></i>
-                                <span>Tambah Client Baru</span>
-                            </a>
-                            <a href="{{ route('admin.billing.index') }}"
-                                class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-                                <i data-lucide="package-plus" class="w-4 h-4 text-indigo-500"></i>
-                                <span>Tambah Paket Layanan</span>
-                            </a>
-                            <a href="{{ route('admin.blog.create') }}"
-                                class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
-                                <i data-lucide="file-plus-2" class="w-4 h-4 text-sky-500"></i>
-                                <span>Tambah Artikel Blog</span>
-                            </a>
-                        </div>
-                    </div>
+                    
 
                     {{-- Notifications --}}
+                    @php
+                        $adminNotifications = collect();
+
+                        foreach (\App\Models\Transaction::with('user')->where('status', 'waiting_verification')->latest()->take(5)->get() as $tx) {
+                            $adminNotifications->push([
+                                'actor' => $tx->user?->name ?? 'Client',
+                                'text' => 'menunggu verifikasi pembayaran (' . $tx->invoice_number . ').',
+                                'time' => $tx->created_at,
+                                'url' => route('admin.billing.index', ['status' => 'waiting_verification']),
+                            ]);
+                        }
+
+                        foreach (\App\Models\AiTransaction::with('user')->where('status', 'waiting_verification')->latest()->take(5)->get() as $aiTx) {
+                            $adminNotifications->push([
+                                'actor' => $aiTx->user?->name ?? 'Client',
+                                'text' => 'menunggu verifikasi AI Add-on (' . $aiTx->invoice_number . ').',
+                                'time' => $aiTx->created_at,
+                                'url' => route('admin.billing.index', ['status' => 'waiting_verification']),
+                            ]);
+                        }
+
+                        foreach (\App\Models\Testimonial::where('status', 'waiting')->latest()->take(5)->get() as $testi) {
+                            $adminNotifications->push([
+                                'actor' => $testi->name,
+                                'text' => 'mengirim testimoni baru menunggu review.',
+                                'time' => $testi->created_at,
+                                'url' => route('admin.testimonials.index', ['status' => 'waiting']),
+                            ]);
+                        }
+
+                        foreach (\App\Models\User::whereDoesntHave('roles', fn ($q) => $q->whereIn('name', \App\Models\User::ADMIN_ROLES))->where('created_at', '>=', now()->subDays(3))->latest()->take(5)->get() as $newUser) {
+                            $adminNotifications->push([
+                                'actor' => $newUser->name,
+                                'text' => 'mendaftar sebagai pengguna baru.',
+                                'time' => $newUser->created_at,
+                                'url' => route('admin.clients'),
+                            ]);
+                        }
+
+                        $adminNotifications = $adminNotifications->sortByDesc('time')->take(8)->values();
+                    @endphp
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                        <button @click="open = !open"
-                            class="relative h-9 w-9 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-650 dark:text-slate-300 rounded-xl flex items-center justify-center transition cursor-pointer">
+                        <button type="button" @click="open = !open"
+                            class="relative h-9 w-9 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl flex items-center justify-center transition cursor-pointer">
                             <i data-lucide="bell" class="w-4 h-4"></i>
-                            <span
-                                class="absolute top-2 right-2 w-2 h-2 bg-emerald-500 rounded-full border border-white dark:border-slate-800"></span>
+                            @if($adminNotifications->isNotEmpty())
+                                <span
+                                    class="absolute top-2 right-2 w-2 h-2 bg-emerald-500 rounded-full border border-white dark:border-slate-800"></span>
+                            @endif
                         </button>
                         <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150"
                             x-transition:enter-start="opacity-0 translate-y-1 scale-95"
@@ -664,29 +710,29 @@
                             class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden">
                             <div
                                 class="px-4 py-3 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                                <p class="text-xs font-bold text-slate-800 dark:text-white">Notifikasi Platform</p>
-                                <span
-                                    class="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-extrabold rounded-full uppercase tracking-wider">3
-                                    Baru</span>
+                                <p class="text-xs font-bold text-slate-800 dark:text-white !mb-0">Notifikasi Platform</p>
+                                @if($adminNotifications->isNotEmpty())
+                                    <span
+                                        class="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-extrabold rounded-full uppercase tracking-wider tabular-nums">{{ $adminNotifications->count() }}
+                                        Baru</span>
+                                @else
+                                    <span
+                                        class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[9px] font-extrabold rounded-full uppercase tracking-wider">Terbaru</span>
+                                @endif
                             </div>
-                            <div class="divide-y divide-slate-50 dark:divide-slate-800 max-h-72 overflow-y-auto">
-                                <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-850 transition">
-                                    <p class="text-xs text-slate-650 dark:text-slate-300 leading-normal"><span
-                                            class="font-bold text-slate-950 dark:text-white">PT Tekno Digital</span>
-                                        mengajukan program Founding Partner.</p>
-                                    <span class="text-[9px] text-slate-400 mt-1 block">5 menit yang lalu</span>
-                                </div>
-                                <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-850 transition">
-                                    <p class="text-xs text-slate-650 dark:text-slate-300 leading-normal"><span
-                                            class="font-bold text-slate-950 dark:text-white">Fajar Nugraha</span>
-                                        mengonfirmasi pembayaran manual (NX-824).</p>
-                                    <span class="text-[9px] text-slate-400 mt-1 block">30 menit yang lalu</span>
-                                </div>
-                                <div class="p-3.5 hover:bg-slate-50 dark:hover:bg-slate-850 transition">
-                                    <p class="text-xs text-slate-650 dark:text-slate-300 leading-normal">Peringatan:
-                                        Utilitas GPU cluster-2 menyentuh angka 94%.</p>
-                                    <span class="text-[9px] text-slate-400 mt-1 block">1 jam yang lalu</span>
-                                </div>
+                            <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
+                                @forelse($adminNotifications as $notif)
+                                    <a href="{{ $notif['url'] }}" class="block p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+                                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-normal !mb-0"><span
+                                                class="font-bold text-slate-900 dark:text-white">{{ $notif['actor'] }}</span>
+                                            {{ $notif['text'] }}</p>
+                                        <span class="text-[10px] text-slate-400 mt-1 block">{{ $notif['time']?->diffForHumans() ?? '-' }}</span>
+                                    </a>
+                                @empty
+                                    <div class="p-6 text-center text-xs text-slate-400 dark:text-slate-500">
+                                        Belum ada notifikasi baru.
+                                    </div>
+                                @endforelse
                             </div>
                         </div>
                     </div>
@@ -740,7 +786,7 @@
                     class="absolute bottom-0 left-0 w-80 h-80 glow-spot-green rounded-full pointer-events-none opacity-25 dark:opacity-15 z-0">
                 </div>
 
-                <div class="relative z-10">
+                <div id="auto-refresh-content" class="relative z-10">
                     @yield('content')
                 </div>
             </main>
@@ -767,6 +813,49 @@
     {{-- Initialize Lucide Icons --}}
     <script>
         lucide.createIcons();
+
+        @if(request()->routeIs([
+            'admin.index',
+            'admin.clients',
+            'admin.billing.index',
+            'admin.testimonials.index',
+            'admin.blog.index',
+        ]))
+        (function () {
+            let isRefreshing = false;
+            setInterval(async () => {
+                if (isRefreshing || document.visibilityState !== 'visible') return;
+                const active = document.activeElement;
+                if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+                if (document.querySelector('[role="dialog"]:not([style*="display: none"]):not(.hidden), .modal.show')) return;
+
+                const currentEl = document.getElementById('auto-refresh-content');
+                if (!currentEl) return;
+
+                isRefreshing = true;
+                try {
+                    const res = await fetch(window.location.href, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const nextEl = doc.getElementById('auto-refresh-content');
+                    if (nextEl && nextEl.innerHTML !== currentEl.innerHTML) {
+                        const main = currentEl.closest('main');
+                        const scrollTop = main ? main.scrollTop : window.scrollY;
+                        currentEl.innerHTML = nextEl.innerHTML;
+                        if (main) main.scrollTop = scrollTop;
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                } catch (e) {
+                } finally {
+                    isRefreshing = false;
+                }
+            }, 10000);
+        })();
+        @endif
     </script>
     @yield('scripts')
 </body>

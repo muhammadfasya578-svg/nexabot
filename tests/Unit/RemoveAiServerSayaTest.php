@@ -97,7 +97,7 @@ class RemoveAiServerSayaTest extends TestCase
         $response = $this->actingAs($user)
             ->postJson(route('dashboard.ai-settings.local-server.save'), [
                 'ai_engine' => 'ai_server_saya',
-                'local_server_url' => 'http://100.100.10.10:11434',
+                'local_server_url' => config('ai.local_server.default_url'),
                 'local_server_model' => 'gemma4:e2b',
             ]);
 
@@ -113,7 +113,7 @@ class RemoveAiServerSayaTest extends TestCase
             'user_id' => $user->id,
             'is_enabled' => true,
             'ai_engine' => 'ai_server_saya',
-            'local_server_url' => 'http://100.100.10.10:11434',
+            'local_server_url' => config('ai.local_server.default_url'),
             'local_server_model' => 'gemma4:e2b',
         ]);
 

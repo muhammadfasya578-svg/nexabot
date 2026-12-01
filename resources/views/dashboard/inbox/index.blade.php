@@ -13,6 +13,13 @@
                 display: flex;
                 flex-direction: column;
             }
+
+            body:has(#inbox-view) #auto-refresh-content {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
         }
 
         @media (max-width: 1023px) {
@@ -62,7 +69,7 @@
             }
         }
     </style>
-    <div id="inbox-view" class="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full min-h-0">
+    <div id="inbox-view" class="grid grid-cols-1 lg:grid-cols-4 gap-6 flex-1 h-full min-h-0">
 
         {{-- Left Sidebar: Conversations List --}}
         <div
@@ -317,7 +324,7 @@
                 </div>
 
                 {{-- Messages --}}
-                <div id="message-thread-container" class="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-6"
+                <div id="message-thread-container" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 space-y-6"
                     style="background-color: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; background-size: 360px;">
                     @forelse($messages as $message)
                         @if($message->message_type === 'note')
@@ -499,7 +506,7 @@
 
                 {{-- Message Composer --}}
                 <form action="{{ route('dashboard.inbox.send', $activeConversation) }}" method="POST"
-                    enctype="multipart/form-data" class="p-4 border-t border-slate-100 space-y-3">
+                    enctype="multipart/form-data" class="p-4 border-t border-slate-100 space-y-3 shrink-0">
                     @csrf
                     <input type="hidden" name="reply_to_message_id" id="reply-to-message-id" value="">
 

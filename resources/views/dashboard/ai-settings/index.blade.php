@@ -1488,8 +1488,8 @@
                                 </div>
                             @endif
 
-                            <!-- Platform Fallback (fixed) -->
-                            <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
+                            <!-- Platform Fallback (fixed - BYOK only) -->
+                            <div x-show="aiEngine === 'byok'" x-cloak class="bg-indigo-50 border border-indigo-100 rounded-lg p-3.5">
                                 <span class="text-[10px] text-indigo-800 uppercase font-semibold tracking-wider flex items-center gap-1">
                                     <i data-lucide="shield" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Platform Fallback (Default)</span>
@@ -1506,12 +1506,16 @@
                             <div class="grid grid-cols-2 gap-3">
                                 <div
                                     class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
-                                    <span class="text-[10px] text-slate-500 uppercase tracking-wider block">Messages
-                                        Today</span>
-                                    <span class="text-2xl font-bold text-emerald-600 block mt-1.5"
-                                        x-text="stats.today_replies"></span>
-                                    <span class="text-[9px] text-slate-500 mt-1">of <span
-                                            x-text="stats.daily_limit >= 999999 ? '∞' : stats.daily_limit"></span></span>
+                                    <span class="text-[10px] text-slate-500 uppercase tracking-wider block"
+                                        x-text="stats.is_byok === false ? 'Balasan Bulan Ini' : 'Messages Today'"></span>
+                                    <span class="text-2xl font-bold text-emerald-600 block mt-1.5 tabular-nums"
+                                        x-text="stats.is_byok === false ? Number(stats.nexa_text_usage || 0).toLocaleString('id-ID') : stats.today_replies"></span>
+                                    <span class="text-[9px] text-slate-500 mt-1 block">
+                                        of <span x-text="stats.is_byok === false ? (stats.nexa_text_limit > 0 ? Number(stats.nexa_text_limit).toLocaleString('id-ID') : '∞') : '∞'"></span>
+                                        <template x-if="stats.is_byok === false && stats.ai_plan_name">
+                                            <span class="ml-1 font-bold text-purple-600" x-text="'(' + stats.ai_plan_name + ')'"></span>
+                                        </template>
+                                    </span>
                                 </div>
                                 <div
                                     class="bg-slate-50/50 border border-slate-200 p-3 rounded-lg text-center hover:border-slate-300 transition">
@@ -1519,8 +1523,8 @@
                                         <i data-lucide="zap" class="w-3 h-3 text-indigo-500 shrink-0"></i>
                                         <span>Response Speed</span>
                                     </span>
-                                    <span class="text-2xl font-bold text-indigo-600 block mt-1.5"
-                                        x-text="Math.round(stats.average_response_time) + 'ms'"></span>
+                                    <span class="text-2xl font-bold text-indigo-600 block mt-1.5 tabular-nums"
+                                        x-text="Math.round(stats.average_response_time || 0) + 'ms'"></span>
                                     <span class="text-[9px] text-slate-500 mt-1">Average</span>
                                 </div>
                             </div>
@@ -1528,15 +1532,48 @@
                             <!-- Token Usage Progress -->
                             <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
                                 <div class="flex justify-between text-xs text-slate-500 mb-2">
-                                    <span class="font-semibold">Daily Tokens</span>
-                                    <span class="font-bold text-emerald-600" x-text="stats.tokens_used_today"></span>
+                                    <span class="font-semibold" x-text="stats.is_byok === false ? 'Token Bulan Ini' : 'Daily Tokens (BYOK)'"></span>
+                                    <span class="font-bold text-emerald-600 tabular-nums"
+                                        x-text="stats.is_byok === false ? (Number(stats.nexa_token_usage || 0).toLocaleString('id-ID') + (stats.nexa_token_limit > 0 ? ' / ' + Number(stats.nexa_token_limit).toLocaleString('id-ID') : ' / ∞')) : Number(stats.tokens_used_today || 0).toLocaleString('id-ID')"></span>
                                 </div>
                                 <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden border border-slate-200">
                                     <div class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500"
-                                        :style="'width: ' + Math.min(100, (stats.tokens_used_today / 500000) * 100) + '%'">
+                                        :style="'width: ' + (stats.is_byok === false && stats.nexa_token_limit > 0 ? Math.min(100, (stats.nexa_token_usage / stats.nexa_token_limit) * 100) : Math.min(100, (stats.tokens_used_today / 500000) * 100)) + '%'">
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Vision AI Usage Progress (Nexa AI) -->
+                            <template x-if="stats.is_byok === false">
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <div class="flex justify-between text-xs text-slate-500 mb-2">
+                                        <span class="font-semibold">Vision AI Bulan Ini</span>
+                                        <span class="font-bold tabular-nums"
+                                            :class="stats.nexa_vision_limit === 0 ? 'text-slate-400' : 'text-purple-600'"
+                                            x-text="stats.nexa_vision_limit === 0 ? 'Tidak termasuk (0)' : (Number(stats.nexa_vision_usage || 0).toLocaleString('id-ID') + (stats.nexa_vision_limit > 0 ? ' / ' + Number(stats.nexa_vision_limit).toLocaleString('id-ID') : ' / ∞'))"></span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden border border-slate-200">
+                                        <div class="bg-gradient-to-r from-purple-500 to-indigo-500 h-full rounded-full transition-all duration-500"
+                                            :style="'width: ' + (stats.nexa_vision_limit > 0 ? Math.min(100, (stats.nexa_vision_usage / stats.nexa_vision_limit) * 100) : 0) + '%'">
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Quota Exceeded Limiter & Upgrade Recommendation (Nexa AI) -->
+                            <template x-if="stats.is_byok === false && stats.nexa_quota_exceeded">
+                                <div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 space-y-2.5">
+                                    <div class="flex items-start gap-2">
+                                        <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+                                        <div class="text-[11px] leading-relaxed font-semibold" x-text="stats.nexa_quota_message"></div>
+                                    </div>
+                                    <a href="{{ route('dashboard.ai-subscription.index') }}"
+                                        class="inline-flex items-center justify-center gap-1.5 w-full px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold transition">
+                                        <i data-lucide="arrow-up-circle" class="w-3.5 h-3.5"></i>
+                                        <span>Upgrade Paket AI Sekarang</span>
+                                    </a>
+                                </div>
+                            </template>
 
                             <!-- API Rate Limits (BYOK) -->
                             <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
@@ -1671,6 +1708,7 @@
                     if (this.aiEngine === 'nexabot_ai_server') {
                         this.validateLocalServer();
                     }
+                    setInterval(() => this.refreshStats(), 5000);
                 },
                 // Core Configurations from Backend
                 isEnabled: @json($aiSetting->is_enabled),
@@ -1693,7 +1731,7 @@
 
                 // Engine Selection & Local Server configurations
                 aiEngine: @json($aiSetting->getEffectiveAiEngine()),
-                localServerUrl: @json($aiSetting->local_server_url ?? 'http://100.100.10.10:11434'),
+                localServerUrl: @json($aiSetting->local_server_url ?? config('ai.local_server.default_url')),
                 localServerKey: @json($aiSetting->local_server_key ?? ''),
                 localServerModel: @json($aiSetting->local_server_model ?? ''),
                 savedLocalServerModel: @json($aiSetting->local_server_model ?? ''),
@@ -1836,7 +1874,7 @@
 
                     if (this.isLocalEngine()) {
                         if (this.aiEngine !== 'ai_9router' && !this.localServerUrl) {
-                            this.localServerUrl = 'http://100.100.10.10:11434';
+                            this.localServerUrl = @json(config('ai.local_server.default_url'));
                         }
                         this.validateLocalServer();
                     }
@@ -1954,11 +1992,8 @@
                 },
 
                 getActiveModelLabel() {
-                    if (this.aiEngine === 'ai_9router') {
-                        return 'AI 9Router (Auto-Routed Model)';
-                    }
-                    if (['nexabot_ai_server', 'ai_nexa'].includes(this.aiEngine)) {
-                        return this.localServerModel ? 'AI Server: ' + this.localServerModel : 'AI Nexa (Active)';
+                    if (['ai_9router', 'nexabot_ai_server', 'ai_nexa', 'ai_server_saya'].includes(this.aiEngine)) {
+                        return 'Nexa AI (Auto-Routed Model)';
                     }
                     if (!this.selectedProvider || !this.connections[this.selectedProvider]) {
                         return 'No provider selected';
@@ -2626,8 +2661,10 @@
                     this.aiEngine = engine;
 
                     if (engine === 'ai_nexa' || engine === 'nexabot_ai_server') {
-                        if (!this.localServerUrl || this.localServerUrl === 'http://100.100.10.10:20128/v1' || this.localServerUrl.includes('localhost')) {
-                            this.localServerUrl = 'http://100.100.10.10:11434';
+                        const defaultLocalUrl = @json(config('ai.local_server.default_url'));
+                        const nineRouterUrl = @json(rtrim((string) config('ai.ninerouter.base_url'), '/'));
+                        if (!this.localServerUrl || (nineRouterUrl && this.localServerUrl === nineRouterUrl) || this.localServerUrl.includes('localhost')) {
+                            this.localServerUrl = defaultLocalUrl;
                         }
                     }
 

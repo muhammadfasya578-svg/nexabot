@@ -97,17 +97,15 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasColumn('knowledge_documents', 'content')) {
-            Schema::table('knowledge_documents', function (Blueprint $table) {
+        Schema::table('knowledge_documents', function (Blueprint $table) {
+            $cols = Schema::getColumnListing('knowledge_documents');
+            if (in_array('content', $cols)) {
                 $table->dropColumn('content');
-            });
-        }
-
-        if (Schema::hasColumn('knowledge_documents', 'embeddings')) {
-            Schema::table('knowledge_documents', function (Blueprint $table) {
+            }
+            if (in_array('embeddings', $cols)) {
                 $table->dropColumn('embeddings');
-            });
-        }
+            }
+        });
     }
 
     /**

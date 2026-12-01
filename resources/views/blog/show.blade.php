@@ -10,14 +10,46 @@
     <link rel="canonical" href="{{ url()->current() }}" />
     <meta property="og:title" content="{{ $post->meta_title ?? $post->title . ' | NexaBot' }}" />
     <meta property="og:description" content="{{ $post->meta_description ?? $post->excerpt }}" />
-    <meta property="og:image" content="{{ asset('img/blog/' . $post->featured_image) }}" />
+    <meta property="og:image" content="{{ $post->featured_image_url }}" />
     <meta property="og:url" content="{{ url()->current() }}" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{{ $post->meta_title ?? $post->title . ' | NexaBot' }}" />
     <meta name="twitter:description" content="{{ $post->meta_description ?? $post->excerpt }}" />
-    <meta name="twitter:image" content="{{ asset('img/blog/' . $post->featured_image) }}" />
+    <meta name="twitter:image" content="{{ $post->featured_image_url }}" />
     @vite(['resources/css/app.css'])
+    <style>
+        .blog-article-content > *:first-child { margin-top: 0; }
+        .blog-article-content h1 { font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 1.5rem 0 0.75rem; line-height: 1.25; }
+        .blog-article-content h2 { font-size: 1.375rem; font-weight: 800; color: #0f172a; margin: 1.5rem 0 0.65rem; line-height: 1.3; }
+        .blog-article-content h3 { font-size: 1.125rem; font-weight: 700; color: #0f172a; margin: 1.25rem 0 0.5rem; line-height: 1.35; }
+        .blog-article-content h4 { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 1rem 0 0.4rem; line-height: 1.4; }
+        .blog-article-content p { margin: 0.75rem 0; line-height: 1.75; }
+        .blog-article-content ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.75rem 0; }
+        .blog-article-content ul ul { list-style-type: circle; margin: 0.35rem 0; }
+        .blog-article-content ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.75rem 0; }
+        .blog-article-content ol ol { list-style-type: lower-alpha; margin: 0.35rem 0; }
+        .blog-article-content li { margin: 0.3rem 0; line-height: 1.7; }
+        .blog-article-content li > p { margin: 0.25rem 0; }
+        .blog-article-content strong,
+        .blog-article-content b { font-weight: 700; color: #0f172a; }
+        .blog-article-content em,
+        .blog-article-content i { font-style: italic; }
+        .blog-article-content u { text-decoration: underline; }
+        .blog-article-content blockquote { border-left: 3px solid #10b981; padding-left: 1rem; margin: 1rem 0; color: #64748b; font-style: italic; }
+        .blog-article-content a { color: #059669; text-decoration: underline; font-weight: 500; }
+        .blog-article-content a:hover { color: #047857; }
+        .blog-article-content hr { border: 0; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
+        .blog-article-content img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1rem 0; }
+        .blog-article-content table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; overflow-x: auto; }
+        .blog-article-content th,
+        .blog-article-content td { border: 1px solid #e2e8f0; padding: 0.65rem 0.9rem; text-align: left; vertical-align: top; }
+        .blog-article-content th { background-color: #f8fafc; font-weight: 700; color: #0f172a; }
+        .blog-article-content tbody tr:nth-child(even) { background-color: #fafafa; }
+        .blog-article-content pre { background-color: #0f172a; color: #f8fafc; padding: 1rem; border-radius: 0.75rem; overflow-x: auto; margin: 1rem 0; font-size: 0.85rem; }
+        .blog-article-content code { background-color: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 0.375rem; font-size: 0.85em; }
+        .blog-article-content pre code { background-color: transparent; padding: 0; }
+    </style>
     <script type="application/ld+json">
         {!! json_encode([
     '@context' => 'https://schema.org',
@@ -32,11 +64,11 @@
         'name' => 'NexaBot',
         'logo' => [
             '@type' => 'ImageObject',
-            'url' => 'https://nexabot.click/images/logo/logo_title.png',
+            'url' => 'https://nexabot.ti-project.site/images/logo/logo_title.png',
         ],
     ],
     'datePublished' => $post->published_at?->toIso8601String(),
-    'image' => asset('img/blog/' . $post->featured_image),
+    'image' => $post->featured_image_url,
     'mainEntityOfPage' => url()->current(),
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
     </script>
@@ -94,8 +126,10 @@
                 </div>
 
                 {{-- Gambar Featured --}}
-                <img src="{{ asset('img/blog/' . $post->featured_image) }}" alt="{{ $post->title }}"
-                    class="not-prose h-72 w-full rounded-[28px] object-cover shadow-lg" />
+                @if ($post->featured_image)
+                    <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}"
+                        class="not-prose h-72 w-full rounded-[28px] object-cover shadow-lg" />
+                @endif
 
                 {{-- Bagikan ke Sosmed --}}
                 <div class="not-prose flex flex-wrap items-center gap-2">
@@ -147,7 +181,7 @@
                 </div>
 
                 {{-- Konten Artikel --}}
-                <div class="space-y-6">
+                <div class="blog-article-content text-base text-slate-700 leading-relaxed">
                     {!! $post->content !!}
                 </div>
             </article>
@@ -165,7 +199,7 @@
                                 class="group block overflow-hidden rounded-[24px] border border-gray-200 transition hover:shadow-lg">
                                 <div class="relative h-24 overflow-hidden bg-slate-100">
                                     @if ($related->featured_image)
-                                        <img src="{{ asset('img/blog/' . $related->featured_image) }}"
+                                        <img src="{{ $related->featured_image_url }}"
                                             alt="{{ $related->title }}"
                                             class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
                                     @else

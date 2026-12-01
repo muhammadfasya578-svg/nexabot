@@ -73,7 +73,7 @@ class WebhookAndAutoReplyTest extends TestCase
         if (!\Illuminate\Support\Facades\Schema::hasColumn('ai_settings', 'ai_engine')) {
             \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
                 $table->string('ai_engine')->default('byok')->nullable();
-                $table->string('local_server_url')->default('http://100.100.10.10:11434')->nullable();
+                $table->string('local_server_url')->default(config('ai.local_server.default_url'))->nullable();
                 $table->string('local_server_model')->nullable();
             });
         }
@@ -687,7 +687,7 @@ class WebhookAndAutoReplyTest extends TestCase
         $aiSetting = AISetting::where('user_id', $this->user->id)->first();
         $aiSetting->update([
             'ai_engine' => 'nexabot_ai_server',
-            'local_server_url' => 'http://100.100.10.10:11434',
+            'local_server_url' => config('ai.local_server.default_url'),
             'local_server_model' => 'qwen2.5:0.5b',
         ]);
 

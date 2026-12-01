@@ -11,8 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Drop existing tables to prevent conflicts
+        // Drop dependents first (FK order matters)
         Schema::dropIfExists('automation_logs');
+        Schema::dropIfExists('automation_mock_sheets');
+        Schema::dropIfExists('automation_executions');
+        Schema::dropIfExists('automation_triggers');
+        Schema::dropIfExists('automation_connections');
+        Schema::dropIfExists('automation_nodes');
         Schema::dropIfExists('automations');
 
         // Recreate automations table

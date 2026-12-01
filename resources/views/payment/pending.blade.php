@@ -227,6 +227,18 @@
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
+
+        // Auto-check payment verification status every 5 seconds when waiting_verification
+        @if($transaction->status === 'waiting_verification')
+        setInterval(async () => {
+            try {
+                const res = await fetch(window.location.href, { redirect: 'follow' });
+                if (res.redirected && res.url !== window.location.href) {
+                    window.location.href = res.url;
+                }
+            } catch (e) {}
+        }, 5000);
+        @endif
     </script>
 </body>
 

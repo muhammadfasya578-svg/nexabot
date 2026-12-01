@@ -117,6 +117,16 @@
                             <p class="text-xs text-slate-400 mt-0.5 font-medium">Pilih bank atau e-wallet tujuan transfer, lalu unggah bukti pembayaran Anda.</p>
                         </div>
 
+                        @if(!empty($activeSub) && $activeSub->package && $package->id !== $activeSub->package_id)
+                            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex items-start gap-2.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <p class="font-bold">Perhatian Upgrade Paket ({{ $activeSub->package->name }} &rarr; {{ $package->name }})</p>
+                                    <p class="mt-0.5 leading-relaxed">Setelah paket berhasil di-upgrade ke <strong>{{ $package->name }}</strong>, paket tidak dapat dikembalikan (downgrade) ke paket sebelumnya.</p>
+                                </div>
+                            </div>
+                        @endif
+
                         {{-- Grouped Payment Channels --}}
                         @php
                             $groupedChannels = collect($channels)->groupBy('group');

@@ -112,79 +112,66 @@
                     </span>
                 </div>
 
-                <!-- NexaBot workflow visualizer inside demo preview -->
-                <div class="space-y-8 relative">
-                    <!-- SVG lines linking nodes -->
-                    <svg class="absolute inset-0 w-full h-full pointer-events-none hidden sm:block"
-                        xmlns="http://www.w3.org/2000/svg">
-                        <path d="M 120,38 L 220,95" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2" />
-                        <path d="M 120,38 L 220,95" fill="none" stroke="#10b981" stroke-width="2"
-                            class="animate-svg-dash-fast" />
+                <!-- NexaBot workflow visualizer inside demo preview (Symmetrical Tree) -->
+                <div class="relative flex flex-col items-center">
+                    <!-- Node 1: Chat Trigger -->
+                    <div class="w-full max-w-[250px] rounded-2xl border border-white/[0.08] bg-[#0b1b22]/95 p-3.5 shadow-xl flex items-center gap-3 relative z-10">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+                            <i data-lucide="message-square" class="h-4.5 w-4.5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trigger</p>
+                            <p class="text-xs font-semibold text-white truncate">"Mau daftar paket Pro"</p>
+                        </div>
+                    </div>
 
-                        <path d="M 330,105 L 140,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2" />
-                        <path d="M 330,105 L 140,210" fill="none" stroke="#10b981" stroke-width="2"
-                            class="animate-svg-dash" style="animation-delay: 0.5s;" />
-
-                        <path d="M 330,120 L 370,210" fill="none" stroke="rgba(16, 185, 129, 0.15)" stroke-width="2" />
-                        <path d="M 330,120 L 370,210" fill="none" stroke="#10b981" stroke-width="2"
-                            class="animate-svg-dash-slow" style="animation-delay: 1.2s;" />
+                    <!-- Connector 1: Trigger -> AI Core -->
+                    <svg class="w-6 h-8 shrink-0" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="12" y1="0" x2="12" y2="32" stroke="rgba(16, 185, 129, 0.2)" stroke-width="2" />
+                        <line x1="12" y1="0" x2="12" y2="32" stroke="#10b981" stroke-width="2" class="animate-svg-dash-fast" />
                     </svg>
 
-                    <!-- Node Row 1: Chat Trigger -->
-                    <div class="flex justify-start relative z-10 animate-float-slow-1">
-                        <div
-                            class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl max-w-[210px] flex items-center gap-3">
-                            <div
-                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
-                                <i data-lucide="message-square" class="h-5 w-5"></i>
-                            </div>
-                            <div>
-                                <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trigger</p>
-                                <p class="text-xs font-semibold text-white">"Mau daftar paket Pro"</p>
-                            </div>
+                    <!-- Node 2: AI Core brain -->
+                    <div class="w-full max-w-[270px] rounded-2xl border border-emerald-500/35 bg-[#0d262b]/95 p-4 shadow-xl flex items-center gap-3 ring-4 ring-emerald-500/5 relative z-10">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+                            <i data-lucide="bot" class="h-5 w-5 animate-pulse"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[9px] uppercase tracking-wider text-emerald-400 font-bold">AI Core</p>
+                            <p class="text-xs font-semibold text-white truncate">Classifier &amp; Router</p>
                         </div>
                     </div>
 
-                    <!-- Node Row 2: AI Core brain -->
-                    <div class="flex justify-end relative z-10 animate-float-slow-2" style="animation-delay: 1s;">
-                        <div
-                            class="rounded-2xl border border-emerald-500/30 bg-[#0d262b]/95 p-4 shadow-xl max-w-[210px] flex items-center gap-3 ring-4 ring-emerald-500/5">
-                            <div
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]">
-                                <i data-lucide="bot" class="h-5 w-5 animate-pulse"></i>
-                            </div>
-                            <div>
-                                <p class="text-[9px] uppercase tracking-wider text-emerald-400 font-bold">AI Core</p>
-                                <p class="text-xs font-semibold text-white">Classifier & Router</p>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Connector 2: AI Core -> Action 01 & Action 02 -->
+                    <svg class="w-full h-9 hidden sm:block" viewBox="0 0 400 36" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 200,0 L 200,16 L 100,16 L 100,36" stroke="rgba(16, 185, 129, 0.2)" stroke-width="2" />
+                        <path d="M 200,0 L 200,16 L 100,16 L 100,36" stroke="#10b981" stroke-width="2" class="animate-svg-dash" />
+                        <path d="M 200,0 L 200,16 L 300,16 L 300,36" stroke="rgba(16, 185, 129, 0.2)" stroke-width="2" />
+                        <path d="M 200,0 L 200,16 L 300,16 L 300,36" stroke="#10b981" stroke-width="2" class="animate-svg-dash-slow" />
+                    </svg>
+                    <div class="h-4 sm:hidden"></div>
 
                     <!-- Node Row 3: Action Nodes -->
-                    <div class="grid grid-cols-2 gap-4 relative z-10 pt-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full relative z-10">
                         <!-- Action A: Auto Response -->
-                        <div
-                            class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-3">
-                            <div
-                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/10 text-[#25D366]">
-                                <i data-lucide="check" class="h-5 w-5"></i>
+                        <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/95 p-3.5 shadow-xl flex items-center gap-3">
+                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/10 text-[#25D366]">
+                                <i data-lucide="check" class="h-4.5 w-4.5"></i>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 01</p>
-                                <p class="text-xs font-semibold text-white">Link Invoice Sent</p>
+                                <p class="text-xs font-semibold text-white truncate">Link Invoice Sent</p>
                             </div>
                         </div>
 
                         <!-- Action B: CRM Update -->
-                        <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/90 p-4 shadow-xl flex items-center gap-3 animate-float-slow-1"
-                            style="animation-delay: 2s;">
-                            <div
-                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#107c41]/10 text-[#107c41]">
+                        <div class="rounded-2xl border border-white/[0.08] bg-[#0b1b22]/95 p-3.5 shadow-xl flex items-center gap-3">
+                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#107c41]/10 text-[#107c41]">
                                 <i data-lucide="database" class="h-4.5 w-4.5"></i>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Action 02</p>
-                                <p class="text-xs font-semibold text-white">CRM Updated</p>
+                                <p class="text-xs font-semibold text-white truncate">CRM Updated</p>
                             </div>
                         </div>
                     </div>
@@ -192,23 +179,13 @@
 
                 <!-- Live simulation stats bar -->
                 <div
-                    class="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4 text-slate-500 text-[10px]">
+                    class="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4 text-slate-400 text-[10px]">
                     <span class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#a8f7b2]">
                         <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
                         simulation engine active
                     </span>
                     <span>latency: 12ms</span>
                 </div>
-            </div>
-
-            <!-- Orbiting badges -->
-            <div
-                class="absolute -top-10 -left-10 h-10 w-10 rounded-full bg-[#25D366]/10 border border-[#25D366]/20 flex items-center justify-center shadow-lg animate-float-slow-1">
-                <i data-lucide="message-square" class="h-4.5 w-4.5 text-[#25D366]"></i>
-            </div>
-            <div
-                class="absolute top-1/2 -right-6 h-9 w-9 rounded-full bg-[#107c41]/10 border border-[#107c41]/20 flex items-center justify-center shadow-lg animate-float-slow-2">
-                <i data-lucide="kanban" class="h-4 w-4 text-[#107c41]"></i>
             </div>
         </div>
     </div>

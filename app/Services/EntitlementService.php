@@ -68,6 +68,7 @@ class EntitlementService
     private const AI_PLAN_LIMITS = [
         'vision_limit',
         'text_limit',
+        'token_limit',
         'fair_use_monthly_requests',
     ];
 
@@ -133,6 +134,10 @@ class EntitlementService
             return $activeAiSub->aiPlan;
         }
 
+        if ($this->isFullEntitlementPackage($this->plan($user))) {
+            return AiPlan::where('slug', 'ai-core')->first();
+        }
+
         return null;
     }
 
@@ -158,8 +163,9 @@ class EntitlementService
     }
 
     /**
-     * Unified check for whether a user has an active AI add-on
-     * (via active enterprise package, ai_subscriptions, legacy users.ai_expired_at, or grandfathered pro-ai/business-ai).
+     * Unified check for whether a user can use AI features:
+     * - Cloud AI (BYOK) is always allowed without an AI subscription or NexaBot quota.
+     * - Nexa AI requires an active AI add-on subscription (even on Enterprise platform plans).
      */
     public function hasActiveAi(?User $user): bool
     {
@@ -167,9 +173,21 @@ class EntitlementService
             return false;
         }
 
-        // Enterprise/full-entitlement package includes all AI features without needing an AI add-on
-        if ($this->isFullEntitlementPackage($this->plan($user))) {
+        if ($user->isUsingByokEngine()) {
             return true;
+        }
+
+        return $this->hasActiveNexaAiSubscription($user);
+    }
+
+    /**
+     * Check whether a user has an active Nexa AI add-on subscription
+     * (via ai_subscriptions, legacy users.ai_expired_at, or grandfathered pro-ai/business-ai).
+     */
+    public function hasActiveNexaAiSubscription(?User $user): bool
+    {
+        if (!$user) {
+            return false;
         }
 
         $hasNewAiSub = $user->aiSubscriptions()
@@ -188,8 +206,16 @@ class EntitlementService
             return true;
         }
 
-        // Grandfathered pro-ai / business-ai active platform subscriptions include AI
-        return $this->limit($user, 'legacy_token_quota_monthly', 0) > 0;
+        if ($this->isFullEntitlementPackage($this->plan($user))) {
+            return true;
+        }
+
+        $package = $this->plan($user);
+        if ($package && in_array($package->slug, ['pro-ai', 'business-ai'], true)) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -275,8 +301,8 @@ class EntitlementService
         }
 
         if (in_array($key, self::AI_PLAN_LIMITS, true)) {
-            if ($this->isFullEntitlementPackage($this->plan($user))) {
-                return in_array($key, ['vision_limit', 'text_limit'], true) ? -1 : 999999;
+            if ($user->isUsingByokEngine()) {
+                return in_array($key, ['vision_limit', 'text_limit', 'token_limit'], true) ? -1 : 999999;
             }
             $aiPlan = $this->aiPlan($user);
             if (!$aiPlan) {
@@ -324,18 +350,13 @@ class EntitlementService
 
     protected function canAiFeature(User $user, string $feature): bool
     {
-        if (!$this->hasActiveAi($user)) {
+        // Cloud AI (BYOK) has no AI add-on restriction
+        if ($user->isUsingByokEngine() || $feature === 'byok') {
+            return true;
+        }
+
+        if (!$this->hasActiveNexaAiSubscription($user)) {
             return false;
-        }
-
-        // Enterprise/full-entitlement package includes every AI feature unconditionally
-        if ($this->isFullEntitlementPackage($this->plan($user))) {
-            return true;
-        }
-
-        // BYOK is available to any user with an active AI add-on
-        if ($feature === 'byok') {
-            return true;
         }
 
         // Map legacy alias 'ai_reply' -> 'ai_auto_reply'
@@ -478,7 +499,7 @@ class EntitlementService
         }
 
         if ($this->isFullEntitlementPackage($package)) {
-            $included[] = 'Termasuk semua fitur AI (Unlimited)';
+            $included[] = 'Bonus AI Core (1.500 balasan & 3 juta token/bln)';
         } else {
             $included[] = 'AI Auto-Reply: butuh add-on AI';
         }
@@ -560,6 +581,20 @@ class EntitlementService
     {
         $features = [];
 
+        if ($plan->text_limit > 0) {
+            $features[] = number_format($plan->text_limit, 0, ',', '.') . ' Balasan AI / bln';
+        } elseif ($plan->text_limit < 0 && !$plan->isComingSoon()) {
+            $features[] = 'Balasan AI Unlimited';
+        }
+
+        if (($plan->token_limit ?? -1) > 0) {
+            $tokens = (int) $plan->token_limit;
+            $tokenLabel = $tokens >= 1000000
+                ? rtrim(rtrim(number_format($tokens / 1000000, 1, ',', '.'), '0'), ',') . ' juta'
+                : number_format($tokens, 0, ',', '.');
+            $features[] = $tokenLabel . ' Token AI / bln';
+        }
+
         if ($plan->has_ai_auto_reply) {
             $features[] = 'AI Auto Reply 24/7 + BYOK';
         }
@@ -572,10 +607,10 @@ class EntitlementService
         if ($plan->has_ai_memory || $plan->has_conversation_context) {
             $features[] = 'AI Memory & Konteks Percakapan';
         }
-        if ($plan->has_vision_ai) {
+        if ($plan->has_vision_ai || $plan->vision_limit !== 0) {
             $features[] = $plan->vision_limit < 0
                 ? 'Vision AI Unlimited'
-                : 'Vision AI: ' . number_format($plan->vision_limit, 0, ',', '.') . ' gambar/bulan';
+                : 'Vision AI: ' . number_format($plan->vision_limit, 0, ',', '.') . ' / bln';
         }
         if ($plan->has_ocr || $plan->has_document_reader) {
             $features[] = 'OCR & Ekstraksi Dokumen';

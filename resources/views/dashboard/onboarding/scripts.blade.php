@@ -88,7 +88,7 @@
         }
 
         // Stop WA polling if leaving step 1
-        if (obStep === 1 && dir !== 0) clearInterval(whatsappPollInterval);
+        if (obStep === 1 && dir !== 0) stopOnboardingWaTimers();
 
         // Transition
         const cur = document.getElementById(`ob-step-${obStep}`);
@@ -99,8 +99,15 @@
 
         // Triggers on enter
         if (obStep === 1) {
-            initWhatsAppConnection('qr');
-            whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
+            if (waConnectionMode === 'qr' && !isWhatsappConnected) {
+                initWhatsAppConnection('qr');
+                whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
+                qrRefreshInterval = setInterval(() => {
+                    if (obStep === 1 && waConnectionMode === 'qr' && !isWhatsappConnected) {
+                        initWhatsAppConnection('qr', true);
+                    }
+                }, 20000);
+            }
         } else if (obStep === 4) {
             document.getElementById('confirm-wa-status').textContent = isWhatsappConnected ? 'Terhubung ✓' : 'Belum (bisa nanti)';
 
@@ -170,20 +177,45 @@
     }
 
     // ── Mode switching helpers ──────────────────────────────────────────────
-    function normalizeOnboardingPhone(raw) {
+    let isWaInitInFlight = false;
+    let qrRetryTimeout = null;
+    let qrRefreshInterval = null;
+    let currentObPairingCode = '';
+
+    function stopOnboardingWaTimers() {
+        if (whatsappPollInterval) {
+            clearInterval(whatsappPollInterval);
+            whatsappPollInterval = null;
+        }
+        if (qrRetryTimeout) {
+            clearTimeout(qrRetryTimeout);
+            qrRetryTimeout = null;
+        }
+        if (qrRefreshInterval) {
+            clearInterval(qrRefreshInterval);
+            qrRefreshInterval = null;
+        }
+    }
+
+    function normalizeOnboardingPhone(raw, dialCode = '62') {
         let digits = String(raw || '').trim().replace(/\D/g, '');
         if (!digits) return '';
         if (digits.startsWith('00')) digits = digits.slice(2);
         if (digits.startsWith('0')) {
-            digits = '62' + digits.replace(/^0+/, '');
-        } else if (digits.startsWith('620')) {
-            digits = '62' + digits.slice(2).replace(/^0+/, '');
+            digits = dialCode + digits.replace(/^0+/, '');
+        } else if (digits.startsWith(dialCode) && digits.length >= dialCode.length + 7) {
+            if (digits.startsWith(dialCode + '0')) {
+                digits = dialCode + digits.slice(dialCode.length).replace(/^0+/, '');
+            }
+        } else {
+            digits = dialCode + digits;
         }
         return digits;
     }
 
     function switchToPairingMode() {
         waConnectionMode = 'pairing';
+        stopOnboardingWaTimers();
         // Hide QR container & mode buttons, show phone input
         const qrBox = document.getElementById('qr-display-container');
         const modeButtons = document.getElementById('wa-mode-buttons');
@@ -195,13 +227,13 @@
         if (pairingDiv) pairingDiv.classList.add('hidden');
         if (pairingArea) pairingArea.classList.remove('hidden');
         if (hintText) hintText.classList.add('hidden');
-        // Stop QR polling while in pairing mode
-        clearInterval(whatsappPollInterval);
-        whatsappPollInterval = null;
+        document.getElementById('wa-connection-status').innerHTML =
+            '<span class="w-2 h-2 rounded-full bg-amber-500"></span> <span class="text-amber-600">Masukkan Nomor WhatsApp</span>';
     }
 
     function switchToQrMode() {
         waConnectionMode = 'qr';
+        stopOnboardingWaTimers();
         // Show QR container & mode buttons, hide phone input
         const qrBox = document.getElementById('qr-display-container');
         const modeButtons = document.getElementById('wa-mode-buttons');
@@ -213,23 +245,47 @@
         if (pairingArea) pairingArea.classList.add('hidden');
         if (pairingDiv) pairingDiv.classList.add('hidden');
         if (hintText) hintText.classList.remove('hidden');
-        // Re-init QR
-        clearInterval(whatsappPollInterval);
+        // Re-init QR & start polling
         initWhatsAppConnection('qr');
         whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
+        qrRefreshInterval = setInterval(() => {
+            if (obStep === 1 && waConnectionMode === 'qr' && !isWhatsappConnected) {
+                initWhatsAppConnection('qr', true);
+            }
+        }, 20000);
     }
 
-    function requestPairingCode() {
+    async function copyOnboardingPairingCode() {
+        if (!currentObPairingCode) return;
+        const label = document.getElementById('ob-copy-pairing-text');
+        try {
+            await navigator.clipboard.writeText(currentObPairingCode);
+            if (label) {
+                label.textContent = 'Tersalin!';
+                setTimeout(() => { label.textContent = 'Salin Kode'; }, 2000);
+            }
+        } catch (e) {
+            console.error('Copy pairing code failed:', e);
+        }
+    }
+
+    async function requestPairingCode() {
         const phoneInput = document.getElementById('pairing-phone-input');
-        const phone = normalizeOnboardingPhone(phoneInput ? phoneInput.value : '');
+        const countrySelect = document.getElementById('onboarding-country-code');
+        const dialCode = countrySelect ? countrySelect.value : '62';
+        const phone = normalizeOnboardingPhone(phoneInput ? phoneInput.value : '', dialCode);
 
         if (!phone || phone.length < 8 || phone.length > 15) {
-            phoneInput.classList.add('border-red-400');
-            phoneInput.placeholder = 'Masukkan nomor yang valid!';
-            setTimeout(() => {
-                phoneInput.classList.remove('border-red-400');
-                phoneInput.placeholder = '628123456789';
-            }, 2000);
+            if (phoneInput) {
+                phoneInput.classList.add('border-red-400');
+                phoneInput.placeholder = 'Masukkan nomor valid!';
+                setTimeout(() => {
+                    phoneInput.classList.remove('border-red-400');
+                    phoneInput.placeholder = '81234567890';
+                }, 2000);
+            }
+            document.getElementById('wa-connection-status').innerHTML =
+                '<span class="w-2 h-2 rounded-full bg-red-500"></span> <span class="text-red-500">Nomor WhatsApp tidak valid (contoh: 81234567890).</span>';
             return;
         }
 
@@ -239,80 +295,99 @@
         document.getElementById('wa-connection-status').innerHTML =
             '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> <span class="text-amber-600">Meminta kode pairing...</span>';
 
-        fetch("{{ route('dashboard.onboarding.request-pairing') }}", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
-            body: JSON.stringify({ phone })
-        })
-        .then(r => r.json())
-        .then(data => {
+        try {
+            const resp = await fetch("{{ route('dashboard.onboarding.request-pairing') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
+                body: JSON.stringify({ phone })
+            });
+
+            let data = {};
+            const contentType = resp.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+                data = await resp.json();
+            }
+
             if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="key" class="w-3.5 h-3.5"></i> Minta Kode Pairing'; if (typeof lucide !== 'undefined') lucide.createIcons(); }
 
             if (data.connected) {
                 isWhatsappConnected = true;
                 if (data.id) whatsappDeviceId = data.id;
+                stopOnboardingWaTimers();
                 document.getElementById('wa-connection-status').innerHTML =
                     '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> <span class="text-emerald-600 font-bold">WhatsApp Terhubung!</span>';
-                clearInterval(whatsappPollInterval);
                 obUpdateUI();
                 setTimeout(() => { if (obStep === 1) obNavigate(1); }, 1500);
                 return;
             }
 
-            if (data.error || !(data.code || data.qrValue)) {
+            if (!resp.ok || data.error || !(data.code || data.qrValue)) {
+                const errMsg = resp.status === 419
+                    ? 'Sesi halaman kedaluwarsa. Muat ulang halaman lalu coba lagi.'
+                    : (data.error || 'Kode pairing gagal dibuat. Coba lagi.');
                 document.getElementById('wa-connection-status').innerHTML =
-                    '<span class="w-2 h-2 rounded-full bg-red-500"></span> <span class="text-red-500">' + (data.error || 'Kode pairing gagal dibuat. Coba lagi.') + '</span>';
+                    '<span class="w-2 h-2 rounded-full bg-red-500"></span> <span class="text-red-500">' + errMsg + '</span>';
                 return;
             }
 
-            // Show the pairing code
+            // Show the pairing code formatted cleanly (XXXX - XXXX)
+            const rawCode = String(data.code || data.qrValue).trim();
+            currentObPairingCode = rawCode;
+            const cleanCode = rawCode.replace(/[-\s]/g, '').toUpperCase();
+            const displayCode = cleanCode.length === 8 ? `${cleanCode.slice(0, 4)} - ${cleanCode.slice(4)}` : rawCode;
+
             const pairingArea = document.getElementById('pairing-input-area');
             const pairingDiv = document.getElementById('pairing-code-display');
             const pairingTxt = document.getElementById('pairing-code-text');
             if (pairingArea) pairingArea.classList.add('hidden');
-            if (pairingTxt) pairingTxt.textContent = data.code || data.qrValue;
+            if (pairingTxt) pairingTxt.textContent = displayCode;
             if (pairingDiv) pairingDiv.classList.remove('hidden');
             if (data.id) whatsappDeviceId = data.id;
 
             document.getElementById('wa-connection-status').innerHTML =
                 '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span class="text-emerald-600 font-bold">Kode diterima! Masukkan di WhatsApp.</span>';
 
-            // Start polling for connection after pairing code shown (without stacking intervals)
-            clearInterval(whatsappPollInterval);
-            whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
-        })
-        .catch(e => {
+            // Start polling for connection after pairing code shown
+            stopOnboardingWaTimers();
+            whatsappPollInterval = setInterval(checkWhatsAppStatus, 3000);
+        } catch (e) {
             if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="key" class="w-3.5 h-3.5"></i> Coba Lagi'; if (typeof lucide !== 'undefined') lucide.createIcons(); }
             console.error('Pairing code error:', e);
             document.getElementById('wa-connection-status').innerHTML =
                 '<span class="w-2 h-2 rounded-full bg-red-500"></span> <span class="text-red-500">Gagal meminta kode. Coba lagi.</span>';
-        });
+        }
     }
 
     // ── WhatsApp QR init ────────────────────────────────────────────────────
-    function initWhatsAppConnection(mode = 'qr') {
-        if (waConnectionMode !== 'qr') return;
+    function initWhatsAppConnection(mode = 'qr', silent = false) {
+        if (waConnectionMode !== 'qr' || isWaInitInFlight || isWhatsappConnected) return;
+        isWaInitInFlight = true;
+
         const spinner = document.getElementById('qr-loading-spinner');
         const qrImg = document.getElementById('qr-code-img');
         const pairingDiv = document.getElementById('pairing-code-display');
-        if (spinner) spinner.classList.remove('hidden');
-        if (qrImg) qrImg.classList.add('hidden');
+        if (!silent) {
+            if (spinner) spinner.classList.remove('hidden');
+            if (qrImg) qrImg.classList.add('hidden');
+        }
         if (pairingDiv) pairingDiv.classList.add('hidden');
 
         fetch("{{ route('dashboard.onboarding.init-whatsapp') }}", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-TOKEN": "{{ csrf_token() }}" },
             body: JSON.stringify({ mode: 'qr' })
         })
         .then(r => r.json())
         .then(data => {
+            isWaInitInFlight = false;
             if (data.id) whatsappDeviceId = data.id;
             if (waConnectionMode !== 'qr') return;
             const qrValue = data.qrValue || null;
             const qrType = data.qrType || 'pending';
 
-            if (qrType === 'connected') {
+            if (qrType === 'connected' && data.connected === true) {
                 isWhatsappConnected = true;
+                stopOnboardingWaTimers();
                 if (spinner) spinner.classList.add('hidden');
                 document.getElementById('wa-connection-status').innerHTML =
                     '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> <span class="text-emerald-600 font-bold">WhatsApp Terhubung!</span>';
@@ -323,30 +398,36 @@
                 if (spinner) spinner.classList.remove('hidden');
                 document.getElementById('wa-connection-status').innerHTML =
                     '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> <span class="text-amber-600">Menyiapkan QR...</span>';
-                setTimeout(() => { if (obStep === 1 && waConnectionMode === 'qr') initWhatsAppConnection('qr'); }, 3000);
+                if (qrRetryTimeout) clearTimeout(qrRetryTimeout);
+                qrRetryTimeout = setTimeout(() => { if (obStep === 1 && waConnectionMode === 'qr') initWhatsAppConnection('qr'); }, 3000);
                 return;
             }
             if (spinner) spinner.classList.add('hidden');
             if (qrImg) { qrImg.src = qrValue; qrImg.classList.remove('hidden'); }
+            document.getElementById('wa-connection-status').innerHTML =
+                '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> <span class="text-amber-600">Silakan scan QR Code</span>';
         })
-        .catch(e => { if (spinner) spinner.classList.add('hidden'); console.error(e); });
+        .catch(e => {
+            isWaInitInFlight = false;
+            if (spinner) spinner.classList.add('hidden');
+            console.error(e);
+        });
     }
 
     function checkWhatsAppStatus() {
-        if (!whatsappDeviceId) { initWhatsAppConnection('qr'); return; }
-        fetch(`{{ url('dashboard/onboarding/whatsapp-status') }}/${whatsappDeviceId}`)
+        if (!whatsappDeviceId || isWhatsappConnected) return;
+        fetch(`{{ url('dashboard/onboarding/whatsapp-status') }}/${whatsappDeviceId}`, {
+            headers: { 'Accept': 'application/json' }
+        })
         .then(r => r.json())
         .then(data => {
-            if (data.connected || data.status === 'connected') {
+            if (data.connected === true) {
                 isWhatsappConnected = true;
+                stopOnboardingWaTimers();
                 document.getElementById('wa-connection-status').innerHTML =
                     '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> <span class="text-emerald-600 font-bold">WhatsApp Terhubung!</span>';
-                clearInterval(whatsappPollInterval);
                 obUpdateUI();
                 setTimeout(() => { if (obStep === 1) obNavigate(1); }, 1500);
-            } else if (data.status === 'connecting') {
-                document.getElementById('wa-connection-status').innerHTML =
-                    '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> <span class="text-amber-600">Memindai...</span>';
             }
             if (typeof lucide !== 'undefined') lucide.createIcons();
         })
@@ -360,6 +441,11 @@
             obUpdateUI();
             initWhatsAppConnection('qr');
             whatsappPollInterval = setInterval(checkWhatsAppStatus, 4000);
+            qrRefreshInterval = setInterval(() => {
+                if (obStep === 1 && waConnectionMode === 'qr' && !isWhatsappConnected) {
+                    initWhatsAppConnection('qr', true);
+                }
+            }, 20000);
         }, 2700);
     });
 
@@ -380,17 +466,7 @@
             connections: @json($connections ?? []),
             modelCatalog: @json($modelCatalog ?? []),
 
-            providers: [
-                { id: 'google', name: 'Google AI Studio (Gemini)', logo: 'G', bg: 'bg-blue-50 border border-blue-100 text-blue-650', desc: 'Google Gemini via a managed cloud endpoint; no URL needed.' },
-                { id: 'openrouter', name: 'OpenRouter', logo: 'OR', bg: 'bg-indigo-50 border border-indigo-100 text-indigo-650', desc: 'Connect with OpenRouter using only your API key.' },
-                { id: 'openai', name: 'OpenAI', logo: 'AI', bg: 'bg-emerald-50 border border-emerald-100 text-emerald-650', desc: 'Official OpenAI models with a preconfigured endpoint.' },
-                { id: 'anthropic', name: 'Anthropic Claude', logo: 'A', bg: 'bg-amber-50 border border-amber-100 text-amber-650', desc: 'Claude access with automatic cloud endpoint assignment.' },
-                { id: 'groq', name: 'GroqCloud', logo: 'GQ', bg: 'bg-orange-50 border border-orange-100 text-orange-650', desc: 'GroqCloud models using high-performance LPU inference.' },
-                { id: 'grok', name: 'Grok (xAI)', logo: 'GX', bg: 'bg-purple-50 border border-purple-100 text-purple-650', desc: 'Grok from xAI with a managed API endpoint.' },
-                { id: 'deepseek', name: 'DeepSeek', logo: 'DS', bg: 'bg-cyan-50 border border-cyan-100 text-cyan-650', desc: 'Fast DeepSeek access without manual endpoint configuration.' },
-                { id: 'ollama', name: 'Ollama', logo: 'OL', bg: 'bg-yellow-50 border border-yellow-100 text-yellow-650', desc: 'Local Ollama endpoint; requires Base Endpoint URL.' },
-                { id: 'openai_compatible', name: 'Custom OpenAI Compatible', logo: 'CU', bg: 'bg-slate-50 border border-slate-200 text-slate-650', desc: 'Custom OpenAI-compatible endpoints such as LM Studio, LocalAI, or vLLM.' }
-            ],
+            providers: @json(array_values(config('ai.byok_providers'))),
 
             init() {
                 // Find active provider and set it as selected
@@ -572,7 +648,7 @@
             },
 
             isCloudProvider() {
-                return ['google', 'openrouter', 'openai', 'anthropic', 'groq', 'grok', 'deepseek'].includes(this.selectedProvider);
+                return ['google', 'openrouter'].includes(this.selectedProvider);
             }
         };
     }

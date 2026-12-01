@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AiTransaction;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -83,6 +84,11 @@ class BillingController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return view('dashboard.billing', compact('user', 'subscription', 'latestTransaction', 'transactions'));
+        $aiTransactions = AiTransaction::where('user_id', $user->id)
+            ->with('aiPlan')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('dashboard.billing', compact('user', 'subscription', 'latestTransaction', 'transactions', 'aiTransactions'));
     }
 }

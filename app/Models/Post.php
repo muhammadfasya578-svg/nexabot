@@ -38,7 +38,26 @@ class Post extends Model
     public function featuredImageUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->featured_image ? asset($this->featured_image) : asset('images/blog/default.jpg')
+            get: function () {
+                if (! $this->featured_image) {
+                    return asset('images/blog/default.jpg');
+                }
+
+                if (str_starts_with($this->featured_image, 'http://') || str_starts_with($this->featured_image, 'https://')) {
+                    return $this->featured_image;
+                }
+
+                if (file_exists(public_path($this->featured_image))) {
+                    return asset($this->featured_image);
+                }
+
+                $basename = basename($this->featured_image);
+                if (file_exists(public_path('img/blog/' . $basename))) {
+                    return asset('img/blog/' . $basename);
+                }
+
+                return asset('img/blog/' . $this->featured_image);
+            }
         );
     }
 }

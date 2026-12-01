@@ -21,13 +21,10 @@
 
             <!-- Brand -->
             <div>
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-                    <div
-                        style="display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%); box-shadow: 0 4px 14px rgba(22,163,74,0.28);">
-                        <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot AI"
-                            style="height:24px; width:auto; object-fit:contain; filter: brightness(0) invert(1);" />
-                    </div>
-                    <span style="font-size:17px; font-weight:700; color:#0f172a;">NexaBot AI</span>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot AI Logo"
+                        style="height:32px; width:auto; object-fit:contain;" />
+                    <span style="font-size:17px; font-weight:700; color:#0f172a; letter-spacing:-0.01em;">NexaBot <span style="color:#16a34a;">AI</span></span>
                 </div>
 
                 <span
@@ -188,8 +185,8 @@
                             <p
                                 style="margin:0 0 2px 0; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8;">
                                 Website</p>
-                            <a href="https://nexabot.click" target="_blank"
-                                style="font-size:13.5px; color:#64748b; text-decoration:none;">nexabot.click</a>
+                            <a href="https://nexabot.ti-project.site" target="_blank"
+                                style="font-size:13.5px; color:#64748b; text-decoration:none;">nexabot.ti-project.site</a>
                         </div>
                     </div>
 

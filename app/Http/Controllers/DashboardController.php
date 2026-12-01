@@ -445,12 +445,26 @@ class DashboardController extends Controller
             }
         }
 
+        // Connected already (only if WA-Engine genuinely reports connected)
+        if ($qrPayload['type'] === 'connected') {
+            $evolutionService->syncDeviceStatus($device);
+            return response()->json([
+                'id'           => $device->id,
+                'session_name' => $device->session_name,
+                'status'       => 'connected',
+                'connected'    => true,
+                'qrType'       => 'connected',
+                'qrValue'      => '',
+            ]);
+        }
+
         // If QR is still pending after all retries, tell the frontend to re-poll
-        if (empty($qrPayload['value']) && $qrPayload['type'] !== 'connected') {
+        if (empty($qrPayload['value'])) {
             return response()->json([
                 'id'           => $device->id,
                 'session_name' => $device->session_name,
                 'status'       => 'connecting',
+                'connected'    => false,
                 'qrType'       => 'pending',
                 'qrValue'      => null,
             ]);
@@ -459,7 +473,8 @@ class DashboardController extends Controller
         return response()->json([
             'id'           => $device->id,
             'session_name' => $device->session_name,
-            'status'       => $device->fresh()->status,
+            'status'       => 'connecting',
+            'connected'    => false,
             'qrType'       => $qrPayload['type'],
             'qrValue'      => $qrPayload['value'],
         ]);
@@ -524,13 +539,18 @@ class DashboardController extends Controller
 
         try {
             $code = $evolutionService->requestPairingCode($device->session_name, $phone);
+            if ($device->status !== 'connecting') {
+                $device->update(['status' => 'connecting']);
+            }
+
             return response()->json([
-                'id'    => $device->id,
-                'code'  => $code,
-                'phone' => $phone,
+                'success' => true,
+                'id'      => $device->id,
+                'code'    => $code,
+                'phone'   => $phone,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
     }
 
@@ -544,21 +564,20 @@ class DashboardController extends Controller
         $device = \App\Models\WhatsappDevice::where('user_id', $user->id)->findOrFail($id);
 
         $evolutionService = app(\App\Services\EvolutionApiService::class);
-        $result = $evolutionService->checkConnection($device->session_name);
+        $result = $evolutionService->syncDeviceStatus($device);
 
-        if ($result['connected']) {
-            $device->update([
-                'phone_number' => $result['phone'] ?? null,
-                'status' => 'connected',
-                'profile_name' => $result['profile_name'] ?? 'WhatsApp User',
-                'profile_picture' => $result['profile_picture'] ?? null,
-                'connected_at' => now(),
-                'last_seen' => now(),
+        if (!empty($result['connected'])) {
+            return response()->json([
+                'connected' => true,
+                'status'    => 'connected',
             ]);
-            return response()->json(['connected' => true, 'status' => 'connected']);
         }
 
-        return response()->json(['connected' => false, 'status' => $device->status]);
+        return response()->json([
+            'connected' => false,
+            'status'    => $device->fresh()->status,
+            'state'     => $result['state'] ?? 'connecting',
+        ]);
     }
 
     /**

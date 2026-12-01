@@ -22,7 +22,7 @@ export default defineConfig({
         strictPort: true,
         cors: true,
         hmr: {
-            host: process.env.VITE_HMR_HOST || '100.100.10.15', // Sesuai IP yang dibuka di browser
+            host: process.env.VITE_HMR_HOST || 'localhost', // Diambil dari .env VITE_HMR_HOST
             port: 5173,
             protocol: 'ws',
         },

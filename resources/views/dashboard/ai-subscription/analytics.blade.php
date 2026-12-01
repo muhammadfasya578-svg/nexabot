@@ -4,7 +4,7 @@
 @section('page_title', 'AI Usage Analytics')
 
 @section('content')
-<div class="px-6 py-6 max-w-7xl mx-auto space-y-8 overflow-y-auto h-[calc(100vh-5rem)]">
+<div class="px-6 py-6 max-w-7xl mx-auto space-y-8">
     
     {{-- Top navigation tabs for AI Sub --}}
     <div class="flex items-center gap-2 border-b border-slate-100 pb-px">
@@ -13,9 +13,6 @@
         </a>
         <a href="{{ route('dashboard.ai-subscription.analytics') }}" class="px-4 py-2 border-b-2 border-purple-600 text-purple-600 font-bold text-sm transition">
             Usage Analytics
-        </a>
-        <a href="{{ route('dashboard.ai-subscription.billing') }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm transition font-semibold">
-            Billing History
         </a>
     </div>
 
@@ -64,7 +61,7 @@
             </div>
             <div class="mt-4">
                 <h3 class="text-xl font-extrabold text-slate-900 truncate">
-                    {{ $modelBreakdown->first()?->model_used ?? 'Gemma-4 / Qwen' }}
+                    {{ $modelBreakdown->first()?->model_used ?? ($activeModelName ?? 'Belum ada') }}
                 </h3>
                 <p class="text-[11px] text-slate-400 mt-1">Model AI paling sering digunakan.</p>
             </div>

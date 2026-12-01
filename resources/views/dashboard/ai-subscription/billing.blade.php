@@ -4,7 +4,7 @@
 @section('page_title', 'AI Billing & Invoice')
 
 @section('content')
-<div class="px-6 py-6 max-w-7xl mx-auto space-y-8 overflow-y-auto h-[calc(100vh-5rem)]">
+<div class="px-6 py-6 max-w-7xl mx-auto space-y-8">
     
     {{-- Top navigation tabs for AI Sub --}}
     <div class="flex items-center gap-2 border-b border-slate-100 pb-px">

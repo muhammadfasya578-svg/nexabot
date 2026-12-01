@@ -99,9 +99,10 @@ class AISetting extends Model
                 }
             } else {
                 // nexabot_ai_server or ai_nexa
-                $localUrl = $this->attributes['local_server_url'] ?: 'https://100.100.10.15:11434';
+                $defaultLocalUrl = (string) config('ai.local_server.default_url');
+                $localUrl = $this->attributes['local_server_url'] ?: $defaultLocalUrl;
                 if (str_contains($localUrl, 'localhost')) {
-                    $localUrl = 'https://100.100.10.15:11434';
+                    $localUrl = $defaultLocalUrl;
                 }
                 if (!str_contains($localUrl, '/v1') && !str_contains($localUrl, '/api')) {
                     $localUrl = rtrim($localUrl, '/') . '/v1';

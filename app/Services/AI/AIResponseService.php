@@ -51,18 +51,34 @@ class AIResponseService
             throw new \Exception('AI is not enabled for this user');
         }
 
-        if (in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true) && !$user->canAccessAIServer()) {
-            throw new \Exception('Masa trial AI Lokal Anda telah berakhir. Silakan upgrade paket Anda ke paket yang mendukung AI.');
+        $isNexaEngine = in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router', 'ai_server_saya'], true);
+
+        if ($isNexaEngine && !$user->canAccessAIServer()) {
+            throw new \Exception('Anda memerlukan AI Subscription aktif untuk menggunakan Nexa AI. Silakan berlangganan atau gunakan Cloud AI (BYOK).');
         }
 
         $fallbackMessage = $aiSetting->fallback_message ?: 'Maaf, saat ini saya tidak dapat menjawab pertanyaan tersebut. Silakan hubungi admin.';
 
-        $connection = $aiSetting->activeConnection;
-
-        // Check daily limit
-        if ($aiSetting->isDailyLimitReached()) {
-            throw new \Exception('Daily AI limit reached. Limit: ' . $aiSetting->getDailyLimit());
+        if ($isNexaEngine) {
+            $aiSubService = app(\App\Services\AiSubscriptionService::class);
+            if ($quotaError = $aiSubService->isNexaAiQuotaExceeded($user, false)) {
+                throw new \Exception($quotaError);
+            }
+            if (!empty($imageUrl) && ($visionQuotaError = $aiSubService->isNexaAiQuotaExceeded($user, true))) {
+                return [
+                    'status'           => 'fallback',
+                    'response'         => $fallbackMessage,
+                    'tokens_used'      => 0,
+                    'response_time_ms' => round((microtime(true) - $startTime) * 1000),
+                    'error'            => $visionQuotaError,
+                ];
+            }
+            if ($aiSetting->isDailyLimitReached()) {
+                throw new \Exception('Daily AI limit reached. Limit: ' . $aiSetting->getDailyLimit());
+            }
         }
+
+        $connection = $aiSetting->activeConnection;
 
         // Check monthly token quota limit for legacy grandfathered packages (pro-ai, business-ai)
         $entitlementService = app(\App\Services\EntitlementService::class);
@@ -227,6 +243,18 @@ class AIResponseService
                         }
                     }
                 }
+            }
+
+            // Local AI / 9router engine must use 100% its own API without falling back to external/platform providers
+            if ((!$response || $connectionFailure) && $isLocalAIEngine) {
+                $responseTime = round((microtime(true) - $startTime) * 1000);
+                return [
+                    'status'           => 'fallback',
+                    'response'         => $fallbackMessage,
+                    'tokens_used'      => 0,
+                    'response_time_ms' => $responseTime,
+                    'error'            => 'Local AI engine request failed; external fallback providers skipped',
+                ];
             }
 
             // Custom Premium AI Fallback
@@ -434,7 +462,9 @@ class AIResponseService
                 $response['output_tokens'],
                 $responseTime,
                 'success',
-                $requestType
+                $requestType,
+                null,
+                !empty($imageUrl)
             );
 
             // Store in AI conversation history
@@ -723,11 +753,20 @@ class AIResponseService
             ];
         }
 
-        if (in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true) && !$user->canAccessAIServer()) {
+        if (in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router', 'ai_server_saya'], true) && !$user->canAccessAIServer()) {
             return [
                 'status' => 'error',
-                'message' => 'Masa trial AI Lokal Anda telah berakhir. Silakan upgrade paket Anda ke paket yang mendukung AI.',
+                'message' => 'Anda memerlukan AI Subscription aktif untuk menggunakan Nexa AI. Silakan berlangganan atau gunakan Cloud AI (BYOK).',
             ];
+        }
+
+        if (in_array($aiSetting->getEffectiveAiEngine(), ['nexabot_ai_server', 'ai_nexa', 'ai_9router', 'ai_server_saya'], true)) {
+            if ($quotaError = app(\App\Services\AiSubscriptionService::class)->isNexaAiQuotaExceeded($user)) {
+                return [
+                    'status' => 'error',
+                    'message' => $quotaError,
+                ];
+            }
         }
 
         $connection = $aiSetting->activeConnection;
@@ -890,6 +929,17 @@ class AIResponseService
                 'input_text' => $testMessage,
                 'response_text' => $response['content'],
             ]);
+
+            if (!$user->isUsingByokEngine()) {
+                $usedModel = $aiSetting->local_server_model ?: ($response['model'] ?? 'Nexa AI');
+                app(\App\Services\AiSubscriptionService::class)->recordUsage(
+                    $user,
+                    'text',
+                    'test_chat',
+                    $usedModel,
+                    (int) ($response['total_tokens'] ?? 0)
+                );
+            }
 
             $rawBeforeClean = $response['content'];
             $cleanedContent = self::cleanResponseContent($response['content']);
@@ -1262,9 +1312,10 @@ class AIResponseService
         int $responseTime,
         string $status,
         string $requestType = 'auto_reply',
-        ?string $errorMessage = null
+        ?string $errorMessage = null,
+        bool $isVision = false
     ): AIUsageLog {
-        return AIUsageLog::create([
+        $log = AIUsageLog::create([
             'user_id' => $user->id,
             'device_id' => $conversation->device_id,
             'conversation_id' => $conversation->id,
@@ -1278,6 +1329,20 @@ class AIResponseService
             'input_text' => $inputText,
             'response_text' => $responseText,
         ]);
+
+        if ($status === 'success' && !$user->isUsingByokEngine()) {
+            $usedModel = $user->aiSetting?->local_server_model ?: 'Nexa AI';
+            $usageType = ($isVision || $requestType === 'vision') ? 'vision' : 'text';
+            app(\App\Services\AiSubscriptionService::class)->recordUsage(
+                $user,
+                $usageType,
+                $requestType,
+                $usedModel,
+                $inputTokens + $outputTokens
+            );
+        }
+
+        return $log;
     }
 
     /**
@@ -1423,14 +1488,29 @@ class AIResponseService
             }
         }
 
+        $aiSubService = app(\App\Services\AiSubscriptionService::class);
+        $aiSubStats = $aiSubService->getUsageStats($user);
+        $isByok = $user->isUsingByokEngine();
+        $quotaError = $isByok ? null : $aiSubService->isNexaAiQuotaExceeded($user);
+
         return [
             'is_enabled' => $aiSetting->is_enabled,
+            'is_byok' => $isByok,
+            'ai_plan_name' => $aiSubStats['plan']?->name,
             'today_replies' => $aiSetting->getTodayRequestCount(),
             'monthly_replies' => $aiSetting->getMonthlyReplyCount(),
-            'daily_limit' => $aiSetting->getDailyLimit(),
+            'daily_limit' => $isByok ? 999999 : $aiSetting->getDailyLimit(),
             'remaining_daily' => $aiSetting->getRemainingDailyRequests(),
             'average_response_time' => $aiSetting->getAverageResponseTime(),
             'tokens_used_today' => $aiSetting->getTodayTokenUsage(),
+            'nexa_text_usage' => $aiSubStats['text_usage'] ?? 0,
+            'nexa_text_limit' => $aiSubStats['text_limit'] ?? 0,
+            'nexa_vision_usage' => $aiSubStats['vision_usage'] ?? 0,
+            'nexa_vision_limit' => $aiSubStats['vision_limit'] ?? 0,
+            'nexa_token_usage' => $aiSubStats['token_usage'] ?? 0,
+            'nexa_token_limit' => $aiSubStats['token_limit'] ?? 0,
+            'nexa_quota_exceeded' => $quotaError !== null,
+            'nexa_quota_message' => $quotaError,
             'rate_limit' => $rateLimit,
         ];
     }

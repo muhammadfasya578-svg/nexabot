@@ -109,9 +109,11 @@
 </head>
 
 <body class="relative min-h-screen grid-overlay">
-    <div class="glow-spot left-[-12%] top-[-12%] h-[560px] w-[560px]"></div>
-    <div class="glow-spot right-[-16%] top-[24%] h-[680px] w-[680px]"></div>
-    <div class="glow-spot bottom-[-16%] left-[18%] h-[560px] w-[560px]"></div>
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div class="glow-spot left-[-12%] top-[-12%] h-[560px] w-[560px]"></div>
+        <div class="glow-spot right-[-16%] top-[24%] h-[680px] w-[680px]"></div>
+        <div class="glow-spot bottom-[-16%] left-[18%] h-[560px] w-[560px]"></div>
+    </div>
 
     <header class="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-xl">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -358,16 +360,13 @@
         </section>
     </main>
 
-    <footer class="mt-16 border-t border-slate-200/70 bg-white/85 backdrop-blur-xl">
+    <footer class="relative z-10 mt-16 border-t border-slate-200/70 bg-white">
         <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-[1.25fr_0.9fr_0.9fr_1fr]">
             <div>
-                <a href="/" class="inline-flex items-center gap-3">
-                    <span
-                        class="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#16a34a] shadow-[0_10px_30px_rgba(22,163,74,0.18)]">
-                        <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot AI"
-                            class="h-6 w-auto brightness-0 invert" />
-                    </span>
-                    <span class="font-poppins text-lg font-bold text-slate-900">NexaBot AI</span>
+                <a href="/" class="inline-flex items-center gap-2">
+                    <img src="{{ asset('landing_page/image/logo/logo.png') }}" alt="NexaBot AI Logo"
+                        class="h-8 w-auto object-contain" />
+                    <span class="font-poppins text-lg font-bold text-slate-900">NexaBot <span class="text-[#16a34a]">AI</span></span>
                 </a>
                 <p class="mt-4 max-w-sm text-sm leading-7 text-slate-600">
                     Platform AI WhatsApp Automation untuk mengelola chatbot, CRM, follow up, broadcast, analytics, dan

@@ -13,6 +13,14 @@
         this.clientNameToSuspend = client.company_name;
         this.suspendActionUrl = '{{ url('admin/clients') }}/' + client.id + '/suspend';
         this.showSuspendModal = true;
+    },
+    showDeleteModal: false,
+    deleteActionUrl: '',
+    clientNameToDelete: '',
+    confirmDelete(actionUrl, name) {
+        this.clientNameToDelete = name;
+        this.deleteActionUrl = actionUrl;
+        this.showDeleteModal = true;
     }
 }">
 
@@ -58,7 +66,7 @@
 
     {{-- Advanced Filter & Search Box --}}
     <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-        <form action="{{ route('admin.clients') }}" method="GET" class="space-y-4">
+        <form id="client-filter-form" action="{{ route('admin.clients') }}" method="GET" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {{-- Search --}}
                 <div class="relative md:col-span-2">
@@ -116,8 +124,9 @@
                 </div>
 
                 <div class="flex gap-2">
-                    <button type="submit" class="flex-1 inline-flex items-center justify-center px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl text-xs font-bold transition cursor-pointer">
-                        Filter
+                    <button type="submit" style="background-color: #1e293b; color: #ffffff;" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 hover:opacity-90 rounded-2xl text-xs font-bold transition cursor-pointer border-0">
+                        <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                        <span>Filter</span>
                     </button>
                     <a href="{{ route('admin.clients') }}" class="inline-flex items-center justify-center p-2.5 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition" title="Reset Filters">
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -128,125 +137,126 @@
     </div>
 
     {{-- DataTable Panel --}}
-    <div class="overflow-hidden rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm">
-        <table class="w-full min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-            <thead class="bg-slate-50/50 dark:bg-slate-900/50 text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-extrabold">
+    <div id="clients-table-wrapper">
+    <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+        <table class="w-full divide-y divide-slate-100 dark:divide-slate-800 text-xs text-left border-collapse">
+            <thead class="bg-slate-50/70 dark:bg-slate-900/50 text-left text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-400 font-extrabold">
                 <tr>
-                    <th class="px-6 py-4">Logo</th>
-                    <th class="px-6 py-4">Perusahaan</th>
-                    <th class="px-6 py-4">Owner</th>
-                    <th class="px-6 py-4">Kontak</th>
-                    <th class="px-6 py-4">Paket</th>
-                    <th class="px-6 py-4">Status</th>
-                    <th class="px-6 py-4">Tanggal Daftar</th>
-                    <th class="px-6 py-4 text-right">Aksi</th>
+                    <th class="pl-5 pr-3 py-3.5 whitespace-nowrap">Logo</th>
+                    <th class="px-3 py-3.5 whitespace-nowrap">Perusahaan</th>
+                    <th class="px-3 py-3.5 whitespace-nowrap">Owner</th>
+                    <th class="px-3 py-3.5 whitespace-nowrap">Kontak</th>
+                    <th class="px-3 py-3.5 whitespace-nowrap">Paket</th>
+                    <th class="px-3 py-3.5 whitespace-nowrap">Status</th>
+                    <th class="px-3 py-3.5 whitespace-nowrap">Tanggal Daftar</th>
+                    <th class="pl-3 pr-5 py-3.5 text-right whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 @forelse ($clients as $client)
                     <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-850/30 transition">
                         {{-- Logo --}}
-                        <td class="px-6 py-4">
+                        <td class="pl-5 pr-3 py-3.5 align-middle whitespace-nowrap">
                             @if($client->company_logo)
-                                <img src="{{ asset('storage/' . $client->company_logo) }}" alt="Logo" class="w-10 h-10 rounded-xl object-contain border border-slate-100 dark:border-slate-800">
+                                <img src="{{ asset('storage/' . $client->company_logo) }}" alt="Logo" class="w-9 h-9 rounded-xl object-contain border border-slate-100 dark:border-slate-800">
                             @else
-                                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 text-xs font-bold uppercase">
+                                <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 text-xs font-bold uppercase">
                                     {{ substr($client->company_name, 0, 2) }}
                                 </div>
                             @endif
                         </td>
 
                         {{-- Company --}}
-                        <td class="px-6 py-4">
-                            <div class="font-extrabold text-slate-800 dark:text-slate-200">{{ $client->company_name }}</div>
-                            <div class="text-[10px] text-slate-400 dark:text-slate-500 font-semibold mt-0.5">{{ $client->industry ?? 'Other Industry' }}</div>
+                        <td class="px-3 py-3.5 align-middle max-w-[160px]">
+                            <div class="font-extrabold text-slate-800 dark:text-slate-200 truncate" title="{{ $client->company_name }}">{{ $client->company_name }}</div>
+                            <div class="text-[10px] text-slate-400 dark:text-slate-500 font-semibold mt-0.5 truncate">{{ $client->industry ?? 'Other Industry' }}</div>
                         </td>
 
                         {{-- Owner --}}
-                        <td class="px-6 py-4 text-slate-700 dark:text-slate-300 font-semibold">{{ $client->owner_name }}</td>
+                        <td class="px-3 py-3.5 align-middle text-slate-700 dark:text-slate-300 font-semibold max-w-[120px] truncate" title="{{ $client->owner_name }}">{{ $client->owner_name }}</td>
 
                         {{-- Contact --}}
-                        <td class="px-6 py-4">
-                            <div class="text-xs font-semibold text-slate-850 dark:text-slate-200">{{ $client->email }}</div>
-                            <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">{{ $client->phone }}</div>
+                        <td class="px-3 py-3.5 align-middle max-w-[180px]">
+                            <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate" title="{{ $client->email }}">{{ $client->email }}</div>
+                            <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums truncate">{{ $client->phone }}</div>
                         </td>
 
                         {{-- Package --}}
-                        <td class="px-6 py-4">
+                        <td class="px-3 py-3.5 align-middle whitespace-nowrap">
                             @if($client->subscription && $client->subscription->package)
-                                <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-450 text-[10px] font-extrabold rounded-lg uppercase">
+                                <span class="inline-flex px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold rounded-lg uppercase whitespace-nowrap">
                                     {{ $client->subscription->package->name }}
                                 </span>
                             @else
-                                <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-extrabold rounded-lg">
+                                <span class="inline-flex px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-extrabold rounded-lg whitespace-nowrap">
                                     NONE
                                 </span>
                             @endif
                         </td>
 
                         {{-- Status --}}
-                        <td class="px-6 py-4">
+                        <td class="px-3 py-3.5 align-middle whitespace-nowrap">
                             @php
                                 $statusColors = [
-                                    'active' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450',
+                                    'active' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
                                     'inactive' => 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400',
-                                    'trial' => 'bg-blue-500/10 text-blue-600 dark:text-blue-450',
-                                    'suspended' => 'bg-rose-500/10 text-rose-600 dark:text-rose-450',
-                                    'expired' => 'bg-amber-500/10 text-amber-600 dark:text-amber-450',
+                                    'trial' => 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+                                    'suspended' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                                    'expired' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
                                 ];
                             @endphp
-                            <span class="px-2.5 py-1 text-[10px] font-extrabold rounded-full tracking-wider uppercase {{ $statusColors[$client->status] ?? $statusColors['trial'] }}">
+                            <span class="inline-flex px-2.5 py-1 text-[10px] font-extrabold rounded-full tracking-wider uppercase whitespace-nowrap {{ $statusColors[$client->status] ?? $statusColors['trial'] }}">
                                 {{ $client->status }}
                             </span>
                         </td>
 
                         {{-- Date --}}
-                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400 text-xs font-semibold">{{ $client->created_at->format('Y-m-d') }}</td>
+                        <td class="px-3 py-3.5 align-middle text-slate-500 dark:text-slate-400 text-xs font-semibold tabular-nums whitespace-nowrap">{{ $client->created_at->format('Y-m-d') }}</td>
 
                         {{-- Action Buttons --}}
-                        <td class="px-6 py-4 text-right space-x-1.5 whitespace-nowrap">
-                            <a href="{{ route('admin.clients.show', $client) }}" class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
-                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                <span>Detail</span>
-                            </a>
-                            
-                            @can('client.edit')
-                                <a href="{{ route('admin.clients.edit', $client) }}" class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
-                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
-                                    <span>Edit</span>
+                        <td class="pl-3 pr-5 py-3.5 align-middle text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <a href="{{ route('admin.clients.show', $client) }}" title="Detail Client" class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span>Detail</span>
                                 </a>
-                            @endcan
+                                
+                                @can('client.edit')
+                                    <a href="{{ route('admin.clients.edit', $client) }}" title="Edit Client" class="inline-flex items-center justify-center p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+                                        <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                @endcan
 
-                            @can('client.suspend')
-                                @if($client->status !== 'suspended')
-                                    <button @click="confirmSuspend({{ json_encode($client) }})" class="inline-flex items-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 px-3 py-1.5 text-xs font-bold text-rose-650 dark:text-rose-455 transition cursor-pointer">
-                                        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                                        <span>Suspend</span>
-                                    </button>
-                                @endif
-                            @endcan
-
-                            @can('client.activate')
-                                @if($client->status === 'suspended')
-                                    <form action="{{ route('admin.clients.activate', $client) }}" method="POST" class="inline-block">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-650 dark:text-emerald-455 transition cursor-pointer">
-                                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                                            <span>Aktifkan</span>
+                                @can('client.suspend')
+                                    @if($client->status !== 'suspended')
+                                        <button type="button" @click="confirmSuspend({{ json_encode($client) }})" title="Suspend Client" class="inline-flex items-center justify-center p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition cursor-pointer">
+                                            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
                                         </button>
-                                    </form>
-                                @endif
-                            @endcan
+                                    @endif
+                                @endcan
 
-                            @can('client.delete')
-                                <form action="{{ route('admin.clients.destroy', $client) }}" method="POST" class="inline-block" onsubmit="return confirm('Yakin ingin menghapus client {{ $client->company_name }}? Aksi ini akan menonaktifkan akun secara soft delete.');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="inline-flex items-center justify-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-rose-600 transition cursor-pointer">
+                                @can('client.activate')
+                                    @if($client->status === 'suspended')
+                                        <form action="{{ route('admin.clients.activate', $client) }}" method="POST" class="inline-block">
+                                            @csrf
+                                            <button type="submit" title="Aktifkan Client" class="inline-flex items-center justify-center p-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 transition cursor-pointer">
+                                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endcan
+
+                                @can('client.delete')
+                                    <button type="button"
+                                            @click="confirmDelete('{{ route('admin.clients.destroy', $client) }}', {{ Js::from($client->company_name) }})"
+                                            title="Hapus Client"
+                                            class="inline-flex items-center justify-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer border-0">
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     </button>
-                                </form>
-                            @endcan
+                                @endcan
+                            </div>
+                        </td>
                         </td>
                     </tr>
                 @empty
@@ -256,21 +266,23 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     {{-- Pagination --}}
     <div class="mt-6">
         {{ $clients->links() }}
     </div>
+    </div>
 
     {{-- Import Modal --}}
     <div x-show="showImportModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-        <div x-show="showImportModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showImportModal = false"></div>
+        <div x-show="showImportModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/50" @click="showImportModal = false"></div>
         
         <div x-show="showImportModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="w-full max-w-md transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all z-50">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Import Client dari CSV</h3>
-                <button @click="showImportModal = false" class="text-slate-400 hover:text-slate-650 dark:hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <h3 style="font-size: 0.875rem; line-height: 1.25rem;" class="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider m-0">Import Client dari CSV</h3>
+                <button type="button" @click="showImportModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 border-0 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             
             <form action="{{ route('admin.clients.import') }}" method="POST" enctype="multipart/form-data">
@@ -295,12 +307,12 @@
 
     {{-- Suspend Modal --}}
     <div x-show="showSuspendModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-        <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showSuspendModal = false"></div>
+        <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/50" @click="showSuspendModal = false"></div>
         
         <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="w-full max-w-md transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all z-50">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Tangguhkan (Suspend) Client</h3>
-                <button @click="showSuspendModal = false" class="text-slate-400 hover:text-slate-650 dark:hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <h3 style="font-size: 0.875rem; line-height: 1.25rem;" class="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider m-0">Tangguhkan (Suspend) Client</h3>
+                <button type="button" @click="showSuspendModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 border-0 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             
             <form :action="suspendActionUrl" method="POST">
@@ -317,11 +329,126 @@
 
                 <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
                     <button type="button" @click="showSuspendModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition">Tangguhkan Akun</button>
+                    <button type="submit" style="background-color: #e11d48; color: #ffffff;" class="px-5 py-2.5 hover:opacity-90 rounded-xl text-xs font-bold transition border-0 cursor-pointer">Tangguhkan Akun</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Delete Confirmation Modal --}}
+    <div x-show="showDeleteModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div x-show="showDeleteModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/50" @click="showDeleteModal = false"></div>
+
+        <div x-show="showDeleteModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="w-full max-w-md transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all z-50">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    </div>
+                    <h3 style="font-size: 0.875rem; line-height: 1.25rem;" class="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider m-0">Hapus Akun Client</h3>
+                </div>
+                <button type="button" @click="showDeleteModal = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-200 transition border-0 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form :action="deleteActionUrl" method="POST">
+                @csrf
+                @method('DELETE')
+                <div class="p-6 space-y-4">
+                    <p style="font-size: 0.8125rem; line-height: 1.5;" class="text-slate-600 dark:text-slate-300 m-0">
+                        Apakah Anda yakin ingin menghapus akun client <strong class="text-slate-900 dark:text-white font-bold" x-text="clientNameToDelete"></strong>?
+                    </p>
+                    <div class="rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/40 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 font-semibold leading-relaxed">
+                        Aksi ini akan menonaktifkan akun secara soft delete dan mencabut akses workspace client tersebut.
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50/70 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                    <button type="button" @click="showDeleteModal = false" style="border: 1px solid #e2e8f0; background-color: #ffffff;" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer">Batal</button>
+                    <button type="submit" style="background-color: #e11d48; color: #ffffff;" class="px-5 py-2.5 hover:opacity-90 rounded-xl text-xs font-bold transition border-0 cursor-pointer">Ya, Hapus Client</button>
                 </div>
             </form>
         </div>
     </div>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('client-filter-form');
+    const wrapper = document.getElementById('clients-table-wrapper');
+    if (!form || !wrapper) return;
+
+    let debounceTimer = null;
+    let currentAbort = null;
+
+    function applyFilters(targetUrl = null) {
+        let url;
+        if (targetUrl) {
+            url = targetUrl;
+        } else {
+            const params = new URLSearchParams(new FormData(form));
+            for (const [key, val] of [...params.entries()]) {
+                if (!val) params.delete(key);
+            }
+            const qs = params.toString();
+            url = form.action + (qs ? '?' + qs : '');
+        }
+
+        if (currentAbort) currentAbort.abort();
+        currentAbort = new AbortController();
+
+        wrapper.style.opacity = '0.6';
+        fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            signal: currentAbort.signal
+        })
+        .then(res => res.text())
+        .then(html => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newWrapper = doc.getElementById('clients-table-wrapper');
+            if (newWrapper) {
+                wrapper.innerHTML = newWrapper.innerHTML;
+                window.history.replaceState({}, '', url);
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        })
+        .catch(err => {
+            if (err.name !== 'AbortError') {
+                form.submit();
+            }
+        })
+        .finally(() => {
+            wrapper.style.opacity = '1';
+        });
+    }
+
+    const searchInput = form.querySelector('input[name="search"]');
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => applyFilters(), 350);
+        });
+    }
+
+    form.querySelectorAll('select, input[type="date"]').forEach(el => {
+        el.addEventListener('change', () => applyFilters());
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        applyFilters();
+    });
+
+    wrapper.addEventListener('click', function (e) {
+        const link = e.target.closest('nav a, .pagination a');
+        if (link && link.href) {
+            e.preventDefault();
+            applyFilters(link.href);
+        }
+    });
+});
+</script>
 @endsection

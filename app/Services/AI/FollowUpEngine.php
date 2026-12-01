@@ -150,6 +150,18 @@ class FollowUpEngine
             // Local AI server has no cloud rate limits — never apply circuit breaker to it.
             $isLocalAIEngine = in_array(($aiSetting?->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
 
+            if ($isLocalAIEngine) {
+                $quotaError = app(\App\Services\AiSubscriptionService::class)->isNexaAiQuotaExceeded($user);
+                if ($quotaError) {
+                    Log::warning('FollowUpEngine: Nexa AI quota exceeded', [
+                        'user_id' => $user->id,
+                        'campaign_id' => $campaign->id,
+                        'error' => $quotaError,
+                    ]);
+                    return "Halo Kak {$customerName}, kami ingin bertanya apakah ada yang bisa kami bantu lagi mengenai penawaran sebelumnya? 😊";
+                }
+            }
+
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
                 $cbActive = !$isLocalAIEngine && \Illuminate\Support\Facades\Cache::has($cbKey);
@@ -309,6 +321,33 @@ class FollowUpEngine
                 }
             }
 
+            if ($isLocalAIEngine && $response) {
+                $totalTokens = (int) ($response['total_tokens'] ?? (($response['input_tokens'] ?? 0) + ($response['output_tokens'] ?? 0)));
+                $usedModel = $aiSetting?->local_server_model ?: ($response['model'] ?? 'Nexa AI');
+
+                \App\Models\AIUsageLog::create([
+                    'user_id' => $user->id,
+                    'device_id' => null,
+                    'conversation_id' => isset($conversation) ? $conversation->id : null,
+                    'request_type' => 'follow_up_ai',
+                    'input_tokens' => (int) ($response['input_tokens'] ?? 0),
+                    'output_tokens' => (int) ($response['output_tokens'] ?? 0),
+                    'total_tokens' => $totalTokens,
+                    'response_time_ms' => 0,
+                    'status' => 'success',
+                    'input_text' => mb_substr($userMessage, 0, 500),
+                    'response_text' => mb_substr((string) ($response['content'] ?? ''), 0, 500),
+                ]);
+
+                app(\App\Services\AiSubscriptionService::class)->recordUsage(
+                    $user,
+                    'text',
+                    'follow_up_ai',
+                    $usedModel,
+                    $totalTokens
+                );
+            }
+
             $cleaned = trim(\App\Services\AI\AIResponseService::cleanResponseContent($response['content'] ?? ''));
             $cleaned = preg_replace('/^#{1,6}\s*/m', '', $cleaned);
             $cleaned = preg_replace('/\n{3,}/', "\n\n", trim($cleaned, " \t\n\r\0\x0B\"'"));
@@ -382,6 +421,17 @@ class FollowUpEngine
 
             // Local AI server has no cloud rate limits — never apply circuit breaker to it.
             $isLocalAIEngine = in_array(($aiSetting?->ai_engine ?? 'byok'), ['nexabot_ai_server', 'ai_nexa', 'ai_server_saya', 'ai_9router'], true);
+
+            if ($isLocalAIEngine) {
+                $quotaError = app(\App\Services\AiSubscriptionService::class)->isNexaAiQuotaExceeded($user);
+                if ($quotaError) {
+                    Log::warning('FollowUpEngine Preview: Nexa AI quota exceeded', [
+                        'user_id' => $user->id,
+                        'error' => $quotaError,
+                    ]);
+                    return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
+                }
+            }
 
             if ($connection) {
                 $cbKey = "user_ai_rate_limit_cb:{$user->id}:{$connection->provider}";
@@ -494,6 +544,33 @@ class FollowUpEngine
                     Log::error('FollowUpEngine Preview: Platform Gemini fallback threw exception', ['error' => $geminiEx->getMessage()]);
                     return "Halo Kak Budi, kemarin sempat menanyakan Paket Pro NexaBot. Apakah ada yang ingin ditanyakan lagi tentang fiturnya? Kami siap membantu! 😊";
                 }
+            }
+
+            if ($isLocalAIEngine && $response) {
+                $totalTokens = (int) ($response['total_tokens'] ?? (($response['input_tokens'] ?? 0) + ($response['output_tokens'] ?? 0)));
+                $usedModel = $aiSetting?->local_server_model ?: ($response['model'] ?? 'Nexa AI');
+
+                \App\Models\AIUsageLog::create([
+                    'user_id' => $user->id,
+                    'device_id' => null,
+                    'conversation_id' => isset($conversation) ? $conversation->id : null,
+                    'request_type' => 'follow_up_ai',
+                    'input_tokens' => (int) ($response['input_tokens'] ?? 0),
+                    'output_tokens' => (int) ($response['output_tokens'] ?? 0),
+                    'total_tokens' => $totalTokens,
+                    'response_time_ms' => 0,
+                    'status' => 'success',
+                    'input_text' => mb_substr($userMessage, 0, 500),
+                    'response_text' => mb_substr((string) ($response['content'] ?? ''), 0, 500),
+                ]);
+
+                app(\App\Services\AiSubscriptionService::class)->recordUsage(
+                    $user,
+                    'text',
+                    'follow_up_ai',
+                    $usedModel,
+                    $totalTokens
+                );
             }
 
             $cleaned = trim(\App\Services\AI\AIResponseService::cleanResponseContent($response['content'] ?? ''));

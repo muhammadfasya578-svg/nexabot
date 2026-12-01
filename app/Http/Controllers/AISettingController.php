@@ -1018,7 +1018,8 @@ class AISettingController extends Controller
             $apiKey = (string) config('ai.ninerouter.api_key');
         } else {
             // For ai_nexa, use local Ollama host endpoint
-            $url = ($url && !str_contains($url, 'localhost')) ? $url : 'http://100.100.10.10:11434';
+            $defaultLocalUrl = (string) config('ai.local_server.default_url');
+            $url = ($url && !str_contains($url, 'localhost')) ? $url : $defaultLocalUrl;
         }
 
         $serverService = app(\App\Services\AI\AiServerService::class);
@@ -1093,7 +1094,7 @@ class AISettingController extends Controller
                     $aiSetting->local_server_model = $modelInput;
                 }
             } elseif ($engine === 'ai_nexa' || $engine === 'nexabot_ai_server') {
-                $aiSetting->local_server_url = $request->input('local_server_url') ?: 'http://100.100.10.10:11434';
+                $aiSetting->local_server_url = $request->input('local_server_url') ?: (string) config('ai.local_server.default_url');
                 $aiSetting->local_server_key = $request->input('local_server_key');
                 $aiSetting->local_server_model = $request->input('local_server_model');
             }
@@ -1144,7 +1145,7 @@ class AISettingController extends Controller
             try {
                 \Illuminate\Support\Facades\Schema::table('ai_settings', function ($table) {
                     $table->string('ai_engine')->default('byok')->nullable();
-                    $table->string('local_server_url')->default('http://100.100.10.10:11434')->nullable();
+                    $table->string('local_server_url')->default((string) config('ai.local_server.default_url'))->nullable();
                     $table->string('local_server_model')->nullable();
                 });
                 \Illuminate\Support\Facades\Log::info('Migration: Added ai_engine columns to ai_settings table successfully.');

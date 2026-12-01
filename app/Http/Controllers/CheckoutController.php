@@ -48,8 +48,14 @@ class CheckoutController extends Controller
 
         $channels = $this->paymentService->getPaymentChannels();
         $formattedFeatures = $entitlements->formatUiFeatures($package);
+        $activeSub = $user->activeSubscription();
 
-        return view('checkout.index', compact('package', 'user', 'channels', 'formattedFeatures'));
+        if ($activeSub && $activeSub->package && $package->price < $activeSub->package->price) {
+            return redirect()->route('dashboard.subscription')
+                ->with('error', 'Paket yang sudah di-upgrade tidak dapat dikembalikan (downgrade) ke paket sebelumnya.');
+        }
+
+        return view('checkout.index', compact('package', 'user', 'channels', 'formattedFeatures', 'activeSub'));
     }
 
     /**
@@ -59,6 +65,12 @@ class CheckoutController extends Controller
     {
         $user = Auth::user();
         $entitlements = app(EntitlementService::class);
+        $activeSub = $user->activeSubscription();
+
+        if ($activeSub && $activeSub->package && $package->price < $activeSub->package->price) {
+            return redirect()->route('dashboard.subscription')
+                ->with('error', 'Paket yang sudah di-upgrade tidak dapat dikembalikan (downgrade) ke paket sebelumnya.');
+        }
 
         if ($package->status !== 'active' || !$package->is_active) {
             return redirect()->route('home')->with('error', 'Paket tidak tersedia.');

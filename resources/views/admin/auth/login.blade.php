@@ -26,10 +26,7 @@
                 <img src="{{ asset('landing_page/image/logo/logo.png') }}" class="h-10 w-auto object-contain" alt="NexaBot AI Logo" />
                 <span class="text-lg font-extrabold tracking-tight text-slate-900">NexaBot <span class="text-emerald-600">Admin</span></span>
             </div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Portal Internal Administrator
-            </span>
+            
         </div>
 
         {{-- Login Card --}}

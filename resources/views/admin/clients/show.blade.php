@@ -3,7 +3,7 @@
 @section('title', 'Detail Client: ' . $client->company_name)
 
 @section('content')
-<div class="space-y-6 animate-fadeIn" x-data="{ activeTab: 'overview' }">
+<div class="space-y-6 animate-fadeIn" x-data="{ activeTab: 'overview', showSuspendModal: false }">
 
     {{-- Breadcrumb / Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -12,14 +12,14 @@
                 <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </a>
             <div>
-                <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">{{ $client->company_name }}</h1>
+                <h1 class="!text-2xl !font-extrabold tracking-tight text-slate-900 dark:text-white !mb-0.5">{{ $client->company_name }}</h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Owner: {{ $client->owner_name }} &bull; Terdaftar sejak {{ $client->created_at->format('Y-m-d') }}</p>
             </div>
         </div>
         
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
             @can('client.edit')
-                <a href="{{ route('admin.clients.edit', $client) }}" class="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
+                <a href="{{ route('admin.clients.edit', $client) }}" class="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
                     <i data-lucide="edit" class="w-3.5 h-3.5"></i>
                     <span>Edit Client</span>
                 </a>
@@ -29,14 +29,14 @@
                 @can('client.activate')
                     <form action="{{ route('admin.clients.activate', $client) }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                        <button type="submit" class="btn btn-emerald px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
                             Aktifkan Akun
                         </button>
                     </form>
                 @endcan
             @else
                 @can('client.suspend')
-                    <button onclick="document.querySelector('[x-data]').__x.$data.confirmSuspend({{ json_encode($client) }})" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
+                    <button type="button" @click="showSuspendModal = true" style="background-color:#e11d48;color:#ffffff;" class="px-4 py-2 hover:opacity-90 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer">
                         Suspend
                     </button>
                 @endcan
@@ -107,14 +107,28 @@
     </div>
 
     {{-- Tabs --}}
-    <div class="flex border-b border-slate-100 dark:border-slate-800 overflow-x-auto whitespace-nowrap scrollbar-none">
-        <template x-for="tab in ['overview', 'subscription', 'billing', 'whatsapp', 'knowledge', 'ai', 'user', 'activity']">
-            <button @click="activeTab = tab" 
-                    :class="activeTab === tab ? 'border-emerald-500 text-emerald-600 dark:text-emerald-450 font-extrabold' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" 
-                    class="py-3 px-5 border-b-2 text-xs font-bold uppercase tracking-wider transition cursor-pointer"
-                    x-text="tab === 'whatsapp' ? 'WhatsApp Device' : (tab === 'knowledge' ? 'Knowledge Base' : (tab === 'ai' ? 'AI Setting' : tab))">
+    @php
+        $tabs = [
+            'overview' => ['label' => 'Overview', 'icon' => 'layout-dashboard'],
+            'subscription' => ['label' => 'Subscription', 'icon' => 'package'],
+            'billing' => ['label' => 'Billing', 'icon' => 'receipt'],
+            'whatsapp' => ['label' => 'WhatsApp Device', 'icon' => 'smartphone'],
+            'knowledge' => ['label' => 'Knowledge Base', 'icon' => 'book-open'],
+            'ai' => ['label' => 'AI Setting', 'icon' => 'bot'],
+            'user' => ['label' => 'User', 'icon' => 'users'],
+            'activity' => ['label' => 'Activity', 'icon' => 'activity'],
+        ];
+    @endphp
+    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-2 shadow-sm flex flex-wrap items-center gap-2">
+        @foreach($tabs as $key => $tab)
+            <button type="button" @click="activeTab = '{{ $key }}'"
+                    :class="activeTab === '{{ $key }}' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'"
+                    :style="activeTab === '{{ $key }}' ? 'background-color: #059669; color: #ffffff;' : ''"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold tracking-wide transition cursor-pointer whitespace-nowrap border-0">
+                <i data-lucide="{{ $tab['icon'] }}" class="w-3.5 h-3.5"></i>
+                <span>{{ $tab['label'] }}</span>
             </button>
-        </template>
+        @endforeach
     </div>
 
     {{-- Tab Content panels --}}
@@ -125,7 +139,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {{-- Detail Profil --}}
                 <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-                    <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider border-b border-slate-50 dark:border-slate-800/50 pb-3">Profil Perusahaan</h3>
+                    <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-100 dark:border-slate-800/50 pb-3 !mb-0">Profil Perusahaan</h3>
                     
                     <div class="space-y-3 text-xs">
                         <div class="grid grid-cols-3">
@@ -153,7 +167,7 @@
 
                 {{-- Regional / Alamat --}}
                 <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-                    <h3 class="text-xs font-extrabold text-slate-955 dark:text-white uppercase tracking-wider border-b border-slate-50 dark:border-slate-800/50 pb-3">Alamat & Kontak</h3>
+                    <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-100 dark:border-slate-800/50 pb-3 !mb-0">Alamat &amp; Kontak</h3>
                     
                     <div class="space-y-3 text-xs">
                         <div class="grid grid-cols-3">
@@ -184,7 +198,7 @@
         {{-- Subscription Tab --}}
         <div x-show="activeTab === 'subscription'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-6">
-                <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider border-b border-slate-50 dark:border-slate-800/50 pb-3">Informasi Langganan Aktif</h3>
+                <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-100 dark:border-slate-800/50 pb-3 !mb-0">Informasi Langganan Aktif</h3>
                 
                 @if($subscription)
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
@@ -229,7 +243,7 @@
         <div x-show="activeTab === 'billing'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider">Histori Pembayaran & Billing</h3>
+                    <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider !mb-0">Histori Pembayaran &amp; Billing</h3>
                 </div>
                 
                 <table class="w-full text-sm">
@@ -271,7 +285,7 @@
         <div x-show="activeTab === 'whatsapp'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider">Perangkat WhatsApp Terkoneksi</h3>
+                    <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider !mb-0">Perangkat WhatsApp Terkoneksi</h3>
                 </div>
                 
                 <table class="w-full text-sm">
@@ -311,7 +325,7 @@
         <div x-show="activeTab === 'knowledge'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h3 class="text-xs font-extrabold text-slate-955 dark:text-white uppercase tracking-wider">Sumber Pengetahuan / Knowledge Base</h3>
+                    <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider !mb-0">Sumber Pengetahuan / Knowledge Base</h3>
                 </div>
                 
                 <table class="w-full text-sm">
@@ -350,7 +364,7 @@
         {{-- AI Setting Tab --}}
         <div x-show="activeTab === 'ai'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-6">
-                <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider border-b border-slate-50 dark:border-slate-800/50 pb-3">Konfigurasi Engine WhatsApp AI</h3>
+                <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-100 dark:border-slate-800/50 pb-3 !mb-0">Konfigurasi Engine WhatsApp AI</h3>
                 
                 @if($aiSetting)
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
@@ -397,7 +411,7 @@
         <div x-show="activeTab === 'user'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider">Daftar Akun Pengguna Terkait</h3>
+                    <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider !mb-0">Daftar Akun Pengguna Terkait</h3>
                 </div>
                 
                 <table class="w-full text-sm">
@@ -434,7 +448,7 @@
         {{-- Activity Tab --}}
         <div x-show="activeTab === 'activity'">
             <div class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-6">
-                <h3 class="text-xs font-extrabold text-slate-950 dark:text-white uppercase tracking-wider border-b border-slate-50 dark:border-slate-800/50 pb-3">Log Aktivitas Client & Sistem</h3>
+                <h3 class="!text-xs !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-100 dark:border-slate-800/50 pb-3 !mb-0">Log Aktivitas Client &amp; Sistem</h3>
                 
                 <div class="relative pl-6 border-l border-slate-100 dark:border-slate-800/80 space-y-6 text-xs">
                     @forelse($activities as $act)
@@ -461,39 +475,33 @@
 
     </div>
 
-    {{-- Suspend Modal (linked from index but can be self-contained) --}}
-    <div x-data="{
-        showSuspendModal: false,
-        suspendActionUrl: '{{ route('admin.clients.suspend', $client) }}',
-        clientNameToSuspend: '{{ $client->company_name }}'
-    }" x-init="$watch('$parent.showSuspendModal', value => showSuspendModal = value)">
-        <div x-show="showSuspendModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-            <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showSuspendModal = false; $parent.showSuspendModal = false"></div>
-            
-            <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="w-full max-w-md transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all z-50">
-                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Tangguhkan (Suspend) Client</h3>
-                    <button @click="showSuspendModal = false; $parent.showSuspendModal = false" class="text-slate-400 hover:text-slate-650 dark:hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
-                </div>
-                
-                <form :action="suspendActionUrl" method="POST">
-                    @csrf
-                    <div class="p-6 space-y-4">
-                        <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Anda akan menangguhkan seluruh akses untuk client <strong x-text="clientNameToSuspend"></strong>. Harap berikan alasan penangguhan untuk dicatat pada log aktivitas.
-                        </p>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Alasan Penangguhan</label>
-                            <textarea name="reason" required placeholder="Contoh: Keterlambatan pembayaran..." rows="3" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-2.5 text-xs font-semibold outline-none focus:border-rose-500 text-slate-800 dark:text-slate-100"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                        <button type="button" @click="showSuspendModal = false; $parent.showSuspendModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition">Batal</button>
-                        <button type="submit" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition">Tangguhkan Akun</button>
-                    </div>
-                </form>
+    {{-- Suspend Modal --}}
+    <div x-show="showSuspendModal" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 z-0 bg-slate-900/60 backdrop-blur-sm" @click="showSuspendModal = false"></div>
+        
+        <div x-show="showSuspendModal" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="relative z-10 w-full max-w-md transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl transition-all">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <h3 class="!text-sm !font-extrabold text-slate-900 dark:text-white uppercase tracking-wider !mb-0">Tangguhkan (Suspend) Client</h3>
+                <button type="button" @click="showSuspendModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
+            
+            <form action="{{ route('admin.clients.suspend', $client) }}" method="POST">
+                @csrf
+                <div class="p-6 space-y-4">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Anda akan menangguhkan seluruh akses untuk client <strong>{{ $client->company_name }}</strong>. Harap berikan alasan penangguhan untuk dicatat pada log aktivitas.
+                    </p>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Alasan Penangguhan</label>
+                        <textarea name="reason" required placeholder="Contoh: Keterlambatan pembayaran..." rows="3" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-2.5 text-xs font-semibold outline-none focus:border-rose-500 text-slate-800 dark:text-slate-100"></textarea>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
+                    <button type="button" @click="showSuspendModal = false" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition cursor-pointer">Batal</button>
+                    <button type="submit" style="background-color:#e11d48;color:#ffffff;" class="px-5 py-2.5 hover:opacity-90 rounded-xl text-xs font-bold transition cursor-pointer">Tangguhkan Akun</button>
+                </div>
+            </form>
         </div>
     </div>
 

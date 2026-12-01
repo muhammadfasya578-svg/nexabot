@@ -14,7 +14,7 @@
             <div class="p-6 md:p-8 border-b border-slate-50 flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Status Paket Saat Ini</h3>
-                    <p class="text-xs text-slate-400 mt-1 font-medium">Informasi paket langganan platform dan fitur AI Anda.</p>
+                    <p class="text-xs text-slate-400 mt-1 font-medium">Informasi paket langganan platform utama Anda.</p>
                 </div>
                 <div class="p-2.5 bg-slate-50 rounded-2xl">
                     <i data-lucide="shield-check" class="w-6 h-6 text-slate-400"></i>
@@ -22,11 +22,11 @@
             </div>
 
             <div class="p-6 md:p-8">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
                     {{-- Platform Subscription Detail --}}
                     <div class="space-y-4">
                         <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <i data-lucide="layout" class="w-4 h-4 text-indigo-650"></i>
+                            <i data-lucide="layout" class="w-4 h-4 text-indigo-600"></i>
                             Detail Paket Platform
                         </h4>
                         @if ($subscription)
@@ -59,42 +59,52 @@
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-150">Expired</span>
                                     @endif
                                 </div>
+
+                                @if($subscription->started_at && $subscription->expired_at)
+                                    @php
+                                        $daysLeft = (int) ceil(now()->diffInHours($subscription->expired_at, false) / 24);
+                                        $totalDays = $subscription->started_at->diffInDays($subscription->expired_at) ?: 30;
+                                        $percent = max(0, min(100, round(($daysLeft / $totalDays) * 100)));
+                                    @endphp
+                                    <div class="pt-3 mt-3 border-t border-slate-200/70"
+                                         x-data="{
+                                            startedAt: new Date('{{ $subscription->started_at->toIso8601String() }}'),
+                                            expiredAt: new Date('{{ $subscription->expired_at->toIso8601String() }}'),
+                                            label: '',
+                                            init() {
+                                                const tick = () => {
+                                                    const diff = this.expiredAt - new Date();
+                                                    if (diff <= 0) {
+                                                        this.label = 'Kedaluwarsa';
+                                                        return;
+                                                    }
+                                                    const d = Math.floor(diff / 86400000);
+                                                    const h = Math.floor((diff % 86400000) / 3600000);
+                                                    const m = Math.floor((diff % 3600000) / 60000);
+                                                    const s = Math.floor((diff % 60000) / 1000);
+                                                    this.label = `${d} Hari ${h} Jam ${m} Menit ${s} Detik Tersisa`;
+                                                };
+                                                tick();
+                                                setInterval(tick, 1000);
+                                            }
+                                         }">
+                                        <div class="flex justify-between items-center text-xs font-bold mb-2 gap-2">
+                                            <span class="text-slate-500">Masa Berlaku</span>
+                                            <span class="tabular-nums {{ $daysLeft <= 0 ? 'text-red-500 font-extrabold' : ($daysLeft <= 3 ? 'text-red-500 animate-pulse font-extrabold' : 'text-emerald-700 font-bold') }}" x-text="label"></span>
+                                        </div>
+                                        <div class="w-full bg-slate-200/70 h-2.5 rounded-full overflow-hidden">
+                                            <div class="h-full rounded-full transition-all duration-500 {{ $daysLeft <= 0 ? 'bg-slate-300' : ($daysLeft <= 3 ? 'bg-red-500 animate-pulse' : 'bg-green-500') }}" style="width: {{ $percent }}%"></div>
+                                        </div>
+                                        <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold mt-2">
+                                            <span>Mulai: {{ $subscription->started_at->format('d M Y') }}</span>
+                                            <span>Berakhir: {{ $subscription->expired_at->format('d M Y') }}</span>
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         @else
                             <div class="bg-slate-50 rounded-2xl p-5 text-center text-xs text-slate-400 font-medium py-8 border border-dashed border-slate-200">
                                 Belum memiliki paket platform aktif. Silakan pilih paket di bawah ini.
-                            </div>
-                        @endif
-                    </div>
-
-                    {{-- AI Subscription Detail --}}
-                    <div class="space-y-4">
-                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
-                            Detail AI Add-on
-                        </h4>
-                        @if ($user->hasActiveAISubscription())
-                            <div class="bg-purple-50/10 border border-purple-100 rounded-2xl p-5 space-y-3">
-                                <div class="flex justify-between items-center">
-                                    <span class="text-xs text-slate-400 font-medium">Paket</span>
-                                    <span class="text-sm font-extrabold text-purple-700">AI Add-on Subscription</span>
-                                </div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-xs text-slate-400 font-medium">Tanggal Berakhir</span>
-                                    <span class="text-sm font-bold text-purple-700">{{ $user->ai_expired_at ? $user->ai_expired_at->format('d M Y') : '-' }}</span>
-                                </div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-xs text-slate-400 font-medium">Status</span>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-150">Active</span>
-                                </div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-xs text-slate-400 font-medium">Penggunaan Token Bulan Ini</span>
-                                    <span class="text-sm font-extrabold text-slate-800">{{ number_format($aiUsage, 0, ',', '.') }} Token</span>
-                                </div>
-                            </div>
-                        @else
-                            <div class="bg-slate-50 rounded-2xl p-5 text-center text-xs text-slate-400 font-medium py-8 border border-dashed border-slate-200">
-                                AI Add-on Subscription tidak aktif. Aktifkan add-on di bawah untuk membuka semua fitur AI.
                             </div>
                         @endif
                     </div>
@@ -194,6 +204,9 @@
                     </div>
 
                     {{-- Tombol --}}
+                    @php
+                        $isDowngrade = $isSubscriptionActive && $subscription && $subscription->package && $pkg->price < $subscription->package->price;
+                    @endphp
                     <div class="pt-6 mt-auto">
                         @if($needsSales)
                             @php $salesUrl = $entitlementService->salesWaUrl('Halo NexaBot saya tertarik paket ' . $pkg->name); @endphp
@@ -209,6 +222,10 @@
                         @elseif($isActiveNow)
                             <button type="button" disabled class="w-full py-3 px-4 bg-slate-100 text-slate-400 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed">
                                 Paket Aktif Anda
+                            </button>
+                        @elseif($isDowngrade)
+                            <button type="button" disabled class="w-full py-3 px-4 bg-slate-100 border border-slate-200 text-slate-400 rounded-2xl text-xs font-extrabold text-center cursor-not-allowed" title="Paket yang sudah di-upgrade tidak dapat dikembalikan ke paket sebelumnya">
+                                Tidak Bisa Downgrade
                             </button>
                         @else
                             <a href="{{ route('checkout', ['package' => $pkg->slug]) }}" class="w-full block py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-xs font-extrabold text-center transition duration-200 active:scale-[0.98] shadow-md shadow-emerald-500/10">

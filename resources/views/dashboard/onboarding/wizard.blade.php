@@ -129,12 +129,15 @@
                         <div id="pairing-code-display" class="hidden bg-white border border-emerald-100 rounded-xl p-4 space-y-3">
                             <div>
                                 <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2">Kode Pairing Anda</p>
-                                <div id="pairing-code-text" class="text-2xl font-extrabold text-emerald-600 tracking-[.3em] py-1"></div>
+                                <div id="pairing-code-text" class="text-2xl font-extrabold text-emerald-600 tracking-[.2em] py-1"></div>
                                 <p class="text-[10px] text-slate-400 mt-2 leading-relaxed">Buka WhatsApp → Perangkat Tertaut → Tautkan Perangkat → Masukkan Kode</p>
                             </div>
                             <div class="flex gap-2 justify-center pt-1">
+                                <button type="button" onclick="copyOnboardingPairingCode()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                                    <span id="ob-copy-pairing-text">Salin Kode</span>
+                                </button>
                                 <button type="button" onclick="switchToPairingMode()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition cursor-pointer">
-                                    Minta Ulang / Ubah Nomor
+                                    Minta Ulang
                                 </button>
                                 <button type="button" onclick="switchToQrMode()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-[11px] font-bold transition cursor-pointer">
                                     Gunakan QR
@@ -148,19 +151,28 @@
                                 <label class="ob-label" for="pairing-phone-input">
                                     Nomor WhatsApp <span class="text-slate-400 font-normal">(kode negara, tanpa +)</span>
                                 </label>
-                                <input
-                                    type="tel"
-                                    id="pairing-phone-input"
-                                    placeholder="Contoh: 628123456789"
-                                    class="ob-field text-center tracking-widest"
-                                >
-                                <span class="ob-hint">Gunakan format internasional tanpa tanda + di depan.</span>
+                                <div class="flex items-center gap-2">
+                                    <select id="onboarding-country-code" style="width: 86px; flex: 0 0 86px;" class="ob-field text-xs font-bold text-center">
+                                        <option value="62" selected>+62</option>
+                                        <option value="60">+60</option>
+                                        <option value="65">+65</option>
+                                        <option value="1">+1</option>
+                                    </select>
+                                    <input
+                                        type="tel"
+                                        id="pairing-phone-input"
+                                        placeholder="81234567890"
+                                        style="width: 100%; min-width: 0; flex: 1 1 0%;"
+                                        class="ob-field tracking-wider"
+                                    >
+                                </div>
+                                <span class="ob-hint">Masukkan nomor tanpa angka 0 atau tanda + (contoh: 81234567890).</span>
                             </div>
                             <div class="flex gap-2">
-                                <button onclick="requestPairingCode()" id="btn-request-pairing-code" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+                                <button type="button" onclick="requestPairingCode()" id="btn-request-pairing-code" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
                                     <i data-lucide="key" class="w-3.5 h-3.5"></i> Minta Kode Pairing
                                 </button>
-                                <button onclick="switchToQrMode()" class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <button type="button" onclick="switchToQrMode()" class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
                                     <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -196,7 +208,7 @@
                         </div>
                         <h1 class="text-2xl font-extrabold text-slate-900">Pilih AI Brain Anda</h1>
                         <p class="text-xs text-slate-500 mt-1.5 max-w-md mx-auto">
-                            Hubungkan akun AI Anda untuk memproses chat otomatis. NexaBot mendukung multi-provider cloud dan lokal.
+                            Hubungkan akun AI Anda (Google AI Studio Gemini atau OpenRouter) untuk memproses chat otomatis.
                         </p>
                     </div>
 
@@ -446,45 +458,66 @@
                      STEP 4: Completion
                 ═══════════════════════════════════════════════════ --}}
                 <div id="ob-step-4" class="ob-step">
+
+                    {{-- Header --}}
                     <div class="text-center mb-8">
                         <div class="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full mb-4" style="animation: obPulseRing 2s infinite">
                             <i data-lucide="check-circle-2" class="w-8 h-8"></i>
                         </div>
                         <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900">🎉 NexaBot Siap Digunakan!</h1>
-                        <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto">Konfigurasi selesai. AI Anda siap membalas chat secara otomatis.</p>
+                        <p class="text-sm text-slate-500 mt-2 max-w-xs mx-auto leading-relaxed">
+                            Konfigurasi selesai. Berikut ringkasan pengaturan yang sudah kamu lakukan.
+                        </p>
                     </div>
 
-                    <div class="bg-slate-50 border border-slate-100 rounded-2xl p-5 max-w-sm mx-auto space-y-3">
-                        <div class="flex items-center gap-3 py-1">
-                            <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                    {{-- Summary card --}}
+                    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm max-w-sm mx-auto overflow-hidden mb-6">
+
+                        {{-- WA row --}}
+                        <div class="flex items-center gap-3 px-5 py-3.5">
+                            <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="smartphone" class="w-4 h-4"></i>
                             </div>
-                            <div>
-                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">WhatsApp</p>
-                                <p class="text-sm font-bold text-slate-900" id="confirm-wa-status">Menunggu</p>
-                            </div>
-                        </div>
-                        <div class="border-t border-slate-100"></div>
-                        <div class="flex items-center gap-3 py-1">
-                            <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
-                            </div>
-                            <div>
-                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">AI Provider</p>
-                                <p class="text-sm font-bold text-slate-900" id="confirm-ai-brain">Belum diatur</p>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest mb-0.5">WhatsApp</p>
+                                <p class="text-sm font-bold text-slate-900 truncate" id="confirm-wa-status">Memeriksa…</p>
                             </div>
                         </div>
-                        <div class="border-t border-slate-100"></div>
-                        <div class="flex items-center gap-3 py-1">
-                            <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="database" class="w-3.5 h-3.5"></i>
+
+                        <div class="border-t border-slate-50 mx-5"></div>
+
+                        {{-- AI row --}}
+                        <div class="flex items-center gap-3 px-5 py-3.5">
+                            <div class="w-8 h-8 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="cpu" class="w-4 h-4"></i>
                             </div>
-                            <div>
-                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">Data Bisnis</p>
-                                <p class="text-sm font-bold" id="confirm-data-bisnis">Belum diisi</p>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest mb-0.5">AI Provider</p>
+                                <p class="text-sm font-bold text-slate-900 truncate" id="confirm-ai-brain">Belum diatur</p>
                             </div>
                         </div>
+
+                        <div class="border-t border-slate-50 mx-5"></div>
+
+                        {{-- Bisnis row --}}
+                        <div class="flex items-center gap-3 px-5 py-3.5">
+                            <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="building-2" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest mb-0.5">Data Bisnis</p>
+                                <p class="text-sm font-bold text-slate-900 truncate" id="confirm-data-bisnis">Belum diisi</p>
+                            </div>
+                        </div>
+
                     </div>
+
+                    {{-- Tips --}}
+                    <p class="text-center text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+                        Pengaturan yang belum lengkap bisa dilanjutkan kapan saja di
+                        <span class="font-semibold text-slate-500">Dashboard → Pengaturan</span>.
+                    </p>
+
                 </div>
 
                 {{-- ─── Navigation ─────────────────────────────────── --}}

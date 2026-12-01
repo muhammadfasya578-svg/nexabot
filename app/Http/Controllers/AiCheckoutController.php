@@ -55,6 +55,11 @@ class AiCheckoutController extends Controller
         $channels = $this->paymentService->getPaymentChannels();
         $activeSub = $this->aiService->getActiveSubscription($user);
 
+        if ($activeSub && $activeSub->aiPlan && $aiPlan->price < $activeSub->aiPlan->price) {
+            return redirect()->route('dashboard.ai-subscription.index')
+                ->with('error', 'Paket AI yang sudah di-upgrade tidak dapat dikembalikan (downgrade) ke paket sebelumnya.');
+        }
+
         return view('checkout.ai', compact('aiPlan', 'user', 'channels', 'activeSub'));
     }
 
@@ -64,6 +69,12 @@ class AiCheckoutController extends Controller
     public function processCheckout(Request $request, AiPlan $aiPlan, EntitlementService $entitlements)
     {
         $user = Auth::user();
+        $activeSub = $this->aiService->getActiveSubscription($user);
+
+        if ($activeSub && $activeSub->aiPlan && $aiPlan->price < $activeSub->aiPlan->price) {
+            return redirect()->route('dashboard.ai-subscription.index')
+                ->with('error', 'Paket AI yang sudah di-upgrade tidak dapat dikembalikan (downgrade) ke paket sebelumnya.');
+        }
 
         if (!$aiPlan->isPurchasable()) {
             return redirect()->route('dashboard.ai-subscription.index')

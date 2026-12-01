@@ -56,10 +56,6 @@ class OpenAICompatibleDriver implements BYOKDriverInterface
                 ['type' => 'image_url', 'image_url' => ['url' => $formattedImageUrl]]
             ];
             $messages[] = ['role' => 'user', 'content' => $userContent];
-
-            if (!str_contains(strtolower($requestModel), 'vision') && !str_contains(strtolower($requestModel), 'gemini') && !str_contains(strtolower($requestModel), 'maverick')) {
-                $requestModel = 'gemini/gemini-3-flash-preview';
-            }
         } else {
             $messages[] = ['role' => 'user', 'content' => $userMessage];
         }

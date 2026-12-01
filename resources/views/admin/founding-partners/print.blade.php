@@ -116,7 +116,7 @@
             <td>
                 <div class="logo-title">NexaBot <span>AI</span></div>
                 <div class="meta-text">Next-Gen Local AI Infrastructure & Chat Automation</div>
-                <div class="meta-text">Website: nexabot.click | Hub: nexabot.click@gmail.com</div>
+                <div class="meta-text">Website: nexabot.ti-project.site | Hub: nexabot.click@gmail.com</div>
             </td>
             <td style="text-align: right; vertical-align: bottom;">
                 <div class="doc-title">LAPORAN KEMITRAAN FOUNDING PARTNER</div>

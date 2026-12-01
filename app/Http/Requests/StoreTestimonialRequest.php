@@ -17,8 +17,8 @@ class StoreTestimonialRequest extends FormRequest
             'name'                 => ['required', 'string', 'max:255'],
             'position'             => ['nullable', 'string', 'max:255'],
             'company'              => ['required', 'string', 'max:255'],
-            'company_logo'         => ['nullable', 'file', 'mimes:png,jpg,jpeg,svg', 'max:2048'],
-            'photo'                => ['nullable', 'file', 'mimes:png,jpg,jpeg,svg', 'max:2048'],
+            'company_logo'         => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
+            'photo'                => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
             'rating'               => ['required', 'integer', 'min:1', 'max:5'],
             'testimonial'          => ['required', 'string', 'min:30', 'max:300'],
             'permission_show_logo' => ['nullable', 'boolean'],
@@ -37,8 +37,8 @@ class StoreTestimonialRequest extends FormRequest
             'testimonial.required' => 'Testimoni wajib diisi.',
             'testimonial.min'      => 'Testimoni minimal 30 karakter.',
             'testimonial.max'      => 'Testimoni maksimal 300 karakter.',
-            'company_logo.mimes'   => 'Logo perusahaan harus berformat PNG, JPG, JPEG, atau SVG.',
-            'photo.mimes'          => 'Foto harus berformat PNG, JPG, JPEG, atau SVG.',
+            'company_logo.mimes'   => 'Logo perusahaan harus berformat PNG, JPG, JPEG, WEBP, atau SVG.',
+            'photo.mimes'          => 'Foto harus berformat PNG, JPG, JPEG, WEBP, atau SVG.',
         ];
     }
 }

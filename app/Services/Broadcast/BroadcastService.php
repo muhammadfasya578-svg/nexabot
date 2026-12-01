@@ -341,20 +341,40 @@ class BroadcastService
      */
     public function getStats(Broadcast $broadcast): array
     {
-        $recipients = $broadcast->recipients();
-        $logs = $broadcast->logs();
+        $pendingRecipients = $broadcast->recipients()->where('status', 'pending')->count();
+        $queuedRecipients = $broadcast->recipients()->where('status', 'queued')->count();
+        $sendingRecipients = $broadcast->recipients()->where('status', 'sending')->count();
+        $deliveredRecipients = $broadcast->recipients()->where('status', 'delivered')->count();
+        $failedRecipients = $broadcast->recipients()->where('status', 'failed')->count();
+
+        $messagesPerRecipient = max(1, (int) ($broadcast->messages_per_recipient ?? 1));
+        $totalMessages = $broadcast->total_recipients * $messagesPerRecipient;
+
+        $deliveredLogs = $broadcast->logs()->where('status', 'delivered')->count();
+        $failedLogs = $broadcast->logs()->where('status', 'failed')->count();
+
+        $deliveredMessages = $deliveredLogs > 0 ? $deliveredLogs : ($deliveredRecipients * $messagesPerRecipient);
+        $failedMessages = $failedLogs > 0 ? $failedLogs : ($failedRecipients * $messagesPerRecipient);
+        $pendingMessages = $pendingRecipients * $messagesPerRecipient;
+        $queuedMessages = max(0, $totalMessages - $pendingMessages - $deliveredMessages - $failedMessages);
 
         return [
             'total' => $broadcast->total_recipients,
-            'pending' => $recipients->where('status', 'pending')->count(),
-            'queued' => $recipients->where('status', 'queued')->count(),
-            'sent' => $recipients->where('status', 'sending')->count(),
+            'pending' => $pendingRecipients,
+            'queued' => $queuedRecipients + $sendingRecipients,
+            'sent' => $sendingRecipients,
             'delivered' => $broadcast->delivered_count,
             'failed' => $broadcast->failed_count,
             'success_count' => $broadcast->success_count,
             'success_rate' => $broadcast->successRate(),
             'failure_rate' => $broadcast->failureRate(),
             'delivery_rate' => $broadcast->deliveryRate(),
+            'messages_per_recipient' => $messagesPerRecipient,
+            'total_messages' => $totalMessages,
+            'pending_messages' => $pendingMessages,
+            'queued_messages' => $queuedMessages,
+            'delivered_messages' => $deliveredMessages,
+            'failed_messages' => $failedMessages,
         ];
     }
 

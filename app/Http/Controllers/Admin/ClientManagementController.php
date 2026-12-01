@@ -14,6 +14,7 @@ use App\Models\WhatsappDevice;
 use App\Models\KnowledgeBase;
 use App\Models\AISetting;
 use App\Models\ActivityLog;
+use App\Models\Workspace;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +32,8 @@ class ClientManagementController extends Controller
      */
     public function index(Request $request)
     {
+        $this->syncUsersToClients();
+
         $query = Client::with('subscription.package');
 
         // Search
@@ -70,6 +73,28 @@ class ClientManagementController extends Controller
         }
 
         $clients = $query->latest()->paginate(10)->withQueryString();
+
+        // Sync real-time subscription & status from User / Subscription tables by email
+        $emails = $clients->getCollection()->pluck('email')->filter()->unique()->values();
+        $usersByEmail = User::whereIn('email', $emails)
+            ->with(['subscriptions' => fn ($q) => $q->with('package')->orderByDesc('id')])
+            ->get()
+            ->keyBy(fn ($u) => strtolower((string) $u->email));
+
+        $clients->getCollection()->transform(function ($client) use ($usersByEmail) {
+            $matchedUser = $usersByEmail->get(strtolower((string) $client->email));
+            if ($matchedUser) {
+                $liveSub = $matchedUser->subscriptions->firstWhere('status', 'active')
+                    ?? $matchedUser->subscriptions->first();
+                if ($liveSub) {
+                    $client->setRelation('subscription', $liveSub);
+                }
+                if (!empty($matchedUser->status)) {
+                    $client->status = $matchedUser->status;
+                }
+            }
+            return $client;
+        });
 
         // Get filter options
         $packages = Package::all();
@@ -187,8 +212,16 @@ class ClientManagementController extends Controller
         $activities = collect();
 
         if ($user) {
-            // Subscription
-            $subscription = Subscription::with('package')->where('user_id', $user->id)->latest()->first();
+            if (!empty($user->status)) {
+                $client->status = $user->status;
+            }
+
+            // Subscription (prioritize active subscription, matching index)
+            $subscription = Subscription::with('package')
+                ->where('user_id', $user->id)
+                ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+                ->orderByDesc('id')
+                ->first();
             
             // Billing / Transactions
             $transactions = Transaction::where('user_id', $user->id)->latest()->get();
@@ -241,6 +274,11 @@ class ClientManagementController extends Controller
      */
     public function edit(Client $client)
     {
+        $user = $this->resolveClientUser($client);
+        if ($user && !empty($user->status)) {
+            $client->status = $user->status;
+        }
+
         $packages = Package::where('status', 'active')->get();
         return view('admin.clients.edit', compact('client', 'packages'));
     }
@@ -264,6 +302,9 @@ class ClientManagementController extends Controller
         }
 
         $client->update($validated);
+        if (array_key_exists('status', $validated)) {
+            $this->syncLinkedUserStatus($client, $validated['status']);
+        }
 
         $adminId = Auth::guard('admin')->id();
 
@@ -301,6 +342,7 @@ class ClientManagementController extends Controller
 
         $oldStatus = $client->status;
         $client->update(['status' => Client::STATUS_SUSPENDED]);
+        $this->syncLinkedUserStatus($client, Client::STATUS_SUSPENDED);
         $adminId = Auth::guard('admin')->id();
 
         // Record Activity Log
@@ -330,6 +372,7 @@ class ClientManagementController extends Controller
     {
         $oldStatus = $client->status;
         $client->update(['status' => Client::STATUS_ACTIVE]);
+        $this->syncLinkedUserStatus($client, Client::STATUS_ACTIVE);
         $adminId = Auth::guard('admin')->id();
 
         // Record Activity Log
@@ -520,5 +563,84 @@ class ClientManagementController extends Controller
         ], Auth::guard('admin')->id());
 
         return redirect()->back()->with('success', "Import berhasil. {$successCount} client diimpor, {$errorCount} gagal.");
+    }
+
+    /**
+     * Ensure every non-admin registered user has a corresponding Client record
+     * so Client Management stays in sync with the users table in real time.
+     */
+    private function syncUsersToClients(): void
+    {
+        $existingEmails = Client::withTrashed()
+            ->pluck('email')
+            ->map(fn ($email) => strtolower((string) $email))
+            ->flip();
+
+        $missingUsers = User::whereDoesntHave('roles', fn ($q) => $q->whereIn('name', User::ADMIN_ROLES))
+            ->with(['subscriptions' => fn ($q) => $q->orderByDesc('id')])
+            ->get()
+            ->filter(fn (User $user) => ! empty($user->email) && ! $existingEmails->has(strtolower($user->email)));
+
+        if ($missingUsers->isEmpty()) {
+            return;
+        }
+
+        $workspacesByOwner = Workspace::whereIn('owner_id', $missingUsers->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->keyBy('owner_id');
+
+        foreach ($missingUsers as $user) {
+            $workspace = $workspacesByOwner->get($user->id);
+            $liveSub = $user->subscriptions->firstWhere('status', 'active')
+                ?? $user->subscriptions->first();
+
+            $status = ! empty($user->status)
+                ? $user->status
+                : ($liveSub && $liveSub->status === 'active' ? Client::STATUS_ACTIVE : Client::STATUS_TRIAL);
+
+            $client = new Client([
+                'company_name' => $workspace?->name ?: ($user->name ?: $user->email),
+                'owner_name' => $user->name ?: $user->email,
+                'email' => $user->email,
+                'phone' => $user->phone ?: '-',
+                'industry' => $user->business_type,
+                'subscription_id' => $liveSub?->id,
+                'status' => $status,
+            ]);
+            $client->created_at = $user->created_at ?? now();
+            $client->updated_at = $user->updated_at ?? now();
+            $client->save();
+        }
+    }
+
+    /**
+     * Resolve the linked User record for a Client.
+     */
+    private function resolveClientUser(Client $client): ?User
+    {
+        if (!empty($client->user_id)) {
+            $user = User::find($client->user_id);
+            if ($user) {
+                return $user;
+            }
+        }
+
+        if (empty($client->email)) {
+            return null;
+        }
+
+        return User::whereRaw('LOWER(email) = ?', [strtolower($client->email)])->first();
+    }
+
+    /**
+     * Keep linked User status in sync with Client status changes.
+     */
+    private function syncLinkedUserStatus(Client $client, string $status): void
+    {
+        $user = $this->resolveClientUser($client);
+        if ($user) {
+            $user->update(['status' => $status]);
+        }
     }
 }

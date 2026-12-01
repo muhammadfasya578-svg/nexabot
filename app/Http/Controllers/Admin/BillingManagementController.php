@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiSubscription;
 use App\Models\AiTransaction;
+use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\Workspace;
 use App\Services\BillingVerificationService;
@@ -397,8 +399,24 @@ class BillingManagementController extends Controller
             })
             ->count();
 
+        $activePlatformSubs = Subscription::where('status', 'active')
+            ->where(function ($q) {
+                $q->whereNull('expired_at')->orWhere('expired_at', '>', now());
+            })
+            ->count();
+
+        $activeAiSubs = AiSubscription::where('status', 'active')
+            ->where(function ($q) {
+                $q->whereNull('expired_at')->orWhere('expired_at', '>', now());
+            })
+            ->count();
+
         return [
             'approved_amount_this_month' => $approvedPlatform + $approvedAi,
+            'approved_platform_amount_this_month' => $approvedPlatform,
+            'approved_ai_amount_this_month' => $approvedAi,
+            'active_platform_subscriptions' => $activePlatformSubs,
+            'active_ai_subscriptions' => $activeAiSubs,
             'waiting_count' => $waitingCount,
             'rejected_count_this_month' => $rejectedThisMonth,
         ];

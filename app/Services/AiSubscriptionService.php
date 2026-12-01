@@ -6,6 +6,7 @@ use App\Models\AiPlan;
 use App\Models\AiSubscription;
 use App\Models\AiTransaction;
 use App\Models\AiUsage;
+use App\Models\AIUsageLog;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +100,12 @@ class AiSubscriptionService
     public function recordUsage(User $user, string $type, string $feature, ?string $modelUsed = null, int $tokens = 0, array $metadata = []): ?AiUsage
     {
         $activeSub = $user->activeAiSubscription();
-        
+
+        // Do not record vision usage if the plan does not include Vision (vision_limit = 0)
+        if ($type === 'vision' && $activeSub?->aiPlan && (int) $activeSub->aiPlan->vision_limit === 0) {
+            return null;
+        }
+
         return AiUsage::create([
             'user_id' => $user->id,
             'ai_subscription_id' => $activeSub?->id,
@@ -196,28 +202,50 @@ class AiSubscriptionService
                 'plan' => null,
                 'text_usage' => 0,
                 'vision_usage' => 0,
+                'token_usage' => 0,
                 'text_limit' => 0,
                 'vision_limit' => 0,
+                'token_limit' => 0,
                 'text_percent' => 0,
                 'vision_percent' => 0,
+                'token_percent' => 0,
             ];
         }
 
         $plan = $activeSub->aiPlan;
         $startDate = $activeSub->started_at ?? now()->startOfMonth();
 
-        $textUsage = AiUsage::where('user_id', $user->id)
+        $aiUsageTextCount = AiUsage::where('user_id', $user->id)
             ->where('usage_type', 'text')
             ->where('created_at', '>=', $startDate)
             ->count();
+
+        $logTextCount = AIUsageLog::where('user_id', $user->id)
+            ->where('status', 'success')
+            ->where('created_at', '>=', $startDate)
+            ->count();
+
+        $textUsage = max($aiUsageTextCount, $logTextCount);
 
         $visionUsage = AiUsage::where('user_id', $user->id)
             ->where('usage_type', 'vision')
             ->where('created_at', '>=', $startDate)
             ->count();
 
-        $textLimit = $plan->text_limit;
-        $visionLimit = $plan->vision_limit;
+        $aiUsageTokens = (int) AiUsage::where('user_id', $user->id)
+            ->where('created_at', '>=', $startDate)
+            ->sum('tokens_used');
+
+        $logTokens = (int) AIUsageLog::where('user_id', $user->id)
+            ->where('status', 'success')
+            ->where('created_at', '>=', $startDate)
+            ->sum('total_tokens');
+
+        $tokenUsage = max($aiUsageTokens, $logTokens);
+
+        $textLimit = (int) ($plan->text_limit ?? -1);
+        $visionLimit = (int) ($plan->vision_limit ?? 0);
+        $tokenLimit = (int) ($plan->token_limit ?? -1);
 
         return [
             'has_subscription' => true,
@@ -225,13 +253,85 @@ class AiSubscriptionService
             'subscription' => $activeSub,
             'text_usage' => $textUsage,
             'vision_usage' => $visionUsage,
+            'token_usage' => $tokenUsage,
             'text_limit' => $textLimit,
             'vision_limit' => $visionLimit,
+            'token_limit' => $tokenLimit,
             'text_percent' => $textLimit > 0 ? min(100, round(($textUsage / $textLimit) * 100)) : 0,
             'vision_percent' => $visionLimit > 0 ? min(100, round(($visionUsage / $visionLimit) * 100)) : 0,
+            'token_percent' => $tokenLimit > 0 ? min(100, round(($tokenUsage / $tokenLimit) * 100)) : 0,
             'days_left' => $activeSub->days_left,
             'expired_at' => $activeSub->expired_at?->format('d M Y'),
         ];
+    }
+
+    /**
+     * Check if a Nexa AI user has exceeded their monthly reply, token, or vision quota.
+     * Cloud AI (BYOK) has no NexaBot quota limit.
+     */
+    public function isNexaAiQuotaExceeded(User $user, bool $isVision = false): ?string
+    {
+        if ($user->isUsingByokEngine()) {
+            return null;
+        }
+
+        $stats = $this->getUsageStats($user);
+        if (!$stats['has_subscription']) {
+            return 'Anda memerlukan AI Subscription aktif untuk menggunakan Nexa AI.';
+        }
+
+        if ($stats['text_limit'] > 0 && $stats['text_usage'] >= $stats['text_limit']) {
+            return "Kuota balasan Nexa AI bulan ini sudah habis ({$stats['text_usage']}/{$stats['text_limit']}). Silakan upgrade paket AI Anda atau gunakan Cloud AI (BYOK).";
+        }
+
+        if ($stats['token_limit'] > 0 && $stats['token_usage'] >= $stats['token_limit']) {
+            return 'Kuota token Nexa AI bulan ini sudah habis. Silakan upgrade paket AI Anda atau gunakan Cloud AI (BYOK).';
+        }
+
+        if ($isVision) {
+            if ((int) $stats['vision_limit'] === 0) {
+                return 'Paket AI Anda tidak mencakup fitur Vision AI (0 Vision/bln). Silakan upgrade paket AI Anda atau gunakan Cloud AI (BYOK).';
+            }
+
+            if ($stats['vision_limit'] > 0 && $stats['vision_usage'] >= $stats['vision_limit']) {
+                return "Kuota Vision AI bulan ini sudah habis ({$stats['vision_usage']}/{$stats['vision_limit']}). Silakan upgrade paket AI Anda atau gunakan Cloud AI (BYOK).";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Grant bonus AI Core subscription when a user activates an Enterprise platform plan,
+     * unless they already have an active AI subscription (which may be a higher tier).
+     */
+    public function grantEnterpriseBonusAiCore(User $user, ?\Carbon\Carbon $expiredAt = null): ?AiSubscription
+    {
+        $existingSub = $user->activeAiSubscription();
+        if ($existingSub) {
+            return $existingSub;
+        }
+
+        $aiCore = AiPlan::where('slug', 'ai-core')->first();
+        if (!$aiCore) {
+            return null;
+        }
+
+        $expiry = $expiredAt && $expiredAt->isFuture()
+            ? $expiredAt->copy()
+            : now()->addDays($aiCore->duration_days);
+
+        $subscription = AiSubscription::create([
+            'user_id' => $user->id,
+            'ai_plan_id' => $aiCore->id,
+            'started_at' => now(),
+            'expired_at' => $expiry,
+            'status' => 'active',
+        ]);
+
+        $user->update(['ai_expired_at' => $subscription->expired_at]);
+
+        return $subscription->fresh('aiPlan');
     }
 
     /**

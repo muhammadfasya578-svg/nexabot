@@ -299,4 +299,45 @@ class ClientManagementTest extends TestCase
             'status' => 'trial',
         ]);
     }
+
+    /**
+     * Test show syncs real-time status from linked user, and suspend/activate sync back to user.
+     */
+    public function test_client_show_and_status_sync_with_linked_user()
+    {
+        $user = User::factory()->create([
+            'email' => 'sync-client@example.com',
+            'status' => 'active',
+        ]);
+
+        $client = Client::create([
+            'company_name' => 'PT. Sync Test',
+            'owner_name' => 'Sync Owner',
+            'email' => 'sync-client@example.com',
+            'phone' => '08123456',
+            'status' => 'suspended',
+        ]);
+
+        // Show page should reflect real-time user status (active)
+        $showResponse = $this->actingAs($this->adminUser, 'admin')
+            ->get(route('admin.clients.show', $client));
+        $showResponse->assertStatus(200);
+        $showResponse->assertViewHas('client', fn ($viewClient) => $viewClient->status === 'active');
+
+        // Suspend should update both client and linked user
+        $this->actingAs($this->adminUser, 'admin')
+            ->post(route('admin.clients.suspend', $client), ['reason' => 'Test sync'])
+            ->assertRedirect();
+
+        $this->assertEquals('suspended', $client->fresh()->status);
+        $this->assertEquals('suspended', $user->fresh()->status);
+
+        // Activate should update both client and linked user
+        $this->actingAs($this->adminUser, 'admin')
+            ->post(route('admin.clients.activate', $client))
+            ->assertRedirect();
+
+        $this->assertEquals('active', $client->fresh()->status);
+        $this->assertEquals('active', $user->fresh()->status);
+    }
 }

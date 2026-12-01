@@ -23,24 +23,19 @@ class AnalyticsController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        // Check if there is actual message history in the last 30 days
-        $dbChatsMonth = Message::where('user_id', $userId)->where('created_at', '>=', now()->subDays(30))->count();
-
-        // Check query param for demo toggle
-        $demoParam = $request->query('demo');
-        if ($demoParam === '1') {
-            $useDemoData = true;
-        } elseif ($demoParam === '0') {
-            $useDemoData = false;
-        } else {
-            // Default: use demo data if database is empty
-            $useDemoData = ($dbChatsMonth === 0);
+        // Build 7 days chart labels
+        $chartLabels = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $chartLabels[] = now()->subDays($i)->format('d M');
         }
+
+        // Always use real data — no demo mode for real users
+        $useDemoData = false;
 
         // Initialize variables
         $metrics = [];
         $chartData = [
-            'labels' => [],
+            'labels' => $chartLabels,
             'values' => []
         ];
         $topBroadcasts = [];
@@ -48,60 +43,8 @@ class AnalyticsController extends Controller
         $topFollowUps = [];
         $quickSummary = [];
 
-        // Build 7 days chart labels
-        $chartLabels = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $chartLabels[] = now()->subDays($i)->format('d M');
-        }
-        $chartData['labels'] = $chartLabels;
-
-        if ($useDemoData) {
-            // 1. Metrics Card (Demo)
-            $metrics = [
-                'chats_today' => 256,
-                'chats_week' => 1842,
-                'chats_month' => 7490,
-                'contacts_active' => 1204,
-                'leads_new' => 43,
-                'follow_ups_sent' => 127,
-                'broadcasts_sent' => 532,
-                'automations_running' => 12,
-                'ai_responses' => 3420,
-                'whatsapp_connected' => 2
-            ];
-
-            // 2. Line Chart Values (Demo - fluctuating between 180 and 290)
-            $chartData['values'] = [195, 240, 185, 290, 225, 256, 280];
-
-            // 3. Top Performers (Demo)
-            $topBroadcasts = [
-                ['name' => 'Promo Flash Sale 6.6', 'sent_count' => 1240, 'interaction_rate' => '94.2%'],
-                ['name' => 'Follow Up Keranjang Kosong', 'sent_count' => 850, 'interaction_rate' => '88.7%'],
-                ['name' => 'Broadcast Edukasi Produk', 'sent_count' => 620, 'interaction_rate' => '82.5%']
-            ];
-
-            $topAutomations = [
-                ['name' => 'Auto Welcome New Leads', 'executions' => 842, 'success_rate' => '98.5%'],
-                ['name' => 'Billing Reminder Flow', 'executions' => 412, 'success_rate' => '96.2%'],
-                ['name' => 'FAQ Product Bot', 'executions' => 320, 'success_rate' => '94.8%']
-            ];
-
-            $topFollowUps = [
-                ['name' => 'Follow Up H+1 Leads', 'target_count' => 450, 'response_rate' => '42.1%'],
-                ['name' => 'Follow Up H+3 Penawaran', 'target_count' => 280, 'response_rate' => '35.8%'],
-                ['name' => 'Follow Up H+7 Re-engagement', 'target_count' => 190, 'response_rate' => '28.4%']
-            ];
-
-            // 4. Quick Summary (Demo)
-            $quickSummary = [
-                'chats_today' => 256,
-                'leads_new' => 43,
-                'follow_ups' => 127,
-                'broadcasts' => 532
-            ];
-        } else {
-            // 1. Metrics Card (Real DB)
-            $metrics = [
+        // 1. Metrics Card (Real DB)
+        $metrics = [
                 'chats_today' => Message::where('user_id', $userId)->whereDate('created_at', today())->count(),
                 'chats_week' => Message::where('user_id', $userId)->where('created_at', '>=', now()->subDays(7))->count(),
                 'chats_month' => Message::where('user_id', $userId)->where('created_at', '>=', now()->subDays(30))->count(),
@@ -190,7 +133,6 @@ class AnalyticsController extends Controller
                 'follow_ups' => FollowUpLog::where('user_id', $userId)->whereDate('created_at', today())->count(),
                 'broadcasts' => BroadcastLog::whereHas('broadcast', function($q) use ($userId) { $q->where('user_id', $userId); })->whereDate('created_at', today())->count()
             ];
-        }
 
         return view('dashboard.analytics.index', compact(
             'user',
@@ -212,24 +154,19 @@ class AnalyticsController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        // Check if there is actual message history in the last 30 days
-        $dbChatsMonth = Message::where('user_id', $userId)->where('created_at', '>=', now()->subDays(30))->count();
-
-        // Check query param for demo toggle
-        $demoParam = $request->query('demo');
-        if ($demoParam === '1') {
-            $useDemoData = true;
-        } elseif ($demoParam === '0') {
-            $useDemoData = false;
-        } else {
-            // Default: use demo data if database is empty
-            $useDemoData = ($dbChatsMonth === 0);
+        // Build 7 days chart labels
+        $chartLabels = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $chartLabels[] = now()->subDays($i)->format('d M');
         }
+
+        // Always use real data — no demo mode for real users
+        $useDemoData = false;
 
         // Initialize variables
         $metrics = [];
         $chartData = [
-            'labels' => [],
+            'labels' => $chartLabels,
             'values' => []
         ];
         $topBroadcasts = [];
@@ -237,60 +174,8 @@ class AnalyticsController extends Controller
         $topFollowUps = [];
         $quickSummary = [];
 
-        // Build 7 days chart labels
-        $chartLabels = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $chartLabels[] = now()->subDays($i)->format('d M');
-        }
-        $chartData['labels'] = $chartLabels;
-
-        if ($useDemoData) {
-            // 1. Metrics Card (Demo)
-            $metrics = [
-                'chats_today' => 256,
-                'chats_week' => 1842,
-                'chats_month' => 7490,
-                'contacts_active' => 1204,
-                'leads_new' => 43,
-                'follow_ups_sent' => 127,
-                'broadcasts_sent' => 532,
-                'automations_running' => 12,
-                'ai_responses' => 3420,
-                'whatsapp_connected' => 2
-            ];
-
-            // 2. Line Chart Values (Demo - fluctuating between 180 and 290)
-            $chartData['values'] = [195, 240, 185, 290, 225, 256, 280];
-
-            // 3. Top Performers (Demo)
-            $topBroadcasts = [
-                ['name' => 'Promo Flash Sale 6.6', 'sent_count' => 1240, 'interaction_rate' => '94.2%'],
-                ['name' => 'Follow Up Keranjang Kosong', 'sent_count' => 850, 'interaction_rate' => '88.7%'],
-                ['name' => 'Broadcast Edukasi Produk', 'sent_count' => 620, 'interaction_rate' => '82.5%']
-            ];
-
-            $topAutomations = [
-                ['name' => 'Auto Welcome New Leads', 'executions' => 842, 'success_rate' => '98.5%'],
-                ['name' => 'Billing Reminder Flow', 'executions' => 412, 'success_rate' => '96.2%'],
-                ['name' => 'FAQ Product Bot', 'executions' => 320, 'success_rate' => '94.8%']
-            ];
-
-            $topFollowUps = [
-                ['name' => 'Follow Up H+1 Leads', 'target_count' => 450, 'response_rate' => '42.1%'],
-                ['name' => 'Follow Up H+3 Penawaran', 'target_count' => 280, 'response_rate' => '35.8%'],
-                ['name' => 'Follow Up H+7 Re-engagement', 'target_count' => 190, 'response_rate' => '28.4%']
-            ];
-
-            // 4. Quick Summary (Demo)
-            $quickSummary = [
-                'chats_today' => 256,
-                'leads_new' => 43,
-                'follow_ups' => 127,
-                'broadcasts' => 532
-            ];
-        } else {
-            // 1. Metrics Card (Real DB)
-            $metrics = [
+        // 1. Metrics Card (Real DB)
+        $metrics = [
                 'chats_today' => Message::where('user_id', $userId)->whereDate('created_at', today())->count(),
                 'chats_week' => Message::where('user_id', $userId)->where('created_at', '>=', now()->subDays(7))->count(),
                 'chats_month' => Message::where('user_id', $userId)->where('created_at', '>=', now()->subDays(30))->count(),
@@ -379,7 +264,6 @@ class AnalyticsController extends Controller
                 'follow_ups' => FollowUpLog::where('user_id', $userId)->whereDate('created_at', today())->count(),
                 'broadcasts' => BroadcastLog::whereHas('broadcast', function($q) use ($userId) { $q->where('user_id', $userId); })->whereDate('created_at', today())->count()
             ];
-        }
 
         return response()->json([
             'metrics' => $metrics,

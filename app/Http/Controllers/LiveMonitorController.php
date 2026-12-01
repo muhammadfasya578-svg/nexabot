@@ -40,18 +40,8 @@ class LiveMonitorController extends Controller
             $pipelines = \App\Models\LeadStatus::where('user_id', $userId)->orderBy('sort_order', 'asc')->get();
         }
 
-        // Check if there is actual conversation history in the database
-        $dbConversationsCount = Conversation::where('user_id', $userId)->count();
-
-        // Check query param for demo toggle
-        $demoParam = $request->query('demo');
-        if ($demoParam === '1') {
-            $useDemoData = true;
-        } elseif ($demoParam === '0') {
-            $useDemoData = false;
-        } else {
-            $useDemoData = ($dbConversationsCount === 0);
-        }
+        // Always use real data — no demo mode for real users
+        $useDemoData = false;
 
         if ($request->ajax() || $request->expectsJson()) {
             $data = $this->getConversationsData($request, $userId, $useDemoData);
@@ -161,15 +151,7 @@ class LiveMonitorController extends Controller
     public function export(Request $request)
     {
         $userId = Auth::id();
-        $dbConversationsCount = Conversation::where('user_id', $userId)->count();
-        $demoParam = $request->query('demo');
-        if ($demoParam === '1') {
-            $useDemoData = true;
-        } elseif ($demoParam === '0') {
-            $useDemoData = false;
-        } else {
-            $useDemoData = ($dbConversationsCount === 0);
-        }
+        $useDemoData = false;
 
         $data = $this->getConversationsData($request, $userId, $useDemoData);
         $format = $request->query('format', 'csv');

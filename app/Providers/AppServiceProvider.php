@@ -69,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
             $reqHost = request()->getHost();
 
             $isMixedContent = (request()->isSecure() || request()->header('x-forwarded-proto') === 'https') && str_starts_with($hotUrl, 'http://');
-            $isPublicDomain = in_array($reqHost, ['nexabot.click', 'www.nexabot.click'], true);
+            $isPublicDomain = in_array($reqHost, ['nexabot.ti-project.site', 'www.nexabot.ti-project.site', 'nexabot.click', 'www.nexabot.click'], true);
             $isHostMismatch = $hotHost && $hotHost !== $reqHost;
 
             if ($isPublicDomain || $isMixedContent || $isHostMismatch) {

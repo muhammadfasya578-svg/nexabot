@@ -1,29 +1,24 @@
-<!DOCTYPE html>
-<html lang="id">
+@extends('layouts.admin')
 
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tambah Artikel Blog | NexaBot Admin</title>
-    @vite(['resources/css/app.css'])
-</head>
+@section('title', 'Tambah Artikel Blog')
 
-<body class="bg-[#F8FAFC] text-[#0F172A]">
-    <div class="min-h-screen">
-        <header class="border-b border-gray-200 bg-white shadow-sm">
-            <div class="container mx-auto px-4 py-6">
-                <h1 class="text-3xl font-semibold">Tambah Artikel Blog</h1>
-                <p class="mt-2 text-sm text-gray-600">Isi detail artikel, optimasi SEO, dan publish konten baru untuk NexaBot.</p>
-            </div>
-        </header>
-        <main class="container mx-auto px-4 py-10">
-            <form action="{{ route('admin.blog.store') }}" method="POST" enctype="multipart/form-data"
-                class="space-y-8 rounded-[32px] border border-gray-200 bg-white p-8 shadow-[0_18px_50px_rgba(15,23,42,0.05)]">
-                @csrf
-                @include('admin.blog.form')
-            </form>
-        </main>
+@section('content')
+<div class="space-y-6 animate-fadeIn">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="!text-2xl !font-extrabold tracking-tight text-slate-900 dark:text-white !mb-1">Tambah Artikel Blog</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Isi detail artikel, upload thumbnail, optimasi SEO, dan publish konten baru untuk NexaBot.</p>
+        </div>
+        <a href="{{ route('admin.blog.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition whitespace-nowrap shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Kembali</span>
+        </a>
     </div>
-</body>
 
-</html>
+    <form action="{{ route('admin.blog.store') }}" method="POST" enctype="multipart/form-data"
+        class="rounded-3xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+        @csrf
+        @include('admin.blog.form')
+    </form>
+</div>
+@endsection

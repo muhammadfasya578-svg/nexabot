@@ -195,7 +195,10 @@ class BillingVerificationService
                 'expired_at' => $primary->expired_at->copy()->addDays($durationDays),
             ]);
 
-            return $primary->fresh();
+            $subscription = $primary->fresh('package');
+            $this->grantBonusAiIfEnterprise($user, $subscription);
+
+            return $subscription;
         }
 
         $latest = $primary ?? Subscription::where('user_id', $user->id)->latest('id')->first();
@@ -209,16 +212,37 @@ class BillingVerificationService
                 'status' => 'active',
             ]);
 
-            return $latest->fresh();
+            $subscription = $latest->fresh('package');
+            $this->grantBonusAiIfEnterprise($user, $subscription);
+
+            return $subscription;
         }
 
-        return Subscription::create([
+        $subscription = Subscription::create([
             'user_id' => $user->id,
             'package_id' => $packageId,
             'started_at' => now(),
             'expired_at' => $expiredAt,
             'status' => 'active',
         ]);
+
+        $this->grantBonusAiIfEnterprise($user, $subscription->fresh('package'));
+
+        return $subscription;
+    }
+
+    /**
+     * Enterprise platform plans grant a bonus AI Core add-on (upgradeable to higher AI tiers).
+     */
+    protected function grantBonusAiIfEnterprise(User $user, ?Subscription $subscription): void
+    {
+        if (!$subscription || !$subscription->package) {
+            return;
+        }
+
+        if (app(EntitlementService::class)->isFullEntitlementPackage($subscription->package)) {
+            app(AiSubscriptionService::class)->grantEnterpriseBonusAiCore($user, $subscription->expired_at);
+        }
     }
 
     /**

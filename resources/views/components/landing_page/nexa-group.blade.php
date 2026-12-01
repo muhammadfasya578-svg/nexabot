@@ -79,7 +79,7 @@
 
                     <!-- Action Button -->
                     <div class="mt-8 pt-6 border-t border-white/5">
-                        <a href="https://nexabot.click" target="_blank" class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-950/20 hover:from-emerald-400 hover:to-green-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 transition-all duration-300 transform group-hover:scale-[1.02]">
+                        <a href="https://nexabot.ti-project.site" target="_blank" class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-950/20 hover:from-emerald-400 hover:to-green-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 transition-all duration-300 transform group-hover:scale-[1.02]">
                             <span>Learn More</span>
                             <i data-lucide="external-link" class="h-4 w-4"></i>
                         </a>

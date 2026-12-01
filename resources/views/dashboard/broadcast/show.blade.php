@@ -150,7 +150,7 @@ if (!function_exists('parseWhatsappMarkdown')) {
         </div>
 
         <!-- Status Badge -->
-        <div class="mb-6">
+        <div id="broadcast-live-status" class="mb-6 flex flex-wrap items-center gap-3">
             <span class="px-4 py-2 rounded-full text-xs font-bold border 
                 @if($broadcast->status === 'sent') bg-emerald-50 text-emerald-700 border-emerald-100
                 @elseif($broadcast->status === 'queued' || $broadcast->status === 'scheduled') bg-blue-50 text-blue-700 border-blue-100
@@ -165,30 +165,39 @@ if (!function_exists('parseWhatsappMarkdown')) {
                 @else Gagal
                 @endif
             </span>
+            @if(in_array($broadcast->status, ['queued', 'scheduled'], true) || ($stats['queued_messages'] ?? 0) > 0 || ($stats['pending_messages'] ?? 0) > 0)
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Auto-refresh aktif</span>
+                </span>
+            @endif
         </div>
 
         <!-- Analytics Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mb-6 md:mb-8">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
-                <p class="text-xs font-semibold text-slate-600 mb-1.5">Total Penerima</p>
-                <p class="text-2xl md:text-3xl font-extrabold text-slate-900">{{ $stats['total'] }}</p>
+        <div id="broadcast-analytics-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mb-6 md:mb-8">
+            <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-500 mb-1.5">Total Penerima</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-slate-900 tabular-nums">{{ $stats['total'] }}</p>
+                @if(($stats['messages_per_recipient'] ?? 1) > 1)
+                    <p class="text-xs text-slate-500 mt-1 font-medium">{{ $stats['total_messages'] }} total pesan ({{ $stats['messages_per_recipient'] }}x beruntun)</p>
+                @endif
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
-                <p class="text-xs font-semibold text-slate-600 mb-1.5">Terkirim</p>
-                <p class="text-2xl md:text-3xl font-extrabold text-emerald-700">{{ $stats['delivered'] }}</p>
-                <p class="text-xs text-slate-600 mt-1 font-medium">Rasio pengiriman {{ $stats['delivery_rate'] }}%</p>
+            <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-500 mb-1.5">Terkirim</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-emerald-600 tabular-nums">{{ $stats['delivered_messages'] ?? $stats['delivered'] }}</p>
+                <p class="text-xs text-slate-500 mt-1 font-medium">Rasio pengiriman {{ $stats['delivery_rate'] }}%</p>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
-                <p class="text-xs font-semibold text-slate-600 mb-1.5">Gagal</p>
-                <p class="text-2xl md:text-3xl font-extrabold text-rose-700">{{ $stats['failed'] }}</p>
-                <p class="text-xs text-slate-600 mt-1 font-medium">Rasio kegagalan {{ $stats['failure_rate'] }}%</p>
+            <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-500 mb-1.5">Gagal</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-rose-600 tabular-nums">{{ $stats['failed_messages'] ?? $stats['failed'] }}</p>
+                <p class="text-xs text-slate-500 mt-1 font-medium">Rasio kegagalan {{ $stats['failure_rate'] }}%</p>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
-                <p class="text-xs font-semibold text-slate-600 mb-1.5">Rasio Sukses</p>
-                <p class="text-2xl md:text-3xl font-extrabold text-slate-900">{{ $stats['success_rate'] }}%</p>
+            <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 md:p-5">
+                <p class="text-xs font-semibold text-slate-500 mb-1.5">Rasio Sukses</p>
+                <p class="text-2xl md:text-3xl font-extrabold text-slate-900 tabular-nums">{{ $stats['success_rate'] }}%</p>
             </div>
         </div>
 
@@ -317,47 +326,53 @@ if (!function_exists('parseWhatsappMarkdown')) {
             <!-- Sidebar -->
             <div class="space-y-6">
                 <!-- Progress -->
-                <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                <div id="broadcast-progress-card" class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
                     <h3 class="text-md font-bold text-slate-800 mb-4">Status Pengiriman</h3>
-                    
+                    @php
+                        $totalMsg = max(0, (int) ($stats['total_messages'] ?? $stats['total']));
+                        $pendingMsg = (int) ($stats['pending_messages'] ?? $stats['pending']);
+                        $queuedMsg = (int) ($stats['queued_messages'] ?? $stats['queued']);
+                        $deliveredMsg = (int) ($stats['delivered_messages'] ?? $stats['delivered']);
+                        $failedMsg = (int) ($stats['failed_messages'] ?? $stats['failed']);
+                    @endphp
                     <div class="space-y-4">
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1.5">
                                 <span class="text-slate-400 uppercase tracking-wider">Tertunda</span>
-                                <span class="text-slate-800 font-bold">{{ $stats['pending'] }}</span>
+                                <span class="text-slate-800 font-bold tabular-nums">{{ $pendingMsg }}</span>
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-1.5">
-                                <div class="bg-yellow-500 h-1.5 rounded-full" style="width: {{ $stats['total'] > 0 ? ($stats['pending'] / $stats['total'] * 100) : 0 }}%"></div>
+                                <div class="bg-yellow-500 h-1.5 rounded-full transition-all duration-300" style="width: {{ $totalMsg > 0 ? min(100, ($pendingMsg / $totalMsg) * 100) : 0 }}%"></div>
                             </div>
                         </div>
 
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1.5">
                                 <span class="text-slate-400 uppercase tracking-wider">Mengantri</span>
-                                <span class="text-slate-800 font-bold">{{ $stats['queued'] }}</span>
+                                <span class="text-slate-800 font-bold tabular-nums">{{ $queuedMsg }}</span>
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-1.5">
-                                <div class="bg-blue-500 h-1.5 rounded-full" style="width: {{ $stats['total'] > 0 ? ($stats['queued'] / $stats['total'] * 100) : 0 }}%"></div>
+                                <div class="bg-blue-500 h-1.5 rounded-full transition-all duration-300" style="width: {{ $totalMsg > 0 ? min(100, ($queuedMsg / $totalMsg) * 100) : 0 }}%"></div>
                             </div>
                         </div>
 
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1.5">
                                 <span class="text-slate-400 uppercase tracking-wider">Terkirim</span>
-                                <span class="text-slate-800 font-bold">{{ $stats['delivered'] }}</span>
+                                <span class="text-slate-800 font-bold tabular-nums">{{ $deliveredMsg }}</span>
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-1.5">
-                                <div class="bg-emerald-600 h-1.5 rounded-full" style="width: {{ $stats['total'] > 0 ? ($stats['delivered'] / $stats['total'] * 100) : 0 }}%"></div>
+                                <div class="bg-emerald-600 h-1.5 rounded-full transition-all duration-300" style="width: {{ $totalMsg > 0 ? min(100, ($deliveredMsg / $totalMsg) * 100) : 0 }}%"></div>
                             </div>
                         </div>
 
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1.5">
                                 <span class="text-slate-400 uppercase tracking-wider">Gagal</span>
-                                <span class="text-slate-800 font-bold">{{ $stats['failed'] }}</span>
+                                <span class="text-slate-800 font-bold tabular-nums">{{ $failedMsg }}</span>
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-1.5">
-                                <div class="bg-rose-500 h-1.5 rounded-full" style="width: {{ $stats['total'] > 0 ? ($stats['failed'] / $stats['total'] * 100) : 0 }}%"></div>
+                                <div class="bg-rose-500 h-1.5 rounded-full transition-all duration-300" style="width: {{ $totalMsg > 0 ? min(100, ($failedMsg / $totalMsg) * 100) : 0 }}%"></div>
                             </div>
                         </div>
                     </div>
@@ -397,7 +412,7 @@ if (!function_exists('parseWhatsappMarkdown')) {
         </div>
 
         <!-- Recipients Table -->
-        <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+        <div id="broadcast-recipients-card" class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100">
                 <h2 class="text-base font-extrabold text-slate-900">Daftar Penerima</h2>
             </div>
@@ -522,4 +537,63 @@ if (!function_exists('parseWhatsappMarkdown')) {
             @endif
         </div>
 </div>
+
+<script>
+(function() {
+    let lastSignature = null;
+    const pollUrl = new URL(window.location.href);
+    pollUrl.searchParams.set('poll', '1');
+
+    const isActiveStatus = () => {
+        const statusEl = document.getElementById('broadcast-live-status');
+        return statusEl && statusEl.textContent.includes('Auto-refresh aktif');
+    };
+
+    async function refreshBroadcastSections() {
+        try {
+            const res = await fetch(window.location.href, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }
+            });
+            if (!res.ok) return;
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            ['broadcast-live-status', 'broadcast-analytics-cards', 'broadcast-progress-card', 'broadcast-recipients-card'].forEach(id => {
+                const nextEl = doc.getElementById(id);
+                const currEl = document.getElementById(id);
+                if (nextEl && currEl) {
+                    currEl.replaceWith(nextEl);
+                }
+            });
+        } catch (e) {
+            console.debug('Broadcast refresh failed:', e);
+        }
+    }
+
+    async function pollBroadcastStatus() {
+        if (!isActiveStatus()) return;
+        try {
+            const res = await fetch(pollUrl.toString(), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (lastSignature === null) {
+                lastSignature = data.signature;
+                return;
+            }
+            if (data.signature && data.signature !== lastSignature) {
+                lastSignature = data.signature;
+                await refreshBroadcastSections();
+            }
+        } catch (e) {
+            console.debug('Broadcast poll error:', e);
+        }
+    }
+
+    if (isActiveStatus()) {
+        pollBroadcastStatus();
+        setInterval(pollBroadcastStatus, 4000);
+    }
+})();
+</script>
 @endsection

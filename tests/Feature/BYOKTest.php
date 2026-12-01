@@ -313,7 +313,8 @@ class BYOKTest extends TestCase
             ->postJson(route('dashboard.ai-settings.local-server.save'), []);
         $responseFail->assertStatus(422);
 
-        // Save valid Local Server Settings (should default to http://100.100.10.10:11434 if URL is missing or empty)
+        // Save valid Local Server Settings (should default to config('ai.local_server.default_url') if URL is missing or empty)
+        $expectedDefaultUrl = rtrim((string) config('ai.local_server.default_url'), '/');
         $responseSuccess = $this->actingAs($user)
             ->postJson(route('dashboard.ai-settings.local-server.save'), [
                 'ai_engine' => 'nexabot_ai_server',
@@ -327,7 +328,7 @@ class BYOKTest extends TestCase
         // Check DB updates
         $setting = AISetting::where('user_id', $user->id)->first();
         $this->assertEquals('nexabot_ai_server', $setting->ai_engine);
-        $this->assertEquals('http://100.100.10.10:11434', $setting->local_server_url);
+        $this->assertEquals($expectedDefaultUrl, $setting->local_server_url);
         $this->assertEquals('llama3:latest', $setting->local_server_model);
 
         // Check activeConnection virtual model accessor
@@ -335,7 +336,7 @@ class BYOKTest extends TestCase
         $this->assertNotNull($activeConnection);
         $this->assertEquals('openai_compatible', $activeConnection->provider);
         $this->assertEquals('llama3:latest', $activeConnection->selected_model);
-        $this->assertEquals('http://100.100.10.10:11434/v1', $activeConnection->custom_url);
+        $this->assertEquals($expectedDefaultUrl . '/v1', $activeConnection->custom_url);
     }
 
     /**

@@ -4,7 +4,7 @@
 @section('page_title', 'AI Subscription Center')
 
 @section('content')
-<div class="px-6 py-6 max-w-7xl mx-auto space-y-8 overflow-y-auto h-[calc(100vh-5rem)]">
+<div class="px-6 py-6 max-w-7xl mx-auto space-y-8">
     
     @if(session('success'))
         <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-3 animate-fade-in shadow-sm">
@@ -34,9 +34,6 @@
         </a>
         <a href="{{ route('dashboard.ai-subscription.analytics') }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm transition font-semibold">
             Usage Analytics
-        </a>
-        <a href="{{ route('dashboard.ai-subscription.billing') }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm transition font-semibold">
-            Billing History
         </a>
     </div>
 
@@ -79,33 +76,96 @@
 
                 {{-- Usage Progress Section --}}
                 <div class="flex flex-col justify-between p-6 bg-white border border-slate-100 rounded-2xl shadow-sm">
-                    <div class="space-y-4">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Vision AI Usage</span>
-                            <span class="text-xs font-extrabold text-slate-700 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100">
-                                @if($plan->hasUnlimitedVision())
-                                    {{ $usageStats['vision_usage'] }} / Unlimited
-                                @else
-                                    {{ $usageStats['vision_usage'] }} / {{ $plan->vision_limit }}
+                    <div class="space-y-5">
+                        {{-- Balasan AI Usage --}}
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Balasan AI</span>
+                                <span class="text-xs font-extrabold text-slate-700 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 tabular-nums">
+                                    @if(($usageStats['text_limit'] ?? 0) < 0)
+                                        {{ number_format($usageStats['text_usage'] ?? 0, 0, ',', '.') }} / Unlimited
+                                    @else
+                                        {{ number_format($usageStats['text_usage'] ?? 0, 0, ',', '.') }} / {{ number_format($usageStats['text_limit'] ?? 0, 0, ',', '.') }}
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="relative w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="absolute h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500"
+                                    style="width: {{ ($usageStats['text_limit'] ?? 0) < 0 ? 100 : ($usageStats['text_percent'] ?? 0) }}%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 font-semibold tabular-nums">
+                                <span>{{ ($usageStats['text_limit'] ?? 0) < 0 ? 'Unlimited' : ($usageStats['text_percent'] ?? 0) . '% Terpakai' }}</span>
+                                @if(($usageStats['text_limit'] ?? 0) > 0)
+                                    <span>Tersisa {{ number_format(max(0, ($usageStats['text_limit'] ?? 0) - ($usageStats['text_usage'] ?? 0)), 0, ',', '.') }} Balasan</span>
                                 @endif
-                            </span>
+                            </div>
                         </div>
-                        @if(!$plan->hasUnlimitedVision())
-                            <div class="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="absolute h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-500" style="width: {{ $usageStats['vision_percent'] }}%"></div>
+
+                        {{-- Token AI Usage --}}
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Token AI</span>
+                                <span class="text-xs font-extrabold text-slate-700 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 tabular-nums">
+                                    @if(($usageStats['token_limit'] ?? 0) < 0)
+                                        {{ number_format($usageStats['token_usage'] ?? 0, 0, ',', '.') }} / Unlimited
+                                    @else
+                                        {{ number_format($usageStats['token_usage'] ?? 0, 0, ',', '.') }} / {{ number_format($usageStats['token_limit'] ?? 0, 0, ',', '.') }}
+                                    @endif
+                                </span>
                             </div>
-                            <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
-                                <span>{{ $usageStats['vision_percent'] }}% Terpakai</span>
-                                <span>Tersisa {{ max(0, $plan->vision_limit - $usageStats['vision_usage']) }} Kredit</span>
+                            <div class="relative w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="absolute h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-500"
+                                    style="width: {{ ($usageStats['token_limit'] ?? 0) < 0 ? 100 : ($usageStats['token_percent'] ?? 0) }}%"></div>
                             </div>
-                        @else
-                            <div class="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="absolute h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style="width: 100%"></div>
+                            <div class="flex justify-between text-[10px] text-slate-400 font-semibold tabular-nums">
+                                <span>{{ ($usageStats['token_limit'] ?? 0) < 0 ? 'Unlimited' : ($usageStats['token_percent'] ?? 0) . '% Terpakai' }}</span>
+                                @if(($usageStats['token_limit'] ?? 0) > 0)
+                                    <span>Tersisa {{ number_format(max(0, ($usageStats['token_limit'] ?? 0) - ($usageStats['token_usage'] ?? 0)), 0, ',', '.') }} Token</span>
+                                @endif
                             </div>
-                            <div class="text-[10px] text-emerald-600 font-semibold">
-                                Unlimited / Flexible Credit
+                        </div>
+
+                        {{-- Vision AI Usage --}}
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Vision AI Usage</span>
+                                <span class="text-xs font-extrabold tabular-nums px-2.5 py-1 rounded-full border
+                                    @if((int)$plan->vision_limit === 0 && !$plan->hasUnlimitedVision()) text-slate-400 bg-slate-50 border-slate-100
+                                    @else text-slate-700 bg-slate-50 border-slate-100 @endif">
+                                    @if($plan->hasUnlimitedVision())
+                                        {{ $usageStats['vision_usage'] }} / Unlimited
+                                    @elseif((int)$plan->vision_limit === 0)
+                                        Tidak Termasuk
+                                    @else
+                                        {{ $usageStats['vision_usage'] }} / {{ $plan->vision_limit }}
+                                    @endif
+                                </span>
                             </div>
-                        @endif
+                            @if((int)$plan->vision_limit === 0 && !$plan->hasUnlimitedVision())
+                                <div class="relative w-full h-2.5 bg-slate-100 rounded-full overflow-hidden opacity-30">
+                                    <div class="absolute h-full bg-slate-400 rounded-full" style="width: 0%"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+                                    <span>Fitur ini tidak tersedia di paket Anda</span>
+                                    <span>0 Kredit</span>
+                                </div>
+                            @elseif(!$plan->hasUnlimitedVision())
+                                <div class="relative w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="absolute h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-500" style="width: {{ $usageStats['vision_percent'] }}%"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-slate-400 font-semibold tabular-nums">
+                                    <span>{{ $usageStats['vision_percent'] }}% Terpakai</span>
+                                    <span>Tersisa {{ max(0, $plan->vision_limit - $usageStats['vision_usage']) }} Kredit</span>
+                                </div>
+                            @else
+                                <div class="relative w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="absolute h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style="width: 100%"></div>
+                                </div>
+                                <div class="text-[10px] text-emerald-600 font-semibold">
+                                    Unlimited / Flexible Credit
+                                </div>
+                            @endif
+                        </div>
                     </div>
 
                     <div class="border-t border-slate-100 pt-4 mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -196,23 +256,35 @@
                         <ul class="space-y-2.5 text-xs text-slate-600">
                             <li class="flex items-start gap-2">
                                 <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
-                                <span>AI Auto Reply &amp; Chat</span>
+                                <span class="font-semibold text-slate-800">
+                                    {{ $plan->text_limit > 0 ? number_format($plan->text_limit, 0, ',', '.') . ' Balasan / bln' : ($plan->text_limit < 0 ? 'Unlimited Balasan' : '0 Balasan') }}
+                                </span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
-                                <span>Knowledge Base AI</span>
+                                <span class="font-semibold text-slate-800">
+                                    @if(($plan->token_limit ?? -1) > 0)
+                                        {{ $plan->token_limit >= 1000000 ? rtrim(rtrim(number_format($plan->token_limit / 1000000, 1, ',', '.'), '0'), ',') . ' juta Token / bln' : number_format($plan->token_limit, 0, ',', '.') . ' Token / bln' }}
+                                    @else
+                                        Unlimited Token
+                                    @endif
+                                </span>
                             </li>
                             <li class="flex items-start gap-2">
                                 @if($plan->vision_limit > 0)
                                     <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
-                                    <span class="font-semibold text-purple-700">{{ $plan->vision_limit }} Vision AI / bln</span>
+                                    <span class="font-semibold text-purple-700">{{ number_format($plan->vision_limit, 0, ',', '.') }} Vision / bln</span>
                                 @elseif($plan->hasUnlimitedVision())
                                     <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
                                     <span class="font-semibold text-purple-700">Unlimited Vision AI</span>
                                 @else
                                     <span class="mt-0.5 w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-400 text-[10px]">✕</span>
-                                    <span class="text-slate-400 line-through">Tanpa Vision AI</span>
+                                    <span class="text-slate-400 line-through">0 Vision / bln</span>
                                 @endif
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="mt-0.5 w-4 h-4 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 text-[10px]">✓</span>
+                                <span>AI Auto Reply &amp; Knowledge Base</span>
                             </li>
                             @if($plan->has_ai_reply_suggestions)
                                 <li class="flex items-start gap-2">
@@ -237,9 +309,16 @@
                 </div>
 
                 <div class="pt-6 mt-auto">
+                    @php
+                        $isDowngrade = $activeSub && $activeSub->aiPlan && $plan->price < $activeSub->aiPlan->price;
+                    @endphp
                     @if($isCurrent)
                         <button disabled class="w-full py-2.5 bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider flex items-center justify-center gap-1">
                             <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Paket Aktif
+                        </button>
+                    @elseif($isDowngrade)
+                        <button disabled class="w-full py-2.5 bg-slate-100 border border-slate-200 text-slate-400 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider" title="Paket AI yang sudah di-upgrade tidak dapat dikembalikan ke paket sebelumnya">
+                            Tidak Bisa Downgrade
                         </button>
                     @elseif($plan->isComingSoon())
                         <button disabled class="w-full py-2.5 bg-amber-50 border border-amber-200 text-amber-600 font-bold text-xs rounded-xl cursor-not-allowed uppercase tracking-wider">

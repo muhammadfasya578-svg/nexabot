@@ -150,12 +150,12 @@ class BroadcastController extends Controller
             'media_url' => 'nullable|string|max:2048',
             'recipient_selection_type' => 'required|in:individual,tags,all,filtered,imported',
             'contact_filter' => 'nullable|json',
-            'message_delay' => 'nullable|integer|min:5|max:300',
-            'send_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'message_delay' => 'nullable|integer|min:5|max:86400',
+            'send_delay_seconds' => 'nullable|integer|min:5|max:86400',
             'jitter_enabled' => 'nullable|boolean',
             'daily_limit_per_device' => 'nullable|integer|min:1|max:1000',
             'messages_per_recipient' => 'nullable|integer|min:1|max:3',
-            'intra_message_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'intra_message_delay_seconds' => 'nullable|integer|min:5|max:86400',
             'message_content_2' => 'nullable|string',
             'message_content_3' => 'nullable|string',
             'media_url_2' => 'nullable|string|max:2048',
@@ -333,12 +333,27 @@ class BroadcastController extends Controller
     /**
      * Display the specified broadcast.
      */
-    public function show(Request $request, Broadcast $broadcast): View
+    public function show(Request $request, Broadcast $broadcast): View|\Illuminate\Http\JsonResponse
     {
         $this->authorize('view', $broadcast);
 
         $user = $request->user();
         $stats = $this->broadcastService->getStats($broadcast);
+
+        if ($request->boolean('poll') || $request->wantsJson()) {
+            $signature = md5(json_encode([
+                'status' => $broadcast->status,
+                'stats' => $stats,
+                'logs_count' => $broadcast->logs()->count(),
+                'updated_at' => $broadcast->updated_at?->toIso8601String(),
+            ]));
+
+            return response()->json([
+                'signature' => $signature,
+                'status' => $broadcast->status,
+                'stats' => $stats,
+            ]);
+        }
         $recipients = $broadcast->recipients()
             ->with('contact')
             ->paginate(20);
@@ -387,6 +402,7 @@ class BroadcastController extends Controller
         $extraMessages = is_array($vars['extra_messages'] ?? null) ? $vars['extra_messages'] : [];
         $extraMediaUrls = is_array($vars['extra_media_urls'] ?? null) ? $vars['extra_media_urls'] : [];
         $initialMessagesPerRecipient = min(3, max(1, count($extraMessages) + 1));
+        $selectedContactIds = $broadcast->recipients()->pluck('contact_id')->filter()->values()->toArray();
 
         return view('dashboard.broadcast.edit', compact(
             'user',
@@ -397,7 +413,8 @@ class BroadcastController extends Controller
             'broadcastSetting',
             'extraMessages',
             'extraMediaUrls',
-            'initialMessagesPerRecipient'
+            'initialMessagesPerRecipient',
+            'selectedContactIds'
         ));
     }
 
@@ -439,16 +456,17 @@ class BroadcastController extends Controller
             'device_id' => 'required|exists:whatsapp_devices,id',
             'message_content' => 'nullable|string',
             'media_url' => 'nullable|string|max:2048',
-            'message_delay' => 'nullable|integer|min:5|max:300',
-            'send_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'message_delay' => 'nullable|integer|min:5|max:86400',
+            'send_delay_seconds' => 'nullable|integer|min:5|max:86400',
             'jitter_enabled' => 'nullable|boolean',
             'daily_limit_per_device' => 'nullable|integer|min:1|max:1000',
             'messages_per_recipient' => 'nullable|integer|min:1|max:3',
-            'intra_message_delay_seconds' => 'nullable|integer|min:5|max:300',
+            'intra_message_delay_seconds' => 'nullable|integer|min:5|max:86400',
             'message_content_2' => 'nullable|string',
             'message_content_3' => 'nullable|string',
             'media_url_2' => 'nullable|string|max:2048',
             'media_url_3' => 'nullable|string|max:2048',
+            'recipient_selection_type' => 'nullable|in:individual,tags,all,filtered,imported',
             'send_now' => 'nullable|boolean',
         ]);
 
@@ -499,21 +517,42 @@ class BroadcastController extends Controller
         );
         $validated['variables'] = !empty($variables) ? $variables : null;
 
+        $newRecipients = null;
+        if ($request->filled('recipient_selection_type')) {
+            $newRecipients = $this->getRecipientsFromRequest($request, $owner);
+            if (empty($newRecipients)) {
+                return redirect()->back()->withInput()->with('error', 'Minimal pilih 1 penerima broadcast.');
+            }
+        }
+
         if ($request->boolean('send_now')) {
-            $recipientCount = $broadcast->recipients()->count();
-            if ($recipientCount > 0) {
-                $check = $this->broadcastService->canSendBroadcast($owner, $recipientCount, (int) $validated['device_id'], $messagesPerRecipient);
-                if (!$check['allowed']) {
-                    return redirect()->back()->withInput()->with('error', $check['reason']);
-                }
+            $recipientCount = $newRecipients !== null ? count($newRecipients) : $broadcast->recipients()->count();
+            if ($recipientCount > 0 && !$this->broadcastService->canSendBroadcast($owner->id, $recipientCount)) {
+                $monthlyUsage = $this->broadcastService->getMonthlyUsage($owner->id);
+                $monthlyLimit = $this->getMonthlyLimit($owner);
+                $limitMessage = ($monthlyLimit === null || $monthlyLimit <= 0)
+                    ? 'Paket Anda saat ini tidak mendukung fitur WhatsApp Broadcast.'
+                    : "Kuota broadcast bulanan tercapai (terpakai {$monthlyUsage} dari {$monthlyLimit}, butuh {$recipientCount}).";
+
+                return redirect()->back()->withInput()->with('error', $limitMessage);
             }
         }
 
         try {
             $broadcast->update($validated);
 
+            if ($newRecipients !== null) {
+                $broadcast->recipients()->delete();
+                $this->broadcastService->addRecipients($broadcast, $newRecipients);
+                $broadcast->update(['total_recipients' => count($newRecipients)]);
+            }
+
             if ($request->boolean('send_now') && $broadcast->recipients()->count() > 0) {
-                $this->broadcastService->queueForSending($broadcast);
+                $queued = $this->broadcastService->queueBroadcast($broadcast, true);
+                if (!$queued) {
+                    return redirect()->back()->withInput()
+                        ->with('error', 'Gagal memproses pengiriman broadcast. Pastikan perangkat WhatsApp aktif dan terhubung.');
+                }
                 return redirect()->route('dashboard.broadcast.show', $broadcast->id)
                     ->with('success', 'Broadcast berhasil diperbarui dan sedang dikirim');
             }
@@ -861,11 +900,22 @@ class BroadcastController extends Controller
         }
 
         $effectiveEngine = $aiSetting->getEffectiveAiEngine();
-        if (in_array($effectiveEngine, ['nexabot_ai_server', 'ai_nexa', 'ai_9router'], true) && !$user->canAccessAIServer()) {
+        $isNexaEngine = in_array($effectiveEngine, ['nexabot_ai_server', 'ai_nexa', 'ai_9router', 'ai_server_saya'], true);
+        if ($isNexaEngine && !$user->canAccessAIServer()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Fitur AI Lokal/9Router hanya tersedia untuk pengguna dengan AI Add-on aktif.',
+                'message' => 'Anda memerlukan AI Subscription aktif untuk menggunakan Nexa AI.',
             ], 403);
+        }
+
+        if ($isNexaEngine) {
+            if ($quotaError = app(\App\Services\AiSubscriptionService::class)->isNexaAiQuotaExceeded($user)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $quotaError,
+                    'upgrade_url' => route('dashboard.ai-subscription.index'),
+                ], 429);
+            }
         }
 
         $connection = $aiSetting->activeConnection;
@@ -1012,6 +1062,33 @@ class BroadcastController extends Controller
 
             if (!$response) {
                 throw new \Exception('All AI generators failed or returned invalid responses.');
+            }
+
+            if ($isNexaEngine) {
+                $totalTokens = (int) ($response['total_tokens'] ?? (($response['input_tokens'] ?? 0) + ($response['output_tokens'] ?? 0)));
+                $usedModel = $aiSetting->local_server_model ?: ($response['model'] ?? 'Nexa AI');
+
+                \App\Models\AIUsageLog::create([
+                    'user_id' => $user->id,
+                    'device_id' => null,
+                    'conversation_id' => null,
+                    'request_type' => 'broadcast_ai',
+                    'input_tokens' => (int) ($response['input_tokens'] ?? 0),
+                    'output_tokens' => (int) ($response['output_tokens'] ?? 0),
+                    'total_tokens' => $totalTokens,
+                    'response_time_ms' => 0,
+                    'status' => 'success',
+                    'input_text' => mb_substr($userPrompt, 0, 500),
+                    'response_text' => mb_substr(trim($response['content']), 0, 500),
+                ]);
+
+                app(\App\Services\AiSubscriptionService::class)->recordUsage(
+                    $user,
+                    'text',
+                    'broadcast_ai',
+                    $usedModel,
+                    $totalTokens
+                );
             }
 
             return response()->json([

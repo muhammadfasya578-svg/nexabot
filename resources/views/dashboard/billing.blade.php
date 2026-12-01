@@ -5,87 +5,10 @@
 
 @section('content')
 <div class="space-y-8">
-    {{-- Top Overview Row --}}
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
-        {{-- Subscription Status Card --}}
-        <div class="md:col-span-6 bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.01)] p-6 flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Paket Aktif Saat Ini</span>
-                    <div id="subscription-status-badge">
-                        @if($subscription && $subscription->status === 'active' && $subscription->expired_at->isFuture())
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                Aktif
-                            </span>
-                        @else
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500">
-                                Tidak Aktif
-                            </span>
-                        @endif
-                    </div>
-                </div>
-
-                <div id="subscription-details-wrapper"
-                     data-started-at="{{ $subscription ? $subscription->started_at->toIso8601String() : '' }}"
-                     data-expired-at="{{ $subscription ? $subscription->expired_at->toIso8601String() : '' }}">
-                    @if($subscription)
-                        <h3 class="text-2xl font-extrabold text-slate-900" id="subscription-package-name" data-package-slug="{{ $subscription->package->slug }}">Paket {{ $subscription->package->name }}</h3>
-                        <p class="text-xs text-slate-400 font-semibold mt-1" id="subscription-started-date">Didaftar pada: {{ $subscription->started_at->format('d M Y') }}</p>
-
-                        @php
-                            $daysLeft = (int) ceil(now()->diffInHours($subscription->expired_at, false) / 24);
-                            $totalDays = $subscription->started_at->diffInDays($subscription->expired_at) ?: 30;
-                            $percent = max(0, min(100, round(($daysLeft / $totalDays) * 100)));
-                        @endphp
-
-                        {{-- Progress Bar --}}
-                        <div class="mt-6">
-                            <div class="flex justify-between items-center text-xs font-bold mb-2">
-                                <span class="text-slate-500">Masa Berlaku</span>
-                                <span id="days-left-label">
-                                    @if($daysLeft > 3)
-                                        <span class="text-emerald-700 font-bold">{{ $daysLeft }} Hari Tersisa</span>
-                                    @elseif($daysLeft > 0)
-                                        <span class="text-red-500 animate-pulse font-extrabold">{{ $daysLeft }} Hari Tersisa (Hampir Habis!)</span>
-                                    @else
-                                        <span class="text-red-500 font-extrabold">Kedaluwarsa</span>
-                                    @endif
-                                </span>
-                            </div>
-                            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                                <div id="progress-bar-fill" class="h-full rounded-full transition-all duration-500 {{ $daysLeft <= 0 ? 'bg-slate-300' : ($daysLeft <= 3 ? 'bg-red-500 animate-pulse' : 'bg-green-500') }}" style="width: {{ $percent }}%"></div>
-                            </div>
-                            <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold mt-2">
-                                <span id="subscription-start-text">Mulai: {{ $subscription->started_at->format('d M Y') }}</span>
-                                <span id="subscription-expire-text">Berakhir: {{ $subscription->expired_at->format('d M Y') }}</span>
-                            </div>
-                        </div>
-                        <div id="reactivate-button-container">
-                            @if($daysLeft <= 3)
-                                <div class="mt-6">
-                                    <a href="{{ route('checkout', ['package' => $subscription->package->slug]) }}" class="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold transition duration-200 shadow-md shadow-emerald-600/10">
-                                        <i data-lucide="refresh-cw" class="w-4 h-4 mr-1"></i>
-                                        {{ $daysLeft <= 0 ? 'Aktifkan Kembali Paket Ini' : 'Perpanjang Paket Ini Sekarang' }}
-                                    </a>
-                                </div>
-                            @endif
-                        </div>
-                    @else
-                        <div class="text-center py-6">
-                            <i data-lucide="alert-circle" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
-                            <p class="text-xs font-bold text-slate-500">Anda belum berlangganan paket apa pun.</p>
-                            <a href="{{ route('dashboard.subscription') }}" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white rounded-xl text-xs font-bold hover:bg-green-700 transition">
-                                Pilih Paket Sekarang
-                            </a>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-
+    {{-- Top Overview Row (Latest Invoice Summary) --}}
+    <div class="grid grid-cols-1 gap-8">
         {{-- Latest Invoice Summary --}}
-        <div class="md:col-span-6 bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.01)] p-6 flex flex-col justify-between">
+        <div class="bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.01)] p-6 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Transaksi Terakhir</span>
@@ -149,14 +72,37 @@
         </div>
     </div>
 
-    {{-- Full Transaction History Table --}}
-    <div class="bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.01)] overflow-hidden">
-        <div class="p-6 border-b border-slate-50 flex items-center justify-between">
-            <div>
-                <h3 class="text-base font-extrabold text-slate-800">Riwayat Transaksi</h3>
-                <p class="text-xs text-slate-400 mt-0.5 font-medium">Daftar semua invoice dan status pembayaran Anda.</p>
-            </div>
+    {{-- Tabbed Transaction History --}}
+    <div x-data="{ historyTab: 'platform' }" class="space-y-4">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-px">
+            <button type="button" @click="historyTab = 'platform'"
+                :class="historyTab === 'platform' ? 'border-emerald-600 text-emerald-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 font-semibold'"
+                class="px-4 py-2 border-b-2 text-sm transition cursor-pointer inline-flex items-center gap-2">
+                <span>Paket Platform</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums"
+                    :class="historyTab === 'platform' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">
+                    {{ $transactions->total() }}
+                </span>
+            </button>
+            <button type="button" @click="historyTab = 'ai'"
+                :class="historyTab === 'ai' ? 'border-purple-600 text-purple-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 font-semibold'"
+                class="px-4 py-2 border-b-2 text-sm transition cursor-pointer inline-flex items-center gap-2">
+                <span>AI Add-on</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums"
+                    :class="historyTab === 'ai' ? 'bg-purple-50 text-purple-700' : 'bg-slate-100 text-slate-500'">
+                    {{ ($aiTransactions ?? collect())->count() }}
+                </span>
+            </button>
         </div>
+
+        {{-- Full Transaction History Table (Platform) --}}
+        <div x-show="historyTab === 'platform'" class="bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.01)] overflow-hidden">
+            <div class="p-6 border-b border-slate-50 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-800">Riwayat Transaksi Paket Platform</h3>
+                    <p class="text-xs text-slate-400 mt-0.5 font-medium">Daftar semua invoice dan status pembayaran paket utama Anda.</p>
+                </div>
+            </div>
 
         @if($transactions->count() > 0)
             <div class="overflow-x-auto">
@@ -293,6 +239,87 @@
                 <p class="text-sm font-bold text-slate-400">Tidak ada riwayat billing yang ditemukan.</p>
             </div>
         @endif
+    </div>
+
+    {{-- AI Add-on Transaction History --}}
+    <div x-show="historyTab === 'ai'" x-cloak class="bg-white rounded-3xl border border-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.01)] overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4">
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">Riwayat Pembayaran AI Add-on</h3>
+                <p class="text-xs text-slate-400 font-medium mt-0.5">Daftar transaksi pembayaran untuk layanan AI Subscription Anda.</p>
+            </div>
+            <span class="px-3 py-1 bg-purple-50 text-purple-700 text-xs font-bold rounded-full border border-purple-100 tabular-nums shrink-0">
+                Total Transaksi: {{ ($aiTransactions ?? collect())->count() }}
+            </span>
+        </div>
+
+        @if(($aiTransactions ?? collect())->isNotEmpty())
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-100 bg-slate-50/50 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                            <th class="pl-6 pr-4 py-3.5 whitespace-nowrap">Nomor Invoice</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Paket AI</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Total Bayar</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Metode</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Tanggal Transaksi</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Status</th>
+                            <th class="pl-4 pr-6 py-3.5 text-right whitespace-nowrap">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50 text-xs font-semibold text-slate-600">
+                        @foreach($aiTransactions as $aiTx)
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="pl-6 pr-4 py-3.5 align-middle font-mono font-bold text-slate-800 whitespace-nowrap">{{ $aiTx->invoice_number }}</td>
+                                <td class="px-4 py-3.5 align-middle font-bold text-slate-800 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                                        {{ $aiTx->aiPlan?->name ?? 'Paket AI' }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3.5 align-middle font-extrabold text-slate-900 tabular-nums whitespace-nowrap">Rp {{ number_format($aiTx->amount, 0, ',', '.') }}</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap"><span class="bg-slate-100 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase whitespace-nowrap">{{ str_replace('_', ' ', $aiTx->payment_method) }}</span></td>
+                                <td class="px-4 py-3.5 align-middle text-slate-400 font-medium tabular-nums whitespace-nowrap">{{ $aiTx->created_at->format('d M Y, H:i') }} WIB</td>
+                                <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                                    @if($aiTx->status === 'paid')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 whitespace-nowrap">Berhasil</span>
+                                    @elseif($aiTx->status === 'waiting_verification')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 whitespace-nowrap">Menunggu Verifikasi</span>
+                                    @elseif($aiTx->status === 'pending')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 whitespace-nowrap">Pending</span>
+                                    @elseif($aiTx->status === 'rejected')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 whitespace-nowrap">Ditolak</span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500 whitespace-nowrap">{{ strtoupper($aiTx->status) }}</span>
+                                    @endif
+                                </td>
+                                <td class="pl-4 pr-6 py-3.5 align-middle text-right whitespace-nowrap">
+                                    @if(in_array($aiTx->status, ['pending', 'rejected'], true))
+                                        <a href="{{ route('ai.payment.pending', ['invoice' => $aiTx->invoice_number]) }}" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[10px] font-bold transition whitespace-nowrap">
+                                            {{ $aiTx->status === 'rejected' ? 'Upload Ulang' : 'Upload Bukti' }}
+                                        </a>
+                                    @elseif($aiTx->status === 'waiting_verification')
+                                        <a href="{{ route('ai.payment.pending', ['invoice' => $aiTx->invoice_number]) }}" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap">
+                                            Lihat Status
+                                        </a>
+                                    @elseif($aiTx->status === 'paid')
+                                        <span class="text-xs italic text-slate-400">Terbayar</span>
+                                    @else
+                                        <span class="text-slate-300 font-bold">-</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="text-center py-10">
+                <i data-lucide="sparkles" class="w-10 h-10 text-slate-200 mx-auto mb-2.5"></i>
+                <p class="text-xs font-bold text-slate-400">Belum ada riwayat pembayaran AI Add-on.</p>
+            </div>
+        @endif
+        </div>
     </div>
 </div>
 

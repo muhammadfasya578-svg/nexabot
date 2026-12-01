@@ -354,15 +354,34 @@
                             </span>
                         </div>
 
+                        @php
+                            $initSendSec = max(5, (int) old('send_delay_seconds', $broadcastSetting->send_delay_seconds ?? 8));
+                            $initSendUnit = $initSendSec % 3600 === 0 ? 'hours' : ($initSendSec % 60 === 0 ? 'minutes' : 'seconds');
+                            $initSendVal = $initSendUnit === 'hours' ? (int) ($initSendSec / 3600) : ($initSendUnit === 'minutes' ? (int) ($initSendSec / 60) : $initSendSec);
+
+                            $initIntraSec = max(5, (int) old('intra_message_delay_seconds', $broadcastSetting->intra_message_delay_seconds ?? 8));
+                            $initIntraUnit = $initIntraSec % 3600 === 0 ? 'hours' : ($initIntraSec % 60 === 0 ? 'minutes' : 'seconds');
+                            $initIntraVal = $initIntraUnit === 'hours' ? (int) ($initIntraSec / 3600) : ($initIntraUnit === 'minutes' ? (int) ($initIntraSec / 60) : $initIntraSec);
+                        @endphp
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="send_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
-                                    Jeda Kirim (detik) *
+                                <label for="send_delay_value" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Jeda Kirim *
                                 </label>
-                                <input type="number" id="send_delay_seconds" name="send_delay_seconds" min="5" max="300" required
-                                       value="{{ old('send_delay_seconds', $broadcastSetting->send_delay_seconds ?? 8) }}"
-                                       oninput="if(this.value !== '' && Number(this.value) < 5) this.setCustomValidity('Minimal 5 detik'); else this.setCustomValidity(''); updateDurationEstimate();"
-                                       class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums">
+                                <input type="hidden" id="send_delay_seconds" name="send_delay_seconds" value="{{ $initSendSec }}">
+                                <div class="flex items-stretch">
+                                    <input type="number" id="send_delay_value" min="{{ $initSendUnit === 'seconds' ? 5 : 1 }}" max="86400" required
+                                           value="{{ $initSendVal }}"
+                                           oninput="syncDelaySeconds('send')"
+                                           class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-l-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums min-w-0">
+                                    <select id="send_delay_unit" onchange="syncDelaySeconds('send')"
+                                            class="h-10 px-2.5 py-2 bg-slate-50 border border-l-0 border-slate-200 rounded-r-xl text-slate-700 focus:border-emerald-500 text-xs font-bold shrink-0">
+                                        <option value="seconds" {{ $initSendUnit === 'seconds' ? 'selected' : '' }}>Detik</option>
+                                        <option value="minutes" {{ $initSendUnit === 'minutes' ? 'selected' : '' }}>Menit</option>
+                                        <option value="hours" {{ $initSendUnit === 'hours' ? 'selected' : '' }}>Jam</option>
+                                    </select>
+                                </div>
                                 <p class="text-[11px] text-slate-500 mt-1">Minimal 5 detik (default 8 detik).</p>
                             </div>
 
@@ -391,13 +410,22 @@
                             </div>
 
                             <div>
-                                <label for="intra_message_delay_seconds" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
-                                    Jeda Berurutan (detik) *
+                                <label for="intra_delay_value" class="block text-xs font-bold text-slate-700 mb-1.5 whitespace-nowrap">
+                                    Jeda Berurutan *
                                 </label>
-                                <input type="number" id="intra_message_delay_seconds" name="intra_message_delay_seconds" min="5" max="300" required
-                                       value="{{ old('intra_message_delay_seconds', $broadcastSetting->intra_message_delay_seconds ?? 8) }}"
-                                       oninput="if(this.value !== '' && Number(this.value) < 5) this.setCustomValidity('Minimal 5 detik'); else this.setCustomValidity(''); updateDurationEstimate();"
-                                       class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums">
+                                <input type="hidden" id="intra_message_delay_seconds" name="intra_message_delay_seconds" value="{{ $initIntraSec }}">
+                                <div class="flex items-stretch">
+                                    <input type="number" id="intra_delay_value" min="{{ $initIntraUnit === 'seconds' ? 5 : 1 }}" max="86400" required
+                                           value="{{ $initIntraVal }}"
+                                           oninput="syncDelaySeconds('intra')"
+                                           class="w-full h-10 px-3 py-2 bg-white border border-slate-200 rounded-l-xl text-slate-900 focus:border-emerald-500 text-xs font-semibold tabular-nums min-w-0">
+                                    <select id="intra_delay_unit" onchange="syncDelaySeconds('intra')"
+                                            class="h-10 px-2.5 py-2 bg-slate-50 border border-l-0 border-slate-200 rounded-r-xl text-slate-700 focus:border-emerald-500 text-xs font-bold shrink-0">
+                                        <option value="seconds" {{ $initIntraUnit === 'seconds' ? 'selected' : '' }}>Detik</option>
+                                        <option value="minutes" {{ $initIntraUnit === 'minutes' ? 'selected' : '' }}>Menit</option>
+                                        <option value="hours" {{ $initIntraUnit === 'hours' ? 'selected' : '' }}>Jam</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -557,6 +585,31 @@ function toggleSequentialMessages() {
     const m3 = document.getElementById('sequential-message-3');
     if (m2) m2.classList.toggle('hidden', count < 2);
     if (m3) m3.classList.toggle('hidden', count < 3);
+}
+
+function syncDelaySeconds(prefix) {
+    const valInput = document.getElementById(prefix === 'send' ? 'send_delay_value' : 'intra_delay_value');
+    const unitSelect = document.getElementById(prefix === 'send' ? 'send_delay_unit' : 'intra_delay_unit');
+    const hiddenInput = document.getElementById(prefix === 'send' ? 'send_delay_seconds' : 'intra_message_delay_seconds');
+    if (!valInput || !unitSelect || !hiddenInput) return;
+
+    const unit = unitSelect.value;
+    const multiplier = unit === 'hours' ? 3600 : (unit === 'minutes' ? 60 : 1);
+    valInput.min = unit === 'seconds' ? '5' : '1';
+
+    const rawVal = valInput.value === '' ? 0 : Number(valInput.value);
+    const totalSeconds = Math.round(rawVal * multiplier);
+
+    if (valInput.value !== '' && totalSeconds < 5) {
+        valInput.setCustomValidity('Minimal 5 detik');
+    } else if (totalSeconds > 86400) {
+        valInput.setCustomValidity('Maksimal 24 jam (86.400 detik)');
+    } else {
+        valInput.setCustomValidity('');
+    }
+
+    hiddenInput.value = Math.max(5, Math.min(86400, totalSeconds || 8));
+    updateDurationEstimate();
 }
 
 function updateDurationEstimate() {

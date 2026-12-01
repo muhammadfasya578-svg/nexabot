@@ -37,6 +37,10 @@ return [
         'api_key'  => env('NINEROUTER_API_KEY', ''),
     ],
 
+    'local_server' => [
+        'default_url' => env('LOCAL_AI_SERVER_URL', 'http://localhost:11434'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Supported Cloud AI (BYOK) Providers (Single Source of Truth)

@@ -60,13 +60,14 @@
                             @endif
 
                             @if($errors->any())
-                                <div class="rounded-2xl border border-rose-100 bg-rose-50 dark:bg-rose-950/20 dark:border-rose-900/50 p-4 text-xs font-bold text-rose-750 dark:text-rose-455 shadow-sm space-y-1">
+                                <div class="rounded-2xl border border-rose-100 bg-rose-50 dark:bg-rose-950/20 dark:border-rose-900/50 p-4 text-xs font-bold text-rose-700 dark:text-rose-400 shadow-sm space-y-1">
                                     @foreach ($errors->all() as $error)
                                         <div class="flex items-center gap-1.5">
-                                            <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-500"></i>
+                                            <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
                                             <span>{{ $error }}</span>
                                         </div>
                                     @endforeach
+                                    <p class="text-[10px] font-semibold text-rose-500 pt-1">Catatan: Jika sebelumnya Anda memilih Foto Profil / Logo, silakan pilih ulang file sebelum mengirim kembali.</p>
                                 </div>
                             @endif
 
@@ -95,11 +96,11 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/30 dark:bg-slate-950/10 hover:border-emerald-500/40 dark:hover:border-emerald-500/20 transition">
                                         <label class="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 text-center">Foto Profil</label>
-                                        <input type="file" name="photo" class="w-full text-[10px] text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-300 cursor-pointer">
+                                        <input type="file" name="photo" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" class="w-full text-[10px] text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-300 cursor-pointer">
                                     </div>
                                     <div class="border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-3 bg-slate-50/30 dark:bg-slate-950/10 hover:border-emerald-500/40 dark:hover:border-emerald-500/20 transition">
                                         <label class="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 text-center">Logo Perusahaan</label>
-                                        <input type="file" name="company_logo" class="w-full text-[10px] text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-300 cursor-pointer">
+                                        <input type="file" name="company_logo" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" class="w-full text-[10px] text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[10px] file:font-bold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-slate-800 dark:file:text-slate-300 cursor-pointer">
                                     </div>
                                 </div>
 
@@ -119,7 +120,7 @@
                                 {{-- Testimonial --}}
                                 <div>
                                     <label class="block text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-semibold">Testimoni Anda * (Min. 30, Max. 300 karakter)</label>
-                                    <textarea name="testimonial" id="testimonial-textarea" required maxlength="300" placeholder="Tulis review jujur Anda..." rows="4" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 px-4 py-2.5 text-xs font-semibold outline-none focus:border-emerald-500 text-slate-800 dark:text-slate-100 transition resize-none">{{ old('testimonial') }}</textarea>
+                                    <textarea name="testimonial" id="testimonial-textarea" required minlength="30" maxlength="300" placeholder="Tulis review jujur Anda..." rows="4" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 px-4 py-2.5 text-xs font-semibold outline-none focus:border-emerald-500 text-slate-800 dark:text-slate-100 transition resize-none">{{ old('testimonial') }}</textarea>
                                     <div class="flex justify-between items-center mt-1.5 px-1">
                                         <span class="text-[10px] text-slate-400 dark:text-slate-555 font-semibold select-none">Minimal 30 karakter</span>
                                         <span id="char-counter" class="text-[10px] text-slate-400 dark:text-slate-500 font-bold">0 / 300</span>

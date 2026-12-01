@@ -615,8 +615,6 @@
                                     <span>Anggota Tim</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <span
-                                        class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
                                     @if(!$entitlements->canAccessMenu($sidebarUser, 'team_management'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
@@ -632,7 +630,6 @@
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="px-1.5 py-0.5 text-[9px] font-extrabold bg-green-550/10 text-green-600 border border-green-550/15 rounded-md uppercase tracking-wider scale-95 shrink-0">Baru</span>
                                     @if(!$entitlements->canAccessMenu($sidebarUser, 'audit_logs'))
                                         <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     @endif
@@ -964,7 +961,9 @@
                 @endif
             @endif
 
-            @yield('content')
+            <div id="auto-refresh-content">
+                @yield('content')
+            </div>
         </main>
 
     </div>
@@ -1262,6 +1261,54 @@
 
         // Poll every 10 seconds
         setInterval(pollNotifications, 10000);
+
+        @if(request()->routeIs([
+            'dashboard',
+            'dashboard.devices.index',
+            'dashboard.contacts.index',
+            'dashboard.broadcast.index',
+            'dashboard.automation.index',
+            'dashboard.follow-up.index',
+            'dashboard.knowledge-base.index',
+            'dashboard.ai-subscription.index',
+            'dashboard.ai-subscription.analytics',
+        ]))
+        (function () {
+            let isRefreshing = false;
+            setInterval(async () => {
+                if (isRefreshing || document.visibilityState !== 'visible') return;
+                if (document.getElementById('splash-screen') || document.querySelector('.ob-step')) return;
+                const active = document.activeElement;
+                if (active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)) return;
+                if (document.querySelector('[role="dialog"]:not([style*="display: none"]):not(.hidden), .modal.show')) return;
+
+                const currentEl = document.getElementById('auto-refresh-content');
+                if (!currentEl) return;
+
+                isRefreshing = true;
+                try {
+                    const res = await fetch(window.location.href, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const nextEl = doc.getElementById('auto-refresh-content');
+                    if (nextEl && nextEl.innerHTML !== currentEl.innerHTML) {
+                        const main = currentEl.closest('main');
+                        const scrollTop = main ? main.scrollTop : window.scrollY;
+                        currentEl.innerHTML = nextEl.innerHTML;
+                        if (main) main.scrollTop = scrollTop;
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    }
+                } catch (e) {
+                } finally {
+                    isRefreshing = false;
+                }
+            }, 10000);
+        })();
+        @endif
     </script>
 </body>
 

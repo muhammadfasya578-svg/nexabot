@@ -131,6 +131,16 @@
                             <p class="text-xs text-slate-400 mt-0.5 font-medium">Pilih bank atau e-wallet tujuan transfer, lalu unggah bukti pembayaran Anda.</p>
                         </div>
 
+                        @if($activeSub && $activeSub->aiPlan && $aiPlan->id !== $activeSub->ai_plan_id)
+                            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex items-start gap-2.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <p class="font-bold">Perhatian Upgrade Paket AI ({{ $activeSub->aiPlan->name }} &rarr; {{ $aiPlan->name }})</p>
+                                    <p class="mt-0.5 leading-relaxed">Setelah paket AI berhasil di-upgrade ke <strong>{{ $aiPlan->name }}</strong>, paket tidak dapat dikembalikan (downgrade) ke paket AI sebelumnya.</p>
+                                </div>
+                            </div>
+                        @endif
+
                         {{-- Grouped Payment Channels --}}
                         @php
                             $groupedChannels = collect($channels)->groupBy('group');
@@ -159,7 +169,7 @@
                                                             @if(isset($method['fee']) && $method['fee'] > 0)
                                                                 <div class="text-[9px] text-slate-400 mt-0.5 font-semibold">+ Biaya Rp {{ number_format($method['fee'], 0, ',', '.') }}</div>
                                                             @else
-                                                                <div class="text-[9px] text-purple-650 mt-0.5 font-bold">Bebas Biaya Admin</div>
+                                                                <div class="text-[9px] text-purple-600 mt-0.5 font-bold">Bebas Biaya Admin</div>
                                                             @endif
                                                         </div>
                                                     </div>

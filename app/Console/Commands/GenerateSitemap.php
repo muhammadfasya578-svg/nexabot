@@ -20,29 +20,29 @@ class GenerateSitemap extends Command
     {
         $sitemap = Sitemap::create()
             ->add(
-                Url::create('https://nexabot.click/')
+                Url::create('https://nexabot.ti-project.site/')
                     ->setPriority(1.0)
             )
             ->add(
-                Url::create('https://nexabot.click/pricing/basic')
+                Url::create('https://nexabot.ti-project.site/pricing/basic')
                     ->setPriority(0.9)
             )
             ->add(
-                Url::create('https://nexabot.click/pricing/pro')
+                Url::create('https://nexabot.ti-project.site/pricing/pro')
                     ->setPriority(0.9)
             )
             ->add(
-                Url::create('https://nexabot.click/pricing/business')
+                Url::create('https://nexabot.ti-project.site/pricing/business')
                     ->setPriority(0.9)
             )
             ->add(
-                Url::create('https://nexabot.click/blog')
+                Url::create('https://nexabot.ti-project.site/blog')
                     ->setPriority(0.8)
             );
 
         Post::published()->get()->each(function (Post $post) use ($sitemap) {
             $sitemap->add(
-                Url::create("https://nexabot.click/blog/{$post->slug}")
+                Url::create("https://nexabot.ti-project.site/blog/{$post->slug}")
                     ->setPriority(0.7)
             );
         });

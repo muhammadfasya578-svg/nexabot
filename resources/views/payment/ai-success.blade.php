@@ -73,6 +73,9 @@
                         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                         Masuk Ke Dashboard AI
                     </a>
+                    <p class="text-[11px] text-slate-400 font-semibold">
+                        Otomatis dialihkan ke dashboard AI dalam <span id="redirect-seconds" class="font-bold text-purple-600 tabular-nums">5</span> detik...
+                    </p>
                 </div>
             </div>
 
@@ -89,6 +92,17 @@
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
+
+        let sec = 5;
+        const secEl = document.getElementById('redirect-seconds');
+        const redirectTimer = setInterval(() => {
+            sec--;
+            if (secEl) secEl.textContent = Math.max(0, sec);
+            if (sec <= 0) {
+                clearInterval(redirectTimer);
+                window.location.href = "{{ route('dashboard.ai-subscription.index') }}";
+            }
+        }, 1000);
     </script>
 </body>
 

@@ -209,9 +209,9 @@
                 class="text-sm font-medium text-slate-600 px-3.5 py-2 rounded-xl transition duration-200 hover:bg-green-50 hover:text-green-700">Harga</a>
             <a href="{{ url('/#faq') }}"
                 class="text-sm font-medium text-slate-600 px-3.5 py-2 rounded-xl transition duration-200 hover:bg-green-50 hover:text-green-700">FAQ</a>
-            <a href="{{ route('founding-partner') }}"
+            <!-- <a href="{{ route('founding-partner') }}"
                 class="text-sm font-medium text-slate-600 px-3.5 py-2 rounded-xl transition duration-200 hover:bg-green-50 hover:text-green-700 {{ Request::is('founding-partner') ? 'text-green-700 bg-green-50/50 font-semibold' : '' }}">Founding
-                Partner</a>
+                Partner</a> -->
             <a href="{{ url('/blog') }}"
                 class="text-sm font-medium text-slate-600 px-3.5 py-2 rounded-xl transition duration-200 hover:bg-green-50 hover:text-green-700 {{ Request::is('blog*') ? 'text-green-700 bg-green-50/50 font-semibold' : '' }}">Artikel</a>
         </nav>

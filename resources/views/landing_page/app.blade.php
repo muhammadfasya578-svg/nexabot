@@ -307,8 +307,8 @@
         <!-- hero section -->
         @include('components.landing_page.hero-section')
 
-        <!-- Trusted Companies & Institutions Section -->
-        @include('components.landing_page.trusted-companies-section')
+        <!-- Trusted Companies & Institutions Section (Hidden temporarily) -->
+        {{-- @include('components.landing_page.trusted-companies-section') --}}
 
         <!-- Trust & Credibility Section -->
         @include('components.landing_page.trust-credibility-section')
@@ -341,7 +341,7 @@
         @include('components.landing_page.pricing-section')
 
         <!-- Founding Partner Portal Section -->
-        @include('components.landing_page.founding-partner-portal-section')
+       {{-- @include('components.landing_page.founding-partner-portal-section') --}} 
 
         <!-- Call to Action Section -->
         @include('components.landing_page.cta-section')
@@ -358,7 +358,7 @@
     </main>
 
     <!-- Nexa Group Section -->
-    @include('components.landing_page.nexa-group')
+    {{--@include('components.landing_page.nexa-group')--}} 
 
     @include('components.landing_page.footer')
 
@@ -368,8 +368,8 @@
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "NexaBot AI",
-  "url": "https://nexabot.click",
-  "logo": "https://nexabot.click/landing_page/image/logo/logo.png",
+  "url": "https://nexabot.ti-project.site",
+  "logo": "https://nexabot.ti-project.site/landing_page/image/logo/logo.png",
   "description": "Platform Chatbot WhatsApp AI yang membantu bisnis membalas pesan otomatis, melakukan follow up customer, mengirim broadcast WhatsApp.",
   "contactPoint": {
     "@type": "ContactPoint",

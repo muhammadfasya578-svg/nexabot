@@ -67,6 +67,7 @@ class BlogPostController extends Controller
             'excerpt' => 'required|string|max:500',
             'content' => 'required|string',
             'featured_image' => 'nullable|image|max:4096',
+            'remove_featured_image' => 'nullable|boolean',
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:500',
             'published' => 'nullable|boolean',
@@ -75,6 +76,13 @@ class BlogPostController extends Controller
 
         $data['slug'] = $this->makeSlug($data['title'], $blog->id);
         $data['published_at'] = $request->boolean('published') ? ($data['published_at'] ?? now()) : null;
+
+        if ($request->boolean('remove_featured_image') && ! $request->hasFile('featured_image')) {
+            if ($blog->featured_image && File::exists(public_path($blog->featured_image))) {
+                File::delete(public_path($blog->featured_image));
+            }
+            $data['featured_image'] = null;
+        }
 
         if ($request->hasFile('featured_image')) {
             if ($blog->featured_image && File::exists(public_path($blog->featured_image))) {
@@ -132,12 +140,12 @@ class BlogPostController extends Controller
 
     private function storeImage($image): string
     {
-        $directory = public_path('blog');
+        $directory = public_path('img/blog');
         File::ensureDirectoryExists($directory);
 
         $filename = 'blog-' . time() . '-' . Str::slug(pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $image->extension();
         $image->move($directory, $filename);
 
-        return 'blog/' . $filename;
+        return 'img/blog/' . $filename;
     }
 }

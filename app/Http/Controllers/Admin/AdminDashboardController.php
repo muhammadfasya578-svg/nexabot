@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\AIUsageLog;
+use App\Models\AiUsage;
 use App\Models\FoundingPartnerRequest;
 use App\Models\KnowledgeBase;
 use App\Models\ActivityLog;
@@ -19,7 +20,7 @@ class AdminDashboardController extends Controller
     /**
      * Show the Super Admin Dashboard.
      */
-    public function index()
+    public function index(Request $request)
     {
         // 1. Total Clients (all active users other than super admin)
         $totalClients = User::where('email', '!=', 'admin@nexabot.click')->count();
@@ -118,13 +119,24 @@ class AdminDashboardController extends Controller
         }
 
         // 10. AI Overview from real logs
+        $avgResponseMs = AIUsageLog::where('status', 'success')->avg('response_time_ms');
         $aiOverview = [
             'total_chat' => $aiChatsTotal,
-            'vision_requests' => AIUsageLog::where('request_type', 'vision')->count(),
+            'vision_requests' => max(
+                AIUsageLog::where('request_type', 'vision')->count(),
+                AiUsage::where('usage_type', 'vision')->count()
+            ),
             'ocr_requests' => AIUsageLog::where('request_type', 'ocr')->count(),
-            'avg_response_time' => round(AIUsageLog::avg('response_time_ms') / 1000, 2) ?: 1.84, // seconds
-            'queue_count' => 0,
+            'avg_response_time' => $avgResponseMs ? round($avgResponseMs / 1000, 2) : 0,
+            'queue_count' => DB::table('jobs')->count(),
         ];
+
+        if ($request->wantsJson() || $request->boolean('ajax')) {
+            return response()->json([
+                'stats' => $stats,
+                'aiOverview' => $aiOverview,
+            ]);
+        }
 
         return view('admin.dashboard', compact('stats', 'recentActivities', 'aiOverview'));
     }

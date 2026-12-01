@@ -28,12 +28,23 @@
 </style>
 
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const bar = document.getElementById('splash-bar');
-        if (bar) requestAnimationFrame(() => bar.style.width = '100%');
-        setTimeout(() => {
-            const s = document.getElementById('splash-screen');
-            if (s) { s.style.opacity = '0'; setTimeout(() => s.remove(), 700); }
-        }, 2500);
-    });
+    (function () {
+        const runSplash = () => {
+            const bar = document.getElementById('splash-bar');
+            if (bar) requestAnimationFrame(() => bar.style.width = '100%');
+            setTimeout(() => {
+                const s = document.getElementById('splash-screen');
+                if (s) {
+                    s.style.opacity = '0';
+                    setTimeout(() => s.remove(), 700);
+                }
+            }, 2500);
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', runSplash);
+        } else {
+            runSplash();
+        }
+    })();
 </script>
